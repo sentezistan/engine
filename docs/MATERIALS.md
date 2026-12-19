@@ -28,7 +28,7 @@
 | New 512×512 raw PNGs (3 maps/material, 114 files) | 33,857,510 B (~32.3 MiB) | ~62 MB (uncompressed) |
 | **Packed `.sntx` (BC4 albedo + BC4 roughness + BC5 normal + deflate, `texture_size = 256` for 12 fine-noise materials, `512` for 26 structured materials)** | **12,362,027 B (~11.8 MiB)** | **41 MB** |
 
-Total embedded non-texture `data/` assets (`api-dump.json`, `config/*.toml`, `theme/*.toml`, `templates/*.toml`, `materials/*.toml`): ~9.2 MB (`api-dump.json` is ~8.3 MB). Total embedded data inside the single-file exe is ~21.6 MB.
+Total embedded non-texture `data/` assets (`schema/classes.json`, `config/*.toml`, `theme/*.toml`, `templates/*.toml`, `materials/*.toml`): ~9.2 MB (`schema/classes.json` is ~8.3 MB). Total embedded data inside the single-file exe is ~21.6 MB.
 
 ## Verification
 

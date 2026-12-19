@@ -1,4 +1,4 @@
-//! Public, query-friendly data model of the API dump.
+//! Public, query-friendly data model of the schema.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ValueCategory {

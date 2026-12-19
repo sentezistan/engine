@@ -42,7 +42,7 @@ Check with `scripts/shots.sh` and compare `shots/*.png` against the reference sc
 |---|---|
 | Hover "+" (Insert Object) on every row, right of the name | done (headless screenshot of the plain panel checked; hover state not captured) |
 | Class popup with search box, live filtering, categories, class icons | done (`insert_popup.rs`, filter unit-tested) |
-| Only classes that may go under that parent; list from api-dump + `insertables.toml` rules, no class names in Rust | done (`parenting.rs`, rules in `data/config/insertables.toml`, unit-tested) |
+| Only classes that may go under that parent; list from schema + `insertables.toml` rules, no class names in Rust | done (`parenting.rs`, rules in `data/config/insertables.toml`, unit-tested) |
 | Drag-and-drop reparenting (into / next to a row), auto-expand on hover, auto-scroll, cycle/service/rule checks | done in code, drop validity unit-tested; **pointer feel not verified in a real window** |
 | Multi-select: Ctrl toggle, Shift range, Ctrl+Shift extend | done (unit-tested) |
 | Rename: F2 and double-click (double-click opens scripts) | done (session rename unit-tested; text editing UI not driven headlessly) |

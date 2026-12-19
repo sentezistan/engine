@@ -5,8 +5,8 @@ from pathlib import Path
 import re
 import sys
 
-classes = json.loads(Path('data/api/api-dump.json').read_text(encoding='utf8'))['Classes']
-keys = {c['Name'] for c in classes} | {m['Name'] for c in classes for m in c['Members'] if m['MemberType'] == 'Property'}
+classes = json.loads(Path('data/schema/classes.json').read_text(encoding='utf8'))['classes']
+keys = {c['name'] for c in classes} | {m['name'] for c in classes for m in c['members'] if m['kind'] == 'Property'}
 tokens = re.compile(r'\#\[serde\([^\]]*\)\]|//[^\n]*|/\*.*?\*/|r(\#*)".*?"\1|"((?:\\.|[^"\\])*)"', re.S)
 counts = Counter()
 for p in sorted(Path('crates').glob('*/src/**/*.rs')):

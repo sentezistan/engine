@@ -54,13 +54,9 @@ catalogue, plugin marketplace, Roblox-hosted AI assistant, `rbxassetid://` resol
 Roblox asset downloads, mobile platform bridges (Android/iOS/web shells). Sentez never contacts
 Roblox at runtime; the same list is `docs/GAPS.md` §A.
 
-## Development-time data refresh
+## Schema
 
-`scripts/update-api-dump.sh` downloads Roblox's public API dump once, at development time, and
-rewrites `data/api/api-dump.json` (classes, properties, enums — everything reflection serves).
-It is not part of any build or runtime path: a built Sentez Engine exe contains the dump and needs
-no network. Cadence: weekly, or when a parity item is blocked by a missing/renamed class member.
-After a refresh run `scripts/check.sh`; `data/*.toml` reference tests fail loudly on a bad rename.
+The class/property schema is owned by this repository (`data/schema/`, see `docs/SCHEMA.md`). No Roblox dump is read by any build, test or runtime path.
 
 ## Reference strengths used as input (no code copied)
 

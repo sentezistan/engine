@@ -1,6 +1,6 @@
 [package]
 name = "sentez-reflection"
-description = "Class / member / enum database generated from Roblox's public API dump (data/api)."
+description = "Class / member / enum database loaded from the Sentez schema in data/schema (docs/SCHEMA.md)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

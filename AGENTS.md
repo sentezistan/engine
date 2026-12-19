@@ -4,7 +4,7 @@ Read this first. It is short on purpose. Architecture: `docs/ARCHITECTURE.md`. P
 
 ## Golden rules
 1. **No hard-coded Roblox knowledge in Rust.** Classes, properties, enums, defaults come from
-   `data/api/*.json` through `sentez-reflection`. Colours, menus, icons, templates, script containers,
+   `data/schema/*.json` (our own schema, `docs/SCHEMA.md`) through `sentez-reflection`. Colours, menus, icons, templates, script containers,
    insertable objects live in `data/**` (TOML). If you type a class name in Rust, ask whether it
    belongs in a data file.
 2. **Reflection says what exists, the registry says what is implemented.** A reflected function with
@@ -52,13 +52,13 @@ SENTEZ_SHOTS_DIR=shots cargo test -p sentez-render --features gpu --test gpu_ren
 | Change render quality levels / atmosphere | `data/config/render_quality.toml`; shaders in `sentez-render/src/gpu/shaders/` |
 | Tune physics, material density/friction, joint class mapping | `data/config/physics.toml`; engine in `crates/sentez-physics/` (world, joints, queries, groups) |
 | Add a physics-facing Luau member | `sentez-luau/src/api/physics_world.rs` (WorldRoot / PhysicsService) or `physics_part.rs` (BasePart) |
-| Fix a default the API dump omits | `data/api/default-overrides.json` |
+| Fix a default / add a class or property | `data/schema/default-overrides.json`, `data/schema/classes.json` |
 | Add a shared control                  | `sentez-studio/src/ui/widgets/` (never hand-draw controls in a panel)                |
 | Add a shortcut without a menu entry   | `data/config/shortcuts.toml`                                                     |
 | Add a new-place template              | `data/templates/x.toml` + list it in `sentez-project/src/templates.rs`               |
 | Change theme / viewport look          | `data/theme/*.toml` (palette and every UI metric live in `studio_dark.toml`)     |
 | See what the editor looks like        | `sentez-studio [place] --screenshot out.png [--tool move|scale|rotate|transform] [--pivot local|world|selection] [--tab Model] [--click x,y] [--select Name] [--expand A,B] [--play s]` |
-| Update to a newer Roblox API          | `scripts/update-api-dump.sh`                                                     |
+| Regenerate the schema from a legacy dump (one-time) | `tools/convert_api_dump.py`, see `docs/SCHEMA.md` |
 
 ## Conventions
 * No needless comments. When one is needed it is short, professional English and explains *why*.

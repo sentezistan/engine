@@ -6,8 +6,16 @@ use std::collections::HashMap;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ReflectionError {
-    #[error("invalid API dump: {0}")]
+    #[error("invalid schema: {0}")]
     Parse(#[from] serde_json::Error),
+}
+
+/// The raw text of the schema files in `data/schema/`.
+pub struct SchemaSources<'a> {
+    pub classes: &'a str,
+    pub enums: &'a str,
+    pub defaults: &'a str,
+    pub overrides: &'a str,
 }
 
 pub struct ClassDb {
@@ -50,44 +58,27 @@ fn void() -> ValueType {
 }
 
 fn member(raw: RawMember) -> Option<MemberInfo> {
-    let kind = match raw.member_type.as_str() {
+    let kind = match raw.kind.as_str() {
         "Property" => MemberKind::Property {
-            ty: value_type(raw.value_type.as_ref()?),
+            ty: value_type(raw.ty.as_ref()?),
             read_only: raw.tags.iter().any(|t| t == "ReadOnly"),
-            studio_readable: matches!(
-                raw.security["Read"].as_str(),
-                None | Some("None" | "PluginSecurity")
-            ),
-            can_save: raw
-                .serialization
-                .as_ref()
-                .map(|s| s.can_save)
-                .unwrap_or(false),
+            studio_readable: matches!(raw.security_read.as_str(), "" | "None" | "PluginSecurity"),
+            can_save: raw.can_save,
             category: raw
                 .category
                 .clone()
                 .unwrap_or_else(|| sentez_types::names::Data.into()),
         },
         "Function" => MemberKind::Function {
-            params: params(&raw.parameters),
-            returns: raw
-                .return_type
-                .as_ref()
-                .and_then(|r| r.first())
-                .map(value_type)
-                .unwrap_or_else(void),
+            params: params(&raw.params),
+            returns: raw.returns.first().map(value_type).unwrap_or_else(void),
         },
         "Event" => MemberKind::Event {
-            params: params(&raw.parameters),
+            params: params(&raw.params),
         },
         "Callback" => MemberKind::Callback {
-            params: params(&raw.parameters),
-            returns: raw
-                .return_type
-                .as_ref()
-                .and_then(|r| r.first())
-                .map(value_type)
-                .unwrap_or_else(void),
+            params: params(&raw.params),
+            returns: raw.returns.first().map(value_type).unwrap_or_else(void),
         },
         _ => return None,
     };
@@ -99,8 +90,9 @@ fn member(raw: RawMember) -> Option<MemberInfo> {
 }
 
 impl ClassDb {
-    pub fn from_json(api_dump: &str, defaults_json: &str) -> Result<Self, ReflectionError> {
-        let raw: RawDump = serde_json::from_str(api_dump)?;
+    pub fn from_schema(sources: &SchemaSources) -> Result<Self, ReflectionError> {
+        let raw: RawClasses = serde_json::from_str(sources.classes)?;
+        let raw_enums: RawEnums = serde_json::from_str(sources.enums)?;
         let version = raw.version.to_string();
 
         let classes: HashMap<_, _> = raw
@@ -117,7 +109,7 @@ impl ClassDb {
             })
             .collect();
 
-        let enums = raw
+        let enums = raw_enums
             .enums
             .into_iter()
             .map(|e| {
@@ -142,16 +134,16 @@ impl ClassDb {
             enums,
             defaults: HashMap::new(),
         };
-        db.load_defaults(defaults_json)?;
+        db.load_defaults(sources.defaults, sources.overrides)?;
         Ok(db)
     }
 
-    fn load_defaults(&mut self, json: &str) -> Result<(), ReflectionError> {
+    fn load_defaults(&mut self, json: &str, overrides: &str) -> Result<(), ReflectionError> {
         let file: RawDefaultsFile = serde_json::from_str(json)?;
         let mut table: HashMap<String, HashMap<String, Variant>> = HashMap::new();
         for (class, data) in file.classes {
             let mut props = HashMap::new();
-            for (prop, raw) in data.defaults {
+            for (prop, raw) in data {
                 let Some((_, m)) = self.find_member(&class, &prop) else {
                     continue;
                 };
@@ -163,8 +155,7 @@ impl ClassDb {
             }
             table.insert(class, props);
         }
-        let overrides: serde_json::Value =
-            serde_json::from_str(include_str!("../../../data/api/default-overrides.json"))?;
+        let overrides: serde_json::Value = serde_json::from_str(overrides)?;
         for (class, props) in overrides.as_object().into_iter().flatten() {
             for (prop, value) in props.as_object().into_iter().flatten() {
                 let ty = match self.find_member(class, prop).map(|(_, m)| &m.kind) {
