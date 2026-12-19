@@ -240,6 +240,13 @@ impl Explorer {
                         s.error(e);
                     }
                 }
+                TreeAction::RestoreDefaults(id) => {
+                    if let Err(e) = s.edit(&sentez_dom::starters::CONFIG.restore, None, |dm| {
+                        sentez_dom::starters::restore(dm, id)
+                    }) {
+                        s.error(e);
+                    }
+                }
                 TreeAction::OpenScript(id) => s.open_script(id),
                 TreeAction::StartRename(id) => {
                     let text = s.dm.borrow().name(id).to_owned();

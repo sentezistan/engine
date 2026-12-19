@@ -27,6 +27,18 @@ pub fn show(ui: &mut Ui, s: &EditorSession, id: InstanceId, out: &mut Vec<TreeAc
     {
         out.push(TreeAction::Defaults(id));
     }
+    if [false, true]
+        .into_iter()
+        .any(|ch| sentez_dom::starters::container(&s.dm.borrow(), ch) == Some(id))
+        && entry(
+            ui,
+            &sentez_dom::starters::CONFIG.restore,
+            "",
+            !s.is_playing(),
+        )
+    {
+        out.push(TreeAction::RestoreDefaults(id));
+    }
     let m = &crate::config::theme().metrics;
     if s.dm.borrow().is_a(id, &m.document_class) && entry(ui, &m.open_document, "", true) {
         out.push(TreeAction::OpenScript(id));

@@ -299,6 +299,15 @@ impl EditorSession {
 
     // ---- play --------------------------------------------------------------------------
 
+    /// Default starter scripts the place lacks (older places saved before they were templated).
+    pub fn missing_defaults(&self) -> Vec<&'static str> {
+        let dm = self.dm.borrow();
+        [false, true]
+            .into_iter()
+            .filter_map(|c| sentez_dom::starters::container(&dm, c))
+            .flat_map(|p| sentez_dom::starters::missing(&dm, p))
+            .collect()
+    }
     pub fn play(&mut self) {
         self.start(RunMode::Play);
     }
@@ -306,9 +315,17 @@ impl EditorSession {
         if self.play.is_some() {
             return;
         }
+        let absent = self.missing_defaults();
         let snapshot = self.dm.borrow().clone();
         match LuauRuntime::new(self.dm.clone(), self.log.clone(), mode) {
             Ok(runtime) => {
+                if mode == RunMode::Play && !absent.is_empty() {
+                    self.info(format!(
+                        "Default scripts missing from StarterPlayer ({}); built-in copies are used for this session. Right-click StarterPlayerScripts or StarterCharacterScripts and choose \"{}\" to add them to the place.",
+                        absent.join(", "),
+                        sentez_dom::starters::CONFIG.insert
+                    ));
+                }
                 self.info(if mode == RunMode::Server {
                     "Run started"
                 } else {
@@ -500,4 +517,23 @@ fn gameplay_overrides_and_stop_isolation() {
     assert_eq!(s.selection, [id]);
     assert_eq!(s.open_scripts, [id]);
     assert!(s.history.can_undo());
+}
+
+#[test]
+fn legacy_place_play_suggests_inserting_default_scripts() {
+    let mut s = EditorSession::new();
+    assert!(s.missing_defaults().is_empty());
+    let folder = sentez_dom::starters::container(&s.dm.borrow(), false).unwrap();
+    let module = sentez_dom::starters::existing(&s.dm.borrow(), folder, "PlayerModule").unwrap();
+    s.dm.borrow_mut().destroy(module);
+    assert_eq!(s.missing_defaults(), ["PlayerModule"]);
+    s.play();
+    s.tick(1. / 60.);
+    assert!(s
+        .log
+        .lines()
+        .iter()
+        .any(|l| l.text.contains("Insert Default Player Scripts")));
+    s.stop();
+    assert_eq!(s.missing_defaults(), ["PlayerModule"]);
 }

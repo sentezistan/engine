@@ -15,5 +15,6 @@ pub enum TreeAction {
     StartRename(InstanceId),
     Rename(InstanceId, String),
     Defaults(InstanceId),
+    RestoreDefaults(InstanceId),
     OpenScript(InstanceId),
 }

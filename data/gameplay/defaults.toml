@@ -6,4 +6,5 @@ client = "LocalScript"
 player_module = "PlayerModule"
 animate = "Animate"
 insert = "Insert Default Player Scripts"
+restore = "Restore Default Player Scripts"
 bootstrap = ["PlayersService", "Avatar", "HumanoidService", "Movement", "CameraService", "InputService"]

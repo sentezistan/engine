@@ -12,6 +12,7 @@ pub struct Defaults {
     player_module: String,
     animate: String,
     pub insert: String,
+    pub restore: String,
     bootstrap: [String; 6],
 }
 pub static CONFIG: LazyLock<Defaults> = LazyLock::new(|| {
@@ -49,26 +50,52 @@ pub fn existing(dm: &DataModel, parent: InstanceId, name: &str) -> Option<Instan
         .copied()
         .find(|&id| dm.name(id) == name)
 }
-pub fn insert(dm: &mut DataModel, parent: InstanceId) -> Result<(), String> {
-    let character = container(dm, true) == Some(parent);
-    let mut add = |class: &str, name: &str, src: &str| -> Result<(), crate::DomError> {
-        if existing(dm, parent, name).is_none() {
-            let id = dm.create(class)?;
-            dm.set_property(id, names::Name, Variant::String(name.into()))?;
-            dm.set_property(id, names::Source, Variant::String(src.into()))?;
-            dm.set_parent(id, Some(parent))?;
-        }
-        Ok(())
-    };
+/// Class, name and original source of every default script a container should hold.
+pub fn entries(character: bool) -> Vec<(&'static str, &'static str, &'static str)> {
     let cfg = &*CONFIG;
     if character {
-        add(&cfg.client, &cfg.animate, source!("animate")).map_err(|e| e.to_string())?;
-    } else {
-        for (name, src) in bootstrap().chain([(cfg.player_module.as_str(), source!("controls"))]) {
-            add(&cfg.module, name, src).map_err(|e| e.to_string())?;
-        }
+        return vec![(&cfg.client, &cfg.animate, source!("animate"))];
+    }
+    bootstrap()
+        .chain([(cfg.player_module.as_str(), source!("controls"))])
+        .map(|(name, src)| (cfg.module.as_str(), name, src))
+        .collect()
+}
+/// Names of default scripts the container lacks.
+pub fn missing(dm: &DataModel, parent: InstanceId) -> Vec<&'static str> {
+    let character = container(dm, true) == Some(parent);
+    entries(character)
+        .into_iter()
+        .filter(|(_, name, _)| existing(dm, parent, name).is_none())
+        .map(|(_, name, _)| name)
+        .collect()
+}
+fn write(dm: &mut DataModel, parent: InstanceId, overwrite: bool) -> Result<(), String> {
+    let character = container(dm, true) == Some(parent);
+    for (class, name, src) in entries(character) {
+        let found = existing(dm, parent, name);
+        let result = match found {
+            Some(id) if overwrite => {
+                dm.set_property(id, names::Source, Variant::String(src.into()))
+            }
+            Some(_) => continue,
+            None => dm.create(class).and_then(|id| {
+                dm.set_property(id, names::Name, Variant::String(name.into()))?;
+                dm.set_property(id, names::Source, Variant::String(src.into()))?;
+                dm.set_parent(id, Some(parent))
+            }),
+        };
+        result.map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+/// Adds default scripts that are missing and leaves existing (possibly edited) ones alone.
+pub fn insert(dm: &mut DataModel, parent: InstanceId) -> Result<(), String> {
+    write(dm, parent, false)
+}
+/// Adds missing default scripts and resets the source of existing ones to the original.
+pub fn restore(dm: &mut DataModel, parent: InstanceId) -> Result<(), String> {
+    write(dm, parent, true)
 }
 pub fn populate(dm: &mut DataModel) -> Result<(), String> {
     let service = dm.get_service(&CONFIG.service).map_err(|e| e.to_string())?;

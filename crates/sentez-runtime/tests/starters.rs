@@ -1,0 +1,170 @@
+use sentez_dom::{starters, DataModel};
+use sentez_luau::{LuauRuntime, OutputLog, RunMode};
+use sentez_project::{place, templates};
+use sentez_runtime::Game;
+use sentez_types::Variant;
+use std::{cell::RefCell, rc::Rc};
+
+fn template(name: &str) -> DataModel {
+    let t = templates::builtin()
+        .into_iter()
+        .find(|t| t.name == name)
+        .unwrap();
+    templates::instantiate(sentez_reflection::embedded(), &t).unwrap()
+}
+fn set_source(dm: &mut DataModel, id: sentez_types::InstanceId, src: &str) {
+    dm.set_property(id, "Source", Variant::String(src.into()))
+        .unwrap();
+}
+fn game(dm: &DataModel) -> Game {
+    Game::from_json(&place::to_json(dm).unwrap()).unwrap()
+}
+fn texts(g: &Game) -> Vec<String> {
+    g.log.lines().into_iter().map(|l| l.text).collect()
+}
+
+#[test]
+fn new_places_hold_visible_editable_starter_scripts() {
+    for name in ["Baseplate", "Classic Baseplate", "Flat Terrain", "Empty"] {
+        let dm = template(name);
+        let player = starters::container(&dm, false).unwrap();
+        let character = starters::container(&dm, true).unwrap();
+        for (class, script, src) in starters::entries(false) {
+            let id = starters::existing(&dm, player, script).unwrap();
+            assert_eq!(dm.class(id), Some(class), "{name}/{script}");
+            assert_eq!(dm.property(id, "Source").unwrap().as_str(), Some(src));
+        }
+        let animate = starters::existing(&dm, character, "Animate").unwrap();
+        assert_eq!(dm.class(animate), Some("LocalScript"));
+        assert!(starters::missing(&dm, player).is_empty());
+        assert!(starters::missing(&dm, character).is_empty());
+    }
+}
+
+fn headless(
+    dm: DataModel,
+    mode: sentez_luau::RunMode,
+) -> (LuauRuntime, Rc<RefCell<DataModel>>, OutputLog) {
+    let dm = Rc::new(RefCell::new(dm));
+    let log = OutputLog::default();
+    let rt = LuauRuntime::new(dm.clone(), log.clone(), mode).unwrap();
+    (rt, dm, log)
+}
+fn humanoids(dm: &DataModel) -> usize {
+    let ws = dm.find_service("Workspace").unwrap();
+    dm.descendants(ws)
+        .iter()
+        .filter(|&&i| dm.class(i) == Some("Humanoid"))
+        .count()
+}
+
+#[test]
+fn edit_mode_has_no_character_and_runs_nothing() {
+    let mut dm = template("Baseplate");
+    let player = starters::container(&dm, false).unwrap();
+    let module = starters::existing(&dm, player, "PlayerModule").unwrap();
+    set_source(&mut dm, module, "print('edit ran');return {}");
+    let character = starters::container(&dm, true).unwrap();
+    let animate = starters::existing(&dm, character, "Animate").unwrap();
+    set_source(&mut dm, animate, "print('animate edit ran')");
+    let (rt, dm, log) = headless(dm, RunMode::Edit);
+    rt.step(0.1);
+    assert!(log.lines().is_empty());
+    let d = dm.borrow();
+    assert_eq!(humanoids(&d), 0);
+    assert!(d.children(d.find_service("Players").unwrap()).is_empty());
+}
+
+#[test]
+fn run_mode_is_server_only() {
+    let mut dm = template("Baseplate");
+    let player = starters::container(&dm, false).unwrap();
+    let module = starters::existing(&dm, player, "PlayerModule").unwrap();
+    set_source(&mut dm, module, "print('client ran');return {}");
+    let (rt, dm, log) = headless(dm, RunMode::Server);
+    rt.run_scripts();
+    rt.step(0.1);
+    assert!(log.lines().iter().all(|l| l.text != "client ran"));
+    assert_eq!(humanoids(&dm.borrow()), 0);
+    let players = dm.borrow().find_service("Players").unwrap();
+    assert!(dm.borrow().children(players).is_empty());
+}
+
+#[test]
+fn edited_scripts_roundtrip_and_play_uses_them() {
+    let mut dm = template("Baseplate");
+    let player = starters::container(&dm, false).unwrap();
+    let character = starters::container(&dm, true).unwrap();
+    let module = starters::existing(&dm, player, "PlayerModule").unwrap();
+    set_source(&mut dm, module, "print('my controls');return {}");
+    let animate = starters::existing(&dm, character, "Animate").unwrap();
+    set_source(&mut dm, animate, "print('my animate')");
+    let json = place::to_json(&dm).unwrap();
+    let (back, _) = place::from_json(sentez_reflection::embedded(), &json).unwrap();
+    let bp = starters::container(&back, false).unwrap();
+    let id = starters::existing(&back, bp, "PlayerModule").unwrap();
+    assert_eq!(
+        back.property(id, "Source").unwrap().as_str(),
+        Some("print('my controls');return {}")
+    );
+    let g = Game::from_json(&json).unwrap();
+    g.start();
+    g.tick(0.05);
+    let out = texts(&g);
+    assert!(out.contains(&"my controls".to_string()), "{out:?}");
+    assert!(out.contains(&"my animate".to_string()), "{out:?}");
+    assert!(!out.iter().any(|l| l.contains("Default scripts missing")));
+}
+
+#[test]
+fn legacy_place_without_starters_still_plays() {
+    let mut dm = template("Baseplate");
+    let player = starters::container(&dm, false).unwrap();
+    let character = starters::container(&dm, true).unwrap();
+    for id in [player, character] {
+        for child in dm.children(id).to_vec() {
+            dm.destroy(child);
+        }
+    }
+    let g = game(&dm);
+    g.start();
+    g.tick(0.05);
+    let ok = g
+        .runtime
+        .run_source(
+            "print(game.Players.LocalPlayer.Character.Humanoid.Health)",
+            "probe",
+            None,
+        )
+        .is_ok();
+    assert!(ok);
+    assert_eq!(texts(&g).last().map(String::as_str), Some("100"));
+}
+
+#[test]
+fn delete_then_restore_defaults() {
+    let mut dm = template("Baseplate");
+    let player = starters::container(&dm, false).unwrap();
+    let module = starters::existing(&dm, player, "PlayerModule").unwrap();
+    let controls = starters::existing(&dm, player, "InputService").unwrap();
+    dm.destroy(module);
+    set_source(&mut dm, controls, "return 'edited'");
+    assert_eq!(starters::missing(&dm, player), ["PlayerModule"]);
+    starters::insert(&mut dm, player).unwrap();
+    let controls = starters::existing(&dm, player, "InputService").unwrap();
+    assert_eq!(
+        dm.property(controls, "Source").unwrap().as_str(),
+        Some("return 'edited'")
+    );
+    assert!(starters::missing(&dm, player).is_empty());
+    starters::restore(&mut dm, player).unwrap();
+    let original = starters::entries(false)
+        .into_iter()
+        .find(|e| e.1 == "InputService")
+        .unwrap()
+        .2;
+    assert_eq!(
+        dm.property(controls, "Source").unwrap().as_str(),
+        Some(original)
+    );
+}
