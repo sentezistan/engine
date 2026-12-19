@@ -42,3 +42,22 @@ Server Run uses no local player or render callbacks. Pause releases held client 
 
 ## Rotation regression (build 13)
 Rustudio v0.10.4's play_server_character_tests drives a focused, joined player with keyboard transitions at 60 Hz. Here we drive the public input bridge in Baseplate, also varying frame duration. World position and heading must change; local limb offsets, sizes and unit axes must not.
+
+## Feel presets (`data/config/character_feel.toml`)
+
+Every movement constant of the embedded controller (`data/gameplay/movement.luau`) is data: acceleration and deceleration on ground and in air, facing smoothing, coyote time, jump buffer, step height, fall-speed cap, landing recovery, probe sizes, fixed step. `[base]` lists every key; `[presets.roblox]`, `[presets.third_person]` (default) and `[presets.platformer]` override what differs. Rate `0` means instant. Select a preset per spawn with the StarterPlayer attribute `CharacterFeelPreset` (name in `preset_attribute`). Rust only converts the TOML into `engine.feel` (`crates/sentez-luau/src/feel.rs`).
+
+The controller steps with an accumulator at `fixed_step`, so the same input for the same total time moves the character the same distance at 30, 60 or 120 Hz.
+
+Measured by `cargo test -p sentez-runtime --test feel` (headless, 60 Hz frames, WalkSpeed 16):
+
+| Quantity | third_person | roblox |
+|---|---:|---:|
+| Time to 99% of WalkSpeed | 0.1833 s (16 / 90) | 0.0167 s (one frame) |
+| Time to stop after release | 0.1333 s (16 / 120) | 0.0167 s |
+| Distance in 1 s at 30 / 60 / 120 Hz | 14.6437 / 14.6437 / 14.6437 studs | - |
+| Jump 0.05 s after leaving a ledge (coyote 0.12 s) | jumps | does not |
+| Jump pressed 0.025 s before landing (buffer 0.1 s) | jumps on landing | does not |
+| Jump pressed 0.5 s before landing | ignored | ignored |
+
+Not done in this pass: the Character Tuning panel and preset save/load, the camera preset file, the mannequin skinned rig, Animator/AnimationTrack and the modular `--!strict` module split (the existing modules are still `avatar`, `camera`, `controls`, `humanoid`, `input`, `movement`, `players`, `animate`).

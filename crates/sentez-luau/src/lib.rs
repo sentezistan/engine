@@ -16,6 +16,7 @@ mod api;
 mod convert;
 mod datatypes;
 mod error_text;
+mod feel;
 mod gameplay;
 mod globals;
 mod instance;

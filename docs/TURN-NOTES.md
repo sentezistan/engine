@@ -1,4 +1,18 @@
-# Viewport pass — build 14 baseline 3f944de
+# Build 16 — baseline 1e7bdb3
+
+Behavior reference: rustudio v0.10.4 a57bc23, read only. No external code, shaders or assets from it. Third-party asset: Quaternius UAL1 (CC0, CREDITS.md).
+
+| Task | Status | Evidence |
+|---|---|---|
+| 1 Organise / optimise / audit | **partly**: schema ownership and hard-coded feel constants only | `docs/AUDIT.md` lists what was not done (comparison, stress, PERF numbers, state-machine property tests) |
+| 2 Own schema | **done** | `data/schema/*.json`, `tools/convert_api_dump.py`, `schema.rs` tests, `docs/SCHEMA.md`; dump, `data/api`, updater removed |
+| 3 3D import | **partly**: importer, skeleton, clips, validation done; Studio integration, collision, instancing, GPU skinning not done | `crates/sentez-import` 12 tests incl. UAL1 65 joints / 43 clips; `docs/ASSETS.md` |
+| 4 Default character | **partly**: assets, retarget table, feel presets and measurements done | `data/characters/default/{UAL1_Standard.glb,rig.toml}`, `feel.rs` tests; everything else in 4a-4g open |
+| Hardware GPU, real keyboard/mouse feel, animation naturalness | not verified | no hardware in the sandbox |
+
+# Previous audit (build 14)
+
+## Viewport pass — build 14 baseline 3f944de
 
 Behavior reference: rustudio v0.10.4 a57bc23, read only. No external code, shaders or assets imported.
 

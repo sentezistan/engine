@@ -504,6 +504,7 @@ local b=Instance.new('Part',workspace);b.Anchored=true;b.Size=size;b.Position=po
 end
 block(Vector3.new(100,2,100),Vector3.new(0,-1,0))
 block(Vector3.new(20,1,10),Vector3.new(15,.5,0))
+game.StarterPlayer:SetAttribute('CharacterFeelPreset','roblox')
 "#,
         "test",
         None,
@@ -647,6 +648,12 @@ fn replaceable_controller() {
         if custom {
             rt.run_source("local s=Instance.new('LocalScript',game.StarterPlayer.StarterPlayerScripts);s.Name='ControlScript';s.Source='print(42)'","test",None).unwrap();
         }
+        rt.run_source(
+            "game.StarterPlayer:SetAttribute('CharacterFeelPreset','roblox')",
+            "test",
+            None,
+        )
+        .unwrap();
         rt.run_scripts();
         rt.input("Keyboard", "W", "Begin", 0., 0., 0.).unwrap();
         rt.step(0.05);

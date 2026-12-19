@@ -20,6 +20,10 @@ Legend: ✅ done and tested · 🟡 partial · ⬜ planned. Measured with `sente
 | M9 | Distribution: `.snpak` assets, Windows/Linux/macOS targets, Steamworks feature + `SteamService`, icons/metadata | 🟡 | single-file exe packing works |
 | M10 | Fidelity tooling: screenshot diffs vs references, `MECHANICS.md`-style tables, benchmarks | ⬜ | |
 
+| S | Own schema (`data/schema`), no Roblox dump | ✅ | `docs/SCHEMA.md`; `crates/sentez-reflection/tests/schema.rs` |
+| I | `sentez-import`: glTF 2.0 / OBJ, skins, clips, validation | 🟡 | importer layer tested on UAL1 (65 joints, 43 clips); Studio import command, MeshPart instances, collision, instancing, GPU skinning not done (`docs/ASSETS.md`) |
+| C | Default character: UAL1 mannequin asset + retarget table, feel presets | 🟡 | assets and `rig.toml` in `data/characters/default`, `character_feel.toml` with tests; skinned avatar, Animator/AnimationTrack, new animations, tuning panel, module split not done |
+
 ## Known limitations today
 * The Studio viewport uses the wgpu renderer (CPU reference renderer for headless shots): one directional light, no clouds/water, no point lights. Parts are Block/Ball/Cylinder/Wedge only (MeshPart/Union draw as blocks).
 * Physics runs only in Play (the editor never simulates; Stop restores the snapshot). No Character/Humanoid. No GUI objects.

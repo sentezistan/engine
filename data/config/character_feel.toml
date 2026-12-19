@@ -1,0 +1,53 @@
+# Character movement feel. Units: studs, seconds. A rate of 0 means "instant" (no smoothing).
+# `base` holds every key; each preset overrides only what differs. Selected per spawn by the
+# StarterPlayer attribute named in `preset_attribute`; `default_preset` applies otherwise.
+preset_attribute = "CharacterFeelPreset"
+default_preset = "third_person"
+
+[base]
+fixed_step = 0.008333333333333333   # physics step of the controller; remainders carry to the next frame
+max_frame_time = 0.25               # longest frame time simulated at once
+ground_accel = 0.0                  # studs/s^2 toward the wanted velocity while grounded
+ground_decel = 0.0                  # studs/s^2 toward rest while grounded and no input
+air_accel = 0.0
+air_decel = 0.0
+turn_rate = 24.0                    # exponential facing smoothing rate (1/s)
+coyote_time = 0.0                   # seconds after leaving a ledge in which a jump is still allowed
+jump_buffer = 0.0                   # seconds a jump press is remembered before landing
+step_height = 1.1                   # tallest ledge walked up without jumping
+max_fall_speed = 0.0                # studs/s, 0 = unlimited
+landing_recovery = 0.0              # seconds of reduced speed after a hard landing
+landing_speed_scale = 1.0
+jump_velocity_scale = 1.06          # multiplies JumpPower when UseJumpPower is on
+capsule_width = 1.4
+capsule_height = 3.6
+wall_skin = 0.02
+ground_snap = 0.08
+ceiling_probe = 2.3
+move_to_timeout = 8.0
+move_to_radius = 0.5
+climb_speed_scale = 0.7
+
+[presets.roblox]
+
+[presets.third_person]
+ground_accel = 90.0
+ground_decel = 120.0
+air_accel = 30.0
+air_decel = 12.0
+turn_rate = 14.0
+coyote_time = 0.12
+jump_buffer = 0.1
+max_fall_speed = 180.0
+landing_recovery = 0.12
+landing_speed_scale = 0.7
+
+[presets.platformer]
+ground_accel = 160.0
+ground_decel = 220.0
+air_accel = 90.0
+air_decel = 40.0
+turn_rate = 22.0
+coyote_time = 0.18
+jump_buffer = 0.15
+max_fall_speed = 120.0

@@ -117,3 +117,21 @@ asset caching, plugin marketplace, MCP bridges) stay out of scope per §A.
 ## G. Local editor quality follow-up
 
 This section supersedes the older scan for changed features. Project folders and history are implemented without cloud services. The file picker is native; desktop interaction is unverified. Asset Manager supports PNG/JPEG, simple OBJ and WAV inventory. Non-image formats are not rendered or played by the catalog. Project image IDs resolve in the Studio GPU sky; the software reference painter and standalone pack are not equivalent. The generated Rust identifier gate is not an exhaustive scan for all tuning constants. The menu intentionally omits unsupported actions instead of promising publishing or multi-client emulation. Starter service copies are single-process and do not emulate every respawn flag. PERF.md shows measurements rather than a frame-rate guarantee.
+
+## G. Build 16 status (this pass)
+
+| Item | Status | Notes |
+|---|---|---|
+| Own class/property schema, dump removed | **done** | `docs/SCHEMA.md`, counts proven by test |
+| glTF / OBJ importer layer, skeleton and clip import | **done** | `docs/ASSETS.md` |
+| Studio "Import 3D", drag-and-drop, MeshPart/Model instances, MeshId binding, `.snplace` embedding | open | |
+| Convex hull / trimesh collision for imported meshes, instanced drawing | open | |
+| GPU skinning, Bone/Motor6D from skin, clip playback in the renderer | open | |
+| Animator / Animation / AnimationTrack / KeyframeSequence API, `sentez://anim/` ids | open | |
+| Missing animations (climb, strafe, backward, fall) | open | |
+| Mannequin as the default avatar, RigType "Pro", StarterCharacter / AutoLoads / LoadCharacter verification, Rig Builder NPC | open | existing avatar is still the block rig |
+| Feel presets (`roblox`, `third_person`, `platformer`), coyote time, jump buffer, fixed step | **done** | `data/config/character_feel.toml`, measured in `docs/CHARACTER.md` |
+| Camera preset file, Character Tuning panel, preset save/load | open | |
+| Luau module split with `--!strict`, "Restore Defaults" for the new modules | open | |
+| Stress tests, profiling, instancing/culling/LOD, async work | open | `docs/AUDIT.md` |
+| rustudio side-by-side render comparison | open | |
