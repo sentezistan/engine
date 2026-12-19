@@ -9,3 +9,22 @@ The v0.10.4 browser separates search, import and DOM usage discovery. This local
 Verification: `asset_round_trip` checks invalid bytes and path traversal, duplicate import prevention, binding to a Sky face, scene save/reload, usage discovery and a missing image. Desktop file selection and non-image previews are not covered by this test.
 
 Rustudio v0.10.4 asset_manager/ui.rs separates scope, search, grid/list and details. Here the roots are built-in and project, not online accounts. Browse nested path prefixes, resize previews and drag an ID to an editable Content field. Right-click Rename focuses the inspector; Delete requires confirmation; Find Usages refreshes the selection and paths. Import validates PNG/JPEG, WAV or OBJ before creating a file. `--assets --screenshot path` isolates the real panel.
+
+## 3D model import (`sentez-import`)
+
+Status: **importer layer done and tested; Studio integration not done** (see the table).
+
+* Formats are data: `data/config/import_formats.toml` (`glTF 2.0` `.gltf/.glb`, `Wavefront OBJ`) plus size/vertex/node limits. `FormatRegistry` maps a file name to an importer implementing `ModelImporter`.
+* Output is the neutral `ImportedModel`: node tree with TRS, meshes with primitives (positions, normals — generated when absent — UV0, indices, joints, weights), materials (base colour, metallic, roughness, encoded base-colour texture bytes), skins (joint nodes, inverse bind matrices) and animation clips (translation / rotation / scale channels, step / linear / cubic-spline sampling, `ImportedModel::pose` and `joint_matrices`).
+* glTF: triangles, strips and fans; GLB chunk, `data:` URIs and external files through `ImportContext::resolver`. OBJ: `o`/`g` groups become nodes, `usemtl` splits primitives, `.mtl` `Kd`/`d`/`map_Kd` through the resolver, negative indices, polygon fan triangulation, vertex de-duplication.
+* Robustness: `validate` rejects out-of-range indices, joints, material and node references, non-finite positions, unsorted keys; the registry converts importer panics into `Malformed` errors. Messages are sentences naming the format and cause ("Malformed OBJ file: line 2: index 4 is out of range").
+* Evidence (`cargo test -p sentez-import`): `UAL1_Standard.glb` imports with 65 joints, 43 clips, one skinned mesh of two primitives, weights summing to 1, rest-pose joint matrices equal to identity (validates inverse bind + hierarchy), `Walk_Loop` moving the left foot, hierarchy equal to `data/characters/default/rig.toml`, truncated / corrupted / garbage input giving errors, OBJ cube with quads, UV and material, size-limit rejection.
+
+| Requirement | State |
+|---|---|
+| glTF/OBJ parsing, hierarchy, materials, normals, UV, skin, weights, clips | done (tests above) |
+| Importer trait + data format registry | done |
+| Corrupt file does not crash, readable error | done |
+| Asset Manager drag-and-drop and "Import 3D" command, MeshPart/Model instances in Workspace, MeshId/TextureID binding, `.snplace` embedding | **not done** |
+| Convex hull / trimesh collision from imported meshes, instanced drawing of repeated meshes | **not done** |
+| GPU skinning, Bone/Motor6D creation, clip playback in the renderer, skinned-pixel test | **not done** |

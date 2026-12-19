@@ -5,6 +5,7 @@
 ```
 sentez-types        Vector3, CFrame, Color3, UDim2, EnumValue, InstanceId, Variant        (no deps but glam/serde)
 sentez-reflection   ClassDb from data/schema/*.json + defaults: classes, members, enums, inheritance
+sentez-import       glTF 2.0 / OBJ importers -> ImportedModel (nodes, meshes, skins, clips); data/config/import_formats.toml (no deps on the DOM yet)
 sentez-dom          DataModel: Instance tree, services, change events (DomEvent), undo History, virtual props
 sentez-luau         Real Luau VM (mlua): Instance userdata, signals, task scheduler, datatypes, Enum, API registry
 sentez-render       Scene extraction, Studio-style camera, picking, reference software renderer, egui painter

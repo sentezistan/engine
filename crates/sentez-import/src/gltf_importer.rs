@@ -1,0 +1,323 @@
+use crate::{
+    malformed, normals, Channel, ChannelProperty, Clip, ImportContext, ImportError, ImportedModel,
+    ImportedNode, Interpolation, Limits, Material, MeshData, ModelImporter, Names, Primitive, Skin,
+    Texture, Trs,
+};
+use base64::Engine;
+use glam::{Mat4, Quat, Vec3, Vec4};
+use gltf::animation::util::ReadOutputs;
+
+const FORMAT: &str = "glTF";
+
+pub struct GltfImporter {
+    pub limits: Limits,
+    pub names: Names,
+}
+
+impl ModelImporter for GltfImporter {
+    fn id(&self) -> &'static str {
+        "gltf"
+    }
+
+    fn import(&self, bytes: &[u8], ctx: &ImportContext) -> Result<ImportedModel, ImportError> {
+        let gltf = gltf::Gltf::from_slice(bytes).map_err(|e| malformed(FORMAT, e))?;
+        let doc = &gltf.document;
+        if doc.nodes().len() > self.limits.max_nodes {
+            return Err(ImportError::LimitExceeded {
+                what: "nodes",
+                count: doc.nodes().len(),
+                limit: self.limits.max_nodes,
+            });
+        }
+        let buffers = load_buffers(doc, gltf.blob.as_deref(), ctx)?;
+        let data = |b: gltf::Buffer| buffers.get(b.index()).map(Vec::as_slice);
+
+        let mut model = ImportedModel::default();
+        let mut texture_of_image = vec![None; doc.images().len()];
+        for m in doc.materials() {
+            let pbr = m.pbr_metallic_roughness();
+            let texture = match pbr.base_color_texture() {
+                Some(info) => {
+                    let image = info.texture().source();
+                    let slot = &mut texture_of_image[image.index()];
+                    if slot.is_none() {
+                        if let Some(t) = load_texture(&image, &buffers, ctx, &self.names)? {
+                            model.textures.push(t);
+                            *slot = Some(model.textures.len() - 1);
+                        }
+                    }
+                    *slot
+                }
+                None => None,
+            };
+            model.materials.push(Material {
+                name: m.name().unwrap_or(&self.names.material).to_string(),
+                base_color: pbr.base_color_factor(),
+                base_color_texture: texture,
+                metallic: pbr.metallic_factor(),
+                roughness: pbr.roughness_factor(),
+            });
+        }
+
+        for mesh in doc.meshes() {
+            let mut out = MeshData {
+                name: mesh.name().unwrap_or(&self.names.mesh).to_string(),
+                primitives: Vec::new(),
+            };
+            for prim in mesh.primitives() {
+                if let Some(p) = read_primitive(&prim, &data)? {
+                    out.primitives.push(p);
+                }
+            }
+            model.meshes.push(out);
+        }
+
+        for (i, node) in doc.nodes().enumerate() {
+            let (translation, rotation, scale) = node.transform().decomposed();
+            model.nodes.push(ImportedNode {
+                name: node
+                    .name()
+                    .map_or_else(|| format!("{}{i}", self.names.node_prefix), str::to_string),
+                parent: None,
+                children: node.children().map(|c| c.index()).collect(),
+                local: Trs {
+                    translation: Vec3::from(translation),
+                    rotation: Quat::from_array(rotation).normalize(),
+                    scale: Vec3::from(scale),
+                },
+                mesh: node.mesh().map(|m| m.index()),
+                skin: node.skin().map(|s| s.index()),
+            });
+        }
+        for i in 0..model.nodes.len() {
+            for c in model.nodes[i].children.clone() {
+                if model.nodes[c].parent.replace(i).is_some() {
+                    return Err(malformed(FORMAT, format!("node {c} has two parents")));
+                }
+            }
+        }
+        model.roots = (0..model.nodes.len())
+            .filter(|&i| model.nodes[i].parent.is_none())
+            .collect();
+
+        for skin in doc.skins() {
+            let joints: Vec<usize> = skin.joints().map(|j| j.index()).collect();
+            let inverse_bind = skin
+                .reader(data)
+                .read_inverse_bind_matrices()
+                .map(|it| it.map(|m| Mat4::from_cols_array_2d(&m)).collect())
+                .unwrap_or_else(|| vec![Mat4::IDENTITY; joints.len()]);
+            model.skins.push(Skin {
+                name: skin.name().unwrap_or(&self.names.skin).to_string(),
+                joints,
+                inverse_bind,
+                skeleton_root: skin.skeleton().map(|n| n.index()),
+            });
+        }
+
+        for anim in doc.animations() {
+            model.clips.push(read_clip(&anim, &data, &self.names)?);
+        }
+        Ok(model)
+    }
+}
+
+fn read_primitive<'s>(
+    prim: &gltf::Primitive,
+    data: &impl for<'b> Fn(gltf::Buffer<'b>) -> Option<&'s [u8]>,
+) -> Result<Option<Primitive>, ImportError> {
+    use gltf::mesh::Mode;
+    if !matches!(
+        prim.mode(),
+        Mode::Triangles | Mode::TriangleStrip | Mode::TriangleFan
+    ) {
+        return Ok(None);
+    }
+    let reader = prim.reader(data);
+    let positions: Vec<[f32; 3]> = reader
+        .read_positions()
+        .ok_or_else(|| malformed(FORMAT, "a mesh primitive has no readable POSITION data"))?
+        .collect();
+    let raw: Vec<u32> = match reader.read_indices() {
+        Some(i) => i.into_u32().collect(),
+        None => (0..positions.len() as u32).collect(),
+    };
+    let indices = match prim.mode() {
+        Mode::TriangleStrip => raw
+            .windows(3)
+            .enumerate()
+            .flat_map(|(i, w)| {
+                if i % 2 == 0 {
+                    [w[0], w[1], w[2]]
+                } else {
+                    [w[1], w[0], w[2]]
+                }
+            })
+            .collect(),
+        Mode::TriangleFan => raw
+            .windows(2)
+            .skip(1)
+            .flat_map(|w| [raw[0], w[0], w[1]])
+            .collect(),
+        _ => raw,
+    };
+    let normals = match reader.read_normals() {
+        Some(n) => n.collect(),
+        None => normals::smooth(&positions, &indices),
+    };
+    let uvs = reader
+        .read_tex_coords(0)
+        .map(|t| t.into_f32().collect())
+        .unwrap_or_default();
+    let joints: Vec<[u16; 4]> = reader
+        .read_joints(0)
+        .map(|j| j.into_u16().collect())
+        .unwrap_or_default();
+    let mut weights: Vec<[f32; 4]> = reader
+        .read_weights(0)
+        .map(|w| w.into_f32().collect())
+        .unwrap_or_default();
+    for w in &mut weights {
+        let sum: f32 = w.iter().sum();
+        if sum > 0.0 && (sum - 1.0).abs() > 1e-4 {
+            w.iter_mut().for_each(|x| *x /= sum);
+        }
+    }
+    Ok(Some(Primitive {
+        positions,
+        normals,
+        uvs,
+        indices,
+        joints,
+        weights,
+        material: prim.material().index(),
+    }))
+}
+
+fn read_clip<'s>(
+    anim: &gltf::Animation,
+    data: &impl for<'b> Fn(gltf::Buffer<'b>) -> Option<&'s [u8]>,
+    names: &Names,
+) -> Result<Clip, ImportError> {
+    let mut clip = Clip {
+        name: anim.name().unwrap_or(&names.animation).to_string(),
+        duration: 0.0,
+        channels: Vec::new(),
+    };
+    for ch in anim.channels() {
+        let reader = ch.reader(data);
+        let Some(times) = reader.read_inputs().map(|i| i.collect::<Vec<f32>>()) else {
+            continue;
+        };
+        let (property, values): (ChannelProperty, Vec<Vec4>) = match reader.read_outputs() {
+            Some(ReadOutputs::Translations(t)) => (
+                ChannelProperty::Translation,
+                t.map(|v| Vec3::from(v).extend(0.0)).collect(),
+            ),
+            Some(ReadOutputs::Scales(s)) => (
+                ChannelProperty::Scale,
+                s.map(|v| Vec3::from(v).extend(0.0)).collect(),
+            ),
+            Some(ReadOutputs::Rotations(r)) => (
+                ChannelProperty::Rotation,
+                r.into_f32().map(Vec4::from).collect(),
+            ),
+            _ => continue,
+        };
+        clip.duration = clip.duration.max(times.last().copied().unwrap_or(0.0));
+        clip.channels.push(Channel {
+            node: ch.target().node().index(),
+            property,
+            interpolation: match ch.sampler().interpolation() {
+                gltf::animation::Interpolation::Step => Interpolation::Step,
+                gltf::animation::Interpolation::Linear => Interpolation::Linear,
+                gltf::animation::Interpolation::CubicSpline => Interpolation::CubicSpline,
+            },
+            times,
+            values,
+        });
+    }
+    Ok(clip)
+}
+
+fn decode_data_uri(uri: &str) -> Option<Vec<u8>> {
+    let (_, payload) = uri.strip_prefix("data:")?.split_once(";base64,")?;
+    base64::engine::general_purpose::STANDARD
+        .decode(payload)
+        .ok()
+}
+
+fn external(uri: &str, ctx: &ImportContext) -> Result<Vec<u8>, ImportError> {
+    if let Some(bytes) = decode_data_uri(uri) {
+        return Ok(bytes);
+    }
+    if uri.starts_with("data:") {
+        return Err(malformed(FORMAT, "unsupported data URI"));
+    }
+    let name = uri.replace("%20", " ");
+    ctx.resolver
+        .and_then(|r| r(&name))
+        .ok_or(ImportError::MissingResource(name))
+}
+
+fn load_buffers(
+    doc: &gltf::Document,
+    blob: Option<&[u8]>,
+    ctx: &ImportContext,
+) -> Result<Vec<Vec<u8>>, ImportError> {
+    doc.buffers()
+        .map(|b| {
+            let bytes = match b.source() {
+                gltf::buffer::Source::Bin => blob
+                    .map(<[u8]>::to_vec)
+                    .ok_or_else(|| malformed(FORMAT, "missing GLB binary chunk"))?,
+                gltf::buffer::Source::Uri(uri) => external(uri, ctx)?,
+            };
+            if bytes.len() < b.length() {
+                return Err(malformed(FORMAT, "a buffer is shorter than declared"));
+            }
+            Ok(bytes)
+        })
+        .collect()
+}
+
+fn load_texture(
+    image: &gltf::Image,
+    buffers: &[Vec<u8>],
+    ctx: &ImportContext,
+    names: &Names,
+) -> Result<Option<Texture>, ImportError> {
+    let (bytes, mime) = match image.source() {
+        gltf::image::Source::View { view, mime_type } => {
+            let buf = &buffers[view.buffer().index()];
+            let range = view.offset()..view.offset() + view.length();
+            let slice = buf
+                .get(range)
+                .ok_or_else(|| malformed(FORMAT, "an image view is out of range"))?;
+            (slice.to_vec(), mime_type.to_string())
+        }
+        gltf::image::Source::Uri { uri, mime_type } => {
+            let mime = mime_type.map_or_else(
+                || {
+                    if uri.ends_with(".png") {
+                        "image/png"
+                    } else {
+                        "image/jpeg"
+                    }
+                    .to_string()
+                },
+                str::to_string,
+            );
+            match external(uri, ctx) {
+                Ok(b) => (b, mime),
+                Err(ImportError::MissingResource(_)) => return Ok(None),
+                Err(e) => return Err(e),
+            }
+        }
+    };
+    Ok(Some(Texture {
+        name: image.name().unwrap_or(&names.texture).to_string(),
+        mime,
+        bytes,
+    }))
+}

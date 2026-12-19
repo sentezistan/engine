@@ -1,0 +1,25 @@
+# Model import formats. `importer` selects the implementation registered in sentez-import.
+[[format]]
+id = "gltf"
+label = "glTF 2.0"
+extensions = ["gltf", "glb"]
+importer = "gltf"
+
+[[format]]
+id = "obj"
+label = "Wavefront OBJ"
+extensions = ["obj"]
+importer = "obj"
+
+[limits]
+max_file_bytes = 268435456
+max_vertices = 8000000
+max_nodes = 65536
+
+[names]
+mesh = "Mesh"
+node_prefix = "Node"
+material = "Material"
+texture = "Texture"
+skin = "Skin"
+animation = "Animation"
