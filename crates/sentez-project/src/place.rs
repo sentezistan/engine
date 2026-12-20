@@ -4,7 +4,10 @@ use sentez_reflection::ClassDb;
 use sentez_types::{InstanceId, Variant};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::io::{self, Write};
+use std::path::Path;
 use std::sync::Arc;
+use tempfile::NamedTempFile;
 
 pub const FORMAT: &str = "sentez-engine-place";
 pub const VERSION: u32 = 1;
@@ -95,9 +98,33 @@ pub fn to_json(dm: &DataModel) -> Result<String, ProjectError> {
     Ok(serde_json::to_string_pretty(&file)?)
 }
 
-pub fn save(dm: &DataModel, path: &std::path::Path) -> Result<(), ProjectError> {
-    std::fs::write(path, to_json(dm)?)?;
+fn atomic_write(
+    path: &Path,
+    write: impl FnOnce(&mut std::fs::File) -> io::Result<()>,
+    replace: impl FnOnce(NamedTempFile, &Path) -> io::Result<()>,
+) -> io::Result<()> {
+    let dir = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    let mut tmp = NamedTempFile::new_in(dir)?;
+    write(tmp.as_file_mut())?;
+    tmp.as_file().sync_all()?;
+    replace(tmp, path)
+}
+
+fn persist(tmp: NamedTempFile, path: &Path) -> io::Result<()> {
+    tmp.persist(path).map(|_| ()).map_err(|e| e.error)
+}
+
+fn save_json(path: &Path, json: String) -> Result<(), ProjectError> {
+    atomic_write(path, |f| f.write_all(json.as_bytes()), persist)?;
     Ok(())
+}
+
+pub fn save(dm: &DataModel, path: &Path) -> Result<(), ProjectError> {
+    save_json(path, to_json(dm)?)
+}
+
+pub fn save_selection(dm: &DataModel, ids: &[InstanceId], path: &Path) -> Result<(), ProjectError> {
+    save_json(path, selection_to_json(dm, ids)?)
 }
 
 /// Serialises the given instances (with their descendants) as a reusable model file.
@@ -236,6 +263,63 @@ pub fn load(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn partial_write_preserves_old_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("game.snplace");
+        std::fs::write(&path, b"original").unwrap();
+        let result = atomic_write(
+            &path,
+            |f| {
+                f.write_all(b"half")?;
+                Err(io::ErrorKind::WriteZero.into())
+            },
+            persist,
+        );
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::WriteZero);
+        assert_eq!(std::fs::read(path).unwrap(), b"original");
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+    }
+
+    #[test]
+    fn failed_replace_preserves_old_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("game.snplace");
+        std::fs::write(&path, b"original").unwrap();
+        let result = atomic_write(
+            &path,
+            |f| f.write_all(b"complete"),
+            |tmp, dest| {
+                assert_eq!(tmp.path().parent(), dest.parent());
+                assert_eq!(std::fs::read(tmp.path()).unwrap(), b"complete");
+                Err(io::ErrorKind::PermissionDenied.into())
+            },
+        );
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(std::fs::read(path).unwrap(), b"original");
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+    }
+
+    #[test]
+    fn replaced_place_reopens_and_model_uses_same_writer() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("game.snplace");
+        std::fs::write(&path, b"original").unwrap();
+        let db = sentez_reflection::embedded();
+        let mut dm = DataModel::new(db.clone());
+        let ws = dm.get_service("Workspace").unwrap();
+        save(&dm, &path).unwrap();
+        let (back, warnings) = load(db, &path).unwrap();
+        assert!(warnings.is_empty());
+        assert_eq!(to_json(&back).unwrap(), to_json(&dm).unwrap());
+        let model = dir.path().join("part.snmodel");
+        save_selection(&dm, &[ws], &model).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(model).unwrap(),
+            selection_to_json(&dm, &[ws]).unwrap()
+        );
+    }
 
     #[test]
     fn roundtrip_preserves_tree_and_props() {

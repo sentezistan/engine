@@ -276,11 +276,7 @@ impl EditorSession {
 
     pub fn save_selection_to(&mut self, path: std::path::PathBuf) {
         let ids = self.movable_selection();
-        let json = sentez_project::place::selection_to_json(&self.dm.borrow(), &ids);
-        match json
-            .map_err(|e| e.to_string())
-            .and_then(|j| std::fs::write(&path, j).map_err(|e| e.to_string()))
-        {
+        match sentez_project::place::save_selection(&self.dm.borrow(), &ids, &path) {
             Ok(()) => self.info(format!("Saved {}", path.display())),
             Err(e) => self.error(format!("Could not save {}: {e}", path.display())),
         }

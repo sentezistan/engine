@@ -434,6 +434,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn failed_save_keeps_dirty_and_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = EditorSession::new();
+        let original = dir.path().join("original.snplace");
+        s.save_to(original.clone());
+        s.insert("Part");
+        assert!(s.dirty);
+        s.save_to(dir.path().to_owned());
+        assert!(s.dirty);
+        assert_eq!(s.path, Some(original));
+    }
+
+    #[test]
     fn insert_undo_and_script_source() {
         let mut s = EditorSession::new();
         let before = s.dm.borrow().len();
