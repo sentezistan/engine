@@ -8,6 +8,7 @@ pub struct Controls {
     grab: Option<Grab>,
     velocity: Vec3,
     remaining: Vec3,
+    gate: super::key_gate::KeyGate<egui::Key>,
     pub seen: bool,
 }
 struct Grab {
@@ -190,8 +191,28 @@ impl Controls {
         }
         let active = (resp.hovered() || self.grab.is_some()) && !ui.ctx().wants_keyboard_input();
         let (target, dt, focus) = ui.input(|i| {
-            let ax = |p, n| (i.key_down(p) as i32 - i.key_down(n) as i32) as f32;
             use egui::Key::*;
+            let blocked = super::key_gate::blocks_movement(&i.modifiers);
+            let pressed = i
+                .events
+                .iter()
+                .filter_map(|e| match e {
+                    egui::Event::Key {
+                        key,
+                        pressed: true,
+                        repeat: false,
+                        ..
+                    } => Some(*key),
+                    _ => None,
+                })
+                .collect();
+            if i.focused {
+                self.gate.step(&i.keys_down, &pressed, blocked);
+            } else {
+                self.gate.reset();
+            }
+            let held = self.gate.effective();
+            let ax = |p, n| (held.contains(&p) as i32 - held.contains(&n) as i32) as f32;
             let mut v = Vec3::ZERO;
             if active && i.focused {
                 v = (cam.right() * ax(D, A) + Vec3::Y * ax(E, Q) + cam.forward() * ax(W, S))
@@ -208,7 +229,7 @@ impl Controls {
                     * c.scroll_zoom
                     * c.zoom_scale;
             }
-            (v, i.unstable_dt, active && i.key_pressed(F))
+            (v, i.unstable_dt, active && !blocked && i.key_pressed(F))
         });
         if std::mem::take(&mut s.focus_request) || focus {
             let dm = s.dm.borrow();

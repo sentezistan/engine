@@ -3,6 +3,7 @@
 mod camera_input;
 pub(crate) mod camera_sync;
 mod frame_graph;
+pub mod key_gate;
 mod outline;
 mod play_input;
 mod stats_overlay;

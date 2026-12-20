@@ -1,15 +1,18 @@
+use super::key_gate::KeyGate;
 use egui::{Event, PointerButton, Response, Ui};
 use sentez_luau::LuauRuntime;
+use std::collections::HashSet;
+
+const SHIFT_KEY: &str = "LeftShift";
 
 pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
     let rect = resp.rect;
     let blocked = ui.memory(|m| m.focused().is_some_and(|id| id != resp.id));
-    let (events, delta, wheel, shift, focus, pt) = ui.input(|i| {
+    let (events, delta, wheel, focus, pt) = ui.input(|i| {
         (
             i.events.clone(),
             i.pointer.motion().unwrap_or_else(|| i.pointer.delta()),
             i.raw_scroll_delta.y,
-            i.modifiers.shift,
             i.focused,
             i.pointer.hover_pos().unwrap_or(rect.center()) - rect.min,
         )
@@ -20,6 +23,14 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
         }
     };
     if blocked || !focus {
+        let gate_id = resp.id.with("key_gate");
+        let released = ui.data_mut(|d| {
+            d.get_temp_mut_or_default::<KeyGate<String>>(gate_id)
+                .reset()
+        });
+        for (key, _) in released {
+            send("Keyboard", &key, "End", 0.);
+        }
         send("Blur", "", "End", 0.);
         return;
     }
@@ -31,20 +42,44 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
         if resp.hovered() { wheel } else { 0. },
     );
     let phase = |down| if down { "Begin" } else { "End" };
-    let id = resp.id.with("shift");
-    let old = ui.data_mut(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-    if shift != old {
-        send("Keyboard", "LeftShift", phase(shift), 0.);
-        ui.data_mut(|d| d.insert_temp(id, shift));
+    let (down, pressed, blocked) = ui.input(|i| {
+        let mut down: HashSet<String> = i.keys_down.iter().map(|k| format!("{k:?}")).collect();
+        if i.modifiers.shift {
+            down.insert(SHIFT_KEY.to_owned());
+        }
+        let pressed: HashSet<String> = i
+            .events
+            .iter()
+            .filter_map(|e| match e {
+                Event::Key {
+                    key,
+                    pressed: true,
+                    repeat: false,
+                    ..
+                } => Some(format!("{key:?}")),
+                _ => None,
+            })
+            .collect();
+        (
+            down,
+            pressed,
+            super::key_gate::blocks_movement(&i.modifiers),
+        )
+    });
+    let mut pressed = pressed;
+    if down.contains(SHIFT_KEY) {
+        pressed.insert(SHIFT_KEY.to_owned());
+    }
+    let gate_id = resp.id.with("key_gate");
+    let transitions = ui.data_mut(|d| {
+        d.get_temp_mut_or_default::<KeyGate<String>>(gate_id)
+            .step(&down, &pressed, blocked)
+    });
+    for (key, state) in transitions {
+        send("Keyboard", &key, phase(state), 0.);
     }
     for event in events {
         match event {
-            Event::Key {
-                key,
-                pressed,
-                repeat: false,
-                ..
-            } => send("Keyboard", &format!("{key:?}"), phase(pressed), 0.),
             Event::PointerButton {
                 button, pressed, ..
             } if resp.hovered() || !pressed => {
