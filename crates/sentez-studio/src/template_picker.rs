@@ -47,11 +47,9 @@ impl Picker {
             Ok((dm, warnings)) => {
                 let snap = s.snap;
                 s.stop();
-                *s = EditorSession::with_model(dm, Some(file));
+                *s = EditorSession::with_model(dm, Some(file.clone()));
                 s.snap = snap;
-                for w in warnings {
-                    s.log.push(sentez_luau::LogKind::Warning, w, 0.0);
-                }
+                s.report_load(file, warnings);
                 if let Some(f) = history_file() {
                     if let Err(e) = folder::remember(&f, path) {
                         s.error(e.to_string());
@@ -200,6 +198,38 @@ impl Picker {
         }
     }
 }
+#[test]
+fn recovery_preserves_source_and_allows_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("original.snplace");
+    let original = br#"{"format":"sentez-engine-place","version":1,"api_version":"test","children":[{"class":"FutureParent","children":[{"class":"Part"}]}]}"#;
+    std::fs::write(&source, original).unwrap();
+    for picker in [true, false] {
+        let mut s = empty();
+        if picker {
+            Picker::default().load(&mut s, source.clone());
+        } else {
+            s.open(source.clone());
+        }
+        let recovery = s.recovery.as_mut().unwrap();
+        assert!(recovery.visible && recovery.report[0].contains("Part"));
+        recovery.visible = false;
+        s.dirty = true;
+        s.save_to(dir.path().join(".").join("original.snplace"));
+        assert!(s.dirty && s.recovery.as_ref().unwrap().visible);
+        s.save_selection_to(source.clone());
+        assert_eq!(std::fs::read(&source).unwrap(), original);
+        let copy = dir.path().join("copy.snplace");
+        s.save_to(copy.clone());
+        assert_eq!(s.path.as_ref(), Some(&copy));
+        assert!(!s.dirty);
+        s.save_to(source.clone());
+        assert_eq!(std::fs::read(&source).unwrap(), original);
+        s.open(copy);
+        assert!(s.recovery.is_none());
+    }
+}
+
 #[test]
 fn home_has_no_place() {
     let a = crate::app::StudioApp::launch(None);

@@ -1,3 +1,7 @@
+[recovery]
+title = "Recovery mode — some project data could not be loaded"
+hint = "The original file is protected. Use File > Save As to save a separate copy."
+
 # Default dock layout. `size` is the share of the window a new side/bottom group takes.
 # `below` stacks a panel under another one (`fraction` = share kept by the upper panel).
 [[panel]]

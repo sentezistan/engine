@@ -275,6 +275,9 @@ impl EditorSession {
     }
 
     pub fn save_selection_to(&mut self, path: std::path::PathBuf) {
+        if self.protects_original(&path) {
+            return;
+        }
         let ids = self.movable_selection();
         match sentez_project::place::save_selection(&self.dm.borrow(), &ids, &path) {
             Ok(()) => self.info(format!("Saved {}", path.display())),

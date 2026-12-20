@@ -33,7 +33,15 @@ pub struct PlayState {
     pub runtime: LuauRuntime,
 }
 
+pub(crate) struct Recovery {
+    source: PathBuf,
+    canonical: PathBuf,
+    pub report: Vec<String>,
+    pub visible: bool,
+}
+
 pub struct EditorSession {
+    pub(crate) recovery: Option<Recovery>,
     pub dm: Rc<RefCell<DataModel>>,
     pub history: History,
     pub selection: Vec<InstanceId>,
@@ -77,6 +85,7 @@ impl EditorSession {
             history: History::default(),
             selection: Vec::new(),
             explorer_matches: None,
+            recovery: None,
             path,
             dirty: false,
             log,
@@ -126,15 +135,47 @@ impl EditorSession {
                 *self = Self::with_model(dm, Some(path.clone()));
                 self.log = log;
                 self.info(format!("Opened {}", path.display()));
-                for w in warnings {
-                    self.log.push(sentez_luau::LogKind::Warning, w, 0.0);
-                }
+                self.report_load(path, warnings);
             }
             Err(e) => self.error(format!("Could not open {}: {e}", path.display())),
         }
     }
 
+    pub(crate) fn report_load(&mut self, source: PathBuf, warnings: Vec<String>) {
+        if warnings.is_empty() {
+            return;
+        }
+        self.error(config::recovery_labels().hint.as_str());
+        for w in &warnings {
+            self.log.push(sentez_luau::LogKind::Warning, w, 0.0);
+        }
+        self.recovery = Some(Recovery {
+            canonical: source.canonicalize().unwrap_or_else(|_| source.clone()),
+            source,
+            report: warnings,
+            visible: true,
+        });
+    }
+
+    pub(crate) fn protects_original(&mut self, path: &std::path::Path) -> bool {
+        let Some(recovery) = &mut self.recovery else {
+            return false;
+        };
+        if path == recovery.source
+            || path == recovery.canonical
+            || path.canonicalize().is_ok_and(|p| p == recovery.canonical)
+        {
+            recovery.visible = true;
+            self.error(config::recovery_labels().hint.as_str());
+            return true;
+        }
+        false
+    }
+
     pub fn save_to(&mut self, path: PathBuf) {
+        if self.protects_original(&path) {
+            return;
+        }
         if self.is_playing() {
             self.error("Stop Play before saving");
             return;
@@ -142,6 +183,9 @@ impl EditorSession {
         match sentez_project::place::save(&self.dm.borrow(), &path) {
             Ok(()) => {
                 self.info(format!("Saved {}", path.display()));
+                if let Some(recovery) = &mut self.recovery {
+                    recovery.visible = false;
+                }
                 self.path = Some(path);
                 self.dirty = false;
                 self.documents.baseline.clear();

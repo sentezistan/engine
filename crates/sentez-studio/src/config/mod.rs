@@ -34,7 +34,7 @@ pub use explorer::explorer;
 pub use gizmo::gizmo;
 pub use icon_colors::ribbon_icon_color;
 pub use insertables::{insert_rules, insertables};
-pub use layout::{layout, PanelSpec};
+pub use layout::{layout, recovery_labels, PanelSpec};
 pub use menus::{menus, MenuItem};
 pub use properties::properties_layout;
 pub use property_editors::property_editors;

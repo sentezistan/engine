@@ -310,6 +310,19 @@ impl StudioApp {
         self.settings_dialog(ctx);
         self.bindings.show(ctx);
         self.picker.show(ctx, &mut self.session);
+        if let Some(recovery) = self.session.recovery.as_mut().filter(|r| r.visible) {
+            let labels = crate::config::recovery_labels();
+            egui::Window::new(&labels.title)
+                .open(&mut recovery.visible)
+                .collapsible(false)
+                .vscroll(true)
+                .show(ctx, |ui| {
+                    ui.strong(&labels.hint);
+                    for warning in &recovery.report {
+                        ui.label(warning);
+                    }
+                });
+        }
         for id in triggered {
             self.run_action(&id);
         }

@@ -207,7 +207,15 @@ fn build(
             .and_then(|id| dm.set_parent(id, Some(parent)).map(|_| id))
     };
     let Ok(id) = created else {
-        warnings.push(format!("skipped unknown class {}", node.class));
+        fn classes(node: Node, skipped: &mut Vec<String>) {
+            skipped.push(node.class);
+            for child in node.children {
+                classes(child, skipped);
+            }
+        }
+        let mut skipped = Vec::new();
+        classes(node, &mut skipped);
+        warnings.push(format!("skipped unknown class {}", skipped.join(" → ")));
         return;
     };
     if let Some(key) = node.key {
@@ -263,6 +271,17 @@ pub fn load(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unknown_parent_reports_recognized_descendants() {
+        let db = sentez_reflection::embedded();
+        let json = r#"{"format":"sentez-engine-place","version":1,"api_version":"test","children":[{"class":"FutureParent","children":[{"class":"Part"}]},{"class":"Folder"}]}"#;
+        let (dm, warnings) = from_json(db, json).unwrap();
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("FutureParent") && warnings[0].contains("Part"));
+        assert_eq!(dm.children(dm.root()).len(), 1);
+        assert_eq!(dm.class(dm.children(dm.root())[0]), Some("Folder"));
+    }
 
     #[test]
     fn partial_write_preserves_old_bytes() {

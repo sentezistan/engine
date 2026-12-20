@@ -11,7 +11,18 @@ pub struct PanelSpec {
 }
 
 #[derive(Deserialize)]
+pub struct RecoveryLabels {
+    pub title: String,
+    pub hint: String,
+}
+
+pub fn recovery_labels() -> &'static RecoveryLabels {
+    &layout_raw().recovery
+}
+
+#[derive(Deserialize)]
 pub struct Layout {
+    recovery: RecoveryLabels,
     panel: Vec<PanelSpec>,
 }
 
