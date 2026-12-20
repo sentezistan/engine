@@ -1,46 +1,49 @@
 local module={}
 function module.start(p,scripts,engine)
     module.camera(engine)
-    if scripts:FindFirstChild('ControlScript') or scripts:FindFirstChild('PlayerScriptsLoader') then return end
+    local settings=engine.config.player
+    local names,input,keys=settings.names,settings.input,settings.input.keys
+    if scripts:FindFirstChild(names.control_script) or scripts:FindFirstChild(names.loader_script) then return end
     local cas=game:GetService('ContextActionService')
     local held={}
     local active=false
-    local K=Enum.KeyCode
-    local function handle(_,state,input)
-        local key=input.KeyCode.Name
+    local function handle(_,state,inputObject)
+        local key=inputObject.KeyCode.Name
         held[key]=state==Enum.UserInputState.Begin and 1 or 0
         active=true
         return Enum.ContextActionResult.Pass
     end
-    cas:BindActionAtPriority('SentezMovement',handle,false,1000,K.W,K.A,K.S,K.D,K.Space,K.LeftShift)
+    local K=Enum.KeyCode
+    cas:BindActionAtPriority(names.movement_action,handle,false,input.action_priority,K[keys.forward],K[keys.left],K[keys.back],K[keys.right],K[keys.jump],K[keys.walk])
     game:GetService('RunService').PreSimulation:Connect(function()
         if not active or not p.Character then return end
         local h=p.Character:FindFirstChildOfClass('Humanoid')
         if not h then return end
-        local x=(held.D or 0)-(held.A or 0)
-        local z=(held.S or 0)-(held.W or 0)
+        local x=(held[keys.right] or 0)-(held[keys.left] or 0)
+        local z=(held[keys.back] or 0)-(held[keys.forward] or 0)
         local v=Vector3.new(x,0,z)
         local camera=workspace.CurrentCamera
         if camera then
             local look=camera.CFrame.LookVector
             local forward=Vector3.new(look.X,0,look.Z)
-            if forward.Magnitude>.001 then v=camera.CFrame.RightVector*x-forward.Unit*z end
+            if forward.Magnitude>input.dead_zone then v=camera.CFrame.RightVector*x-forward.Unit*z end
         end
         if v.Magnitude>0 then v=v.Unit end
-        h:Move(v*(held.LeftShift==1 and .5 or 1))
-        if held.Space==1 then h.Jump=true end
-        active=v.Magnitude>0 or held.Space==1
+        h:Move(v*(held[keys.walk]==1 and input.walk_scale or 1))
+        if held[keys.jump]==1 then h.Jump=true end
+        active=v.Magnitude>0 or held[keys.jump]==1
     end)
 end
 function module.camera(engine)
     local V=Vector3.new
-local yaw,pitch,zoom=0,.31,12
-local width,height=1280,720
+local cfg=engine.config.player.camera
+local yaw,pitch,zoom=0,cfg.initial_pitch,cfg.initial_zoom
+local width,height=cfg.viewport_width,cfg.viewport_height
 function engine.view(w,h,dx,dy,wheel)
     width,height=math.max(w,1),math.max(h,1)
-    yaw-=dx*.005
-    pitch=math.clamp(pitch+dy*.005,-1.35,1.45)
-    zoom=math.clamp(zoom*math.exp(-wheel*.003),2,100)
+    yaw-=dx*cfg.yaw_sensitivity
+    pitch=math.clamp(pitch+dy*cfg.pitch_sensitivity,cfg.pitch_min,cfg.pitch_max)
+    zoom=math.clamp(zoom*math.exp(-wheel*cfg.wheel_sensitivity),cfg.zoom_min,cfg.zoom_max)
     local cam=workspace.CurrentCamera
     if cam then engine.set(cam,'ViewportSize',Vector2.new(width,height)) end
 end
@@ -63,18 +66,18 @@ function engine.camera(c,h)
         if not subject then return end
         local part=subject:IsA('Humanoid') and subject.RootPart or subject
         if not part:IsA('BasePart') then return end
-        local target=part.Position+V(0,1.5,0)
-        local alpha=1-math.exp(-22*dt)
+        local target=part.Position+V(0,cfg.focus_height,0)
+        local alpha=1-math.exp(-cfg.follow_rate*dt)
         focus=focus and (focus-target).Magnitude<zoom and focus:Lerp(target,alpha) or target
         if kind=='Follow' then
             local back=-part.CFrame.LookVector
             local delta=math.atan2(back.X,back.Z)-yaw
             yaw+=math.atan2(math.sin(delta),math.cos(delta))*alpha
         end
-        local angle=kind=='Orbital' and math.clamp(pitch,.1,1.35) or pitch
+        local angle=kind=='Orbital' and math.clamp(pitch,cfg.orbital_pitch_min,cfg.orbital_pitch_max) or pitch
         local arm=V(math.sin(yaw)*math.cos(angle),math.sin(angle),math.cos(yaw)*math.cos(angle))*zoom
         local hit=workspace:Raycast(focus,arm,params)
-        if hit then arm=arm.Unit*math.max(.2,hit.Distance-.25) end
+        if hit then arm=arm.Unit*math.max(cfg.collision_min_arm,hit.Distance-cfg.collision_margin) end
         current.Focus=CFrame.new(focus)
         current.CFrame=CFrame.lookAt(focus+arm,focus)
     end

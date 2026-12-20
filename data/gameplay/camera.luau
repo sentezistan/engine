@@ -2,9 +2,10 @@ local engine,methods=...
 local api={}
 methods.Camera=api
 local V=Vector3.new
+local limits=engine.config.player.camera
 local function lens(cam)
     local s=cam.ViewportSize
-    return s.X/2,s.Y/2,s.Y/2/math.tan(math.rad(math.clamp(cam.FieldOfView,1,120))/2)
+    return s.X/2,s.Y/2,s.Y/2/math.tan(math.rad(math.clamp(cam.FieldOfView,limits.fov_min,limits.fov_max))/2)
 end
 function api.WorldToViewportPoint(cam,point)
     local x,y,f=lens(cam)

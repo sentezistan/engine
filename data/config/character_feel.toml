@@ -27,6 +27,9 @@ ceiling_probe = 2.3
 move_to_timeout = 8.0
 move_to_radius = 0.5
 climb_speed_scale = 0.7
+turn_min_offset = 0.0001            # smallest horizontal move that turns the character
+move_epsilon = 0.00001              # smallest position change that is applied
+step_epsilon = 1e-9                 # tolerance when comparing accumulated time with the fixed step
 
 [presets.roblox]
 

@@ -4,7 +4,7 @@ use mlua::{Lua, Table};
 
 const SOURCE: &str = include_str!("../../../data/config/character_feel.toml");
 
-fn to_lua(lua: &Lua, v: &toml::Value) -> mlua::Result<mlua::Value> {
+pub(crate) fn to_lua(lua: &Lua, v: &toml::Value) -> mlua::Result<mlua::Value> {
     use mlua::{IntoLua, Value};
     Ok(match v {
         toml::Value::Float(f) => Value::Number(*f),

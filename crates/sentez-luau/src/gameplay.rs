@@ -62,6 +62,7 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
                 .is_some_and(|i| i.props.contains_key(&key)))
         })?,
     )?;
+    crate::config::install(lua, &engine)?;
     crate::feel::install(lua, &engine)?;
     let methods = prelude.get::<Table>("methods")?;
     use sentez_dom::starters;

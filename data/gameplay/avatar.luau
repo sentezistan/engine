@@ -1,19 +1,21 @@
 local engine, methods = ...
 local V = Vector3.new
-local ink, sea, gold = Color3.fromRGB(34,45,70),Color3.fromRGB(26,165,157),Color3.fromRGB(255,188,87)
-local rig = {
-    {'LowerTorso','HumanoidRootPart',V(0,-.48,0),V(1.7,.7,.85),ink},
-    {'UpperTorso','LowerTorso',V(0,.46,0),V(1.8,1.2,.9),sea},
-    {'Head','UpperTorso',V(0,1.68,0),V(1.38,1.2,1.15),gold},
-}
-for side,x in {Left=-1,Right=1} do
-    for _,row in {
-        {'UpperArm','UpperTorso',1.3,.58,.9,sea}, {'LowerArm',side..'UpperArm',1.3,-.31,.84,ink},
-        {'Hand',side..'LowerArm',1.3,-1,.48,gold}, {'UpperLeg','LowerTorso',.45,-1.28,.92,ink},
-        {'LowerLeg',side..'UpperLeg',.45,-2.18,.84,sea}, {'Foot',side..'LowerLeg',.45,-2.81,.38,ink},
-    } do
-        local foot = row[1]=='Foot'
-        table.insert(rig,{side..row[1],row[2],V(x*row[3],row[4],foot and -.15 or 0),V(.72,row[5],foot and 1.1 or .76),row[6]})
+local layout = engine.config.primitive_rig
+local function vec(t) return V(table.unpack(t)) end
+local function color(name) return Color3.fromRGB(table.unpack(layout.palette[name])) end
+local rig = {}
+for _, row in layout.core do
+    table.insert(rig, {name=row.name, parent=row.parent, offset=vec(row.offset), size=vec(row.size), color=color(row.color)})
+end
+for _, side in layout.sides do
+    for _, row in layout.limb do
+        local parent = row.sided_parent and side.prefix .. row.parent or row.parent
+        table.insert(rig, {
+            name=side.prefix .. row.name, parent=parent,
+            offset=V(side.sign * row.x, row.y, row.z),
+            size=V(layout.limb_defaults.width, row.length, row.depth),
+            color=color(row.color),
+        })
     end
 end
 local function starter() return game:GetService('StarterPlayer') end
@@ -36,38 +38,38 @@ function engine.playerScripts(p)
     dest.Parent=p
     copy('StarterPlayerScripts',dest)
     engine.scripts(dest)
-    local playerModule=dest:FindFirstChild('PlayerModule')
+    local playerModule=dest:FindFirstChild(engine.config.player.names.player_module)
     if playerModule and playerModule:IsA('ModuleScript') then
         local module=require(playerModule)
         if type(module)=='table' and type(module.start)=='function' then module.start(p,dest,engine) end
     end
 end
 function engine.avatar(cf)
-    local template=starter():FindFirstChild('StarterCharacter')
+    local template=starter():FindFirstChild(engine.config.player.names.starter_character)
     if template and template:IsA('Model') and template:FindFirstChildOfClass('Humanoid') then
         local c=template:Clone()
-        c.PrimaryPart=c:FindFirstChild('HumanoidRootPart') or c.PrimaryPart
+        c.PrimaryPart=c:FindFirstChild(layout.root.name) or c.PrimaryPart
         c:PivotTo(cf)
         copy('StarterCharacterScripts',c)
         return c,c:FindFirstChildOfClass('Humanoid')
     end
     local c=Instance.new('Model')
     local root=Instance.new('Part',c)
-    root.Name='HumanoidRootPart'
-    root.Size=V(1.8,2,.9)
+    root.Name=layout.root.name
+    root.Size=vec(layout.root.size)
     root.Transparency=1
     root.CFrame=cf
     c.PrimaryPart=root
     for _,row in rig do
         local part=Instance.new('Part',c)
-        part.Name=row[1]
-        part.Size=row[4]
-        part.Color=row[5]
-        part.CanCollide=false
-        part.Massless=true
-        part.CFrame=cf*CFrame.new(row[3])
+        part.Name=row.name
+        part.Size=row.size
+        part.Color=row.color
+        part.CanCollide=layout.part_defaults.can_collide
+        part.Massless=layout.part_defaults.massless
+        part.CFrame=cf*CFrame.new(row.offset)
         local joint=Instance.new('Motor6D',part)
-        joint.Part0=c:FindFirstChild(row[2])
+        joint.Part0=c:FindFirstChild(row.parent)
         joint.Part1=part
         joint.C0=joint.Part0.CFrame:ToObjectSpace(part.CFrame)
     end

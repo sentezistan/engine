@@ -1,4 +1,5 @@
 local engine,methods=...
+local mouseRay=engine.config.player.input.mouse_ray_length
 local keys,actions={},{}
 local mouse,player,uis
 local location=Vector2.new(0,0)
@@ -26,7 +27,7 @@ function cas.BindActionAtPriority(_,name,fn,touch,priority,...)
     serial+=1
     actions[name]={name=name,fn=fn,priority=priority,order=serial,inputs={...}}
 end
-function cas.BindAction(self,name,fn,touch,...) cas.BindActionAtPriority(self,name,fn,touch,2000,...) end
+function cas.BindAction(self,name,fn,touch,...) cas.BindActionAtPriority(self,name,fn,touch,engine.config.player.input.bind_priority,...) end
 function cas.UnbindAction(_,name) actions[name]=nil end
 function cas.UnbindAllActions() table.clear(actions) end
 local function dispatch(item)
@@ -62,7 +63,7 @@ local function interact(item)
 end
 function engine.input(kind,name,state,x,y,z)
     if not uis then return end
-    if kind=='Blur' then
+    if kind==engine.config.player.names.blur_input then
         for key in table.clone(keys) do engine.input('Keyboard',key,'End',x,y,0) end
         return
     end
@@ -79,13 +80,13 @@ function engine.input(kind,name,state,x,y,z)
             local ray=cam:ViewportPointToRay(x,y)
             local params=RaycastParams.new()
             params.FilterDescendantsInstances={player.Character}
-            local hit=workspace:Raycast(ray.Origin,ray.Direction*1000,params)
-            engine.set(mouse,'Hit',CFrame.new(hit and hit.Position or ray.Origin+ray.Direction*1000))
+            local hit=workspace:Raycast(ray.Origin,ray.Direction*mouseRay,params)
+            engine.set(mouse,'Hit',CFrame.new(hit and hit.Position or ray.Origin+ray.Direction*mouseRay))
             engine.set(mouse,'Target',hit and hit.Instance or nil)
         end
         if kind=='MouseMovement' then engine.fire(mouse,'Move')
         elseif kind=='MouseWheel' then engine.fire(mouse,z>0 and 'WheelForward' or 'WheelBackward')
-        else engine.fire(mouse,string.sub(kind,6)..(state=='Begin' and 'Down' or 'Up')) end
+        else engine.fire(mouse,string.sub(kind,engine.config.player.input.mouse_button_prefix_length)..(state=='Begin' and 'Down' or 'Up')) end
     end
     local consumed=dispatch(item)
     engine.fire(uis,({Begin='InputBegan',End='InputEnded',Change='InputChanged'})[state],item,consumed)

@@ -1,0 +1,1680 @@
+crates/sentez-cli/src/main.rs:29:'100.0':numeric literal
+crates/sentez-cli/src/main.rs:31:'Roblox API functions implemented: {}/{} ({pct:.1}%)':user-visible text
+crates/sentez-cli/src/main.rs:52:'Baseplate':user-visible text
+crates/sentez-cli/src/main.rs:69:'60.0':numeric literal
+crates/sentez-cli/src/main.rs:71:'60.0':numeric literal
+crates/sentez-cli/src/main.rs:109:'5.0':numeric literal
+crates/sentez-cli/src/main.rs:111:'3':numeric literal
+crates/sentez-cli/src/main.rs:115:'usage: sentez <parity [Class] | new <out> [template] | run <place> [seconds] | stats <place> | build <place> <player> <out>>':user-visible text
+crates/sentez-dom/src/coerce.rs:39:'Content':user-visible text
+crates/sentez-dom/src/coerce.rs:48:'PhysicalProperties':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:49:'PhysicalProperties':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:51:'NumberSequence':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:52:'ColorSequence':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:54:'Ray':user-visible text
+crates/sentez-dom/src/coerce.rs:58:'ProtectedString':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:58:'SharedString':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:70:'Content':user-visible text
+crates/sentez-dom/src/coerce.rs:79:'NumberSequence':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:80:'ColorSequence':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:82:'Ray':user-visible text
+crates/sentez-dom/src/coerce.rs:86:'ProtectedString':instance/animation/service name
+crates/sentez-dom/src/coerce.rs:87:'SharedString':instance/animation/service name
+crates/sentez-dom/src/datamodel.rs:100:'service class exists in API dump':user-visible text
+crates/sentez-dom/src/services.rs:22:'../../../data/config/default_services.toml':path/asset name
+crates/sentez-dom/src/starters.rs:16:'6':numeric literal
+crates/sentez-dom/src/starters.rs:19:'../../../data/gameplay/defaults.toml':path/asset name
+crates/sentez-dom/src/starters.rs:23:'../../../data/gameplay/':path/asset name
+crates/sentez-dom/src/starters.rs:23:'.luau':path/asset name
+crates/sentez-import/src/gltf_importer.rs:137:'3':numeric literal
+crates/sentez-import/src/gltf_importer.rs:139:'a mesh primitive has no readable POSITION data':user-visible text
+crates/sentez-import/src/gltf_importer.rs:147:'3':numeric literal
+crates/sentez-import/src/gltf_importer.rs:172:'4':numeric literal
+crates/sentez-import/src/gltf_importer.rs:176:'4':numeric literal
+crates/sentez-import/src/gltf_importer.rs:182:'1e-4':numeric literal
+crates/sentez-import/src/gltf_importer.rs:255:'unsupported data URI':user-visible text
+crates/sentez-import/src/gltf_importer.rs:273:'missing GLB binary chunk':user-visible text
+crates/sentez-import/src/gltf_importer.rs:302:'.png':path/asset name
+crates/sentez-import/src/gltf_importer.rs:303:'image/png':path/asset name
+crates/sentez-import/src/gltf_importer.rs:305:'image/jpeg':path/asset name
+crates/sentez-import/src/model.rs:36:'3':numeric literal
+crates/sentez-import/src/model.rs:37:'3':numeric literal
+crates/sentez-import/src/model.rs:40:'4':numeric literal
+crates/sentez-import/src/model.rs:41:'4':numeric literal
+crates/sentez-import/src/model.rs:60:'4':numeric literal
+crates/sentez-import/src/model.rs:114:'3':numeric literal
+crates/sentez-import/src/model.rs:138:'3':numeric literal
+crates/sentez-import/src/model.rs:138:'3':numeric literal
+crates/sentez-import/src/model.rs:140:'3.0':numeric literal
+crates/sentez-import/src/model.rs:142:'3.0':numeric literal
+crates/sentez-import/src/normals.rs:4:'3':numeric literal
+crates/sentez-import/src/normals.rs:4:'3':numeric literal
+crates/sentez-import/src/normals.rs:6:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:75:'file is not UTF-8 text':user-visible text
+crates/sentez-import/src/obj_importer.rs:77:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:79:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:95:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:108:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:140:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:219:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:219:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:239:'4':numeric literal
+crates/sentez-import/src/obj_importer.rs:267:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:274:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:280:'3':numeric literal
+crates/sentez-import/src/obj_importer.rs:286:'.png':path/asset name
+crates/sentez-import/src/obj_importer.rs:287:'image/png':path/asset name
+crates/sentez-import/src/obj_importer.rs:289:'image/jpeg':path/asset name
+crates/sentez-import/src/registry.rs:75:'../../../data/config/import_formats.toml':path/asset name
+crates/sentez-import/src/validate.rs:36:'3':numeric literal
+crates/sentez-import/src/validate.rs:95:'3':numeric literal
+crates/sentez-luau/src/api/datamodel.rs:16:"'{name}' is not a valid Service name":user-visible text
+crates/sentez-luau/src/api/http_service.rs:14:"Can't convert to JSON":user-visible text
+crates/sentez-luau/src/api/http_service.rs:17:'128':numeric literal
+crates/sentez-luau/src/api/http_service.rs:87:"Can't parse JSON":user-visible text
+crates/sentez-luau/src/api/http_service.rs:111:'16':numeric literal
+crates/sentez-luau/src/api/http_service.rs:113:'8':numeric literal
+crates/sentez-luau/src/api/http_service.rs:114:'0x0F':numeric literal
+crates/sentez-luau/src/api/http_service.rs:114:'0x40':numeric literal
+crates/sentez-luau/src/api/http_service.rs:114:'6':numeric literal
+crates/sentez-luau/src/api/http_service.rs:114:'6':numeric literal
+crates/sentez-luau/src/api/http_service.rs:115:'0x3F':numeric literal
+crates/sentez-luau/src/api/http_service.rs:115:'0x80':numeric literal
+crates/sentez-luau/src/api/http_service.rs:115:'8':numeric literal
+crates/sentez-luau/src/api/http_service.rs:115:'8':numeric literal
+crates/sentez-luau/src/api/http_service.rs:120:'8':numeric literal
+crates/sentez-luau/src/api/http_service.rs:121:'12':numeric literal
+crates/sentez-luau/src/api/http_service.rs:122:'16':numeric literal
+crates/sentez-luau/src/api/http_service.rs:123:'20':numeric literal
+crates/sentez-luau/src/api/http_service.rs:144:'Http requests are not enabled. Enable via game settings':user-visible text
+crates/sentez-luau/src/api/http_service.rs:147:'HttpError: ConnectFail':user-visible text
+crates/sentez-luau/src/api/instance_extra.rs:38:'The Instance has been destroyed':user-visible text
+crates/sentez-luau/src/api/model.rs:44:'0.5':numeric literal
+crates/sentez-luau/src/api/model.rs:44:'0.5f32':numeric literal
+crates/sentez-luau/src/api/model.rs:45:'0.5':numeric literal
+crates/sentez-luau/src/api/model.rs:45:'0.5f32':numeric literal
+crates/sentez-luau/src/api/model.rs:46:'0.5':numeric literal
+crates/sentez-luau/src/api/model.rs:46:'0.5f32':numeric literal
+crates/sentez-luau/src/api/model.rs:59:'0.5':numeric literal
+crates/sentez-luau/src/api/physics_part.rs:12:'Network Ownership API cannot be called on Anchored parts or parts welded to Anchored parts.':user-visible text
+crates/sentez-luau/src/api/physics_part.rs:166:"invalid argument #1 to 'Resize' (NormalId expected)":user-visible text
+crates/sentez-luau/src/api/physics_part.rs:170:"invalid argument #1 to 'Resize' (NormalId expected, got {})":user-visible text
+crates/sentez-luau/src/api/physics_part.rs:185:"invalid argument #1 to 'Resize' (NormalId expected)":user-visible text
+crates/sentez-luau/src/api/physics_part.rs:197:'0.05':numeric literal
+crates/sentez-luau/src/api/physics_part.rs:201:'3':numeric literal
+crates/sentez-luau/src/api/physics_part.rs:202:'0.5':numeric literal
+crates/sentez-luau/src/api/physics_part.rs:234:'0.5':numeric literal
+crates/sentez-luau/src/api/physics_world.rs:44:'3':numeric literal
+crates/sentez-luau/src/api/physics_world.rs:59:'3':numeric literal
+crates/sentez-luau/src/api/physics_world.rs:127:'0.1':numeric literal
+crates/sentez-luau/src/api/physics_world.rs:148:"invalid argument #2 to 'BulkMoveTo' (table expected)":user-visible text
+crates/sentez-luau/src/api/physics_world.rs:154:'BulkMoveTo: the part list and the CFrame list must have the same length':user-visible text
+crates/sentez-luau/src/api/physics_world.rs:282:'196.2':numeric literal
+crates/sentez-luau/src/api/pivot.rs:41:'PivotTo requires a finite rigid transform':user-visible text
+crates/sentez-luau/src/api/render_step.rs:18:"invalid argument #3 to 'BindToRenderStep' (function expected)":user-visible text
+crates/sentez-luau/src/api/render_step.rs:24:'{name} is already bound to RenderStep':user-visible text
+crates/sentez-luau/src/convert.rs:53:'PhysicalProperties':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:28:'CFrame.new: Vector3 expected':user-visible text
+crates/sentez-luau/src/datatypes/cframe.rs:34:'CFrame.new: (Vector3, Vector3) expected':user-visible text
+crates/sentez-luau/src/datatypes/cframe.rs:38:'3':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:38:'3':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:39:'7':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:39:'7':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:40:'3':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:40:'4':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:40:'5':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:40:'6':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:46:'12':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:46:'12':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:51:'3':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:51:'6':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:51:'9':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:52:'10':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:52:'4':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:52:'7':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:53:'11':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:53:'5':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:53:'8':numeric literal
+crates/sentez-luau/src/datatypes/cframe.rs:57:'CFrame.new: invalid argument count':user-visible text
+crates/sentez-luau/src/datatypes/cframe.rs:71:'LookVector':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:72:'RightVector':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:73:'UpVector':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:84:'ToWorldSpace':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:87:'ToObjectSpace':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:90:'PointToWorldSpace':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:93:'PointToObjectSpace':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:96:'VectorToWorldSpace':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:99:'VectorToObjectSpace':instance/animation/service name
+crates/sentez-luau/src/datatypes/cframe.rs:103:'Lerp':user-visible text
+crates/sentez-luau/src/datatypes/cframe.rs:126:'attempt to multiply CFrame by an unsupported value':user-visible text
+crates/sentez-luau/src/datatypes/cframe.rs:173:'Angles':user-visible text
+crates/sentez-luau/src/datatypes/color3.rs:15:'6.0':numeric literal
+crates/sentez-luau/src/datatypes/color3.rs:19:'4.0':numeric literal
+crates/sentez-luau/src/datatypes/color3.rs:20:'6.0':numeric literal
+crates/sentez-luau/src/datatypes/color3.rs:32:'Lerp':user-visible text
+crates/sentez-luau/src/datatypes/color3.rs:36:'ToHex':instance/animation/service name
+crates/sentez-luau/src/datatypes/color3.rs:64:'255.0':numeric literal
+crates/sentez-luau/src/datatypes/color3.rs:78:'16':numeric literal
+crates/sentez-luau/src/datatypes/color3.rs:79:'Color3.fromHex: invalid hex':user-visible text
+crates/sentez-luau/src/datatypes/color3.rs:81:'16':numeric literal
+crates/sentez-luau/src/datatypes/color3.rs:82:'8':numeric literal
+crates/sentez-luau/src/datatypes/enums.rs:41:'EnumItem':instance/animation/service name
+crates/sentez-luau/src/datatypes/enums.rs:44:'EnumType':instance/animation/service name
+crates/sentez-luau/src/datatypes/enums.rs:69:'GetEnumItems':instance/animation/service name
+crates/sentez-luau/src/datatypes/enums.rs:79:'FromValue':instance/animation/service name
+crates/sentez-luau/src/datatypes/enums.rs:85:'FromName':instance/animation/service name
+crates/sentez-luau/src/datatypes/enums.rs:97:'{key} is not a valid EnumItem of Enum.{}':user-visible text
+crates/sentez-luau/src/datatypes/enums.rs:108:'Enums':user-visible text
+crates/sentez-luau/src/datatypes/enums.rs:111:'GetEnums':instance/animation/service name
+crates/sentez-luau/src/datatypes/enums.rs:127:'{key} is not a valid member of Enums':user-visible text
+crates/sentez-luau/src/datatypes/enums.rs:130:'Enums':user-visible text
+crates/sentez-luau/src/datatypes/physics.rs:60:'Whitelist':user-visible text
+crates/sentez-luau/src/datatypes/physics.rs:103:'FilterDescendantsInstances':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:106:'FilterDescendantsInstances':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:135:'RespectCanCollide':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:136:'RespectCanCollide':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:140:'BruteForceAllSlow':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:141:'BruteForceAllSlow':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:149:'AddToFilter':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:159:'IgnoreWater':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:160:'IgnoreWater':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:167:'MaxParts':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:168:'MaxParts':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:174:'RaycastParams':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:175:'OverlapParams':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:184:'RaycastResult':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:192:'Distance':user-visible text
+crates/sentez-luau/src/datatypes/physics.rs:212:'PhysicalProperties':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:219:'ElasticityWeight':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:252:'RaycastParams':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:260:'OverlapParams':instance/animation/service name
+crates/sentez-luau/src/datatypes/physics.rs:292:'0.3':numeric literal
+crates/sentez-luau/src/datatypes/physics.rs:293:'0.5':numeric literal
+crates/sentez-luau/src/datatypes/physics.rs:294:'3':numeric literal
+crates/sentez-luau/src/datatypes/physics.rs:295:'4':numeric literal
+crates/sentez-luau/src/datatypes/physics.rs:299:'PhysicalProperties':instance/animation/service name
+crates/sentez-luau/src/datatypes/ray.rs:7:'Ray':user-visible text
+crates/sentez-luau/src/datatypes/ray.rs:9:'Direction':user-visible text
+crates/sentez-luau/src/datatypes/ray.rs:25:'Ray':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:26:'attempt to perform arithmetic ({op}) on Vector3 and {}':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:44:'Cross':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:47:'Lerp':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:50:'Abs':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:51:'Min':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:58:'FuzzyEq':instance/animation/service name
+crates/sentez-luau/src/datatypes/vector.rs:60:'1e-5':numeric literal
+crates/sentez-luau/src/datatypes/vector.rs:68:'attempt to perform arithmetic (add) on Vector3 and number':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:76:'attempt to perform arithmetic (sub) on Vector3 and number':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:84:'invalid Vector3 multiplication':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:91:'invalid Vector3 division':user-visible text
+crates/sentez-luau/src/datatypes/vector.rs:134:'invalid Vector2 multiplication':user-visible text
+crates/sentez-luau/src/feel.rs:5:'../../../data/config/character_feel.toml':path/asset name
+crates/sentez-luau/src/instance.rs:61:'The Instance {} has been destroyed':user-visible text
+crates/sentez-luau/src/instance.rs:94:'{label} is not implemented in Sentez Engine yet':user-visible text
+crates/sentez-luau/src/instance.rs:123:'The Instance has been destroyed':user-visible text
+crates/sentez-luau/src/log.rs:30:'10_000':numeric literal
+crates/sentez-luau/src/luau/prelude.luau:21:'wait':name/key string
+crates/sentez-luau/src/luau/prelude.luau:48:'signal':name/key string
+crates/sentez-luau/src/luau/prelude.luau:75:'10':numeric literal
+crates/sentez-luau/src/luau/prelude.luau:88:'userdata':name/key string
+crates/sentez-luau/src/luau/prelude.luau:90:'15':numeric literal
+crates/sentez-luau/src/luau/prelude.luau:95:'string':name/key string
+crates/sentez-luau/src/luau/prelude.luau:98:'15':numeric literal
+crates/sentez-luau/src/luau/prelude.luau:99:'16':numeric literal
+crates/sentez-luau/src/number_format.rs:24:'4':numeric literal
+crates/sentez-luau/src/number_format.rs:46:'6':numeric literal
+crates/sentez-luau/src/runtime.rs:16:'luau/prelude.luau':path/asset name
+crates/sentez-luau/src/runtime.rs:31:'../../../data/config/script_containers.toml':path/asset name
+crates/sentez-luau/src/runtime.rs:343:'Attempted to call require with invalid argument(s).':user-visible text
+crates/sentez-luau/src/runtime.rs:350:'Module code did not return exactly one value ({name})':user-visible text
+crates/sentez-luau/src/signals.rs:94:'Connect':user-visible text
+crates/sentez-luau/src/signals.rs:94:'ConnectParallel':instance/animation/service name
+crates/sentez-luau/src/signals.rs:97:'Once':user-visible text
+crates/sentez-luau/src/signals.rs:102:'Wait':user-visible text
+crates/sentez-physics/src/config.rs:31:'../../../data/config/physics.toml':path/asset name
+crates/sentez-physics/src/groups.rs:28:'32':numeric literal
+crates/sentez-physics/src/groups.rs:110:'You can only have {} collision groups. {name} was not registered.':user-visible text
+crates/sentez-physics/src/groups.rs:125:'Cannot unregister the default collision group.':user-visible text
+crates/sentez-physics/src/joints.rs:126:'45.0':numeric literal
+crates/sentez-physics/src/joints.rs:127:'45.0':numeric literal
+crates/sentez-physics/src/joints.rs:133:'45.0':numeric literal
+crates/sentez-physics/src/joints.rs:137:'45.0':numeric literal
+crates/sentez-physics/src/joints.rs:138:'45.0':numeric literal
+crates/sentez-physics/src/joints.rs:143:'5.0':numeric literal
+crates/sentez-physics/src/joints.rs:156:'5.0':numeric literal
+crates/sentez-physics/src/joints.rs:158:'5.0':numeric literal
+crates/sentez-physics/src/joints.rs:205:'0.5':numeric literal
+crates/sentez-physics/src/joints.rs:208:'3':numeric literal
+crates/sentez-physics/src/joints.rs:210:'4':numeric literal
+crates/sentez-physics/src/joints.rs:211:'5':numeric literal
+crates/sentez-physics/src/joints.rs:212:'3':numeric literal
+crates/sentez-physics/src/joints.rs:214:'10.0':numeric literal
+crates/sentez-physics/src/joints.rs:214:'100.0':numeric literal
+crates/sentez-physics/src/joints.rs:214:'6':numeric literal
+crates/sentez-physics/src/joints.rs:214:'8':numeric literal
+crates/sentez-physics/src/joints.rs:215:'7':numeric literal
+crates/sentez-physics/src/joints.rs:223:'0.5':numeric literal
+crates/sentez-physics/src/joints.rs:232:'0.5':numeric literal
+crates/sentez-physics/src/joints.rs:235:'3':numeric literal
+crates/sentez-physics/src/joints.rs:237:'4':numeric literal
+crates/sentez-physics/src/joints.rs:238:'5':numeric literal
+crates/sentez-physics/src/joints.rs:239:'3':numeric literal
+crates/sentez-physics/src/joints.rs:241:'1000.0':numeric literal
+crates/sentez-physics/src/joints.rs:241:'50.0':numeric literal
+crates/sentez-physics/src/joints.rs:241:'6':numeric literal
+crates/sentez-physics/src/joints.rs:242:'7':numeric literal
+crates/sentez-physics/src/joints.rs:254:'0.5':numeric literal
+crates/sentez-physics/src/massless.rs:10:'1.0e-6':numeric literal
+crates/sentez-physics/src/massless.rs:46:'0.0001':numeric literal
+crates/sentez-physics/src/queries.rs:179:'0.001':numeric literal
+crates/sentez-physics/src/queries.rs:249:'0.001':numeric literal
+crates/sentez-physics/src/shapes.rs:9:'0.001':numeric literal
+crates/sentez-physics/src/shapes.rs:13:'0.5':numeric literal
+crates/sentez-physics/src/shapes.rs:14:'0.5':numeric literal
+crates/sentez-physics/src/shapes.rs:15:'0.5':numeric literal
+crates/sentez-physics/src/shapes.rs:59:'0.0001':numeric literal
+crates/sentez-physics/src/world.rs:16:'100':numeric literal
+crates/sentez-physics/src/world.rs:413:'196.2':numeric literal
+crates/sentez-physics/src/world.rs:430:'500.0':numeric literal
+crates/sentez-physics/src/world.rs:433:'500.0':numeric literal
+crates/sentez-player/src/lib.rs:50:'14':numeric literal
+crates/sentez-player/src/lib.rs:57:'8.0':numeric literal
+crates/sentez-player/src/lib.rs:57:'8.0':numeric literal
+crates/sentez-player/src/lib.rs:60:'12.0':numeric literal
+crates/sentez-player/src/lib.rs:87:'1280.0':numeric literal
+crates/sentez-player/src/lib.rs:87:'720.0':numeric literal
+crates/sentez-player/src/lib.rs:88:'Sentez Engine Game':user-visible text
+crates/sentez-player/src/lib.rs:92:'Sentez Engine Game':user-visible text
+crates/sentez-project/src/pack.rs:10:'8':numeric literal
+crates/sentez-project/src/pack.rs:17:'16':numeric literal
+crates/sentez-project/src/pack.rs:26:'0o755':numeric literal
+crates/sentez-project/src/pack.rs:32:'16':numeric literal
+crates/sentez-project/src/pack.rs:32:'8':numeric literal
+crates/sentez-project/src/pack.rs:35:'16':numeric literal
+crates/sentez-project/src/pack.rs:35:'8':numeric literal
+crates/sentez-project/src/pack.rs:36:'16':numeric literal
+crates/sentez-project/src/pack.rs:43:'16':numeric literal
+crates/sentez-project/src/pack.rs:46:'16':numeric literal
+crates/sentez-project/src/pack.rs:47:'16':numeric literal
+crates/sentez-project/src/pack.rs:49:'8':numeric literal
+crates/sentez-project/src/pack.rs:53:'16':numeric literal
+crates/sentez-project/src/pack.rs:56:'16':numeric literal
+crates/sentez-project/src/place.rs:123:'not a {MODEL_FORMAT} file':user-visible text
+crates/sentez-project/src/place.rs:213:'not a {FORMAT} file':user-visible text
+crates/sentez-project/src/templates.rs:12:'../../../data/templates/baseplate.toml':path/asset name
+crates/sentez-project/src/templates.rs:13:'../../../data/templates/classic_baseplate.toml':path/asset name
+crates/sentez-project/src/templates.rs:14:'../../../data/templates/flat_terrain.toml':path/asset name
+crates/sentez-project/src/templates.rs:15:'../../../data/templates/empty.toml':path/asset name
+crates/sentez-project/src/textprops.rs:37:'Enum.{}.{name} does not exist':user-visible text
+crates/sentez-project/src/textprops.rs:48:'ProtectedString':instance/animation/service name
+crates/sentez-project/src/textprops.rs:49:'Content':user-visible text
+crates/sentez-project/src/textprops.rs:53:'3':numeric literal
+crates/sentez-project/src/textprops.rs:61:'3':numeric literal
+crates/sentez-project/src/textprops.rs:65:'4':numeric literal
+crates/sentez-project/src/textprops.rs:66:'3':numeric literal
+crates/sentez-project/src/textprops.rs:70:'12':numeric literal
+crates/sentez-project/src/textprops.rs:70:'3':numeric literal
+crates/sentez-project/src/textprops.rs:73:'3':numeric literal
+crates/sentez-project/src/textprops.rs:76:'3':numeric literal
+crates/sentez-project/src/textprops.rs:76:'6':numeric literal
+crates/sentez-project/src/textprops.rs:76:'9':numeric literal
+crates/sentez-reflection/src/db.rs:33:'DataType':instance/animation/service name
+crates/sentez-reflection/src/db.rs:64:'ReadOnly':instance/animation/service name
+crates/sentez-reflection/src/db.rs:65:'PluginSecurity':instance/animation/service name
+crates/sentez-reflection/src/db.rs:79:'Callback':user-visible text
+crates/sentez-reflection/src/db.rs:167:'Content':user-visible text
+crates/sentez-reflection/src/db.rs:220:'NotCreatable':instance/animation/service name
+crates/sentez-reflection/src/db.rs:224:'Service':user-visible text
+crates/sentez-reflection/src/defaults.rs:36:'SecurityCapabilities':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:41:'Content':user-visible text
+crates/sentez-reflection/src/defaults.rs:59:'PhysicalProperties':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:61:'NumberSequence':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:75:'ColorSequence':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:89:'Ray':user-visible text
+crates/sentez-reflection/src/defaults.rs:114:'ProtectedString':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:114:'SharedString':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:117:'Content':user-visible text
+crates/sentez-reflection/src/defaults.rs:124:'PhysicalProperties':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:126:'NumberSequence':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:127:'ColorSequence':instance/animation/service name
+crates/sentez-reflection/src/defaults.rs:129:'Ray':user-visible text
+crates/sentez-reflection/src/lib.rs:26:'../../../data/schema/classes.json':path/asset name
+crates/sentez-reflection/src/lib.rs:27:'../../../data/schema/enums.json':path/asset name
+crates/sentez-reflection/src/lib.rs:28:'../../../data/schema/defaults.json':path/asset name
+crates/sentez-reflection/src/lib.rs:29:'../../../data/schema/default-overrides.json':path/asset name
+crates/sentez-reflection/src/model.rs:60:'NotScriptable':instance/animation/service name
+crates/sentez-render/src/camera.rs:23:'14.0':numeric literal
+crates/sentez-render/src/camera.rs:23:'18.0':numeric literal
+crates/sentez-render/src/camera.rs:23:'26.0':numeric literal
+crates/sentez-render/src/camera.rs:24:'0.6':numeric literal
+crates/sentez-render/src/camera.rs:25:'0.35':numeric literal
+crates/sentez-render/src/camera.rs:61:'2.5':numeric literal
+crates/sentez-render/src/camera.rs:61:'6.0':numeric literal
+crates/sentez-render/src/camera.rs:70:'0.5':numeric literal
+crates/sentez-render/src/camera.rs:78:'0.5':numeric literal
+crates/sentez-render/src/camera.rs:78:'0.5':numeric literal
+crates/sentez-render/src/camera.rs:78:'0.5':numeric literal
+crates/sentez-render/src/camera.rs:78:'0.5':numeric literal
+crates/sentez-render/src/cull.rs:11:'0.0015':numeric literal
+crates/sentez-render/src/cull.rs:13:'12.0':numeric literal
+crates/sentez-render/src/cull.rs:15:'60.0':numeric literal
+crates/sentez-render/src/cull.rs:20:'6':numeric literal
+crates/sentez-render/src/cull.rs:28:'3':numeric literal
+crates/sentez-render/src/cull.rs:59:'0.5':numeric literal
+crates/sentez-render/src/cull.rs:78:'1080.0':numeric literal
+crates/sentez-render/src/cull.rs:138:'3':numeric literal
+crates/sentez-render/src/depth/color.rs:3:'2.2':numeric literal
+crates/sentez-render/src/depth/color.rs:5:'3':numeric literal
+crates/sentez-render/src/depth/color.rs:6:'255.0':numeric literal
+crates/sentez-render/src/depth/color.rs:13:'3':numeric literal
+crates/sentez-render/src/depth/color.rs:14:'255.0':numeric literal
+crates/sentez-render/src/depth/mod.rs:55:'0.5':numeric literal
+crates/sentez-render/src/depth/mod.rs:61:'0.5':numeric literal
+crates/sentez-render/src/depth/mod.rs:62:'0.5':numeric literal
+crates/sentez-render/src/depth/mod.rs:88:'3':numeric literal
+crates/sentez-render/src/depth/mod.rs:99:'1e-9':numeric literal
+crates/sentez-render/src/depth/mod.rs:130:'0.5':numeric literal
+crates/sentez-render/src/depth/mod.rs:130:'0.5':numeric literal
+crates/sentez-render/src/depth/mod.rs:165:'4':numeric literal
+crates/sentez-render/src/depth/mod.rs:175:'255':numeric literal
+crates/sentez-render/src/depth/mod.rs:195:'0.5':numeric literal
+crates/sentez-render/src/depth/shade.rs:15:'0.5':numeric literal
+crates/sentez-render/src/depth/shade.rs:15:'0.5':numeric literal
+crates/sentez-render/src/depth/shade.rs:18:'1.6':numeric literal
+crates/sentez-render/src/depth/shadow.rs:20:'0.99':numeric literal
+crates/sentez-render/src/depth/shadow.rs:75:'1e-9':numeric literal
+crates/sentez-render/src/depth/shadow.rs:80:'0.5':numeric literal
+crates/sentez-render/src/depth/shadow.rs:80:'0.5':numeric literal
+crates/sentez-render/src/depth/shadow.rs:116:'9.0':numeric literal
+crates/sentez-render/src/depth/sky.rs:10:'0.6':numeric literal
+crates/sentez-render/src/depth/sky.rs:14:'256.0':numeric literal
+crates/sentez-render/src/depth/triangles.rs:6:'3':numeric literal
+crates/sentez-render/src/depth/triangles.rs:7:'3':numeric literal
+crates/sentez-render/src/depth/triangles.rs:29:'1e-12':numeric literal
+crates/sentez-render/src/depth/triangles.rs:33:'3.0':numeric literal
+crates/sentez-render/src/depth/triangles.rs:39:'3':numeric literal
+crates/sentez-render/src/egui_paint.rs:7:'3':numeric literal
+crates/sentez-render/src/egui_paint.rs:27:'3':numeric literal
+crates/sentez-render/src/egui_paint.rs:42:'0.6_f32':numeric literal
+crates/sentez-render/src/gpu/adapter.rs:14:'../../../../data/config/adapters.toml':path/asset name
+crates/sentez-render/src/gpu/adapter.rs:40:'Discrete':user-visible text
+crates/sentez-render/src/gpu/adapter.rs:41:'Integrated':user-visible text
+crates/sentez-render/src/gpu/adapter.rs:42:'Virtual':user-visible text
+crates/sentez-render/src/gpu/adapter.rs:43:'Software':user-visible text
+crates/sentez-render/src/gpu/adapter.rs:59:'Software':user-visible text
+crates/sentez-render/src/gpu/adapter.rs:75:'Rendering runs on a software adapter ({}): the viewport will be slow. Install or enable a GPU driver.':user-visible text
+crates/sentez-render/src/gpu/frame.rs:166:'3':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:14:'3':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:15:'3':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:18:'4':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:65:'6.0':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:65:'6.0':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:69:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:70:'6':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:81:'4':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:89:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:117:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:117:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:119:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:119:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:119:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:119:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:122:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:122:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:140:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:140:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:140:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:142:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:142:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:142:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:144:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:144:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:144:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:144:'0.5':numeric literal
+crates/sentez-render/src/gpu/geometry.rs:164:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:13:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:13:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:14:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:14:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:15:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:15:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:16:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:17:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:18:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:19:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:19:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:20:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:21:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:22:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:23:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:24:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:25:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:26:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:27:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:28:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:30:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:31:'4':numeric literal
+crates/sentez-render/src/gpu/globals.rs:34:'3':numeric literal
+crates/sentez-render/src/gpu/globals.rs:35:'2.2':numeric literal
+crates/sentez-render/src/gpu/globals.rs:35:'255.0':numeric literal
+crates/sentez-render/src/gpu/globals.rs:40:'3.0':numeric literal
+crates/sentez-render/src/gpu/globals.rs:54:'0.12':numeric literal
+crates/sentez-render/src/gpu/globals.rs:54:'0.25':numeric literal
+crates/sentez-render/src/gpu/globals.rs:57:'1.6':numeric literal
+crates/sentez-render/src/gpu/globals.rs:58:'0.04':numeric literal
+crates/sentez-render/src/gpu/globals.rs:58:'0.3':numeric literal
+crates/sentez-render/src/gpu/globals.rs:59:'0.75':numeric literal
+crates/sentez-render/src/gpu/globals.rs:63:'0.35':numeric literal
+crates/sentez-render/src/gpu/globals.rs:76:'3':numeric literal
+crates/sentez-render/src/gpu/globals.rs:139:'2.2':numeric literal
+crates/sentez-render/src/gpu/globals.rs:142:'4':numeric literal
+crates/sentez-render/src/gpu/headless.rs:93:'4':numeric literal
+crates/sentez-render/src/gpu/headless.rs:124:'4':numeric literal
+crates/sentez-render/src/gpu/headless.rs:127:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:15:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:16:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:17:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:18:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:19:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:20:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:27:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:39:'0.04045':numeric literal
+crates/sentez-render/src/gpu/instances.rs:40:'12.92':numeric literal
+crates/sentez-render/src/gpu/instances.rs:42:'0.055':numeric literal
+crates/sentez-render/src/gpu/instances.rs:42:'1.055':numeric literal
+crates/sentez-render/src/gpu/instances.rs:42:'2.4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:78:'4':numeric literal
+crates/sentez-render/src/gpu/instances.rs:93:'0.5':numeric literal
+crates/sentez-render/src/gpu/instances.rs:96:'0.999':numeric literal
+crates/sentez-render/src/gpu/instances.rs:98:'0.5':numeric literal
+crates/sentez-render/src/gpu/instances.rs:137:'4':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:8:'64':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:9:'3':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:26:'3.0':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:110:'more than {MAX_MATERIALS} materials':user-visible text
+crates/sentez-render/src/gpu/material_table.rs:137:'4':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:138:'4':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:145:'3':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:146:'3':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:152:'3':numeric literal
+crates/sentez-render/src/gpu/material_table.rs:161:'../../../../data/materials/materials.toml':path/asset name
+crates/sentez-render/src/gpu/pipelines.rs:58:'3':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:59:'4':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:60:'5':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:61:'8':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:62:'7':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:63:'6':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:97:'6':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:98:'3':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:98:'4':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:98:'5':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:98:'6':numeric literal
+crates/sentez-render/src/gpu/pipelines.rs:98:'7':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:10:'3':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:13:'255.0':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:14:'255.0':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:15:'255.0':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:93:'4':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:94:'4':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:168:'0.35':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:225:'0.5':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:225:'0.5':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:240:'0.02':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:242:'0.4':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:280:'1000.0':numeric literal
+crates/sentez-render/src/gpu/renderer.rs:309:'1000.0':numeric literal
+crates/sentez-render/src/gpu/resources.rs:44:'2048':numeric literal
+crates/sentez-render/src/gpu/resources.rs:45:'1024':numeric literal
+crates/sentez-render/src/gpu/resources.rs:56:'../../../../data/skies/clouds.r8':path/asset name
+crates/sentez-render/src/gpu/resources.rs:62:'16':numeric literal
+crates/sentez-render/src/gpu/resources.rs:92:'256':numeric literal
+crates/sentez-render/src/gpu/resources.rs:93:'256':numeric literal
+crates/sentez-render/src/gpu/resources.rs:120:'4':numeric literal
+crates/sentez-render/src/gpu/resources.rs:120:'4':numeric literal
+crates/sentez-render/src/gpu/resources.rs:121:'4':numeric literal
+crates/sentez-render/src/gpu/resources.rs:164:'3':numeric literal
+crates/sentez-render/src/gpu/resources.rs:165:'4':numeric literal
+crates/sentez-render/src/gpu/resources.rs:166:'5':numeric literal
+crates/sentez-render/src/gpu/resources.rs:167:'8':numeric literal
+crates/sentez-render/src/gpu/resources.rs:168:'7':numeric literal
+crates/sentez-render/src/gpu/resources.rs:169:'6':numeric literal
+crates/sentez-render/src/gpu/settings.rs:29:'3':numeric literal
+crates/sentez-render/src/gpu/settings.rs:53:'../../../../data/config/render_quality.toml':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:3:'shaders/globals.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:4:'shaders/instance.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:5:'shaders/shadow.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:6:'shaders/atmosphere.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:7:'shaders/bindings.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:8:'shaders/sky.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:9:'shaders/lighting.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:10:'shaders/part.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:11:'shaders/post.wgsl':path/asset name
+crates/sentez-render/src/gpu/shaders.rs:12:'shaders/outline.wgsl':path/asset name
+crates/sentez-render/src/gpu/shadow_fit.rs:11:'0.95':numeric literal
+crates/sentez-render/src/gpu/shadow_fit.rs:33:'0.02':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:3:'512':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:16:'8':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:43:'builtin://sky/clear':path/asset name
+crates/sentez-render/src/gpu/sky_images.rs:44:'6':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:44:'builtin://sky/clouds':path/asset name
+crates/sentez-render/src/gpu/sky_images.rs:45:'211':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:45:'242':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:45:'255':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:45:'255':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:45:'builtin://sky/sun':path/asset name
+crates/sentez-render/src/gpu/sky_images.rs:46:'210':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:46:'222':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:46:'255':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:46:'255':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:46:'builtin://sky/moon':path/asset name
+crates/sentez-render/src/gpu/sky_images.rs:65:'4':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:79:'builtin://materials/':path/asset name
+crates/sentez-render/src/gpu/sky_images.rs:89:'project://':path/asset name
+crates/sentez-render/src/gpu/sky_images.rs:104:'8192':numeric literal
+crates/sentez-render/src/gpu/sky_images.rs:105:'8192':numeric literal
+crates/sentez-render/src/gpu/stats.rs:10:'3':numeric literal
+crates/sentez-render/src/gpu/stats.rs:60:'8':numeric literal
+crates/sentez-render/src/gpu/stats.rs:105:'1.0e6':numeric literal
+crates/sentez-render/src/gpu/stats.rs:134:'8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:10:'512':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:17:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:18:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:23:'8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:29:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:29:'6':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:29:'7':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:30:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:30:'5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:30:'7':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:31:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:31:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:31:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:31:'7':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:32:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:32:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:32:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:32:'7':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:33:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:33:'5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:33:'7':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:34:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:34:'6':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:34:'7':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:36:'8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:41:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:42:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:42:'7':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:43:'255':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:43:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:43:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:51:'256':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:52:'256':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:55:'255.0':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:56:'0.04045':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:57:'12.92':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:59:'0.055':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:59:'1.055':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:59:'2.4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:67:'0.0031308':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:68:'12.92':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:70:'0.055':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:70:'1.055':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:70:'2.4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:72:'0.5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:72:'255.0':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:72:'255.0':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:87:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:90:'0.5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:90:'0.5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:95:'0.5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:95:'0.5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:111:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:112:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:113:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:114:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:116:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:119:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:119:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:120:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:120:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:121:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:121:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:122:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:122:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:124:'0.5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:124:'255.0':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:124:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:124:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:132:'0.5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:132:'255.0':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:140:'12':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:140:'valid SNTX blob':user-visible text
+crates/sentez-render/src/gpu/texture_pack.rs:141:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:141:'5':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:142:'6':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:142:'7':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:143:'8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:145:'12':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:147:'valid SNTX deflate payload':user-visible text
+crates/sentez-render/src/gpu/texture_pack.rs:150:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:150:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:150:'8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:152:'255u8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:152:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:154:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:155:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:156:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:157:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:158:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:159:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:165:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:166:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:167:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:175:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:175:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:179:'200':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:179:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:179:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:183:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:194:'128':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:194:'128u8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:205:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:213:'200':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:213:'255':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:213:'255':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:213:'255u8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:214:'128':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:214:'128u8':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:215:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:220:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:221:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:251:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:252:'0.25':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:260:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:272:'3':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:284:'4':numeric literal
+crates/sentez-render/src/gpu/texture_pack.rs:315:'3':numeric literal
+crates/sentez-render/src/mesh.rs:16:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:29:'3':numeric literal
+crates/sentez-render/src/mesh.rs:30:'4':numeric literal
+crates/sentez-render/src/mesh.rs:30:'5':numeric literal
+crates/sentez-render/src/mesh.rs:30:'6':numeric literal
+crates/sentez-render/src/mesh.rs:30:'7':numeric literal
+crates/sentez-render/src/mesh.rs:31:'4':numeric literal
+crates/sentez-render/src/mesh.rs:31:'5':numeric literal
+crates/sentez-render/src/mesh.rs:32:'3':numeric literal
+crates/sentez-render/src/mesh.rs:32:'6':numeric literal
+crates/sentez-render/src/mesh.rs:32:'7':numeric literal
+crates/sentez-render/src/mesh.rs:33:'3':numeric literal
+crates/sentez-render/src/mesh.rs:33:'4':numeric literal
+crates/sentez-render/src/mesh.rs:33:'7':numeric literal
+crates/sentez-render/src/mesh.rs:34:'5':numeric literal
+crates/sentez-render/src/mesh.rs:34:'6':numeric literal
+crates/sentez-render/src/mesh.rs:40:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:51:'3':numeric literal
+crates/sentez-render/src/mesh.rs:52:'3':numeric literal
+crates/sentez-render/src/mesh.rs:52:'4':numeric literal
+crates/sentez-render/src/mesh.rs:52:'5':numeric literal
+crates/sentez-render/src/mesh.rs:53:'4':numeric literal
+crates/sentez-render/src/mesh.rs:53:'5':numeric literal
+crates/sentez-render/src/mesh.rs:54:'3':numeric literal
+crates/sentez-render/src/mesh.rs:54:'4':numeric literal
+crates/sentez-render/src/mesh.rs:55:'5':numeric literal
+crates/sentez-render/src/mesh.rs:66:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:66:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:66:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:67:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:67:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:67:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:81:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:86:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:89:'0.5':numeric literal
+crates/sentez-render/src/mesh.rs:111:'4':numeric literal
+crates/sentez-render/src/mesh.rs:125:'3':numeric literal
+crates/sentez-render/src/pick.rs:13:'0.5':numeric literal
+crates/sentez-render/src/pick.rs:26:'1e-8':numeric literal
+crates/sentez-render/src/raster.rs:11:'4':numeric literal
+crates/sentez-render/src/raster.rs:56:'255.0':numeric literal
+crates/sentez-render/src/raster.rs:70:'3':numeric literal
+crates/sentez-render/src/raster.rs:73:'1.2':numeric literal
+crates/sentez-render/src/raster.rs:74:'255.0':numeric literal
+crates/sentez-render/src/scene.rs:114:'14.0':numeric literal
+crates/sentez-render/src/scene.rs:115:'12.0':numeric literal
+crates/sentez-render/src/scene.rs:115:'6.0':numeric literal
+crates/sentez-render/src/scene.rs:116:'0.35':numeric literal
+crates/sentez-render/src/scene.rs:116:'0.8':numeric literal
+crates/sentez-render/src/sky.rs:8:'8':numeric literal
+crates/sentez-render/src/sky.rs:15:'../../../data/skies/fields.toml':path/asset name
+crates/sentez-render/src/sky.rs:19:'8':numeric literal
+crates/sentez-render/src/sky.rs:21:'4':numeric literal
+crates/sentez-render/src/style.rs:6:'3':numeric literal
+crates/sentez-render/src/style.rs:7:'3':numeric literal
+crates/sentez-render/src/style.rs:17:'3':numeric literal
+crates/sentez-render/src/style.rs:60:'3':numeric literal
+crates/sentez-render/src/style.rs:61:'3':numeric literal
+crates/sentez-render/src/style.rs:62:'3':numeric literal
+crates/sentez-render/src/style.rs:63:'3':numeric literal
+crates/sentez-render/src/style.rs:83:'../../../data/theme/viewport.toml':path/asset name
+crates/sentez-render/src/style.rs:89:'../../../data/config/camera.toml':path/asset name
+crates/sentez-studio/src/actions/dispatch.rs:34:'file.gltf':path/asset name
+crates/sentez-studio/src/actions/dispatch.rs:34:'file.obj':path/asset name
+crates/sentez-studio/src/actions/dispatch.rs:52:'5':numeric literal
+crates/sentez-studio/src/actions/dispatch.rs:75:'MyGame.snplace':path/asset name
+crates/sentez-studio/src/actions/dispatch.rs:80:'MyGame.snplace':path/asset name
+crates/sentez-studio/src/actions/dispatch.rs:107:'Blur':user-visible text
+crates/sentez-studio/src/actions/dispatch.rs:125:'Layout saved':user-visible text
+crates/sentez-studio/src/actions/dispatch.rs:127:'Could not save the layout: {e}':user-visible text
+crates/sentez-studio/src/actions/dispatch.rs:129:'Could not save the layout':user-visible text
+crates/sentez-studio/src/actions/dispatch.rs:133:'There is no saved layout to restore':user-visible text
+crates/sentez-studio/src/actions/dispatch.rs:144:'Unknown action: {other}':user-visible text
+crates/sentez-studio/src/actions/export.rs:8:'Save the place before exporting.':user-visible text
+crates/sentez-studio/src/actions/export.rs:13:'Cannot locate the running executable.':user-visible text
+crates/sentez-studio/src/actions/export.rs:37:'Exported standalone game: {}':user-visible text
+crates/sentez-studio/src/actions/export.rs:38:'Export failed: {e}':user-visible text
+crates/sentez-studio/src/actions/geometry.rs:35:'Select renderable geometry with finite coordinates':user-visible text
+crates/sentez-studio/src/actions/geometry.rs:42:'3':numeric literal
+crates/sentez-studio/src/actions/geometry.rs:56:'data:application/octet-stream;base64,{}':path/asset name
+crates/sentez-studio/src/actions/geometry.rs:59:'34962':numeric literal
+crates/sentez-studio/src/actions/geometry.rs:59:'5126':numeric literal
+crates/sentez-studio/src/actions/model.rs:44:'Open a script document first':user-visible text
+crates/sentez-studio/src/actions/model.rs:50:'Select the required parts first':user-visible text
+crates/sentez-studio/src/actions/model.rs:119:'Select editable parts first':user-visible text
+crates/sentez-studio/src/actions/shortcuts.rs:8:'Del':user-visible text
+crates/sentez-studio/src/actions/shortcuts.rs:24:'Cmd':user-visible text
+crates/sentez-studio/src/app.rs:59:'Sentez Engine Studio ready':user-visible text
+crates/sentez-studio/src/app.rs:96:'Graphics adapter: {}':user-visible text
+crates/sentez-studio/src/app.rs:125:'file.gltf':path/asset name
+crates/sentez-studio/src/app.rs:125:'file.obj':path/asset name
+crates/sentez-studio/src/app.rs:126:'5':numeric literal
+crates/sentez-studio/src/app.rs:145:'1000.0':numeric literal
+crates/sentez-studio/src/app.rs:320:'1000.':numeric literal
+crates/sentez-studio/src/app.rs:323:'1000.0':numeric literal
+crates/sentez-studio/src/app.rs:324:'0.25':numeric literal
+crates/sentez-studio/src/app.rs:325:'1000.0':numeric literal
+crates/sentez-studio/src/app.rs:328:'500':numeric literal
+crates/sentez-studio/src/bench/mod.rs:22:'100':numeric literal
+crates/sentez-studio/src/bench/mod.rs:22:'10_000':numeric literal
+crates/sentez-studio/src/bench/mod.rs:22:'50_000':numeric literal
+crates/sentez-studio/src/bench/mod.rs:23:'20':numeric literal
+crates/sentez-studio/src/bench/mod.rs:24:'1280':numeric literal
+crates/sentez-studio/src/bench/mod.rs:24:'720':numeric literal
+crates/sentez-studio/src/bench/mod.rs:50:'1000.0':numeric literal
+crates/sentez-studio/src/bench/mod.rs:54:'6.0':numeric literal
+crates/sentez-studio/src/bench/mod.rs:56:'0.45':numeric literal
+crates/sentez-studio/src/bench/mod.rs:56:'0.5':numeric literal
+crates/sentez-studio/src/bench/mod.rs:56:'20.0':numeric literal
+crates/sentez-studio/src/bench/mod.rs:56:'30.0':numeric literal
+crates/sentez-studio/src/bench/mod.rs:57:'0.02':numeric literal
+crates/sentez-studio/src/bench/mod.rs:57:'0.3':numeric literal
+crates/sentez-studio/src/bench/mod.rs:58:'0.5':numeric literal
+crates/sentez-studio/src/bench/mod.rs:69:'20':numeric literal
+crates/sentez-studio/src/bench/mod.rs:71:'60.0':numeric literal
+crates/sentez-studio/src/bench/mod.rs:88:'5.0':numeric literal
+crates/sentez-studio/src/bench/mod.rs:129:'none (GPU columns skipped)':user-visible text
+crates/sentez-studio/src/bench/report.rs:19:'Adapter: {adapter}\\n\\n':user-visible text
+crates/sentez-studio/src/bench/report.rs:21:'| Parts | Extract | Idle update | Frame mean | Frame p95 | GPU | Draws | Instances | Triangles | Physics sync | Physics step |\\n':user-visible text
+crates/sentez-studio/src/bench/report.rs:55:'0.95':numeric literal
+crates/sentez-studio/src/bench/scene.rs:6:'6.0':numeric literal
+crates/sentez-studio/src/bench/scene.rs:21:'Workspace exists':user-visible text
+crates/sentez-studio/src/bench/scene.rs:23:'0.5':numeric literal
+crates/sentez-studio/src/bench/scene.rs:44:'40.0':numeric literal
+crates/sentez-studio/src/bench/scene.rs:44:'40.0':numeric literal
+crates/sentez-studio/src/bench/scene.rs:58:'5':numeric literal
+crates/sentez-studio/src/bench/scene.rs:62:'0.5':numeric literal
+crates/sentez-studio/src/bench/scene.rs:74:'4.0':numeric literal
+crates/sentez-studio/src/bench/scene.rs:74:'4.0':numeric literal
+crates/sentez-studio/src/bench/scene.rs:74:'4.0':numeric literal
+crates/sentez-studio/src/bench/scene.rs:76:'0.08':numeric literal
+crates/sentez-studio/src/bench/scene.rs:76:'0.3':numeric literal
+crates/sentez-studio/src/bench/scene.rs:76:'7':numeric literal
+crates/sentez-studio/src/bench/scene.rs:81:'0.5':numeric literal
+crates/sentez-studio/src/bench/scene.rs:87:'10':numeric literal
+crates/sentez-studio/src/bench/scene.rs:87:'3':numeric literal
+crates/sentez-studio/src/bench/scene.rs:89:'50':numeric literal
+crates/sentez-studio/src/bench/scene.rs:103:'0.5':numeric literal
+crates/sentez-studio/src/bench/scene.rs:110:'0.3':numeric literal
+crates/sentez-studio/src/bench/scene.rs:112:'3':numeric literal
+crates/sentez-studio/src/bench/scene.rs:112:'4':numeric literal
+crates/sentez-studio/src/bench/scene.rs:119:'10':numeric literal
+crates/sentez-studio/src/bench/scene.rs:119:'5':numeric literal
+crates/sentez-studio/src/chrome/top_row.rs:16:'4.0':numeric literal
+crates/sentez-studio/src/chrome/top_row.rs:20:'80.0':numeric literal
+crates/sentez-studio/src/chrome/top_row.rs:43:'Pause / Resume':user-visible text
+crates/sentez-studio/src/chrome/top_row.rs:50:'Stop (Shift+F5)':user-visible text
+crates/sentez-studio/src/cli.rs:30:'1280':numeric literal
+crates/sentez-studio/src/cli.rs:30:'891':numeric literal
+crates/sentez-studio/src/cli.rs:47:'expected A{sep}B, got {text}':user-visible text
+crates/sentez-studio/src/command_bar.rs:12:'Command Bar':user-visible text
+crates/sentez-studio/src/command_bar.rs:23:'Command Bar':user-visible text
+crates/sentez-studio/src/command_bar.rs:27:'Command Bar':user-visible text
+crates/sentez-studio/src/command_bar.rs:42:'History':user-visible text
+crates/sentez-studio/src/command_bar.rs:42:'Saved':user-visible text
+crates/sentez-studio/src/command_bar.rs:57:'150.':numeric literal
+crates/sentez-studio/src/command_bar.rs:57:'80.':numeric literal
+crates/sentez-studio/src/command_bar.rs:63:'Run Luau':user-visible text
+crates/sentez-studio/src/command_bar.rs:77:'100':numeric literal
+crates/sentez-studio/src/command_bar.rs:85:'Unsave':user-visible text
+crates/sentez-studio/src/config/class_icons.rs:8:'3':numeric literal
+crates/sentez-studio/src/config/class_icons.rs:15:'3':numeric literal
+crates/sentez-studio/src/config/class_icons.rs:21:'3':numeric literal
+crates/sentez-studio/src/config/class_icons.rs:35:'../../../../data/theme/class_icons.toml':path/asset name
+crates/sentez-studio/src/config/class_icons.rs:39:'3':numeric literal
+crates/sentez-studio/src/config/explorer.rs:16:'../../../../data/config/explorer.toml':path/asset name
+crates/sentez-studio/src/config/gizmo.rs:5:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:6:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:7:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:8:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:9:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:10:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:11:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:12:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:13:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:14:'3':numeric literal
+crates/sentez-studio/src/config/gizmo.rs:85:'../../../../data/config/gizmo.toml':path/asset name
+crates/sentez-studio/src/config/gizmo.rs:88:'3':numeric literal
+crates/sentez-studio/src/config/icon_colors.rs:5:'3':numeric literal
+crates/sentez-studio/src/config/icon_colors.rs:11:'3':numeric literal
+crates/sentez-studio/src/config/icon_colors.rs:18:'../../../../data/theme/icon_colors.toml':path/asset name
+crates/sentez-studio/src/config/icon_colors.rs:21:'3':numeric literal
+crates/sentez-studio/src/config/insertables.rs:51:'../../../../data/config/insertables.toml':path/asset name
+crates/sentez-studio/src/config/layout.rs:18:'../../../../data/config/layout.toml':path/asset name
+crates/sentez-studio/src/config/menus.rs:49:'../../../../data/config/menus.toml':path/asset name
+crates/sentez-studio/src/config/properties.rs:14:'0.01':numeric literal
+crates/sentez-studio/src/config/properties.rs:38:'../../../../data/config/properties.toml':path/asset name
+crates/sentez-studio/src/config/property_editors.rs:13:'3':numeric literal
+crates/sentez-studio/src/config/property_editors.rs:25:'../../../../data/config/property_editors.toml':path/asset name
+crates/sentez-studio/src/config/ribbon.rs:48:'../../../../data/config/ribbon.toml':path/asset name
+crates/sentez-studio/src/config/script_types.rs:38:'../../../../data/config/script_types.toml':path/asset name
+crates/sentez-studio/src/config/settings.rs:45:'../../../../data/config/settings.toml':path/asset name
+crates/sentez-studio/src/config/shortcuts.rs:17:'../../../../data/config/shortcuts.toml':path/asset name
+crates/sentez-studio/src/config/syntax.rs:5:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:6:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:7:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:8:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:9:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:10:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:11:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:12:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:13:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:14:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:15:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:16:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:17:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:18:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:19:'3':numeric literal
+crates/sentez-studio/src/config/syntax.rs:29:'../../../../data/theme/luau_syntax.toml':path/asset name
+crates/sentez-studio/src/config/theme.rs:5:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:6:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:7:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:8:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:9:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:10:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:11:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:12:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:13:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:14:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:15:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:16:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:17:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:18:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:19:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:20:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:21:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:22:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:23:'3':numeric literal
+crates/sentez-studio/src/config/theme.rs:100:'../../../../data/theme/studio_dark.toml':path/asset name
+crates/sentez-studio/src/config/validate.rs:9:'default_services.toml':path/asset name
+crates/sentez-studio/src/config/validate.rs:10:'script_containers.toml':path/asset name
+crates/sentez-studio/src/config/validate.rs:11:'insertables.toml':path/asset name
+crates/sentez-studio/src/config/validate.rs:12:'class_icons.toml':path/asset name
+crates/sentez-studio/src/config/validate.rs:14:'physics.toml':path/asset name
+crates/sentez-studio/src/crash.rs:18:'Library/Logs':path/asset name
+crates/sentez-studio/src/crash.rs:22:'.local/state':path/asset name
+crates/sentez-studio/src/crash.rs:24:'Sentez/logs':path/asset name
+crates/sentez-studio/src/crash.rs:42:'Unexpected error. Crash report: {}':user-visible text
+crates/sentez-studio/src/crash.rs:43:'Unexpected error. Cannot write crash report: {e}':user-visible text
+crates/sentez-studio/src/dialogs.rs:45:'Save place as':user-visible text
+crates/sentez-studio/src/dialogs.rs:46:'Save selection as':user-visible text
+crates/sentez-studio/src/dialogs.rs:47:'About Sentez Engine':user-visible text
+crates/sentez-studio/src/dialogs.rs:57:'Sentez Engine Studio: an open, Roblox-API-compatible game engine.':user-visible text
+crates/sentez-studio/src/dialogs.rs:58:'No Roblox servers. Games ship as standalone executables.':user-visible text
+crates/sentez-studio/src/dialogs.rs:60:'API dump: Roblox public API. Icons: Tabler (MIT). Font: Inter (OFL).':user-visible text
+crates/sentez-studio/src/dialogs.rs:64:'Path of the .snmodel file:':user-visible text
+crates/sentez-studio/src/dialogs.rs:66:'Path to a .snplace file:':user-visible text
+crates/sentez-studio/src/dialogs.rs:68:'360.0':numeric literal
+crates/sentez-studio/src/dock/build.rs:21:'0.05':numeric literal
+crates/sentez-studio/src/dock/build.rs:21:'0.25':numeric literal
+crates/sentez-studio/src/dock/build.rs:21:'0.95':numeric literal
+crates/sentez-studio/src/dock/build.rs:23:'0.05':numeric literal
+crates/sentez-studio/src/dock/build.rs:23:'0.5':numeric literal
+crates/sentez-studio/src/dock/build.rs:23:'0.95':numeric literal
+crates/sentez-studio/src/dock/commands.rs:55:'0.8':numeric literal
+crates/sentez-studio/src/dock/persist.rs:6:'layout.json':path/asset name
+crates/sentez-studio/src/dock/persist.rs:72:'Library/Application Support':user-visible text
+crates/sentez-studio/src/gizmo/drag.rs:52:'1e-5':numeric literal
+crates/sentez-studio/src/gizmo/drag.rs:139:'1e-4':numeric literal
+crates/sentez-studio/src/gizmo/drag.rs:149:'1e-3':numeric literal
+crates/sentez-studio/src/gizmo/frame.rs:24:'0.5':numeric literal
+crates/sentez-studio/src/gizmo/frame.rs:41:'0.5':numeric literal
+crates/sentez-studio/src/gizmo/frame.rs:48:'0.5':numeric literal
+crates/sentez-studio/src/gizmo/frame.rs:56:'0.5':numeric literal
+crates/sentez-studio/src/gizmo/frame.rs:64:'0.5':numeric literal
+crates/sentez-studio/src/gizmo/handles.rs:43:'0.55':numeric literal
+crates/sentez-studio/src/gizmo/handles.rs:63:'3':numeric literal
+crates/sentez-studio/src/gizmo/handles.rs:63:'3':numeric literal
+crates/sentez-studio/src/gizmo/paint.rs:33:'1000.0':numeric literal
+crates/sentez-studio/src/gizmo/paint.rs:33:'1000.0':numeric literal
+crates/sentez-studio/src/gizmo/paint.rs:47:'0.5':numeric literal
+crates/sentez-studio/src/gizmo/paint.rs:68:'1000.0':numeric literal
+crates/sentez-studio/src/gizmo/paint.rs:69:'1000.0':numeric literal
+crates/sentez-studio/src/gizmo/part_drag.rs:11:'0.5':numeric literal
+crates/sentez-studio/src/gizmo/part_drag.rs:13:'3':numeric literal
+crates/sentez-studio/src/gizmo/part_drag.rs:36:'1e-6':numeric literal
+crates/sentez-studio/src/gizmo/part_drag.rs:37:'1e-5':numeric literal
+crates/sentez-studio/src/gizmo/part_drag.rs:50:'1e-5':numeric literal
+crates/sentez-studio/src/gizmo/part_drag.rs:114:'1e-5':numeric literal
+crates/sentez-studio/src/gizmo/part_drag.rs:120:'1.5':numeric literal
+crates/sentez-studio/src/gizmo/settings.rs:15:'3':numeric literal
+crates/sentez-studio/src/gizmo/view.rs:31:'0.05':numeric literal
+crates/sentez-studio/src/gizmo/view.rs:33:'0.5':numeric literal
+crates/sentez-studio/src/main.rs:37:'Sentez Engine Studio':user-visible text
+crates/sentez-studio/src/panels/assets/browser.rs:10:'4':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:11:'4':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:14:'../../../../../data/theme/assets.toml':path/asset name
+crates/sentez-studio/src/panels/assets/browser.rs:26:'3':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:33:'://':path/asset name
+crates/sentez-studio/src/panels/assets/browser.rs:34:'{scheme}://':path/asset name
+crates/sentez-studio/src/panels/assets/browser.rs:66:'No matching assets':user-visible text
+crates/sentez-studio/src/panels/assets/browser.rs:73:'30.':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:75:'24.':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:103:'4.':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:105:'3.':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:118:'5.':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:120:'12.':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:120:'5.':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:137:'project://':path/asset name
+crates/sentez-studio/src/panels/assets/browser.rs:170:'0.2':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:171:'0.3':numeric literal
+crates/sentez-studio/src/panels/assets/browser.rs:180:'All assets':user-visible text
+crates/sentez-studio/src/panels/assets/browser.rs:182:'Project':user-visible text
+crates/sentez-studio/src/panels/assets/browser.rs:182:'builtin://':path/asset name
+crates/sentez-studio/src/panels/assets/browser.rs:182:'project://':path/asset name
+crates/sentez-studio/src/panels/assets/browser.rs:199:'42.':numeric literal
+crates/sentez-studio/src/panels/assets/files.rs:36:'project://{}':path/asset name
+crates/sentez-studio/src/panels/assets/files.rs:45:'project://':path/asset name
+crates/sentez-studio/src/panels/assets/files.rs:65:'.png':path/asset name
+crates/sentez-studio/src/panels/assets/files.rs:73:'44':numeric literal
+crates/sentez-studio/src/panels/assets/files.rs:75:'8':numeric literal
+crates/sentez-studio/src/panels/assets/files.rs:76:'4':numeric literal
+crates/sentez-studio/src/panels/assets/files.rs:77:'4':numeric literal
+crates/sentez-studio/src/panels/assets/files.rs:108:'3':numeric literal
+crates/sentez-studio/src/panels/assets/files.rs:124:'Invalid asset: expected PNG, JPEG, WAV or OBJ':user-visible text
+crates/sentez-studio/src/panels/assets/files.rs:148:'Content':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:37:'Save as Project Folder before importing':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:43:'Assets':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:56:'Asset imported':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:73:'Asset updated':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:89:'Search assets':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:90:'135.':numeric literal
+crates/sentez-studio/src/panels/assets/mod.rs:99:'Grid':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:120:'Save as Project Folder to manage local files.':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:131:'Select an asset':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:140:'{} · {size} bytes':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:150:'Copy ID':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:153:'Find uses':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:163:'Copy to project':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:169:'File missing':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:177:'Rename':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:185:'Rename asset':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:196:'Confirm delete':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:203:'Remove references before deleting':user-visible text
+crates/sentez-studio/src/panels/assets/mod.rs:217:'240.':numeric literal
+crates/sentez-studio/src/panels/explorer/context_menu.rs:53:'Paste Into':user-visible text
+crates/sentez-studio/src/panels/explorer/context_menu.rs:56:'Duplicate':user-visible text
+crates/sentez-studio/src/panels/explorer/context_menu.rs:59:'Del':user-visible text
+crates/sentez-studio/src/panels/explorer/context_menu.rs:66:'Group as Folder':user-visible text
+crates/sentez-studio/src/panels/explorer/context_menu.rs:74:'Insert Object':user-visible text
+crates/sentez-studio/src/panels/explorer/context_menu.rs:77:'Rename':user-visible text
+crates/sentez-studio/src/panels/explorer/context_menu.rs:80:'Save as...':user-visible text
+crates/sentez-studio/src/panels/explorer/drag.rs:90:'8.0':numeric literal
+crates/sentez-studio/src/panels/explorer/drag.rs:92:'8.0':numeric literal
+crates/sentez-studio/src/panels/explorer/insert_popup.rs:24:'260.0':numeric literal
+crates/sentez-studio/src/panels/explorer/insert_popup.rs:25:'340.0':numeric literal
+crates/sentez-studio/src/panels/explorer/insert_popup.rs:68:'4.0':numeric literal
+crates/sentez-studio/src/panels/explorer/insert_popup.rs:87:'3.0':numeric literal
+crates/sentez-studio/src/panels/explorer/insert_popup.rs:102:'No matching classes':user-visible text
+crates/sentez-studio/src/panels/explorer/insert_popup.rs:130:'40.0':numeric literal
+crates/sentez-studio/src/panels/explorer/insert_popup.rs:132:'12.0':numeric literal
+crates/sentez-studio/src/panels/explorer/row.rs:110:'4.0':numeric literal
+crates/sentez-studio/src/panels/mod.rs:40:'Unknown panel: {other}':user-visible text
+crates/sentez-studio/src/panels/output.rs:7:'5':numeric literal
+crates/sentez-studio/src/panels/output.rs:7:'All Messages':user-visible text
+crates/sentez-studio/src/panels/output.rs:7:'Errors':user-visible text
+crates/sentez-studio/src/panels/output.rs:7:'Warnings':user-visible text
+crates/sentez-studio/src/panels/output.rs:8:'4':numeric literal
+crates/sentez-studio/src/panels/output.rs:9:'All Contexts':user-visible text
+crates/sentez-studio/src/panels/output.rs:29:'3':numeric literal
+crates/sentez-studio/src/panels/output.rs:38:'3':numeric literal
+crates/sentez-studio/src/panels/output.rs:39:'4':numeric literal
+crates/sentez-studio/src/panels/output.rs:47:'20.0':numeric literal
+crates/sentez-studio/src/panels/output.rs:63:'18.0':numeric literal
+crates/sentez-studio/src/panels/output.rs:63:'Clear output':user-visible text
+crates/sentez-studio/src/panels/output.rs:69:'170.0':numeric literal
+crates/sentez-studio/src/panels/properties/collect.rs:44:'NotBrowsable':instance/animation/service name
+crates/sentez-studio/src/panels/properties/components.rs:12:'Min':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:13:'Max X':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:13:'Max Y':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:13:'Min X':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:13:'Min Y':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:15:'Origin X':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:16:'Origin Y':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:17:'Origin Z':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:18:'Direction X':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:19:'Direction Y':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:20:'Direction Z':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:25:'Position X':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:26:'Position Y':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:27:'Position Z':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:28:'Rotation X':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:29:'Rotation Y':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:30:'Rotation Z':user-visible text
+crates/sentez-studio/src/panels/properties/components.rs:43:'255.0':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:90:'255.0':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:96:'3':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:100:'3':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:100:'4':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:100:'5':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:103:'3':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:106:'3':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:107:'4':numeric literal
+crates/sentez-studio/src/panels/properties/components.rs:108:'5':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:26:'0.5':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:29:'0.5':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:31:'0.005':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:34:'0.5':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:34:'3':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:35:'0.05':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:49:'1000.0':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:49:'1000.0':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:170:'6.0':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:184:'0.25':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:203:'0.05':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:205:'1000.0':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:205:'1000.0':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:215:'Content':user-visible text
+crates/sentez-studio/src/panels/properties/editors.rs:225:'27.':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:251:'24.0':numeric literal
+crates/sentez-studio/src/panels/properties/editors.rs:342:'0.5':numeric literal
+crates/sentez-studio/src/panels/properties/format.rs:23:'3':numeric literal
+crates/sentez-studio/src/panels/properties/mod.rs:60:'Set {name}':user-visible text
+crates/sentez-studio/src/panels/properties/mod.rs:88:'Properties':user-visible text
+crates/sentez-studio/src/panels/properties/mod.rs:98:'Properties - {n} selected':user-visible text
+crates/sentez-studio/src/panels/properties/mod.rs:105:'26.0':numeric literal
+crates/sentez-studio/src/panels/properties/mod.rs:108:'Filter Properties (Ctrl+Shift+P)':user-visible text
+crates/sentez-studio/src/panels/properties/mod.rs:116:'22.0':numeric literal
+crates/sentez-studio/src/panels/properties/mod.rs:116:'Clear filter':user-visible text
+crates/sentez-studio/src/perf.rs:13:'0.1':numeric literal
+crates/sentez-studio/src/perf.rs:51:'9_999':numeric literal
+crates/sentez-studio/src/perf.rs:52:'10_000':numeric literal
+crates/sentez-studio/src/perf.rs:52:'1e3':numeric literal
+crates/sentez-studio/src/perf.rs:52:'999_999':numeric literal
+crates/sentez-studio/src/perf.rs:53:'1e6':numeric literal
+crates/sentez-studio/src/perf.rs:61:'1000.0':numeric literal
+crates/sentez-studio/src/perf.rs:70:'FPS {:.0}   frame {:.1} ms':user-visible text
+crates/sentez-studio/src/perf.rs:75:'CPU  ui {:.2}   extract {:.2}   play step {:.2} ms':user-visible text
+crates/sentez-studio/src/perf.rs:85:'GPU  {:.2} ms   shadow {:.2}{}   scene {:.2}   post {:.2}':user-visible text
+crates/sentez-studio/src/perf.rs:92:'GPU  timestamp queries unavailable':user-visible text
+crates/sentez-studio/src/perf.rs:95:'Draws {}   instances {}   triangles {}   build {:.2} / record {:.2} ms':user-visible text
+crates/sentez-studio/src/perf.rs:103:'Cull {} of {} ({} offscreen, {} small)':user-visible text
+crates/sentez-studio/src/perf.rs:110:'Shadow map: {}   outline: {}':user-visible text
+crates/sentez-studio/src/perf.rs:126:'CPU reference renderer (no GPU path)':user-visible text
+crates/sentez-studio/src/project_folder.rs:7:'game.snplace':path/asset name
+crates/sentez-studio/src/project_folder.rs:8:'3':numeric literal
+crates/sentez-studio/src/project_folder.rs:30:'Incomplete or unsupported Sentez project':user-visible text
+crates/sentez-studio/src/project_folder.rs:45:'Unsupported link in project':user-visible text
+crates/sentez-studio/src/project_folder.rs:64:'Choose a parent folder and a valid project name':user-visible text
+crates/sentez-studio/src/project_folder.rs:75:'Choose a location outside the source data folders':user-visible text
+crates/sentez-studio/src/project_folder.rs:115:'15':numeric literal
+crates/sentez-studio/src/scene_update.rs:60:'1000':numeric literal
+crates/sentez-studio/src/scene_update.rs:66:'1000.0':numeric literal
+crates/sentez-studio/src/script_editor/analysis.rs:231:'3':numeric literal
+crates/sentez-studio/src/script_editor/analysis.rs:232:'3':numeric literal
+crates/sentez-studio/src/script_editor/analysis.rs:434:"Unknown global '{name}'":user-visible text
+crates/sentez-studio/src/script_editor/analysis.rs:452:"Variable '{}' is never used; prefix with '_' to silence":user-visible text
+crates/sentez-studio/src/script_editor/buffer.rs:483:'3':numeric literal
+crates/sentez-studio/src/script_editor/completion.rs:224:'3':numeric literal
+crates/sentez-studio/src/script_editor/completion.rs:263:'3':numeric literal
+crates/sentez-studio/src/script_editor/completion.rs:271:'5000':numeric literal
+crates/sentez-studio/src/script_editor/hover.rs:52:'(enum item) Enum.{e}.{name} = {}':user-visible text
+crates/sentez-studio/src/script_editor/hover.rs:55:'(enum) Enum.{name}  ({} items)':user-visible text
+crates/sentez-studio/src/script_editor/infer.rs:62:'4':numeric literal
+crates/sentez-studio/src/script_editor/lexer.rs:35:'17':numeric literal
+crates/sentez-studio/src/script_editor/lexer.rs:142:'3':numeric literal
+crates/sentez-studio/src/script_editor/lexer.rs:144:'3':numeric literal
+crates/sentez-studio/src/script_editor/members.rs:31:'(event) {class}.{}: RBXScriptSignal<{}>':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:135:'4.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:140:'Find':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:141:'220.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:149:'Match case':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:164:'22.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:164:'Previous match (Shift+Enter)':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:169:'22.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:169:'Next match (Enter)':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:178:'No results':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:183:'22.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:183:'Close (Esc)':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:193:'Replace with':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:194:'220.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:205:'Replace All':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:228:'3.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:350:'40.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:364:'80.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:365:'40.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:416:'60.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:440:'20.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:483:'500':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:553:'Accept completion':user-visible text
+crates/sentez-studio/src/script_editor/mod.rs:576:'0.5':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:578:'3.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:578:'4.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:586:'160':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:586:'200':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:586:'60':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:587:'11.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:591:'200':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:591:'7.0':numeric literal
+crates/sentez-studio/src/script_editor/mod.rs:601:'3.0':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:16:'3':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:18:'120':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:18:'190':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:18:'255':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:19:'170':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:19:'220':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:19:'220':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:20:'156':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:20:'220':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:20:'254':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:21:'180':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:21:'255':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:21:'80':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:22:'140':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:22:'180':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:22:'255':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:23:'160':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:23:'200':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:23:'90':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:24:'182':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:24:'255':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:24:'86':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:25:'134':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:25:'197':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:25:'220':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:38:'9':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:56:'340.0':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:67:'6.0':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:77:'8.0':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:84:'20.0':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:90:'34':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:92:'6.0':numeric literal
+crates/sentez-studio/src/script_editor/popup.rs:151:'4.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:48:'3':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:152:'1.5':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:263:'170':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:263:'220':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:263:'60':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:263:'70':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:285:'6.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:287:'22.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:287:'3.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:287:'6.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:288:'3.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:292:'11.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:314:'6.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:315:'3.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:329:'1.5_f32':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:335:'24.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:355:'10.0':numeric literal
+crates/sentez-studio/src/script_editor/view.rs:356:'11.0':numeric literal
+crates/sentez-studio/src/session.rs:86:'4.0':numeric literal
+crates/sentez-studio/src/session.rs:131:'Could not open {}: {e}':user-visible text
+crates/sentez-studio/src/session.rs:137:'Stop Play before saving':user-visible text
+crates/sentez-studio/src/session.rs:147:'Save failed: {e}':user-visible text
+crates/sentez-studio/src/session.rs:157:'Untitled':user-visible text
+crates/sentez-studio/src/session.rs:185:'600':numeric literal
+crates/sentez-studio/src/session.rs:199:'Set {name}':user-visible text
+crates/sentez-studio/src/session.rs:267:'Duplicate':user-visible text
+crates/sentez-studio/src/session.rs:324:'Default scripts missing from StarterPlayer ({}); built-in copies are used for this session. Right-click StarterPlayerScripts or StarterCharacterScripts and choose \\"{}\\" to add them to the place.':user-visible text
+crates/sentez-studio/src/session.rs:330:'Run started':user-visible text
+crates/sentez-studio/src/session.rs:332:'Play started':user-visible text
+crates/sentez-studio/src/session.rs:351:'Could not start Luau: {e}':user-visible text
+crates/sentez-studio/src/session.rs:383:'Play stopped':user-visible text
+crates/sentez-studio/src/session_flags.rs:9:'Toggle {prop}':user-visible text
+crates/sentez-studio/src/settings.rs:47:'render.toml':path/asset name
+crates/sentez-studio/src/settings.rs:91:'512':numeric literal
+crates/sentez-studio/src/settings.rs:92:'1024':numeric literal
+crates/sentez-studio/src/settings.rs:93:'2048':numeric literal
+crates/sentez-studio/src/settings.rs:94:'4096':numeric literal
+crates/sentez-studio/src/settings.rs:99:'4':numeric literal
+crates/sentez-studio/src/settings.rs:118:'1_000_000_000':numeric literal
+crates/sentez-studio/src/settings.rs:129:'Sentez':user-visible text
+crates/sentez-studio/src/settings.rs:131:'Library/Application Support/Sentez':user-visible text
+crates/sentez-studio/src/settings_ui.rs:32:'Render settings saved; quality applies on the next viewport frame, \\\n                         backend on restart':user-visible text
+crates/sentez-studio/src/settings_ui.rs:39:'Could not save render settings: {e}':user-visible text
+crates/sentez-studio/src/settings_ui.rs:52:'Studio Settings':user-visible text
+crates/sentez-studio/src/settings_ui.rs:61:'Rendering':user-visible text
+crates/sentez-studio/src/settings_ui.rs:62:'4.0':numeric literal
+crates/sentez-studio/src/settings_ui.rs:114:'6.0':numeric literal
+crates/sentez-studio/src/settings_ui.rs:122:'8.0':numeric literal
+crates/sentez-studio/src/settings_ui.rs:123:'Reset all settings':user-visible text
+crates/sentez-studio/src/settings_ui.rs:128:'Apply':user-visible text
+crates/sentez-studio/src/shortcuts.rs:25:'Invalid shortcut: {id}':user-visible text
+crates/sentez-studio/src/shortcuts.rs:28:'Conflict: {other} / {id}':user-visible text
+crates/sentez-studio/src/shortcuts.rs:44:'shortcuts.json':path/asset name
+crates/sentez-studio/src/shortcuts.rs:74:'Keyboard and Mouse':user-visible text
+crates/sentez-studio/src/shortcuts.rs:85:'Search actions or shortcuts':user-visible text
+crates/sentez-studio/src/shortcuts.rs:88:'340.':numeric literal
+crates/sentez-studio/src/shortcuts.rs:99:'180.':numeric literal
+crates/sentez-studio/src/shortcuts.rs:99:'22.':numeric literal
+crates/sentez-studio/src/shortcuts.rs:100:'115.':numeric literal
+crates/sentez-studio/src/shortcuts.rs:110:'Reset all':user-visible text
+crates/sentez-studio/src/shortcuts.rs:113:'Apply':user-visible text
+crates/sentez-studio/src/shortcuts.rs:135:'No configuration directory':user-visible text
+crates/sentez-studio/src/shortcuts.rs:136:'shortcuts.json':path/asset name
+crates/sentez-studio/src/snapshot/mod.rs:29:'3':numeric literal
+crates/sentez-studio/src/snapshot/mod.rs:58:'60.0':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:8:'3':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:11:'0.1':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:11:'0.1':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:11:'0.12':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:11:'3':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:17:'4':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:19:'0.5':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:19:'0.5':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:26:'255.0':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:51:'3':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:52:'255.0':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:56:'3':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:64:'255.0':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:64:'255.0':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:84:'3':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:97:'3':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:104:'1e-8':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:135:'0.5':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:135:'0.5':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:145:'255.0':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:146:'4':numeric literal
+crates/sentez-studio/src/snapshot/raster.rs:151:'3':numeric literal
+crates/sentez-studio/src/snapshot/setup.rs:49:'60.0':numeric literal
+crates/sentez-studio/src/snapshot/setup.rs:51:'60.0':numeric literal
+crates/sentez-studio/src/studio_settings.rs:34:'studio.toml':path/asset name
+crates/sentez-studio/src/studio_settings.rs:53:'studio.toml':path/asset name
+crates/sentez-studio/src/studio_settings.rs:60:'Search settings':user-visible text
+crates/sentez-studio/src/studio_settings.rs:64:'Show Command Bar at startup':user-visible text
+crates/sentez-studio/src/studio_settings.rs:67:'Diagnostics':user-visible text
+crates/sentez-studio/src/studio_settings.rs:68:'Show viewport statistics':user-visible text
+crates/sentez-studio/src/studio_settings.rs:72:'Move and scale snap':user-visible text
+crates/sentez-studio/src/studio_settings.rs:73:'Rotate snap':user-visible text
+crates/sentez-studio/src/studio_settings.rs:81:'0.01':numeric literal
+crates/sentez-studio/src/studio_settings.rs:81:'0.05':numeric literal
+crates/sentez-studio/src/studio_settings.rs:81:'360.':numeric literal
+crates/sentez-studio/src/template_picker.rs:25:'recent.json':path/asset name
+crates/sentez-studio/src/template_picker.rs:70:'Projects':user-visible text
+crates/sentez-studio/src/template_picker.rs:82:'Discard unsaved changes when switching projects?':user-visible text
+crates/sentez-studio/src/template_picker.rs:121:'New Project':user-visible text
+crates/sentez-studio/src/template_picker.rs:124:'Open Project…':user-visible text
+crates/sentez-studio/src/template_picker.rs:129:'Open .snplace…':user-visible text
+crates/sentez-studio/src/template_picker.rs:141:'Recent Projects':user-visible text
+crates/sentez-studio/src/template_picker.rs:148:'No recent projects':user-visible text
+crates/sentez-studio/src/template_picker.rs:161:'20.':numeric literal
+crates/sentez-studio/src/template_picker.rs:163:'Templates':user-visible text
+crates/sentez-studio/src/template_picker.rs:170:'Save Project As':user-visible text
+crates/sentez-studio/src/template_picker.rs:172:'New Project':user-visible text
+crates/sentez-studio/src/template_picker.rs:174:'Project name':user-visible text
+crates/sentez-studio/src/template_picker.rs:176:'Choose location…':user-visible text
+crates/sentez-studio/src/template_picker.rs:183:'Create Project':user-visible text
+crates/sentez-studio/src/template_picker.rs:183:'Save As':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:9:'3':numeric literal
+crates/sentez-studio/src/template_picker/home.rs:12:'../../../../data/theme/home.toml':path/asset name
+crates/sentez-studio/src/template_picker/home.rs:21:'0.26':numeric literal
+crates/sentez-studio/src/template_picker/home.rs:24:'Sentez':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:25:'Engine Studio':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:43:'Choose a template':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:43:'Open a project':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:43:'Recent projects':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:45:'Open .snplace…':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:45:'Open Project Folder…':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:47:'No recent projects. Create a project or open a folder to get started.':user-visible text
+crates/sentez-studio/src/template_picker/home.rs:54:'../../../../data/templates/':path/asset name
+crates/sentez-studio/src/template_picker/home.rs:54:'.png':path/asset name
+crates/sentez-studio/src/template_picker/home.rs:77:'1.25':numeric literal
+crates/sentez-studio/src/template_picker/home.rs:83:'0.5625':numeric literal
+crates/sentez-studio/src/template_picker/home.rs:93:'6.':numeric literal
+crates/sentez-studio/src/template_picker/home.rs:94:'0.5625':numeric literal
+crates/sentez-studio/src/template_picker/home.rs:96:'5.':numeric literal
+crates/sentez-studio/src/template_picker/home.rs:106:'6.':numeric literal
+crates/sentez-studio/src/tree_ops.rs:33:'Insert {class}':user-visible text
+crates/sentez-studio/src/tree_ops.rs:56:'Unable to insert {class} into {parent_class}':user-visible text
+crates/sentez-studio/src/tree_ops.rs:164:'Unable to paste into the selected object':user-visible text
+crates/sentez-studio/src/tree_ops.rs:176:'Group as {class}':user-visible text
+crates/sentez-studio/src/tree_ops.rs:231:'Reparent':user-visible text
+crates/sentez-studio/src/tree_ops.rs:256:'Could not save {}: {e}':user-visible text
+crates/sentez-studio/src/ui/fonts.rs:8:'3':numeric literal
+crates/sentez-studio/src/ui/fonts.rs:9:'../../../../data/fonts/Inter.ttf':path/asset name
+crates/sentez-studio/src/ui/fonts.rs:12:'../../../../data/icons/tabler/tabler-icons.ttf':path/asset name
+crates/sentez-studio/src/ui/fonts.rs:16:'../../../../data/icons/tabler/tabler-icons-filled.ttf':path/asset name
+crates/sentez-studio/src/ui/icons.rs:12:'16':numeric literal
+crates/sentez-studio/src/ui/icons.rs:19:'../../../../data/icons/tabler/codepoints.txt':path/asset name
+crates/sentez-studio/src/ui/icons.rs:26:'../../../../data/icons/tabler/codepoints-filled.txt':path/asset name
+crates/sentez-studio/src/ui/theme.rs:4:'3':numeric literal
+crates/sentez-studio/src/ui/widgets/bitset.rs:58:'170.0':numeric literal
+crates/sentez-studio/src/ui/widgets/brick_color.rs:25:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/brick_color.rs:27:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/brick_color.rs:39:'23.0':numeric literal
+crates/sentez-studio/src/ui/widgets/cell.rs:42:'5.0':numeric literal
+crates/sentez-studio/src/ui/widgets/cell.rs:87:'6.0':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:16:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:18:'0.5':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:49:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:50:'3.0':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:51:'3.5':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:51:'4.5':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:53:'1.8_f32':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:54:'1.8_f32':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:58:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:58:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/checkbox.rs:59:'1.8_f32':numeric literal
+crates/sentez-studio/src/ui/widgets/class_row.rs:5:'3':numeric literal
+crates/sentez-studio/src/ui/widgets/class_row.rs:16:'12.0':numeric literal
+crates/sentez-studio/src/ui/widgets/class_row.rs:21:'26.0':numeric literal
+crates/sentez-studio/src/ui/widgets/context_menu.rs:23:'160.0':numeric literal
+crates/sentez-studio/src/ui/widgets/context_menu.rs:26:'Dock':user-visible text
+crates/sentez-studio/src/ui/widgets/dropdown.rs:33:'6.0':numeric literal
+crates/sentez-studio/src/ui/widgets/dropdown.rs:42:'10.0':numeric literal
+crates/sentez-studio/src/ui/widgets/dropdown.rs:43:'12.0':numeric literal
+crates/sentez-studio/src/ui/widgets/dropdown.rs:54:'120.0':numeric literal
+crates/sentez-studio/src/ui/widgets/dropdown.rs:56:'260.0':numeric literal
+crates/sentez-studio/src/ui/widgets/dropdown.rs:75:'8.0':numeric literal
+crates/sentez-studio/src/ui/widgets/icon_button.rs:10:'3.0':numeric literal
+crates/sentez-studio/src/ui/widgets/icon_button.rs:14:'8.0':numeric literal
+crates/sentez-studio/src/ui/widgets/icon_button.rs:31:'3.0':numeric literal
+crates/sentez-studio/src/ui/widgets/icon_button.rs:36:'0.35':numeric literal
+crates/sentez-studio/src/ui/widgets/icon_button.rs:38:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/icon_button.rs:38:'6.0':numeric literal
+crates/sentez-studio/src/ui/widgets/log_view.rs:47:'6.0':numeric literal
+crates/sentez-studio/src/ui/widgets/log_view.rs:59:'16.0':numeric literal
+crates/sentez-studio/src/ui/widgets/menu.rs:6:'22.0':numeric literal
+crates/sentez-studio/src/ui/widgets/menu.rs:7:'26.0':numeric literal
+crates/sentez-studio/src/ui/widgets/menu.rs:8:'28.0':numeric literal
+crates/sentez-studio/src/ui/widgets/menu.rs:46:'0.8':numeric literal
+crates/sentez-studio/src/ui/widgets/menu.rs:50:'12.0':numeric literal
+crates/sentez-studio/src/ui/widgets/menu.rs:51:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/menu.rs:51:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/menu.rs:85:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/property_row.rs:7:'6.0':numeric literal
+crates/sentez-studio/src/ui/widgets/property_row.rs:58:'10.0':numeric literal
+crates/sentez-studio/src/ui/widgets/property_row.rs:59:'13.0':numeric literal
+crates/sentez-studio/src/ui/widgets/property_row.rs:77:'Reset property to default':user-visible text
+crates/sentez-studio/src/ui/widgets/property_row.rs:84:'12.0':numeric literal
+crates/sentez-studio/src/ui/widgets/reference_picker.rs:25:'Select {expected_class}':user-visible text
+crates/sentez-studio/src/ui/widgets/reference_picker.rs:30:'360.0':numeric literal
+crates/sentez-studio/src/ui/widgets/reference_picker.rs:30:'420.0':numeric literal
+crates/sentez-studio/src/ui/widgets/reference_picker.rs:34:'Filter by name or class':user-visible text
+crates/sentez-studio/src/ui/widgets/reference_picker.rs:53:'No matching instances':user-visible text
+crates/sentez-studio/src/ui/widgets/ribbon_bar.rs:9:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/ribbon_bar.rs:13:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/ribbon_bar.rs:49:'{label}: not in Sentez Engine yet':user-visible text
+crates/sentez-studio/src/ui/widgets/ribbon_button.rs:69:'10.0':numeric literal
+crates/sentez-studio/src/ui/widgets/ribbon_button.rs:69:'13.0':numeric literal
+crates/sentez-studio/src/ui/widgets/ribbon_button.rs:69:'18.0':numeric literal
+crates/sentez-studio/src/ui/widgets/ribbon_button.rs:73:'7.0':numeric literal
+crates/sentez-studio/src/ui/widgets/search.rs:9:'10.0':numeric literal
+crates/sentez-studio/src/ui/widgets/search.rs:12:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/search.rs:21:'Clear search':user-visible text
+crates/sentez-studio/src/ui/widgets/section_header.rs:22:'10.0':numeric literal
+crates/sentez-studio/src/ui/widgets/section_header.rs:23:'12.0':numeric literal
+crates/sentez-studio/src/ui/widgets/section_header.rs:33:'22.0':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:9:'0.5':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:71:'390.0':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:72:'Time / Value / Envelope':user-visible text
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:74:'260.0':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:87:'0.005':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:93:'0.01':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:98:'0.01':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:109:'20':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:109:'Add keypoint at largest gap':user-visible text
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:165:'310.0':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:167:'260.0':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:180:'0.005':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:185:'170.0':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:185:'20.0':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:204:'20':numeric literal
+crates/sentez-studio/src/ui/widgets/sequence_editor.rs:204:'Add keypoint at largest gap':user-visible text
+crates/sentez-studio/src/ui/widgets/slider.rs:19:'Mixed':user-visible text
+crates/sentez-studio/src/ui/widgets/slider.rs:27:'Drag to change; double-click the reset arrow to restore the default':user-visible text
+crates/sentez-studio/src/ui/widgets/snap.rs:32:'Pivot: which axes and origin the gizmo uses':user-visible text
+crates/sentez-studio/src/ui/widgets/snap.rs:43:'110.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:65:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:65:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:65:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:72:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:72:'20.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:72:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:76:'18.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:76:'38.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:76:'64.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:77:'3.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:86:'0.01':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:86:'0.05':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:86:'0.1':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:86:'100.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:86:'100.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:96:'108.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:101:'23.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:102:'108.0':numeric literal
+crates/sentez-studio/src/ui/widgets/snap.rs:102:'22.0':numeric literal
+crates/sentez-studio/src/ui/widgets/splitter.rs:10:'3.0':numeric literal
+crates/sentez-studio/src/ui/widgets/splitter.rs:10:'3.0':numeric literal
+crates/sentez-studio/src/ui/widgets/splitter.rs:17:'0.2':numeric literal
+crates/sentez-studio/src/ui/widgets/splitter.rs:17:'0.8':numeric literal
+crates/sentez-studio/src/ui/widgets/status_bar.rs:10:'3':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:11:'3':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:13:'3':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:15:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:17:'0.5':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:17:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:28:'255.0':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:29:'255.0':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:30:'255.0':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:55:'255.0':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:56:'255.0':numeric literal
+crates/sentez-studio/src/ui/widgets/swatch.rs:57:'255.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_drag.rs:28:'0.5':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_drag.rs:28:'1.5_f32':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_drag.rs:38:'10.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_drag.rs:38:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:10:'3':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:41:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:42:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:56:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:60:'4.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:76:'10.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:76:'14.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:77:'16.0':numeric literal
+crates/sentez-studio/src/ui/widgets/tree_row.rs:88:'3.0':numeric literal
+crates/sentez-studio/src/viewport/camera_input.rs:224:'0.5':numeric literal
+crates/sentez-studio/src/viewport/camera_input.rs:232:'0.5':numeric literal
+crates/sentez-studio/src/viewport/camera_input.rs:234:'0.5':numeric literal
+crates/sentez-studio/src/viewport/camera_input.rs:235:'0.5':numeric literal
+crates/sentez-studio/src/viewport/camera_sync.rs:10:'1.5':numeric literal
+crates/sentez-studio/src/viewport/camera_sync.rs:53:'120.':numeric literal
+crates/sentez-studio/src/viewport/frame_graph.rs:14:'3':numeric literal
+crates/sentez-studio/src/viewport/frame_graph.rs:15:'3':numeric literal
+crates/sentez-studio/src/viewport/frame_graph.rs:23:'../../../../data/config/frame_graph.toml':path/asset name
+crates/sentez-studio/src/viewport/frame_graph.rs:54:'Frame {:.1} ms · target {:.1} ms':user-visible text
+crates/sentez-studio/src/viewport/frame_graph.rs:63:'3.':numeric literal
+crates/sentez-studio/src/viewport/mod.rs:70:'1000.0':numeric literal
+crates/sentez-studio/src/viewport/mod.rs:122:'{prop} · Esc':user-visible text
+crates/sentez-studio/src/viewport/mod.rs:186:'../../../../data/theme/grid.toml':path/asset name
+crates/sentez-studio/src/viewport/outline.rs:8:'12':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:10:'3':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:11:'4':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:11:'5':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:12:'6':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:12:'7':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:14:'3':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:15:'4':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:15:'6':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:16:'5':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:16:'7':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:17:'4':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:18:'5':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:19:'6':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:20:'3':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:20:'7':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:37:'0.5':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:51:'0.5':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:52:'0.5':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:60:'8':numeric literal
+crates/sentez-studio/src/viewport/outline.rs:63:'4':numeric literal
+crates/sentez-studio/src/viewport/play_input.rs:23:'Blur':user-visible text
+crates/sentez-studio/src/viewport/stats_overlay.rs:7:'11.0':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:9:'32.':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:14:'100':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:14:'120':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:14:'255':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:16:'230':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:21:'16.0':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:22:'12.0':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:24:'8.0':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:24:'8.0':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:27:'170':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:27:'4.0':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:28:'6.':numeric literal
+crates/sentez-studio/src/viewport/stats_overlay.rs:28:'8.':numeric literal
+crates/sentez-studio/src/viewport/transform_tool.rs:79:'6.':numeric literal
+crates/sentez-studio/src/viewport/transform_tool.rs:128:'6.':numeric literal
+crates/sentez-types/src/color3.rs:16:'255.0':numeric literal
+crates/sentez-types/src/color3.rs:16:'255.0':numeric literal
+crates/sentez-types/src/color3.rs:16:'255.0':numeric literal
+crates/sentez-types/src/color3.rs:18:'3':numeric literal
+crates/sentez-types/src/color3.rs:19:'255.0':numeric literal
+crates/sentez-types/src/color3.rs:23:'6.0':numeric literal
+crates/sentez-types/src/color3.rs:30:'3':numeric literal
+crates/sentez-types/src/color3.rs:31:'4':numeric literal
+crates/sentez-types/src/direction.rs:7:'6':numeric literal
+crates/sentez-types/src/direction.rs:27:'6':numeric literal
+crates/sentez-types/src/direction.rs:31:'6':numeric literal
+crates/sentez-types/src/direction.rs:46:'3':numeric literal
+crates/sentez-types/src/direction.rs:59:'3':numeric literal
+crates/sentez-types/src/direction.rs:63:'3':numeric literal
+crates/sentez-types/src/variant.rs:48:'Content':user-visible text
+crates/sentez-types/src/variant.rs:55:'EnumItem':instance/animation/service name
+crates/sentez-types/src/variant.rs:57:'PhysicalProperties':instance/animation/service name
+crates/sentez-types/src/variant.rs:59:'NumberSequence':instance/animation/service name
+crates/sentez-types/src/variant.rs:60:'ColorSequence':instance/animation/service name
+crates/sentez-types/src/variant.rs:62:'Ray':user-visible text
+data/gameplay/animate.luau:5:'LocomotionState':instance/animation/service name
+data/gameplay/avatar.luau:3:'157':numeric literal
+data/gameplay/avatar.luau:3:'165':numeric literal
+data/gameplay/avatar.luau:3:'188':numeric literal
+data/gameplay/avatar.luau:3:'255':numeric literal
+data/gameplay/avatar.luau:3:'26':numeric literal
+data/gameplay/avatar.luau:3:'34':numeric literal
+data/gameplay/avatar.luau:3:'45':numeric literal
+data/gameplay/avatar.luau:3:'70':numeric literal
+data/gameplay/avatar.luau:3:'87':numeric literal
+data/gameplay/avatar.luau:5:'.48':numeric literal
+data/gameplay/avatar.luau:5:'.7':numeric literal
+data/gameplay/avatar.luau:5:'.85':numeric literal
+data/gameplay/avatar.luau:5:'1.7':numeric literal
+data/gameplay/avatar.luau:5:'HumanoidRootPart':instance/animation/service name
+data/gameplay/avatar.luau:6:'.46':numeric literal
+data/gameplay/avatar.luau:6:'.9':numeric literal
+data/gameplay/avatar.luau:6:'1.2':numeric literal
+data/gameplay/avatar.luau:6:'1.8':numeric literal
+data/gameplay/avatar.luau:7:'1.15':numeric literal
+data/gameplay/avatar.luau:7:'1.2':numeric literal
+data/gameplay/avatar.luau:7:'1.38':numeric literal
+data/gameplay/avatar.luau:7:'1.68':numeric literal
+data/gameplay/avatar.luau:11:'.31':numeric literal
+data/gameplay/avatar.luau:11:'.58':numeric literal
+data/gameplay/avatar.luau:11:'.84':numeric literal
+data/gameplay/avatar.luau:11:'.9':numeric literal
+data/gameplay/avatar.luau:11:'1.3':numeric literal
+data/gameplay/avatar.luau:11:'1.3':numeric literal
+data/gameplay/avatar.luau:11:'LowerArm':instance/animation/service name
+data/gameplay/avatar.luau:11:'UpperArm':instance/animation/service name
+data/gameplay/avatar.luau:11:'UpperArm':instance/animation/service name
+data/gameplay/avatar.luau:12:'.45':numeric literal
+data/gameplay/avatar.luau:12:'.48':numeric literal
+data/gameplay/avatar.luau:12:'.92':numeric literal
+data/gameplay/avatar.luau:12:'1.28':numeric literal
+data/gameplay/avatar.luau:12:'1.3':numeric literal
+data/gameplay/avatar.luau:12:'Hand':name/key string
+data/gameplay/avatar.luau:12:'LowerArm':instance/animation/service name
+data/gameplay/avatar.luau:12:'UpperLeg':instance/animation/service name
+data/gameplay/avatar.luau:13:'.38':numeric literal
+data/gameplay/avatar.luau:13:'.45':numeric literal
+data/gameplay/avatar.luau:13:'.45':numeric literal
+data/gameplay/avatar.luau:13:'.84':numeric literal
+data/gameplay/avatar.luau:13:'2.18':numeric literal
+data/gameplay/avatar.luau:13:'2.81':numeric literal
+data/gameplay/avatar.luau:13:'LowerLeg':instance/animation/service name
+data/gameplay/avatar.luau:13:'LowerLeg':instance/animation/service name
+data/gameplay/avatar.luau:13:'UpperLeg':instance/animation/service name
+data/gameplay/avatar.luau:16:'.15':numeric literal
+data/gameplay/avatar.luau:16:'.72':numeric literal
+data/gameplay/avatar.luau:16:'.76':numeric literal
+data/gameplay/avatar.luau:16:'1.1':numeric literal
+data/gameplay/avatar.luau:16:'3':numeric literal
+data/gameplay/avatar.luau:16:'4':numeric literal
+data/gameplay/avatar.luau:16:'5':numeric literal
+data/gameplay/avatar.luau:16:'6':numeric literal
+data/gameplay/avatar.luau:39:'PlayerModule':instance/animation/service name
+data/gameplay/avatar.luau:42:'function':name/key string
+data/gameplay/avatar.luau:42:'table':name/key string
+data/gameplay/avatar.luau:46:'StarterCharacter':instance/animation/service name
+data/gameplay/avatar.luau:49:'HumanoidRootPart':instance/animation/service name
+data/gameplay/avatar.luau:56:'HumanoidRootPart':instance/animation/service name
+data/gameplay/avatar.luau:57:'.9':numeric literal
+data/gameplay/avatar.luau:57:'1.8':numeric literal
+data/gameplay/avatar.luau:64:'4':numeric literal
+data/gameplay/avatar.luau:65:'5':numeric literal
+data/gameplay/avatar.luau:68:'3':numeric literal
+data/gameplay/camera.luau:7:'120':numeric literal
+data/gameplay/controls.luau:4:'ControlScript':instance/animation/service name
+data/gameplay/controls.luau:4:'PlayerScriptsLoader':instance/animation/service name
+data/gameplay/controls.luau:15:'1000':numeric literal
+data/gameplay/controls.luau:15:'SentezMovement':instance/animation/service name
+data/gameplay/controls.luau:27:'.001':numeric literal
+data/gameplay/controls.luau:30:'.5':numeric literal
+data/gameplay/controls.luau:37:'.31':numeric literal
+data/gameplay/controls.luau:37:'12':numeric literal
+data/gameplay/controls.luau:38:'1280':numeric literal
+data/gameplay/controls.luau:38:'720':numeric literal
+data/gameplay/controls.luau:41:'.005':numeric literal
+data/gameplay/controls.luau:42:'.005':numeric literal
+data/gameplay/controls.luau:42:'1.35':numeric literal
+data/gameplay/controls.luau:42:'1.45':numeric literal
+data/gameplay/controls.luau:43:'.003':numeric literal
+data/gameplay/controls.luau:43:'100':numeric literal
+data/gameplay/controls.luau:66:'1.5':numeric literal
+data/gameplay/controls.luau:67:'22':numeric literal
+data/gameplay/controls.luau:74:'.1':numeric literal
+data/gameplay/controls.luau:74:'1.35':numeric literal
+data/gameplay/controls.luau:77:'.2':numeric literal
+data/gameplay/controls.luau:77:'.25':numeric literal
+data/gameplay/input.luau:29:'2000':numeric literal
+data/gameplay/input.luau:65:'Blur':name/key string
+data/gameplay/input.luau:82:'1000':numeric literal
+data/gameplay/input.luau:83:'1000':numeric literal
+data/gameplay/input.luau:88:'6':numeric literal
+data/gameplay/movement.luau:17:'8':numeric literal
+data/gameplay/movement.luau:118:'.0001':numeric literal
+data/gameplay/movement.luau:119:'.00001':numeric literal
+data/gameplay/movement.luau:125:'string':name/key string
+data/gameplay/movement.luau:133:'1e-9':numeric literal
+data/gameplay/players.luau:40:'10':numeric literal
+data/gameplay/players.luau:40:'3':numeric literal
+data/gameplay/players.luau:48:'.001':numeric literal
+data/gameplay/players.luau:78:'Player1':name/key string

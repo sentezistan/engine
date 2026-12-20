@@ -1,0 +1,24 @@
+# Exceptions for scripts/audit-data.py. Every rule needs a reason.
+# `file` is a glob, `value` an optional full-match regex, `kind` an optional category, `line` optional.
+
+[numbers]
+# Arithmetic constants only. Anything that tunes content, feel or look belongs in data/**.
+values = [0, 1, 2]
+
+[[allow]]
+file = "crates/*/src/**"
+value = '(\.\./)+data/.*'
+kind = "path/asset name"
+reason = "include_str!/include_bytes! build-time embedding of a data file; the path is the mechanism, not a value"
+
+[[allow]]
+file = "crates/*/src/**"
+value = '\.(luau|toml)'
+kind = "path/asset name"
+reason = "file extension appended to a data directory in concat! for include_str!; build-time embedding"
+
+[[allow]]
+file = "data/gameplay/*.luau"
+value = "string|table|function|number|boolean"
+kind = "name/key string"
+reason = "Luau type() result names, defined by the language"

@@ -14,7 +14,7 @@ function api.Move(h,v,relative)
 end
 function api.MoveTo(h,point,part)
     local d=engine.record(h)
-    d.target,d.part,d.timeout=point,part,8
+    d.target,d.part,d.timeout=point,part,engine.feel.move_to_timeout
 end
 local f=engine.feel
 local function approach(cur,want,rate,dt)
@@ -115,8 +115,8 @@ local function advance(c,h,d,dt)
         nextPos+=up*dy
     end
     local cf=CFrame.new(nextPos)*root.CFrame.Rotation
-    if h.AutoRotate and offset.Magnitude>.0001 then cf=cf:Lerp(CFrame.lookAt(nextPos,nextPos+offset),f.turn_rate<=0 and 1 or 1-math.exp(-f.turn_rate*dt)) end
-    if (nextPos-pos).Magnitude>.00001 then c:PivotTo(cf) end
+    if h.AutoRotate and offset.Magnitude>f.turn_min_offset then cf=cf:Lerp(CFrame.lookAt(nextPos,nextPos+offset),f.turn_rate<=0 and 1 or 1-math.exp(-f.turn_rate*dt)) end
+    if (nextPos-pos).Magnitude>f.move_epsilon then c:PivotTo(cf) end
     if nextPos.Y<workspace.FallenPartsDestroyHeight then h.Health=0 end
 end
 function engine.motion(h,c)
@@ -130,7 +130,7 @@ function engine.motion(h,c)
     for _,part in c:GetDescendants() do if part:IsA('BasePart') then part.Anchored=true end end
     local conn=game:GetService('RunService').PreSimulation:Connect(function(dt)
         d.acc=math.min(d.acc+dt,f.max_frame_time)
-        while d.acc>=f.fixed_step-1e-9 do
+        while d.acc>=f.fixed_step-f.step_epsilon do
             advance(c,h,d,f.fixed_step)
             d.acc-=f.fixed_step
         end

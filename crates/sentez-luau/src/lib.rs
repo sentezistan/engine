@@ -13,6 +13,7 @@
 //! * `scheduler.rs`— the `task` scheduler (wait / spawn / delay / defer).
 
 mod api;
+mod config;
 mod convert;
 mod datatypes;
 mod error_text;

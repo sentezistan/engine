@@ -1,0 +1,113 @@
+# Primitive block rig used while no mannequin character is available. Units: studs; colours: 0-255 RGB.
+# Core rows are single parts; limb rows are mirrored for every entry of `sides` (x is multiplied by the side sign).
+
+[root]
+name = "HumanoidRootPart"
+size = [1.8, 2.0, 0.9]
+
+[part_defaults]
+can_collide = false
+massless = true
+
+[palette]
+ink = [34, 45, 70]
+sea = [26, 165, 157]
+gold = [255, 188, 87]
+
+[[core]]
+name = "LowerTorso"
+parent = "HumanoidRootPart"
+offset = [0.0, -0.48, 0.0]
+size = [1.7, 0.7, 0.85]
+color = "ink"
+
+[[core]]
+name = "UpperTorso"
+parent = "LowerTorso"
+offset = [0.0, 0.46, 0.0]
+size = [1.8, 1.2, 0.9]
+color = "sea"
+
+[[core]]
+name = "Head"
+parent = "UpperTorso"
+offset = [0.0, 1.68, 0.0]
+size = [1.38, 1.2, 1.15]
+color = "gold"
+
+[[sides]]
+prefix = "Left"
+sign = -1
+
+[[sides]]
+prefix = "Right"
+sign = 1
+
+[limb_defaults]
+width = 0.72
+
+[[limb]]
+name = "UpperArm"
+parent = "UpperTorso"
+sided_parent = false
+x = 1.3
+y = 0.58
+z = 0.0
+length = 0.9
+depth = 0.76
+color = "sea"
+
+[[limb]]
+name = "LowerArm"
+parent = "UpperArm"
+sided_parent = true
+x = 1.3
+y = -0.31
+z = 0.0
+length = 0.84
+depth = 0.76
+color = "ink"
+
+[[limb]]
+name = "Hand"
+parent = "LowerArm"
+sided_parent = true
+x = 1.3
+y = -1.0
+z = 0.0
+length = 0.48
+depth = 0.76
+color = "gold"
+
+[[limb]]
+name = "UpperLeg"
+parent = "LowerTorso"
+sided_parent = false
+x = 0.45
+y = -1.28
+z = 0.0
+length = 0.92
+depth = 0.76
+color = "ink"
+
+[[limb]]
+name = "LowerLeg"
+parent = "UpperLeg"
+sided_parent = true
+x = 0.45
+y = -2.18
+z = 0.0
+length = 0.84
+depth = 0.76
+color = "sea"
+
+[[limb]]
+name = "Foot"
+parent = "LowerLeg"
+sided_parent = true
+x = 0.45
+y = -2.81
+z = -0.15
+length = 0.38
+depth = 1.1
+color = "ink"

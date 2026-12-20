@@ -12,6 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - if: runner.os == 'Linux'
         run: bash scripts/check-names.sh
+      - name: Hard-coded value audit
+        if: runner.os == 'Linux'
+        run: python3 scripts/test-audit.py && python3 scripts/audit-data.py --check
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy

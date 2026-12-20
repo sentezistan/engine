@@ -61,3 +61,22 @@ Measured by `cargo test -p sentez-runtime --test feel` (headless, 60 Hz frames, 
 | Jump pressed 0.5 s before landing | ignored | ignored |
 
 Not done in this pass: the Character Tuning panel and preset save/load, the camera preset file, the mannequin skinned rig, Animator/AnimationTrack and the modular `--!strict` module split (the existing modules are still `avatar`, `camera`, `controls`, `humanoid`, `input`, `movement`, `players`, `animate`).
+
+## Boundary table (build 17, measured by reading the code at 3e76985)
+
+| Behaviour | Where it lives now | Where it belongs | Status |
+|---|---|---|---|
+| Physics step, floor ray, swept box (`Raycast`, `Blockcast`) | Rust (`sentez-physics`, Rapier) called from Luau | Rust | correct |
+| Controller step: velocity, accel/decel, coyote, jump buffer, step/slope, landing | Luau `movement.luau` over `engine.feel` | Luau (feel), with ground/step queries as Rust primitives | correct, no Rust primitive for "ground state" yet; the controller composes two casts per step |
+| Humanoid state machine and events | Luau `humanoid.luau` | Rust (fast, identical for everyone) | **mismatch**, not moved yet |
+| Input events (key, mouse, blur) | Rust bridge (`runtime.input`) into Luau `input.luau` (ContextActionService, UserInputService) | Rust events, Luau services | correct |
+| Control mapping (WASD, jump, walk) | Luau `controls.luau`, keys from `data/config/player.toml` | Luau | correct, values now data |
+| Camera behaviour (orbit, follow, zoom, collision arm) | Luau `controls.luau` (`module.camera`), constants from `player.toml` | Luau; the collision probe is the Rust `Raycast` | correct |
+| Camera projection (`WorldToViewportPoint`, rays) | Luau `camera.luau` | Rust primitive | **mismatch**, not moved yet |
+| Viewport size to camera | Studio/player push `engine.view(...)` | Rust | correct |
+| Avatar construction | Luau `avatar.luau` from `data/characters/primitive/rig.toml` | Luau, rig from data; mannequin pending (needs skinned render) | rig now data, mannequin not done |
+| Animation | none (`animate.luau` only mirrors the state into an attribute) | Rust blender, Luau Animate | **not implemented** |
+| Gameplay module order | Rust `bootstrap` list in `defaults.toml`, modules are not `require`d by each other | `require` chain from one `PlayerModule` | **not done** |
+
+Data sources: `data/config/player.toml` (names, keys, input, camera, spawn), `data/config/character_feel.toml` (movement feel),
+`data/characters/primitive/rig.toml` (block rig), all surfaced to the embedded modules as `engine.config.*` / `engine.feel`.
