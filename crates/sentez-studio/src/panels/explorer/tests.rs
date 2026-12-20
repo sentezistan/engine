@@ -195,3 +195,67 @@ fn render_only_objects_are_the_documented_overlays() {
         "new render-only objects must be justified in data/config/explorer.toml"
     );
 }
+
+fn npc_first() -> EditorSession {
+    let mut s = EditorSession::new();
+    let ws = s.dm.borrow().find_service("Workspace").unwrap();
+    let npc = s.insert_into("Model", ws).unwrap();
+    s.insert_into("Humanoid", npc).unwrap();
+    s.clear_selection();
+    assert_eq!(character_model(&s.dm.borrow()), Some(npc));
+    s
+}
+
+#[test]
+fn audit_reveal_respawns() {
+    use sentez_types::Variant;
+    let mut s = npc_first();
+    let mut explorer = Explorer::default();
+    s.play();
+    let mut seen = HashSet::new();
+    for spawn in 0..3 {
+        if spawn != 0 {
+            s.play
+                .as_ref()
+                .unwrap()
+                .runtime
+                .run_source(
+                    "game:GetService('Players').LocalPlayer:LoadCharacter()",
+                    "respawn",
+                    None,
+                )
+                .unwrap();
+        }
+        s.tick(1. / 60.);
+        let dm = s.dm.borrow();
+        let players = dm.find_service("Players").unwrap();
+        let Some(Variant::Ref(Some(player))) = dm.property(players, "LocalPlayer") else {
+            panic!()
+        };
+        let Some(Variant::Ref(Some(character))) = dm.property(player, "Character") else {
+            panic!()
+        };
+        assert_ne!(character_model(&dm), Some(character));
+        assert!(seen.insert(character));
+        explorer.reveal_character(&s);
+        assert_eq!(explorer.scroll_to.take(), Some(character));
+        explorer.reveal_character(&s);
+        assert_eq!(explorer.scroll_to, None);
+        assert_every_draw_has_an_explorer_row(&s);
+    }
+    s.stop();
+    explorer.reveal_character(&s);
+    assert_eq!(explorer.revealed_character, None);
+}
+
+#[test]
+fn audit_reveal_server() {
+    let mut s = npc_first();
+    let mut explorer = Explorer::default();
+    s.start(sentez_luau::RunMode::Server);
+    assert!(s.is_playing());
+    explorer.reveal_character(&s);
+    assert_eq!(explorer.scroll_to, None);
+    assert_every_draw_has_an_explorer_row(&s);
+    s.stop();
+}

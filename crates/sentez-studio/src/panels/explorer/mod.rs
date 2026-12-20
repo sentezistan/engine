@@ -97,20 +97,21 @@ impl Explorer {
 
     /// The Play character is revealed once when it appears, so it is never hidden in a collapsed Workspace.
     fn reveal_character(&mut self, s: &EditorSession) {
+        use sentez_types::{names, Variant};
         let dm = s.dm.borrow();
+        let reference = |id, name: &str| match dm.property(id, name) {
+            Some(Variant::Ref(target)) => target,
+            _ => None,
+        };
         let found = s
-            .is_playing()
-            .then(|| dm.find_service(sentez_types::names::Workspace))
-            .flatten()
-            .and_then(|ws| {
-                dm.children(ws).iter().copied().find(|m| {
-                    dm.is_a(*m, sentez_types::names::Model)
-                        && dm
-                            .children(*m)
-                            .iter()
-                            .any(|c| dm.is_a(*c, sentez_types::names::Humanoid))
-                })
-            });
+            .play
+            .as_ref()
+            .filter(|play| play.runtime.mode() == sentez_luau::RunMode::Play)
+            .and_then(|_| dm.find_service(names::Players))
+            .and_then(|players| reference(players, names::LocalPlayer))
+            .filter(|&player| dm.is_in_game(player))
+            .and_then(|player| reference(player, names::Character))
+            .filter(|&id| dm.is_in_game(id) && dm.is_a(id, names::Model));
         if found != self.revealed_character {
             if let Some(id) = found {
                 drop(dm);
