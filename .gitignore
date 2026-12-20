@@ -1,3 +1,5 @@
 target/
 exports/
 *.exe
+__pycache__/
+*.pyc
