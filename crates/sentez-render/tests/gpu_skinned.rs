@@ -215,10 +215,29 @@ fn shadow_map_follows_the_pose() {
     assert!(differing(&a, &b) > 300);
 }
 
+fn play_camera(dm: &sentez_dom::DataModel) -> Camera {
+    use sentez_types::{names as n, Variant};
+    let ws = dm.find_service(n::Workspace).unwrap();
+    let Some(Variant::Ref(Some(camera))) = dm.property(ws, n::CurrentCamera) else {
+        panic!("missing Play camera")
+    };
+    let cf = dm.property(camera, n::CFrame).unwrap().as_cframe().unwrap();
+    let look = -cf.rotation.z_axis;
+    Camera {
+        eye: cf.position.to_glam(),
+        yaw: (-look.x).atan2(-look.z),
+        pitch: look.y.asin(),
+        fov_degrees: dm
+            .property(camera, n::FieldOfView)
+            .unwrap()
+            .as_f64()
+            .unwrap() as f32,
+    }
+}
+
 #[test]
 fn play_mannequin() {
     use sentez_project::{place, templates};
-    use sentez_types::{names as n, Variant};
     let dm =
         templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
     let g = sentez_runtime::Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
@@ -233,22 +252,7 @@ fn play_mannequin() {
     let mut scene = sentez_render::scene::extract(&dm);
     assert_eq!(scene.skinned.len(), 1);
     assert_eq!(scene.skinned[0].palette.len(), 65);
-    let ws = dm.find_service(n::Workspace).unwrap();
-    let Some(Variant::Ref(Some(camera))) = dm.property(ws, n::CurrentCamera) else {
-        panic!("missing Play camera")
-    };
-    let cf = dm.property(camera, n::CFrame).unwrap().as_cframe().unwrap();
-    let look = -cf.rotation.z_axis;
-    let cam = Camera {
-        eye: cf.position.to_glam(),
-        yaw: (-look.x).atan2(-look.z),
-        pitch: look.y.asin(),
-        fov_degrees: dm
-            .property(camera, n::FieldOfView)
-            .unwrap()
-            .as_f64()
-            .unwrap() as f32,
-    };
+    let cam = play_camera(&dm);
     let Some(mut gpu) = headless() else { return };
     scene.global_shadows = false;
     let live = gpu.render_image(&scene, &cam, W, H);
@@ -258,4 +262,50 @@ fn play_mannequin() {
     println!("Play mannequin pixels without shadows: {pixels}");
     save("play-mannequin", &live);
     assert!(pixels > 1000);
+}
+
+#[test]
+fn playing_a_track_changes_mannequin_pixels_between_consecutive_frames() {
+    use sentez_project::{place, templates};
+    let dm =
+        templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let g = sentez_runtime::Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
+    g.start();
+    for _ in 0..60 {
+        g.tick(1. / 60.);
+    }
+    let Some(mut gpu) = headless() else { return };
+    let play = |script: &str| g.runtime.run_source(script, "shot", None).unwrap();
+    play(
+        "local h = workspace:FindFirstChildWhichIsA('Model'):FindFirstChildWhichIsA('Humanoid', true)
+         local a = Instance.new('Animation'); a.AnimationId = 'sentez://anim/Walk_Loop'
+         _G.walk = h:LoadAnimation(a); _G.walk:Play(0)",
+    );
+    let render = |gpu: &mut Headless| {
+        let dm = g.dm.borrow();
+        let mut scene = sentez_render::scene::extract(&dm);
+        scene.global_shadows = false;
+        let cam = play_camera(&dm);
+        let live = gpu.render_image(&scene, &cam, W, H);
+        scene.skinned.clear();
+        (live, gpu.render_image(&scene, &cam, W, H))
+    };
+    let (rest, empty) = render(&mut gpu);
+    let mut previous = rest;
+    let mut changes = Vec::new();
+    for i in 0..10 {
+        for _ in 0..4 {
+            g.tick(1. / 60.);
+        }
+        let (frame, _) = render(&mut gpu);
+        changes.push(differing(&previous, &frame));
+        save(&format!("anim-track-{i:02}"), &frame);
+        previous = frame;
+    }
+    println!("mannequin pixels {}", differing(&previous, &empty));
+    println!("changed pixels between consecutive frames: {changes:?}");
+    assert!(
+        changes.iter().all(|c| *c > 20),
+        "every frame must differ: {changes:?}"
+    );
 }
