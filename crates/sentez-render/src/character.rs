@@ -11,7 +11,7 @@ use sentez_types::{
 };
 use std::sync::{Arc, LazyLock};
 
-static ASSET: LazyLock<Arc<SkinnedAsset>> = LazyLock::new(|| {
+pub(crate) fn load() -> (sentez_import::ImportedModel, SkinnedAsset) {
     let model = FormatRegistry::embedded()
         .import(
             &RIG.source,
@@ -26,8 +26,15 @@ static ASSET: LazyLock<Arc<SkinnedAsset>> = LazyLock::new(|| {
         .expect("configured character skin");
     let asset = SkinnedAsset::from_model(&model, skin).expect("character mesh");
     assert!(RIG.bone.iter().all(|b| asset.node_index(&b.name).is_some()));
-    Arc::new(asset)
-});
+    (model, asset)
+}
+
+static ASSET: LazyLock<Arc<SkinnedAsset>> = LazyLock::new(|| Arc::new(load().1));
+
+/// Studs per model unit of the character.
+pub(crate) fn scale_of(asset: &SkinnedAsset) -> f32 {
+    CONFIG.height / (asset.bind_max.y - asset.bind_min.y)
+}
 
 pub fn extract(dm: &DataModel, id: InstanceId) -> Option<SkinnedDraw> {
     let Variant::String(source) = dm.attribute(id, &CONFIG.source_attribute)? else {
@@ -38,7 +45,7 @@ pub fn extract(dm: &DataModel, id: InstanceId) -> Option<SkinnedDraw> {
     }
     let cf = dm.property(id, n::CFrame)?.as_cframe()?;
     let asset = ASSET.clone();
-    let scale = CONFIG.height / (asset.bind_max.y - asset.bind_min.y);
+    let scale = scale_of(&asset);
     let origin = Mat4::from(cf.to_affine())
         * Mat4::from_rotation_y(CONFIG.facing_degrees.to_radians())
         * Mat4::from_scale(Vec3::splat(scale))

@@ -81,8 +81,35 @@ impl Clip {
         Ok(clip)
     }
 
+    /// Hand-written so each `f32` prints in its shortest form (the toml crate widens to `f64`).
     pub fn to_toml(&self) -> String {
-        toml::to_string(self).expect("clip serialises")
+        use std::fmt::Write;
+        let floats = |v: &[f32]| v.iter().map(f32::to_string).collect::<Vec<_>>().join(", ");
+        let mut out = String::new();
+        let _ = write!(
+            out,
+            "name = {:?}\nlength = {:?}\nlooped = {}\nframes = {}\n",
+            self.name, self.length, self.looped, self.frames
+        );
+        for (table, list) in [("keyframe", &self.keyframes), ("marker", &self.markers)] {
+            for k in list {
+                let _ = write!(
+                    out,
+                    "\n[[{table}]]\ntime = {:?}\nname = {:?}\n",
+                    k.time, k.name
+                );
+            }
+        }
+        for b in &self.bones {
+            let _ = write!(out, "\n[[bone]]\nname = {:?}\n", b.name);
+            if !b.rotation.is_empty() {
+                let _ = writeln!(out, "rotation = [{}]", floats(&b.rotation));
+            }
+            if !b.position.is_empty() {
+                let _ = writeln!(out, "position = [{}]", floats(&b.position));
+            }
+        }
+        out
     }
 
     fn validate(&self) -> Result<(), ClipError> {

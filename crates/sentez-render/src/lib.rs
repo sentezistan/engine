@@ -16,6 +16,7 @@
 
 pub mod camera;
 mod character;
+pub mod clip_export;
 pub mod cull;
 pub mod depth;
 #[cfg(feature = "egui")]

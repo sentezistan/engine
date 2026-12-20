@@ -3,3 +3,20 @@
 default_fade = 0.1
 # Upper bound on loop wraps resolved inside one step (guards a huge dt on a tiny clip).
 max_wraps_per_step = 64
+
+[export]
+# Uniform sample rate of exported clips (Hz).
+sample_hz = 30.0
+# Clips whose name ends with this are exported with looped = true.
+loop_suffix = "_Loop"
+# Values are rounded to a multiple of 1/quantum (smaller files; error stays far below one pixel).
+quantum = 100000.0
+# A channel whose every sample stays this close to the bind pose is not exported (rad / studs).
+epsilon = 0.0001
+min_frames = 2
+
+[library]
+# AnimationId prefix of clips shipped in data/animations/.
+id_prefix = "sentez://anim/"
+# Printed when an AnimationId cannot be resolved; {id} is replaced.
+unknown_id_warning = "Failed to load animation with sanitized ID {id}: animation not found in this engine's library"

@@ -3,6 +3,7 @@
 
 mod animator;
 mod clip;
+pub mod library;
 mod priority;
 mod settings;
 mod track;
@@ -10,6 +11,7 @@ mod track;
 pub use animator::{Animator, TrackId};
 pub use clip::{BoneCurve, Clip, ClipError, Keyframe, Pose};
 pub use priority::Priority;
+pub use settings::{Export, Library, Settings, SETTINGS};
 pub use track::{Track, TrackConfig, TrackEvent};
 
 #[cfg(test)]
