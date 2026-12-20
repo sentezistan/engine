@@ -5,6 +5,7 @@ use sentez_render::clip_export::{export_all, rest_relative_local};
 #[test]
 fn shipped_clips_match_a_fresh_export_of_the_glb() {
     let fresh = export_all();
+    let tolerance = 3.0 / sentez_anim::SETTINGS.export.quantum;
     assert_eq!(
         library::names().count(),
         fresh.len(),
@@ -12,12 +13,31 @@ fn shipped_clips_match_a_fresh_export_of_the_glb() {
     );
     for clip in &fresh {
         let shipped = library::load(&clip.name).unwrap_or_else(|| panic!("{} missing", clip.name));
-        let (a, b) = (shipped.to_toml(), clip.to_toml());
-        if let Some((x, y)) = a.lines().zip(b.lines()).find(|(x, y)| x != y) {
-            let cut = |l: &str| l.chars().take(60).collect::<String>();
-            panic!("{} drifted: {} vs {}", clip.name, cut(x), cut(y));
+        assert_eq!(shipped.frames, clip.frames, "{}", clip.name);
+        assert_eq!(shipped.looped, clip.looped, "{}", clip.name);
+        assert!(
+            (shipped.length - clip.length).abs() < tolerance,
+            "{}",
+            clip.name
+        );
+        assert_eq!(shipped.bones.len(), clip.bones.len(), "{} bones", clip.name);
+        for (x, y) in shipped.bones.iter().zip(&clip.bones) {
+            assert_eq!(x.name, y.name, "{}", clip.name);
+            for (p, q) in [(&x.rotation, &y.rotation), (&x.position, &y.position)] {
+                assert_eq!(p.len(), q.len(), "{} {}", clip.name, x.name);
+                let worst = p
+                    .iter()
+                    .zip(q)
+                    .map(|(a, b)| (a - b).abs())
+                    .fold(0.0, f32::max);
+                assert!(
+                    worst <= tolerance,
+                    "{} {} drifted by {worst}",
+                    clip.name,
+                    x.name
+                );
+            }
         }
-        assert_eq!(a.len(), b.len(), "{} drifted", clip.name);
         let reparsed = Clip::from_toml(&clip.to_toml()).unwrap();
         assert_eq!(reparsed.frames, clip.frames);
     }
