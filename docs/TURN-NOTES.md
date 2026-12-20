@@ -159,3 +159,4 @@ Interim results are not added to these totals. Initial compilation overlapped so
 - varsayım: otomatik karakter kaydırması yalnız Play modunda canlı LocalPlayer ile canlı Character modelini izler; Server ve Edit modlarında devre dışıdır.
 
 varsayım: Aşama numaraları için AUDIT-PLAN yerine görevdeki 8–12 sırası ve bulgu kimlikleri esas alınır.
+varsayım: A23 için izinli kökler tek Undo adımında uygulanır, reddedilenler değiştirilmez. Başarılar ve ret nedenleri nesne bazında Output’a yazılır. A22 ise bütünüyle atomiktir.

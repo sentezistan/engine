@@ -144,7 +144,7 @@
 "crates/sentez-studio/src/studio_settings.rs" = 11
 "crates/sentez-studio/src/template_picker.rs" = 16
 "crates/sentez-studio/src/template_picker/home.rs" = 17
-"crates/sentez-studio/src/tree_ops.rs" = 6
+"crates/sentez-studio/src/tree_ops.rs" = 5
 "crates/sentez-studio/src/ui/fonts.rs" = 1
 "crates/sentez-studio/src/ui/icons.rs" = 1
 "crates/sentez-studio/src/ui/theme.rs" = 1

@@ -56,29 +56,36 @@ impl Default for Properties {
 }
 
 fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
-    let key = format!("{}.{name}", ids[0]);
-    let error = s.edit(&format!("Set {name}"), Some(key), |dm| {
-        let mut first_error = None;
-        for &id in ids {
-            let value = match &edit {
-                Edit::Whole(v) => Some(v.clone()),
-                Edit::Component(i, x) => dm
-                    .property(id, name)
-                    .and_then(|cur| components::set(&cur, *i, *x)),
-                Edit::Reset => dm
-                    .class(id)
-                    .and_then(|class| dm.db().default_value(class, name)),
-            };
-            if let Some(v) = value {
-                if let Err(e) = dm.set_property(id, name, v) {
-                    first_error.get_or_insert(e.to_string());
-                }
+    let mut targets = ids.to_vec();
+    targets.sort_unstable();
+    targets.dedup();
+    let key = format!("{targets:?}.{name}");
+    let error = s.edit(
+        &format!("Set {name}"),
+        Some(key),
+        |live| -> Result<(), sentez_dom::DomError> {
+            let mut dm = live.clone();
+            for id in targets {
+                let value = match &edit {
+                    Edit::Whole(v) => Some(v.clone()),
+                    Edit::Component(i, x) => dm
+                        .property(id, name)
+                        .and_then(|cur| components::set(&cur, *i, *x)),
+                    Edit::Reset => dm
+                        .class(id)
+                        .and_then(|class| dm.db().default_value(class, name)),
+                };
+                let v = value.ok_or_else(|| {
+                    sentez_dom::DomError::UnknownMember(name.into(), dm.name(id).into())
+                })?;
+                dm.set_property(id, name, v)?;
             }
-        }
-        first_error
-    });
-    if let Some(e) = error {
-        s.error(e);
+            *live = dm;
+            Ok(())
+        },
+    );
+    if let Err(e) = error {
+        s.error(e.to_string());
     }
 }
 
@@ -310,5 +317,60 @@ mod tests {
             session.dm.borrow().property(part, "Transparency"),
             Some(Variant::Float(0.75))
         );
+    }
+}
+#[cfg(test)]
+mod batch_tests {
+    use super::*;
+    #[test]
+    fn batch_invalid_second() {
+        let mut s = EditorSession::new();
+        s.insert("Part");
+        let a = s.primary().unwrap();
+        s.insert("Folder");
+        let b = s.primary().unwrap();
+        let rev = s.dm.borrow().revision();
+        let before = s.dm.borrow().property(a, "Anchored").unwrap();
+        apply(
+            &mut s,
+            &[a, b],
+            "Anchored",
+            Edit::Whole(Variant::Bool(before != Variant::Bool(true))),
+        );
+        assert_eq!(s.dm.borrow().revision(), rev);
+    }
+    #[test]
+    fn batch_distinct_sets() {
+        let mut s = EditorSession::new();
+        let [a, b, c] = std::array::from_fn(|_| {
+            s.insert("Part");
+            s.primary().unwrap()
+        });
+        for (ids, v) in [([a, b], "first"), ([a, c], "second")] {
+            apply(&mut s, &ids, "Name", Edit::Whole(Variant::String(v.into())));
+        }
+        s.undo();
+        assert_eq!(s.dm.borrow().name(a), "first");
+        assert_eq!(s.dm.borrow().name(b), "first");
+        s.undo();
+        assert_eq!(s.dm.borrow().name(a), "Part");
+    }
+    #[test]
+    fn batch_invalid_replay() {
+        let mut s = EditorSession::new();
+        let [a, b] = std::array::from_fn(|_| {
+            s.insert("Part");
+            s.primary().unwrap()
+        });
+        apply(
+            &mut s,
+            &[a, b],
+            "Name",
+            Edit::Whole(Variant::String("new".into())),
+        );
+        s.dm.borrow_mut().destroy(a);
+        s.undo();
+        assert!(!s.history.can_redo());
+        assert_eq!(s.dm.borrow().name(b), "new");
     }
 }

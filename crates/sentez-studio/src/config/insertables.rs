@@ -31,6 +31,9 @@ pub struct Only {
 
 #[derive(Deserialize)]
 pub struct Insertables {
+    pub accepted: String,
+    pub blocked: String,
+    pub no_target: String,
     insertable: Vec<Insertable>,
     #[serde(default)]
     pub category_order: Vec<String>,

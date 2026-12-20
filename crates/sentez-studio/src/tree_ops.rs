@@ -150,19 +150,10 @@ impl EditorSession {
 
     /// `into_selection` is Paste Into; otherwise each item returns to its original parent (Workspace if gone).
     pub fn paste(&mut self, into_selection: bool) {
-        let items: Vec<(InstanceId, Option<InstanceId>)> = {
-            let dm = self.dm.borrow();
-            self.clipboard
-                .iter()
-                .copied()
-                .filter(|(c, _)| dm.exists(*c))
-                .collect()
-        };
-        if items.is_empty() {
-            return;
-        }
+        let items = self.clipboard.clone();
         let target = self.primary();
-        let created = self.edit("Paste", None, |dm| {
+        let report = self.edit("Paste", None, |dm| {
+            let mut report = Vec::new();
             let mut roots = Vec::new();
             let mut parents = Vec::new();
             for (clip, origin) in items {
@@ -170,57 +161,120 @@ impl EditorSession {
                     target
                 } else {
                     origin
-                        .filter(|o| dm.exists(*o) && dm.is_in_game(*o))
-                        .or_else(|| dm.get_service(sentez_types::names::Workspace).ok())
+                        .filter(|o| dm.is_in_game(*o))
+                        .or_else(|| dm.find_service(sentez_types::names::Workspace))
                 };
-                let Some(parent) = parent else {
-                    return Vec::new();
-                };
-                let (Some(class), Some(parent_class)) = (dm.class(clip), dm.class(parent)) else {
-                    return Vec::new();
-                };
-                if !parenting::allowed(dm.db(), class, parent_class) {
-                    return Vec::new();
-                }
-                roots.push(clip);
-                parents.push(parent);
-            }
-            let Ok(out) = dm.clone_forest(&roots) else {
-                return Vec::new();
-            };
-            for (&copy, parent) in out.iter().zip(parents) {
-                if dm.set_parent(copy, Some(parent)).is_err() {
-                    for id in out {
-                        dm.destroy(id);
+                let valid = parent
+                    .ok_or_else(|| config::insert_rules().no_target.clone())
+                    .and_then(|p| {
+                        check_drop(dm, clip, p)?;
+                        if !dm.is_archivable(clip) {
+                            return Err(config::explorer().copy_blocked.clone());
+                        }
+                        Ok(p)
+                    });
+                match valid {
+                    Ok(parent) => {
+                        roots.push(clip);
+                        parents.push(parent);
                     }
-                    return Vec::new();
+                    Err(e) => report.push((clip, Err(e))),
                 }
             }
-            out
+            match dm.clone_forest(&roots) {
+                Ok(copies) => {
+                    for ((id, copy), parent) in roots.into_iter().zip(copies).zip(parents) {
+                        let result = attach(dm, copy, parent);
+                        if result.is_err() {
+                            dm.destroy(copy);
+                        }
+                        report.push((id, result));
+                    }
+                }
+                Err(bad) => {
+                    for id in roots {
+                        report.push((
+                            id,
+                            Err(format!("{}: {bad}", config::explorer().copy_blocked)),
+                        ));
+                    }
+                }
+            }
+            report
         });
-        if created.is_empty() {
-            self.error("Unable to paste into the selected object");
-        } else {
+        let created = self.report_tree(report);
+        if !created.is_empty() {
             self.selection = created;
         }
     }
 
-    /// Groups the selection under a new `class` (Model or Folder) next to the first selected item.
+    fn report_tree(&self, report: TreeReport) -> Vec<InstanceId> {
+        let mut applied = Vec::new();
+        for (id, result) in report {
+            let name = self.dm.borrow().name(id).to_owned();
+            match result {
+                Ok(out) => {
+                    self.info(format!(
+                        "{}: {name} ({id}): {out}",
+                        config::insert_rules().accepted
+                    ));
+                    applied.push(out);
+                }
+                Err(e) => self.error(format!("{name} ({id}): {e}")),
+            }
+        }
+        applied
+    }
+
     pub fn group_selection(&mut self, class: &str) {
-        let ids = self.movable_selection();
-        let Some(first) = ids.first().copied() else {
+        let ids = self.dm.borrow().selection_roots(&self.selection);
+        let Some(&first) = ids.first() else {
             return;
         };
-        let created = self.edit(&format!("Group as {class}"), None, |dm| {
-            let parent = dm.parent(first)?;
-            let group = dm.create(class).ok()?;
-            dm.set_parent(group, Some(parent)).ok()?;
+        let (group, report) = self.edit(&format!("Group as {class}"), None, |dm| {
+            let mut report = Vec::new();
+            let mut allowed = Vec::new();
             for id in ids {
-                let _ = dm.set_parent(id, Some(group));
+                match check_class(dm, id, class) {
+                    Ok(()) => allowed.push(id),
+                    Err(e) => report.push((id, Err(e))),
+                }
             }
-            Some(group)
+            if allowed.is_empty() {
+                return (None, report);
+            }
+            let mut staged = dm.clone();
+            let result = (|| {
+                let parent = staged
+                    .parent(first)
+                    .ok_or_else(|| config::insert_rules().no_target.clone())?;
+                let group = staged.create(class).map_err(|e| e.to_string())?;
+                check_drop(&staged, group, parent)?;
+                attach(&mut staged, group, parent)
+            })();
+            let group = match result {
+                Ok(group) => {
+                    for id in allowed {
+                        report.push((id, attach(&mut staged, id, group)));
+                    }
+                    if report.iter().any(|(_, r)| r.is_ok()) {
+                        *dm = staged;
+                        Some(group)
+                    } else {
+                        None
+                    }
+                }
+                Err(e) => {
+                    for id in allowed {
+                        report.push((id, Err(e.clone())));
+                    }
+                    None
+                }
+            };
+            (group, report)
         });
-        if let Some(g) = created {
+        self.report_tree(report);
+        if let Some(g) = group {
             self.selection = vec![g];
         }
     }
@@ -262,15 +316,17 @@ impl EditorSession {
     }
 
     pub fn reparent(&mut self, ids: &[InstanceId], parent: InstanceId) {
-        if !self.can_drop(ids, parent) {
-            return;
-        }
-        let ids = ids.to_vec();
-        self.edit("Reparent", None, |dm| {
-            for id in &ids {
-                let _ = dm.set_parent(*id, Some(parent));
-            }
+        let report = self.edit("Reparent", None, |dm| {
+            ids.iter()
+                .map(|&id| {
+                    (
+                        id,
+                        check_drop(dm, id, parent).and_then(|_| attach(dm, id, parent)),
+                    )
+                })
+                .collect()
         });
+        self.report_tree(report);
     }
 
     pub fn rename(&mut self, id: InstanceId, name: &str) {
@@ -295,21 +351,40 @@ impl EditorSession {
     }
 }
 
-/// A drop is valid when nothing is a service, nothing moves into itself or its own subtree,
-/// and the class rules accept every item under the new parent.
-pub fn can_drop(dm: &DataModel, ids: &[InstanceId], parent: InstanceId) -> bool {
-    if ids.is_empty() || parent == dm.root() || !dm.exists(parent) {
-        return false;
+type TreeReport = Vec<(InstanceId, Result<InstanceId, String>)>;
+fn attach(dm: &mut DataModel, id: InstanceId, parent: InstanceId) -> Result<InstanceId, String> {
+    dm.set_parent(id, Some(parent))
+        .map(|_| id)
+        .map_err(|e| e.to_string())
+}
+fn check_class(dm: &DataModel, id: InstanceId, parent: &str) -> Result<(), String> {
+    let class = dm
+        .class(id)
+        .ok_or_else(|| sentez_dom::DomError::Missing(id).to_string())?;
+    if !parenting::allowed(dm.db(), class, parent) {
+        return Err(format!(
+            "{}: {class}: {parent}",
+            config::insert_rules().blocked
+        ));
     }
-    let db = dm.db();
-    let parent_class = dm.class(parent).unwrap_or("");
-    ids.iter().all(|id| {
-        *id != parent
-            && !dm.is_descendant_of(parent, *id)
-            && dm
-                .class(*id)
-                .is_some_and(|c| parenting::allowed(db, c, parent_class))
-    })
+    Ok(())
+}
+fn check_drop(dm: &DataModel, id: InstanceId, parent: InstanceId) -> Result<(), String> {
+    if id == parent || dm.is_descendant_of(parent, id) {
+        return Err(sentez_dom::DomError::Cycle(id).to_string());
+    }
+    if parent == dm.root() {
+        return Err(config::insert_rules().no_target.clone());
+    }
+    check_class(
+        dm,
+        id,
+        dm.class(parent)
+            .ok_or_else(|| sentez_dom::DomError::Missing(parent).to_string())?,
+    )
+}
+pub fn can_drop(dm: &DataModel, ids: &[InstanceId], parent: InstanceId) -> bool {
+    ids.iter().any(|&id| check_drop(dm, id, parent).is_ok())
 }
 
 #[cfg(test)]
@@ -588,5 +663,55 @@ mod tests {
         assert_eq!(s.dm.borrow().name(part), "Floor");
         s.undo();
         assert_eq!(s.dm.borrow().name(part), "Part");
+    }
+}
+#[cfg(test)]
+mod batch_tree {
+    use super::*;
+    fn setup() -> (EditorSession, InstanceId, InstanceId, InstanceId) {
+        let mut s = EditorSession::new();
+        let ws = s.dm.borrow().find_service("Workspace").unwrap();
+        let a = s.insert_into("Part", ws).unwrap();
+        let target = s.insert_into("Model", ws).unwrap();
+        let b = {
+            let mut dm = s.dm.borrow_mut();
+            let gui = dm.get_service("StarterGui").unwrap();
+            let b = dm.create("ScreenGui").unwrap();
+            dm.set_parent(b, Some(gui)).unwrap();
+            b
+        };
+        s.selection = vec![a, b];
+        (s, a, b, target)
+    }
+    #[test]
+    fn batch_paste_report() {
+        let (mut s, _, _, target) = setup();
+        s.copy_selection();
+        s.selection = vec![target];
+        s.paste(true);
+        assert_eq!(s.dm.borrow().children(target).len(), 1);
+        assert!(s
+            .log
+            .lines()
+            .iter()
+            .any(|l| l.text.contains("ScreenGui") && l.text.contains("Model")));
+    }
+    #[test]
+    fn batch_group_move_report() {
+        let (mut s, a, b, target) = setup();
+        let original = s.dm.borrow().parent(b);
+        s.group_selection("Model");
+        assert_eq!(s.dm.borrow().parent(b), original);
+        s.reparent(&[a, b], target);
+        assert_eq!(s.dm.borrow().parent(a), Some(target));
+        assert_eq!(s.dm.borrow().parent(b), original);
+        assert!(
+            s.log
+                .lines()
+                .iter()
+                .filter(|l| l.text.contains("ScreenGui"))
+                .count()
+                >= 2
+        );
     }
 }

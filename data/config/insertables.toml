@@ -1,3 +1,6 @@
+accepted = "Applied"
+blocked = "Parent rule rejected"
+no_target = "No valid target"
 # Insert Object popup: everything creatable in the API dump is listed; these keys and tables only group and restrict it.
 category_order = ["Parts", "Containers", "Scripts", "Constraints", "Attachments", "Lighting", "GUI", "Effects", "Events", "Values", "Sounds", "Other"]
 fallback_category = "Other"

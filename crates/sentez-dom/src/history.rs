@@ -33,21 +33,30 @@ pub enum Op {
 }
 
 impl Op {
-    fn apply(&self, dm: &mut DataModel, forward: bool) {
+    fn apply(&self, dm: &mut DataModel, forward: bool) -> Result<(), crate::DomError> {
         match self {
             Op::Attribute { id, name, old, new } => {
+                if !dm.exists(*id) {
+                    return Err(crate::DomError::Missing(*id));
+                }
                 dm.set_attribute(*id, name, if forward { new } else { old }.clone())
             }
-            Op::Tag { id, tag, present } => dm.set_tag(*id, tag, forward == *present),
+            Op::Tag { id, tag, present } => {
+                if !dm.exists(*id) {
+                    return Err(crate::DomError::Missing(*id));
+                }
+                dm.set_tag(*id, tag, forward == *present)
+            }
             Op::SetProperty { id, name, old, new } => {
                 let v = if forward { new } else { old };
-                let _ = dm.set_property_raw(*id, name, v.clone());
+                dm.set_property_raw(*id, name, v.clone())?;
             }
             Op::SetParent { id, old, new } => {
                 let p = if forward { *new } else { *old };
-                let _ = dm.set_parent_raw(*id, p);
+                dm.set_parent_raw(*id, p)?;
             }
         }
+        Ok(())
     }
 }
 
@@ -132,8 +141,18 @@ impl History {
         let Some(t) = self.undo.pop() else {
             return false;
         };
-        for op in t.ops.iter().rev() {
-            op.apply(dm, false);
+        if !t.ops.is_empty() {
+            let mut staged = dm.clone();
+            if t.ops
+                .iter()
+                .rev()
+                .try_for_each(|op| op.apply(&mut staged, false))
+                .is_err()
+            {
+                self.undo.push(t);
+                return false;
+            }
+            *dm = staged;
         }
         self.redo.push(t);
         true
@@ -143,8 +162,17 @@ impl History {
         let Some(t) = self.redo.pop() else {
             return false;
         };
-        for op in t.ops.iter() {
-            op.apply(dm, true);
+        if !t.ops.is_empty() {
+            let mut staged = dm.clone();
+            if t.ops
+                .iter()
+                .try_for_each(|op| op.apply(&mut staged, true))
+                .is_err()
+            {
+                self.redo.push(t);
+                return false;
+            }
+            *dm = staged;
         }
         self.undo.push(t);
         true
