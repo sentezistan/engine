@@ -28,3 +28,15 @@ file = "crates/sentez-luau/src/runtime.rs"
 value = "Requested module was required recursively"
 kind = "user-visible text"
 reason = "Roblox's exact error wording for circular require; scripts and users search for this string (AGENTS.md convention)"
+
+[[allow]]
+file = "crates/sentez-anim/src/**"
+value = '[34]'
+kind = "numeric literal"
+reason = "components per quaternion (4) and vector (3) in flat sample arrays; a layout fact"
+
+[[allow]]
+file = "crates/sentez-anim/src/**"
+value = '1e-(6|12)'
+kind = "numeric literal"
+reason = "floating point comparison tolerances, not tunable content"

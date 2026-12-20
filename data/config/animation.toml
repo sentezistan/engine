@@ -1,0 +1,5 @@
+# Animation core tuning. Read by crates/sentez-anim.
+# Fade seconds used when Play() is called without one.
+default_fade = 0.1
+# Upper bound on loop wraps resolved inside one step (guards a huge dt on a tiny clip).
+max_wraps_per_step = 64
