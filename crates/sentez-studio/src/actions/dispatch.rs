@@ -71,7 +71,9 @@ impl StudioApp {
             "window.command_bar" => self.commands.open = !self.commands.open,
             "file.open" => self.picker.begin(id, s),
             "file.save" => match s.path.clone() {
-                Some(p) => s.save_to(p),
+                Some(p) => {
+                    let _ = s.save_to(p);
+                }
                 None => self.dialog = Some(Dialog::save_as("MyGame.snplace".into())),
             },
             "file.save_as" => {

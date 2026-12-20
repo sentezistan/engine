@@ -40,6 +40,13 @@ pub(crate) struct Recovery {
     pub visible: bool,
 }
 
+#[derive(Debug)]
+pub enum SaveError {
+    Protected,
+    Playing,
+    Write,
+}
+
 pub struct EditorSession {
     pub(crate) recovery: Option<Recovery>,
     pub dm: Rc<RefCell<DataModel>>,
@@ -172,13 +179,13 @@ impl EditorSession {
         false
     }
 
-    pub fn save_to(&mut self, path: PathBuf) {
+    pub fn save_to(&mut self, path: PathBuf) -> Result<(), SaveError> {
         if self.protects_original(&path) {
-            return;
+            return Err(SaveError::Protected);
         }
         if self.is_playing() {
             self.error("Stop Play before saving");
-            return;
+            return Err(SaveError::Playing);
         }
         match sentez_project::place::save(&self.dm.borrow(), &path) {
             Ok(()) => {
@@ -191,8 +198,12 @@ impl EditorSession {
                 self.last_edit = None;
                 self.dirty = false;
                 self.documents.baseline.clear();
+                Ok(())
             }
-            Err(e) => self.error(format!("Save failed: {e}")),
+            Err(e) => {
+                self.error(format!("Save failed: {e}"));
+                Err(SaveError::Write)
+            }
         }
     }
 
@@ -502,7 +513,7 @@ mod tests {
         let mut s = EditorSession::new();
         s.insert("Part");
         let id = s.primary().unwrap();
-        s.save_to(path.clone());
+        s.save_to(path.clone()).unwrap();
         let rev = s.dm.borrow().revision();
         s.edit("tag", None, |dm| dm.add_tag(id, "one"));
         assert_ne!(rev, s.dm.borrow().revision());
@@ -529,7 +540,7 @@ mod tests {
             Some(&Variant::Bool(false))
         );
         s.redo();
-        s.save_to(path.clone());
+        s.save_to(path.clone()).unwrap();
         let rev = s.dm.borrow().revision();
         s.edit("noop", None, |dm| {
             dm.remove_tag(id, "one");
@@ -575,7 +586,7 @@ mod tests {
         };
         rename(&mut s, "A", start);
         rename(&mut s, "B", start);
-        s.save_to(dir.path().join("saved.snplace"));
+        s.save_to(dir.path().join("saved.snplace")).unwrap();
         assert!(!s.dirty);
         rename(&mut s, "C", start + std::time::Duration::from_millis(100));
         s.undo();
@@ -591,10 +602,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut s = EditorSession::new();
         let original = dir.path().join("original.snplace");
-        s.save_to(original.clone());
+        s.save_to(original.clone()).unwrap();
         s.insert("Part");
         assert!(s.dirty);
-        s.save_to(dir.path().to_owned());
+        s.save_to(dir.path().to_owned()).unwrap_err();
         assert!(s.dirty);
         assert_eq!(s.path, Some(original));
     }

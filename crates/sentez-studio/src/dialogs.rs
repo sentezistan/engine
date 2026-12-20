@@ -88,7 +88,9 @@ impl StudioApp {
         if let Some((kind, path)) = submit {
             let p = PathBuf::from(path.trim());
             match kind {
-                DialogKind::SaveAs => self.session.save_to(p),
+                DialogKind::SaveAs => {
+                    let _ = self.session.save_to(p);
+                }
                 DialogKind::SaveModel => self.session.save_selection_to(p),
                 DialogKind::About => {}
             }

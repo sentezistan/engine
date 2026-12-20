@@ -215,15 +215,16 @@ fn recovery_preserves_source_and_allows_copy() {
         assert!(recovery.visible && recovery.report[0].contains("Part"));
         recovery.visible = false;
         s.dirty = true;
-        s.save_to(dir.path().join(".").join("original.snplace"));
+        s.save_to(dir.path().join(".").join("original.snplace"))
+            .unwrap_err();
         assert!(s.dirty && s.recovery.as_ref().unwrap().visible);
         s.save_selection_to(source.clone());
         assert_eq!(std::fs::read(&source).unwrap(), original);
         let copy = dir.path().join("copy.snplace");
-        s.save_to(copy.clone());
+        s.save_to(copy.clone()).unwrap();
         assert_eq!(s.path.as_ref(), Some(&copy));
         assert!(!s.dirty);
-        s.save_to(source.clone());
+        s.save_to(source.clone()).unwrap_err();
         assert_eq!(std::fs::read(&source).unwrap(), original);
         s.open(copy);
         assert!(s.recovery.is_none());

@@ -187,7 +187,7 @@ fn asset_round_trip() {
     let key = "project://face.png";
     s.set_property(id, &k.images[0], Variant::Content(key.into()));
     let file = root.join("game.snplace");
-    s.save_to(file.clone());
+    s.save_to(file.clone()).unwrap();
     s.open(file);
     assert_eq!(uses(&s, key).len(), 1);
     assert!(entries(&s).contains(&key.to_string()));

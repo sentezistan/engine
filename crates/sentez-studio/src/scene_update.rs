@@ -16,6 +16,7 @@ pub struct SceneView<'a> {
 pub struct SceneCache {
     revision: Option<u64>,
     epoch: u64,
+    path: Option<std::path::PathBuf>,
     assets: Option<std::path::PathBuf>,
     scene: Scene,
     key: u64,
@@ -23,7 +24,8 @@ pub struct SceneCache {
 
 impl SceneCache {
     pub fn project(&mut self, epoch: u64, path: Option<&std::path::Path>) {
-        if self.epoch != epoch {
+        if self.epoch != epoch || self.path.as_deref() != path {
+            self.path = path.map(ToOwned::to_owned);
             self.revision = None;
             self.epoch = epoch;
             self.assets = path.and_then(|p| p.parent()).map(|p| p.join("assets"));
@@ -117,5 +119,29 @@ mod tests {
         camera.eye.x += 10.0;
         sync.sync(&mut dm, &mut camera);
         assert!(!cache.refresh(&dm));
+    }
+}
+
+#[test]
+fn save_gate_project() {
+    let base = tempfile::tempdir().unwrap();
+    let mut s = crate::session::EditorSession::new();
+    let mut cache = SceneCache::default();
+    let mut key = None;
+    for name in ["A", "B"] {
+        let root = base.path().join(name);
+        let assets = root.join("assets");
+        std::fs::create_dir_all(&assets).unwrap();
+        std::fs::write(assets.join("sky.png"), name).unwrap();
+        s.save_to(root.join("game.snplace")).unwrap();
+        cache.project(s.documents.epoch, s.path.as_deref());
+        assert!(cache.refresh(&s.dm.borrow()));
+        let actual = cache.scene().sky_settings.assets.as_ref().unwrap();
+        assert_eq!(
+            std::fs::read_to_string(actual.join("sky.png")).unwrap(),
+            name
+        );
+        assert_ne!(key, Some(cache.view().key));
+        key = Some(cache.view().key);
     }
 }
