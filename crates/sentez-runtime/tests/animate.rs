@@ -201,3 +201,27 @@ fn a_user_track_above_core_overrides_animate() {
     assert!(alone.len() > 20, "{alone}");
     assert_eq!(alone, dance_pose(true));
 }
+
+#[test]
+fn module_scripts_in_starter_character_scripts_can_be_required_by_character_scripts() {
+    let mut dm = baseplate();
+    let container = starters::container(&dm, true).unwrap();
+    for (class, name, source) in [
+        ("ModuleScript", "Shared", "return { answer = 42 }"),
+        (
+            "LocalScript",
+            "User",
+            "print(require(script.Parent.Shared).answer)",
+        ),
+    ] {
+        let id = dm.create(class).unwrap();
+        dm.set_property(id, "Name", sentez_types::Variant::String(name.into()))
+            .unwrap();
+        dm.set_property(id, "Source", sentez_types::Variant::String(source.into()))
+            .unwrap();
+        dm.set_parent(id, Some(container)).unwrap();
+    }
+    let g = game(&dm);
+    frames(&g, 5);
+    assert!(g.log.lines().iter().any(|l| l.text.trim() == "42"));
+}

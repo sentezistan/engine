@@ -70,3 +70,17 @@ Historical API audit: 385 → 0 reflected production Rust literals within script
 The reference ENGINE-GAPS distinguishes measured control-place behavior from unsupported features. We use a local Baseplate instead. `scripts/shots.sh` reproduces `rigid-play.png`, `starter-instances.png`, `home-{720x560,1100x720,1600x900}.png`, `assets-{900x580,1400x800}.png`, and `model-actions.png`. During verification the initial asset pane inherited a horizontal layout and panicked on folder indentation; forcing vertical child layouts fixed it. `render_populated_browser` now exercises grid and list. The reference was read only, not executed. The captures are Sentez egui software rasterizations; GPU regression checks use a separate renderer harness.
 
 Local Linux validation: `scripts/check.sh` (including warnings-as-errors Clippy) passed. The variable-step test checks every one of 10,000 frames, including pairwise axis orthogonality and actual movement, turn and jump. `SENTEZ_REQUIRE_GPU=1` with the lavapipe ICD passed 10/10 GPU tests, including sky-property capture and resize. This is not a physical mouse, keyboard or native dialog test.
+
+## Animation evidence (lavapipe, `SENTEZ_SHOTS_DIR=shots cargo test -p sentez-render --features gpu --test gpu_skinned`)
+Pixels that differ between consecutive 480x360 frames (silhouette in both frames counts, so the number can exceed the mannequin's own 2515 pixels).
+
+| Shots | Scenario | Changed pixels per consecutive frame |
+|---|---|---|
+| `anim-track-00..09` | Walk_Loop track played by script, 4 ticks between frames | 3527, 2655, 2736, 2827, 2816, 2718, 2577, 2581, 2606, 2605 (first frame includes the fade-in) |
+| `anim-walk-00..09` | Play, W held, Animate running, 3 ticks between frames | 2305, 2379, 2569, 2485, 2610, 2588, 2385, 2723, 2745, 2429 |
+| `anim-walk-noanimate-00..09` | Same with Animate deleted (character slides in bind pose) | 16, 161, 254, 156, 154, 173, 160, 423, 444, 172 |
+| `anim-idle`, `anim-jump` | Idle vs 14 ticks after Space | 118806 (the camera also rises with the jump) |
+
+Verified numerically and by looking at the images: the walk frames show alternating legs, the jump frame an airborne pose. Not verifiable here: real GPU, real keyboard, how it feels.
+
+Not done in this turn: P3 (movement presets), P4 (shoulder camera), P5 (Rust port of Players/Humanoid/Input). See the delivery summary.

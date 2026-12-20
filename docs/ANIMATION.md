@@ -1,0 +1,20 @@
+# Animation
+
+## Pieces
+- `crates/sentez-anim`: clips, `AnimationTrack` state machine, per-bone priority blending, embedded clip library.
+- `data/animations/*.toml`: the 43 exported clips of the default character. Regenerate with `cargo run -p sentez-render --example export_clips`; a drift test fails when the files and the glb disagree.
+- `crates/sentez-luau/src/api/animation.rs`: `Humanoid:LoadAnimation`, `Animator`, `AnimationTrack` for Luau. Tracks write `Bone.Transform`; the renderer reads it as a delta from the bind pose.
+- `data/gameplay/animate.luau` + `data/config/animate.toml`: the default `Animate` LocalScript in StarterCharacterScripts.
+
+## Add a clip
+1. Put it in the character glb (or add a new `.toml` in `data/animations/` with the same schema as the exported ones).
+2. Play it: `a.AnimationId = "sentez://anim/<ClipName>"; humanoid:LoadAnimation(a):Play()`. Unknown ids print a warning and give an empty track.
+3. Use it in Animate: add a band (`[[standing]]`, ordered by reference speed) or a state entry (`[states.<HumanoidStateType>]`) to `data/config/animate.toml`.
+
+## How Animate works
+- Locomotion: the bands of `standing` (or `crouching` while the Humanoid attribute `Crouching` is set) play together; the two neighbouring bands of the measured ground speed cross-fade continuously, so no speed threshold exists to flicker around. Each band's playback speed is real speed / reference speed, clamped.
+- States: Jumping → Jump_Start then Jump_Loop, Freefall → Jump_Loop after a short delay, Landed → Jump_Land (cut short when the character moves), Seated, Dead (holds its last pose), Climbing (one clip whose speed follows the vertical speed; there is no dedicated climb clip).
+- Tracks use priority Core, the lowest. Any user track with Idle or higher wins the bones it animates.
+- Delete the Animate script and the character still spawns and moves, in its bind pose.
+- Animate reads its settings through `Players.LocalPlayer.PlayerScripts.Config`; if that module is deleted it does nothing.
+- Known limits: the bands are not phase-synchronised, and the reference speeds in the toml are estimates not tuned by eye.
