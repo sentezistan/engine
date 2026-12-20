@@ -173,6 +173,13 @@ fn deleting_animate_leaves_a_working_character_without_animation() {
         ),
         "true"
     );
+    starters::restore(&mut dm, container).unwrap();
+    let restored = game(&dm);
+    frames(&restored, 30);
+    assert_eq!(
+        ask(&restored, "#humanoid:GetPlayingAnimationTracks()>0"),
+        "true"
+    );
 }
 
 fn dance_pose(with_animate: bool) -> String {

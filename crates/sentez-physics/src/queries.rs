@@ -166,6 +166,21 @@ impl PhysicsWorld {
         self.cast(dm, &Cuboid::new(h), at, direction, p)
     }
 
+    /// Upright controller sweep. Height includes both hemispheres.
+    pub fn capsulecast(
+        &mut self,
+        dm: &mut DataModel,
+        center: Vector3,
+        width: f32,
+        height: f32,
+        direction: Vector3,
+        p: &QueryParams,
+    ) -> Option<RayHit> {
+        let radius = width.min(height) / 2.;
+        let capsule = rapier3d::parry::shape::Capsule::new_y(height / 2. - radius, radius);
+        self.cast(dm, &capsule, CFrame::from_position(center), direction, p)
+    }
+
     pub fn spherecast(
         &mut self,
         dm: &mut DataModel,

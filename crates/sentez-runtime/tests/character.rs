@@ -213,7 +213,7 @@ fn deleting_player_module_turns_controls_off_and_restore_brings_them_back() {
         "{:?}",
         all_lines(&g)
     );
-    lua(&g, "print(game.Players.LocalPlayer ~= nil)");
+    lua(&g, "local h=game.Players.LocalPlayer.Character.Humanoid; print(h.Health>0 and workspace.CurrentCamera.CameraSubject~=h)");
     assert_eq!(last_line(&g), "true");
     assert!(
         walk_distance(&g) < 0.5,
@@ -284,7 +284,7 @@ fn every_default_module_is_required_by_another_and_none_cycle() {
             .iter()
             .any(|(owner, deps)| owner != name && deps.contains(name));
         assert!(
-            used || ["PlayerModule", "Players"].contains(name),
+            used || ["PlayerModule", "CameraProjection"].contains(name),
             "{name} is required by nobody"
         );
     }
@@ -375,4 +375,103 @@ fn removing_controls_preserves_spawn_humanoid_and_camera_until_restore() {
     );
     sentez_dom::starters::restore(&mut dm, scripts).unwrap();
     assert!(walk_distance(&start(&dm)) > 1.);
+}
+
+#[test]
+fn native_humanoid_damage_and_terminal_state() {
+    let g = start(&baseplate());
+    lua(
+        &g,
+        r#"
+local c=game.Players.LocalPlayer.Character
+local h=c.Humanoid
+local shield=c:FindFirstChildOfClass('ForceField') or Instance.new('ForceField',c)
+local log={}
+h.HealthChanged:Connect(function(hp) table.insert(log,tostring(hp)) end)
+h.StateChanged:Connect(function(_,s) table.insert(log,s.Name) end)
+h.Died:Connect(function() table.insert(log,'Died') end)
+h:TakeDamage(30)
+assert(h.Health==h.MaxHealth)
+shield:Destroy()
+h:ChangeState(Enum.HumanoidStateType.Seated)
+h:TakeDamage(25)
+h:TakeDamage(500)
+h:TakeDamage(10)
+h:ChangeState(Enum.HumanoidStateType.Running)
+print(table.concat(log,','),h:GetState().Name)
+"#,
+    );
+    assert_eq!(last_line(&g), "Seated,75,0,Dead,Died Dead");
+}
+
+#[test]
+fn standalone_health_clamps_and_fires_without_a_player() {
+    let g = start(&baseplate());
+    lua(
+        &g,
+        r#"
+local h=Instance.new('Humanoid')
+h.HealthChanged:Connect(function(v) print('hp',v) end)
+h.MaxHealth=30
+assert(h.Health==30)
+h.Health=0
+h.Health=10
+print(h.Health,h:GetState().Name)
+h:Destroy()
+"#,
+    );
+    assert!(all_lines(&g).iter().any(|v| v == "hp 30"));
+    assert_eq!(last_line(&g), "0 Dead");
+}
+
+#[test]
+fn manual_reload_cancels_old_death_timer() {
+    let g = start(&baseplate());
+    lua(
+        &g,
+        r#"
+ local ps=game.Players
+ local p=ps.LocalPlayer
+ ps.RespawnTime=0.05
+ local old=p.Character
+ local events={}
+ p.CharacterRemoving:Connect(function(c) assert(c==old);table.insert(events,'remove') end)
+ p.CharacterAdded:Connect(function(c) assert(ps:GetPlayerFromCharacter(c)==p);table.insert(events,'add') end)
+ old.Humanoid.Health=0
+ p:LoadCharacterAsync()
+ p.Character:SetAttribute('Manual',true)
+ print(table.concat(events,','))
+ "#,
+    );
+    assert_eq!(last_line(&g), "remove,add");
+    frames(&g, 12);
+    lua(
+        &g,
+        "print(game.Players.LocalPlayer.Character:GetAttribute('Manual'))",
+    );
+    assert_eq!(last_line(&g), "true");
+}
+
+#[test]
+fn newest_action_can_unbind_itself_and_blur_clears_keys() {
+    let g = start(&baseplate());
+    lua(
+        &g,
+        r#"
+ local cas=game:GetService('ContextActionService')
+ local u=game:GetService('UserInputService')
+ local key=Enum.KeyCode.W
+ cas:BindAction('old',function(n,s) print(n,s.Name) return Enum.ContextActionResult.Sink end,false,key)
+ cas:BindAction('new',function(n,s) print(n,s.Name);cas:UnbindAction(n);return Enum.ContextActionResult.Pass end,false,key)
+ u.InputEnded:Connect(function(_,used) print(used,u:IsKeyDown(key),#u:GetKeysPressed()) end)
+ "#,
+    );
+    key(&g, "W", true);
+    g.runtime.input("Blur", "", "End", 0., 0., 0.).unwrap();
+    assert!(all_lines(&g).ends_with(&[
+        "new Begin".into(),
+        "old Begin".into(),
+        "old End".into(),
+        "true false 0".into()
+    ]));
 }

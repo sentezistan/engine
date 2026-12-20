@@ -146,12 +146,12 @@ fn delete_then_restore_defaults() {
     let mut dm = template("Baseplate");
     let player = starters::container(&dm, false).unwrap();
     let module = starters::existing(&dm, player, "PlayerModule").unwrap();
-    let controls = starters::existing(&dm, player, "Input").unwrap();
+    let controls = starters::existing(&dm, player, "ControlModule").unwrap();
     dm.destroy(module);
     set_source(&mut dm, controls, "return 'edited'");
     assert_eq!(starters::missing(&dm, player), ["PlayerModule"]);
     starters::insert(&mut dm, player).unwrap();
-    let controls = starters::existing(&dm, player, "Input").unwrap();
+    let controls = starters::existing(&dm, player, "ControlModule").unwrap();
     assert_eq!(
         dm.property(controls, "Source").unwrap().as_str(),
         Some("return 'edited'")
@@ -160,11 +160,28 @@ fn delete_then_restore_defaults() {
     starters::restore(&mut dm, player).unwrap();
     let original = starters::entries(false)
         .into_iter()
-        .find(|e| e.1 == "Input")
+        .find(|e| e.1 == "ControlModule")
         .unwrap()
         .2;
     assert_eq!(
         dm.property(controls, "Source").unwrap().as_str(),
         Some(original)
     );
+}
+
+#[test]
+fn restore_keeps_engine_services_native() {
+    let mut dm = template("Baseplate");
+    let parent = starters::container(&dm, false).unwrap();
+    for name in ["ControlModule", "PlayerModule"] {
+        dm.destroy(starters::existing(&dm, parent, name).unwrap());
+    }
+    let character = starters::container(&dm, true).unwrap();
+    dm.destroy(starters::existing(&dm, character, "Animate").unwrap());
+    starters::restore(&mut dm, parent).unwrap();
+    assert!(starters::existing(&dm, character, "Animate").is_some());
+    for name in ["Humanoid", "Movement", "Players", "Avatar", "Input"] {
+        assert!(starters::existing(&dm, parent, name).is_none());
+    }
+    assert!(starters::missing(&dm, parent).is_empty());
 }

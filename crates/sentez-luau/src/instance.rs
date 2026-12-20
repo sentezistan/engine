@@ -70,6 +70,15 @@ fn index(lua: &Lua, this: &InstanceRef, key: &str) -> mlua::Result<Value> {
         })?;
         return Ok(Value::Function(func));
     }
+    if let Ok(services) = lua.named_registry_value::<Table>("native_services") {
+        for class in &chain {
+            if let Some(api) = services.raw_get::<Option<Table>>(class.as_str())? {
+                if let Some(f) = api.raw_get::<Option<Function>>(key)? {
+                    return Ok(Value::Function(f));
+                }
+            }
+        }
+    }
     if let Some(f) = luau_method(lua, &chain, key)? {
         return Ok(Value::Function(f));
     }
@@ -128,12 +137,27 @@ fn new_index(lua: &Lua, this: &InstanceRef, key: &str, value: Value) -> mlua::Re
         )));
     }
     let variant = lua_to_variant(&value, ty.as_ref())?;
-    let _ = lua;
+    let health = if class == sentez_types::names::Humanoid && matches!(key, "Health" | "MaxHealth")
+    {
+        let h = instance_to_lua(lua, shared, this.id)?;
+        if let Value::UserData(h) = h {
+            crate::gameplay::humanoid::prepare_write(lua, &h)?;
+            Some(h)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
     shared
         .dm
         .borrow_mut()
         .set_property(this.id, key, variant)
-        .map_err(|e| mlua::Error::runtime(e.to_string()))
+        .map_err(|e| mlua::Error::runtime(e.to_string()))?;
+    if let Some(h) = health {
+        crate::gameplay::humanoid::health(lua, &h)?;
+    }
+    Ok(())
 }
 
 impl UserData for InstanceRef {

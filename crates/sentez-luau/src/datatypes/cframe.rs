@@ -101,12 +101,7 @@ impl UserData for LCFrame {
         });
         methods.add_method("ToEulerAnglesXYZ", |_, t, ()| Ok(t.0.to_euler_angles_xyz()));
         methods.add_method("Lerp", |_, t, (g, a): (UserDataRef<LCFrame>, f32)| {
-            let qa = Quat::from_mat3(&t.0.rotation);
-            let qb = Quat::from_mat3(&g.0.rotation);
-            Ok(LCFrame(CFrame {
-                position: t.0.position.lerp(g.0.position, a),
-                rotation: Mat3::from_quat(qa.normalize().slerp(qb.normalize(), a).normalize()),
-            }))
+            Ok(t.lerp(&g, a))
         });
 
         methods.add_meta_function(
@@ -197,4 +192,15 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     )?;
     lua.globals().set(sentez_types::names::CFrame, t)?;
     Ok(())
+}
+
+impl LCFrame {
+    pub(crate) fn lerp(&self, g: &Self, a: f32) -> Self {
+        let qa = Quat::from_mat3(&self.0.rotation);
+        let qb = Quat::from_mat3(&g.0.rotation);
+        LCFrame(CFrame {
+            position: self.0.position.lerp(g.0.position, a),
+            rotation: Mat3::from_quat(qa.normalize().slerp(qb.normalize(), a).normalize()),
+        })
+    }
 }

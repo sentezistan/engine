@@ -119,3 +119,24 @@ The previous P2 table is historical; these frames replace the walk PNGs. No hard
 | Optional ControlModule | 452 | deletion, camera, Humanoid movement and Restore; both GPU walk vectors identical to P4 |
 
 P5 not ported. The default Players, Avatar, Humanoid, Movement and Input modules remain Luau and remain in defaults.toml. ControlModule can now be removed independently of CameraModule. No release or remote write.
+
+## P5 — local port from 70d3b38
+
+This supersedes the historical “P5 not ported” entry above. See CHARACTER.md for the new module boundary.
+
+| Local gate | Passed | Additional checks |
+|---|---:|---|
+| P5a `0c4d713` | 79 targeted | `cargo test -p sentez-runtime -p sentez-luau --no-fail-fast`; standalone health, damage, state events, fixed motion, classic preset. |
+| P5b `ab39b57` | 80 targeted | Same packages; stale respawn timer, spawn lifecycle, starter scripts and primitive rig. |
+| P5c `056da3a` | 457 workspace | Full warnings-as-errors Clippy, `cargo test --workspace`: 0 failed, 1 ignored manual Studio profile. Includes 6 key_gate cases, Explorer, Stop, restore and action ordering. |
+| Lavapipe, separately after each port | 1 per stage | `SENTEZ_REQUIRE_GPU=1 cargo test -p sentez-render --features gpu --test gpu_skinned animate_walk -- --nocapture`. Both vectors equal the P4 table above. No new PNGs required. |
+
+Interim results are not added to these totals. Initial compilation overlapped source edits; an early doctest lost its rlib during a rebuild. The first C targeted run had one failed Animate restore assertion (81 passed); the complete rebuild passed it. Audit ceiling unchanged (1527). No change to .github, remote writes, CI or release. No physical GPU, keyboard or mouse verification: kod yazıldı, sayısal testle doğrulandı, his doğrulanamadı.
+
+- varsayım: Önceki oturumun kimlik ve derleme talimatları bu oturumda bulunmadığından yerel `Sentez Local <sentez@localhost>` kimliği, micromamba Rust 1.100.1, iki iş, dev debug=0, incremental=0 kullanıldı. Depodaki ratchet korunur. 452 önceki turun bildirilen sayısıdır, bağımsız bir tam başlangıç koşusu değildir.
+- varsayım: Restore Default Player Scripts on the player container resets the whole editable package, including Animate. Restore on the character container remains scoped. Older serialized ModuleScripts are not destructively removed.
+- varsayım: `/mnt/user-data/outputs` is not writable and present_files is unavailable; provide the ZIP via the sandbox download page. Keep .git and the latest shoulder, marquee and walk captures. Omit 52 older tracked shots from the packaged working tree only; a sparse package can be expanded with `git sparse-checkout disable`. No runtime assets or Git objects are omitted.
+
+### D — closing verification
+
+`cargo clippy --workspace --all-targets -- -D warnings` passed; `cargo test --workspace`: 457 passed, 0 failed, 1 ignored (`bench::profile::studio_profile`). Formatting, naming, audit tokenizer and baseline checks passed. The physical feel, Windows release and publication are not tested.

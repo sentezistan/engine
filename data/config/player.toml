@@ -10,7 +10,6 @@ blur_input = "Blur"
 player_module = "PlayerModule"
 control_module = "ControlModule"
 container_class = "StarterPlayerScripts"
-services_module = "Players"
 starter_character = "StarterCharacter"
 
 [input]
@@ -36,8 +35,6 @@ default_height = 10.0           # spawn height when the place has no SpawnLocati
 forward_epsilon = 0.001
 
 [messages]
-services_missing = "The Players module is not in StarterPlayerScripts; characters and Humanoid behaviour are not loaded. Use Restore Default Player Scripts to bring it back."
-services_failed = "The Players module failed to load: "
 player_module_missing = "PlayerModule is not in StarterPlayerScripts; the default player controls were not loaded. Use Restore Default Player Scripts to bring them back."
 player_module_failed = "PlayerModule failed to load, default player controls are off: "
 

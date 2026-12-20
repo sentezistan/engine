@@ -1,6 +1,6 @@
 --[[ PlayerModule: the public entry of the default controls and camera, like Roblox's PlayerModule.
 GetControls() and GetCameras() return the ControlModule and CameraModule. Removing or replacing this module
-turns the default controls and camera off; characters still spawn (the Players module does that). ]]
+turns the default controls and camera off; characters still spawn (the native Players service does that). ]]
 local engine, methods = ...
 local module = {}
 local ControlModule = script.Parent:FindFirstChild(engine.config.player.names.control_module) and require(script.Parent.ControlModule)

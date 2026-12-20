@@ -36,11 +36,6 @@ const SOURCES: &[(&str, &str)] = &[
     ("camera_module", source!("camera_module")),
     ("camera_projection", source!("camera_projection")),
     ("config", source!("config")),
-    ("input", source!("input")),
-    ("humanoid", source!("humanoid")),
-    ("avatar", source!("avatar")),
-    ("movement", source!("movement")),
-    ("players", source!("players")),
 ];
 fn module_source(file: &str) -> &'static str {
     SOURCES
@@ -121,7 +116,16 @@ pub fn insert(dm: &mut DataModel, parent: InstanceId) -> Result<(), String> {
 }
 /// Adds missing default scripts and resets the source of existing ones to the original.
 pub fn restore(dm: &mut DataModel, parent: InstanceId) -> Result<(), String> {
-    write(dm, parent, true)
+    write(dm, parent, true)?;
+    // Restoring the player package also restores the per-spawn script.
+    if container(dm, false) == Some(parent) {
+        if let Some(character) = container(dm, true) {
+            write(dm, character, true)?;
+        } else {
+            populate(dm)?;
+        }
+    }
+    Ok(())
 }
 /// Fills the starter containers of a place that has no player scripts at all (legacy or empty places).
 /// A container that still holds anything is left alone, so a module the user deleted stays deleted.

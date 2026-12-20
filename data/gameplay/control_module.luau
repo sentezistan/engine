@@ -36,8 +36,7 @@ function module.start(p,scripts)
     local K=Enum.KeyCode
     local f=engine.feel
     local function gait(h,walking,sprinting,crouching)
-        local d=engine.record(h)
-        d.gait=crouching and f.max_crouch or walking and f.max_walk or sprinting and f.max_sprint or f.max_jog
+        engine.setGait(h,crouching and f.max_crouch or walking and f.max_walk or sprinting and f.max_sprint or f.max_jog)
         local function flag(name,value)
             if h:GetAttribute(name)~=value then h:SetAttribute(name,value) end
         end

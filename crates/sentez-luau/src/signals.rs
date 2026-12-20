@@ -109,7 +109,12 @@ impl UserData for LSignal {
     }
 }
 
-fn connect(lua: &Lua, sig: &LSignal, f: Function, once: bool) -> mlua::Result<mlua::AnyUserData> {
+pub(crate) fn connect(
+    lua: &Lua,
+    sig: &LSignal,
+    f: Function,
+    once: bool,
+) -> mlua::Result<mlua::AnyUserData> {
     let id = sig
         .shared
         .signals
@@ -231,6 +236,7 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
                             fire(lua, shared, id, "Destroying", MultiValue::new());
                         }
                         shared.signals.borrow_mut().forget_owner(id);
+                        crate::gameplay::humanoid::forget(lua, id);
                     }
                 }
                 Ok(())

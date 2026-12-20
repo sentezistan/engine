@@ -14,9 +14,4 @@ modules = [
   { name = "CameraModule", file = "camera_module" },
   { name = "CameraProjection", file = "camera_projection" },
   { name = "Config", file = "config" },
-  { name = "Input", file = "input" },
-  { name = "Humanoid", file = "humanoid" },
-  { name = "Avatar", file = "avatar" },
-  { name = "Movement", file = "movement" },
-  { name = "Players", file = "players" },
 ]

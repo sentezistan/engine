@@ -7,3 +7,9 @@ The top-level settings in `data/config/camera.toml` are for the Studio editor. `
 - The camera script runs in Luau; Rust provides the existing Rapier Spherecast, input bridge and rendering. The standalone viewer is not the Studio Play viewport. Physical mouse feel and native window-manager cursor behavior remain unverified.
 
 Run `cargo test -p sentez-runtime --test camera` and `SENTEZ_REQUIRE_GPU=1 SENTEZ_SHOTS_DIR="$PWD/shots" cargo test -p sentez-render --features gpu --test gpu_skinned shoulder_normal_wall_ads -- --nocapture`. Evidence: TURN-NOTES.md.
+
+## P5 input and lifetime
+
+The native Players service calls the camera hook after motion is attached and disconnects both on character removal. Deleting PlayerModule disables the default camera, not spawning. Removing only ControlModule leaves CameraModule active. CameraProjection is installed by ClientBootstrap; it is independent of the optional control policy.
+
+Studio's key_gate still removes shortcut presses before `LuauRuntime::input`. Native UserInputService and ContextActionService dispatch the remaining events. Blur clears keyboard state and invokes the Luau aim-reset hook. The mouse ray filters the local character's descendants. No physical-device or native pointer-lock verification was performed.

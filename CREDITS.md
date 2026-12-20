@@ -11,3 +11,6 @@ The 43 clips in `data/animations/` are sampled from the Quaternius Universal Ani
 
 ## Verification images
 The marquee and shoulder-camera captures were produced locally in Sentez with Mesa lavapipe (software Vulkan). The Studio drag was driven by xdotool under Xvfb. The mannequin and clips are credited above. No reference project code or assets were incorporated.
+
+## P5 runtime
+The native services are Sentez implementations using the project's existing mlua/Luau bridge, Rapier/Parry geometry and reflected schema. P5 used the project's behavior notes and previous Sentez modules; no rustudio source, structure or assets were imported. The P5 animation regression used Mesa lavapipe, not a physical GPU. No new playable content was added.
