@@ -1,0 +1,325 @@
+//! GPU side of skinned meshes. Vertex and index buffers exist once per asset; every instance only
+//! adds a slice of the shared palette storage buffer, so drawing many copies stays cheap.
+
+use super::settings::config;
+use crate::cull::Frustum;
+use crate::skinned::{SkinVertex, SkinnedAsset, SkinnedDraw};
+use sentez_types::glam::{Mat4, Vec3};
+use sentez_types::InstanceId;
+use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::ops::Range;
+use std::sync::Arc;
+use wgpu::util::DeviceExt;
+use wgpu::*;
+
+/// Vertex stream layout, in the order `pack` writes it and `vs_skin` reads it.
+pub const VERTEX_FORMATS: &[VertexFormat] = &[
+    VertexFormat::Float32x3,
+    VertexFormat::Float32x3,
+    VertexFormat::Uint16x4,
+    VertexFormat::Float32x4,
+    VertexFormat::Float32x4,
+    VertexFormat::Float32x2,
+];
+/// Per instance: first palette entry and a reserved word.
+pub const INSTANCE_FORMATS: &[VertexFormat] = &[VertexFormat::Uint32x2];
+const MATRIX_BYTES: u64 = std::mem::size_of::<Mat4>() as u64;
+
+pub fn stride(formats: &[VertexFormat]) -> u64 {
+    formats.iter().map(|f| f.size()).sum()
+}
+
+/// Tightly packed attributes with consecutive shader locations starting at `first_location`.
+pub fn attributes(first_location: u32, formats: &[VertexFormat]) -> Vec<VertexAttribute> {
+    let mut offset = 0;
+    formats
+        .iter()
+        .zip(first_location..)
+        .map(|(&format, shader_location)| {
+            let attribute = VertexAttribute {
+                format,
+                offset,
+                shader_location,
+            };
+            offset += format.size();
+            attribute
+        })
+        .collect()
+}
+
+pub fn pack(vertices: &[SkinVertex]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(vertices.len() * stride(VERTEX_FORMATS) as usize);
+    let floats = |out: &mut Vec<u8>, values: &[f32]| {
+        for v in values {
+            out.extend_from_slice(&v.to_ne_bytes());
+        }
+    };
+    for v in vertices {
+        floats(&mut out, &v.position.to_array());
+        floats(&mut out, &v.normal.to_array());
+        for j in v.joints.to_array() {
+            out.extend_from_slice(&j.to_ne_bytes());
+        }
+        floats(&mut out, &v.weights.to_array());
+        floats(&mut out, &v.color.to_array());
+        floats(&mut out, &v.pbr.to_array());
+    }
+    out
+}
+
+pub struct SkinMesh {
+    vertices: Buffer,
+    indices: Buffer,
+    index_count: u32,
+}
+
+pub struct SkinBatch {
+    pub key: u64,
+    pub instances: Range<u32>,
+    pub triangles: u32,
+}
+
+/// Visible skinned instances of one frame, grouped by asset.
+#[derive(Default)]
+pub struct SkinFrame {
+    pub batches: Vec<SkinBatch>,
+    pub assets: Vec<Arc<SkinnedAsset>>,
+    pub instances: Vec<[u32; 2]>,
+    /// Column-major matrices of every visible instance, back to back.
+    pub palettes: Vec<f32>,
+    pub matrices: u32,
+    /// Asset key and instance index of every selected instance.
+    pub selected: Vec<(u64, u32)>,
+    pub bounds: Vec<(Vec3, f32)>,
+    pub signature: u64,
+    pub culled: usize,
+}
+
+impl SkinFrame {
+    pub fn is_empty(&self) -> bool {
+        self.instances.is_empty()
+    }
+
+    pub fn build(draws: &[SkinnedDraw], frustum: &Frustum, selection: &[InstanceId]) -> Self {
+        let mut visible = Vec::new();
+        let mut culled = 0;
+        for d in draws {
+            let (lo, hi) = d.asset.bounds(&d.palette);
+            let (center, radius) = (lo.midpoint(hi), (hi - lo).length() / 2.0);
+            if frustum.contains(center, radius) {
+                visible.push((d, center, radius));
+            } else {
+                culled += 1;
+            }
+        }
+        visible.sort_by_key(|(d, ..)| d.asset.key);
+        let mut frame = SkinFrame {
+            culled,
+            ..Default::default()
+        };
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        for (d, center, radius) in visible {
+            let index = frame.instances.len() as u32;
+            let base = frame.matrices;
+            let new_batch = frame.batches.last().is_none_or(|b| b.key != d.asset.key);
+            if new_batch {
+                frame.batches.push(SkinBatch {
+                    key: d.asset.key,
+                    instances: index..index,
+                    triangles: d.asset.triangle_count(),
+                });
+                frame.assets.push(d.asset.clone());
+            }
+            if let Some(b) = frame.batches.last_mut() {
+                b.instances.end = index + 1;
+            }
+            frame.instances.push([base, 0]);
+            d.asset.key.hash(&mut hasher);
+            for m in &d.palette {
+                frame.palettes.extend_from_slice(&m.to_cols_array());
+            }
+            frame.matrices += d.palette.len() as u32;
+            if selection.contains(&d.id) {
+                frame.selected.push((d.asset.key, index));
+            }
+            frame.bounds.push((center, radius));
+        }
+        frame
+            .palettes
+            .iter()
+            .for_each(|f| f.to_bits().hash(&mut hasher));
+        frame.signature = hasher.finish();
+        frame
+    }
+
+    /// Draw calls and triangles for one pass over every instance.
+    pub fn tally(&self) -> (u32, u64) {
+        let draws = self.batches.len() as u32;
+        let tris = self
+            .batches
+            .iter()
+            .map(|b| b.triangles as u64 * b.instances.len() as u64)
+            .sum();
+        (draws, tris)
+    }
+}
+
+pub struct SkinStore {
+    meshes: HashMap<u64, SkinMesh>,
+    palettes: Buffer,
+    palette_capacity: u64,
+    instances: Buffer,
+    instance_capacity: u64,
+    pub bind: BindGroup,
+    uploaded: Vec<u8>,
+}
+
+fn palette_buffer(device: &Device, matrices: u64) -> Buffer {
+    device.create_buffer(&BufferDescriptor {
+        label: Some("skin-palettes"),
+        size: matrices * MATRIX_BYTES,
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
+
+fn instance_buffer(device: &Device, count: u64) -> Buffer {
+    device.create_buffer(&BufferDescriptor {
+        label: Some("skin-instances"),
+        size: count * stride(INSTANCE_FORMATS),
+        usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
+
+fn bind_group(device: &Device, layout: &BindGroupLayout, palettes: &Buffer) -> BindGroup {
+    device.create_bind_group(&BindGroupDescriptor {
+        label: Some("skin-bind"),
+        layout,
+        entries: &[BindGroupEntry {
+            binding: 0,
+            resource: palettes.as_entire_binding(),
+        }],
+    })
+}
+
+impl SkinStore {
+    pub fn new(device: &Device, layout: &BindGroupLayout) -> Self {
+        let skinning = &config().skinning;
+        let palettes = palette_buffer(device, skinning.initial_palette_matrices);
+        Self {
+            meshes: HashMap::new(),
+            bind: bind_group(device, layout, &palettes),
+            palettes,
+            palette_capacity: skinning.initial_palette_matrices,
+            instances: instance_buffer(device, skinning.initial_instances),
+            instance_capacity: skinning.initial_instances,
+            uploaded: Vec::new(),
+        }
+    }
+
+    pub fn mesh_count(&self) -> usize {
+        self.meshes.len()
+    }
+
+    /// Uploads meshes seen for the first time and this frame's palettes and instances.
+    /// Returns whether the palette bytes changed.
+    pub fn upload(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        layout: &BindGroupLayout,
+        frame: &SkinFrame,
+    ) -> bool {
+        for asset in &frame.assets {
+            self.meshes.entry(asset.key).or_insert_with(|| SkinMesh {
+                vertices: device.create_buffer_init(&util::BufferInitDescriptor {
+                    label: Some("skin-vertices"),
+                    contents: &pack(&asset.vertices),
+                    usage: BufferUsages::VERTEX,
+                }),
+                indices: device.create_buffer_init(&util::BufferInitDescriptor {
+                    label: Some("skin-indices"),
+                    contents: bytemuck::cast_slice(&asset.indices),
+                    usage: BufferUsages::INDEX,
+                }),
+                index_count: asset.indices.len() as u32,
+            });
+        }
+        let matrices = frame.matrices as u64;
+        if matrices > self.palette_capacity {
+            self.palette_capacity = matrices.next_power_of_two();
+            self.palettes = palette_buffer(device, self.palette_capacity);
+            self.bind = bind_group(device, layout, &self.palettes);
+            self.uploaded.clear();
+        }
+        let count = frame.instances.len() as u64;
+        if count > self.instance_capacity {
+            self.instance_capacity = count.next_power_of_two();
+            self.instances = instance_buffer(device, self.instance_capacity);
+        }
+        let bytes: &[u8] = bytemuck::cast_slice(&frame.palettes);
+        let changed = !bytes.is_empty() && self.uploaded != bytes;
+        if changed {
+            queue.write_buffer(&self.palettes, 0, bytes);
+            self.uploaded.clear();
+            self.uploaded.extend_from_slice(bytes);
+        }
+        if !frame.instances.is_empty() {
+            queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&frame.instances));
+        }
+        changed
+    }
+
+    pub fn draw<'a>(&'a self, pass: &mut RenderPass<'a>, frame: &SkinFrame) {
+        for b in &frame.batches {
+            self.draw_range(pass, b.key, b.instances.clone());
+        }
+    }
+
+    pub fn draw_selected<'a>(&'a self, pass: &mut RenderPass<'a>, frame: &SkinFrame) {
+        for &(key, index) in &frame.selected {
+            self.draw_range(pass, key, index..index + 1);
+        }
+    }
+
+    fn draw_range<'a>(&'a self, pass: &mut RenderPass<'a>, key: u64, instances: Range<u32>) {
+        let Some(mesh) = self.meshes.get(&key) else {
+            return;
+        };
+        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+        pass.set_vertex_buffer(1, self.instances.slice(..));
+        pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint32);
+        pass.draw_indexed(0..mesh.index_count, 0, instances);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packed_vertices_match_the_declared_stride() {
+        let v = SkinVertex {
+            position: Vec3::ONE,
+            normal: Vec3::Y,
+            joints: Default::default(),
+            weights: sentez_types::glam::Vec4::X,
+            color: sentez_types::glam::Vec4::ONE,
+            pbr: Default::default(),
+        };
+        assert_eq!(pack(&[v, v]).len() as u64, 2 * stride(VERTEX_FORMATS));
+    }
+
+    #[test]
+    fn attributes_are_tight_and_consecutive() {
+        let a = attributes(3, VERTEX_FORMATS);
+        assert_eq!(a[0].offset, 0);
+        for w in a.windows(2) {
+            assert_eq!(w[1].offset, w[0].offset + w[0].format.size());
+            assert_eq!(w[1].shader_location, w[0].shader_location + 1);
+        }
+        assert_eq!(a[0].shader_location, 3);
+    }
+}

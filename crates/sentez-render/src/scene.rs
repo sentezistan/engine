@@ -26,6 +26,7 @@ pub struct DrawPart {
 pub struct Scene {
     pub global_shadows: bool,
     pub parts: Vec<DrawPart>,
+    pub skinned: Vec<crate::skinned::SkinnedDraw>,
     /// Direction light travels (from the sun toward the world).
     pub light_dir: Vec3,
     /// 0 at night, 1 at midday.
@@ -122,6 +123,7 @@ pub fn extract(dm: &DataModel) -> Scene {
             .and_then(|v| v.as_bool())
             .unwrap_or_default(),
         parts,
+        skinned: Vec::new(),
         sky,
         sky_settings,
         light_dir: -to_sun,

@@ -10,6 +10,7 @@ image.workspace = true
 sentez-types.workspace = true
 sentez-reflection.workspace = true
 sentez-dom.workspace = true
+sentez-import = { path = "../sentez-import" }
 serde.workspace = true
 toml.workspace = true
 egui = { workspace = true, optional = true }
@@ -34,6 +35,10 @@ egui-gpu = ["gpu", "egui"]
 
 [[test]]
 name = "gpu_render"
+required-features = ["gpu"]
+
+[[test]]
+name = "gpu_skinned"
 required-features = ["gpu"]
 
 [[test]]

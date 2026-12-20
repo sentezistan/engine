@@ -17,6 +17,7 @@ fn outline_color() -> [f32; 3] {
 }
 
 use super::shadow_fit::fit;
+use super::skin::{SkinFrame, SkinStore};
 use super::stats::{FrameStats, GpuTimer};
 use super::targets::Targets;
 use crate::camera::Camera;
@@ -30,6 +31,7 @@ pub struct GpuRenderer {
     queue: Arc<wgpu::Queue>,
     max_msaa: u32,
     res: Resources,
+    skin: SkinStore,
     quality: QualityBound,
     targets: Option<Targets>,
     generation: u64,
@@ -50,10 +52,12 @@ fn shadow_signature(
     level: &QualityLevel,
     light_matrix: Mat4,
     bounds: &[(Vec3, f32)],
+    skin_signature: u64,
 ) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     scene.parts.len().hash(&mut h);
+    skin_signature.hash(&mut h);
     for p in &scene.parts {
         p.id.0.hash(&mut h);
         let c = p.cframe.position;
@@ -105,6 +109,7 @@ impl GpuRenderer {
         max_msaa: u32,
     ) -> Self {
         let res = Resources::new(&device, &queue);
+        let skin = SkinStore::new(&device, &res.layouts.skin);
         let quality = QualityBound::new(&device, &res, level, max_msaa);
         let timer = GpuTimer::new(&device, &queue);
         Self {
@@ -114,6 +119,7 @@ impl GpuRenderer {
             timer,
             stats: FrameStats::default(),
             res,
+            skin,
             quality,
             targets: None,
             generation: 0,
@@ -130,6 +136,11 @@ impl GpuRenderer {
         max_msaa: u32,
     ) -> Self {
         Self::new(device, queue, default_level(), max_msaa)
+    }
+
+    /// Number of distinct skinned meshes resident on the GPU; instances of one asset share it.
+    pub fn skinned_mesh_count(&self) -> usize {
+        self.skin.mesh_count()
     }
 
     pub fn stats(&self) -> &FrameStats {
@@ -235,9 +246,20 @@ impl GpuRenderer {
             self.uploaded.clear();
             self.uploaded.extend_from_slice(bytes);
         }
+        let skin_frame = SkinFrame::build(&scene.skinned, &frustum, selection);
+        self.skin.upload(
+            &self.device,
+            &self.queue,
+            &self.res.layouts.skin,
+            &skin_frame,
+        );
+        let mut bounds = batches.bounds.clone();
+        bounds.extend(skin_frame.bounds.iter().copied());
         let to_sun = (-scene.light_dir).normalize();
         let distance = config().atmosphere.shadow_distance;
-        let shadows = scene.global_shadows && to_sun.y > 0.02 && !batches.instances.is_empty();
+        let shadows = scene.global_shadows
+            && to_sun.y > 0.02
+            && (!batches.instances.is_empty() || !skin_frame.is_empty());
         let (light_matrix, texel_world) = if shadows {
             let focus: Vec3 = camera.eye + camera.forward() * (distance * 0.4);
             let f = fit(
@@ -245,7 +267,7 @@ impl GpuRenderer {
                 focus,
                 distance,
                 self.quality.level.shadow_map,
-                &batches.bounds,
+                &bounds,
             );
             (f.matrix, f.texel_world)
         } else {
@@ -257,7 +279,8 @@ impl GpuRenderer {
                 to_sun,
                 &self.quality.level,
                 light_matrix,
-                &batches.bounds,
+                &bounds,
+                skin_frame.signature,
             )
         } else {
             u64::MAX
@@ -285,6 +308,8 @@ impl GpuRenderer {
             quality: &self.quality,
             targets,
             batches: &batches,
+            skin: &self.skin,
+            skin_frame: &skin_frame,
             shadows,
             draw_shadows,
             outline: !selection.is_empty(),

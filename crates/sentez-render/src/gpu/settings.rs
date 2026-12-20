@@ -20,6 +20,13 @@ pub struct MeshDetail {
     pub sphere_segments: usize,
 }
 
+/// Starting sizes of the shared skinning buffers; they grow on demand.
+#[derive(Deserialize, Clone, Debug)]
+pub struct Skinning {
+    pub initial_palette_matrices: u64,
+    pub initial_instances: u64,
+}
+
 #[derive(Deserialize, Clone, Debug)]
 pub struct Atmosphere {
     pub fog_density: f32,
@@ -43,6 +50,7 @@ pub struct RenderConfig {
     pub frame_latency: u32,
     pub default: String,
     pub mesh: MeshDetail,
+    pub skinning: Skinning,
     pub level: Vec<QualityLevel>,
     pub atmosphere: Atmosphere,
 }

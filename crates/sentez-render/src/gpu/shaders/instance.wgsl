@@ -19,3 +19,34 @@ fn inst_normal(v: VIn) -> vec3<f32> {
     let l = v.normal / vec3<f32>(v.m0.w, v.m1.w, v.m2.w);
     return normalize(v.m0.xyz * l.x + v.m1.xyz * l.y + v.m2.xyz * l.z);
 }
+
+// Linear blend skinning with four joints per vertex. The palette already contains the model's
+// world transform, so skinned positions come out in world space. `inst.x` is the instance's first
+// palette entry.
+@group(1) @binding(0) var<storage, read> palette: array<mat4x4<f32>>;
+
+struct SIn {
+    @location(0) pos: vec3<f32>,
+    @location(1) normal: vec3<f32>,
+    @location(2) joints: vec4<u32>,
+    @location(3) weights: vec4<f32>,
+    @location(4) color: vec4<f32>,
+    @location(5) pbr: vec2<f32>,
+    @location(6) inst: vec2<u32>,
+};
+
+fn skin_matrix(v: SIn) -> mat4x4<f32> {
+    let b = v.inst.x;
+    return palette[b + v.joints.x] * v.weights.x
+        + palette[b + v.joints.y] * v.weights.y
+        + palette[b + v.joints.z] * v.weights.z
+        + palette[b + v.joints.w] * v.weights.w;
+}
+
+fn skin_world(v: SIn) -> vec3<f32> {
+    return (skin_matrix(v) * vec4<f32>(v.pos, 1.0)).xyz;
+}
+
+fn skin_normal(v: SIn) -> vec3<f32> {
+    return normalize((skin_matrix(v) * vec4<f32>(v.normal, 0.0)).xyz);
+}

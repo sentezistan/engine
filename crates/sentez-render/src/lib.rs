@@ -25,6 +25,7 @@ pub mod mesh;
 pub mod pick;
 pub mod raster;
 pub mod scene;
+pub mod skinned;
 pub mod sky;
 pub mod style;
 

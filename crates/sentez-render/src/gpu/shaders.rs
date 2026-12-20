@@ -77,10 +77,21 @@ mod tests {
     }
 
     #[test]
+    fn shadow_module_has_the_skinned_entry_point() {
+        let shadow = naga::front::wgsl::parse_str(&shadow_source()).unwrap();
+        assert!(shadow
+            .entry_points
+            .iter()
+            .any(|e| e.name == "vs_skin_shadow"));
+    }
+
+    #[test]
     fn entry_points_exist() {
         let scene = naga::front::wgsl::parse_str(&scene_source()).unwrap();
         let names: Vec<&str> = scene.entry_points.iter().map(|e| e.name.as_str()).collect();
-        for n in ["vs_part", "fs_part", "vs_sky", "fs_sky"] {
+        for n in [
+            "vs_part", "fs_part", "vs_sky", "fs_sky", "vs_skin", "fs_skin",
+        ] {
             assert!(names.contains(&n), "{n}");
         }
     }

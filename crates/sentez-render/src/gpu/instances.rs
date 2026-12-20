@@ -171,6 +171,7 @@ mod tests {
 
     fn scene(parts: Vec<DrawPart>) -> Scene {
         Scene {
+            skinned: Vec::new(),
             parts,
             global_shadows: true,
             light_dir: -Vec3::Y,

@@ -3,6 +3,7 @@
 use super::geometry::Vertex;
 use super::instances::INSTANCE_STRIDE;
 use super::shaders;
+use super::skin::{attributes, stride, INSTANCE_FORMATS, VERTEX_FORMATS};
 use wgpu::*;
 
 pub const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
@@ -13,6 +14,7 @@ pub struct Layouts {
     pub scene: BindGroupLayout,
     pub shadow: BindGroupLayout,
     pub post: BindGroupLayout,
+    pub skin: BindGroupLayout,
 }
 
 fn entry(binding: u32, visibility: ShaderStages, ty: BindingType) -> BindGroupLayoutEntry {
@@ -75,10 +77,23 @@ impl Layouts {
                 entry(2, f, BindingType::Sampler(SamplerBindingType::Filtering)),
             ],
         });
+        let skin = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: Some("skin-bgl"),
+            entries: &[entry(
+                0,
+                ShaderStages::VERTEX,
+                BindingType::Buffer {
+                    ty: BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+            )],
+        });
         Self {
             scene,
             shadow,
             post,
+            skin,
         }
     }
 }
@@ -91,6 +106,9 @@ pub struct Pipelines {
     pub outline: RenderPipeline,
     pub sky: RenderPipeline,
     pub post: RenderPipeline,
+    pub skin: RenderPipeline,
+    pub skin_shadow: RenderPipeline,
+    pub skin_outline: RenderPipeline,
 }
 
 const VERTEX_ATTRS: [VertexAttribute; 2] = vertex_attr_array![0 => Float32x3, 1 => Float32x3];
@@ -308,7 +326,107 @@ impl Pipelines {
             multiview: None,
             cache: None,
         });
+        let skin_pl = |label: &str, first: &BindGroupLayout| {
+            device.create_pipeline_layout(&PipelineLayoutDescriptor {
+                label: Some(label),
+                bind_group_layouts: &[first, &layouts.skin],
+                push_constant_ranges: &[],
+            })
+        };
+        let skin_scene_pl = skin_pl("skin-pl", &layouts.scene);
+        let skin_shadow_pl = skin_pl("skin-shadow-pl", &layouts.shadow);
+        let two_sided = PrimitiveState::default();
+        let vertex_attrs = attributes(0, VERTEX_FORMATS);
+        let instance_attrs = attributes(VERTEX_FORMATS.len() as u32, INSTANCE_FORMATS);
+        let skin_pipeline = |label: &str,
+                             pl: &PipelineLayout,
+                             module: &ShaderModule,
+                             vs: &str,
+                             fs: Option<&str>,
+                             blend: Option<BlendState>,
+                             depth: DepthStencilState,
+                             samples: MultisampleState| {
+            let targets = hdr_target(blend);
+            let bufs = [
+                VertexBufferLayout {
+                    array_stride: stride(VERTEX_FORMATS),
+                    step_mode: VertexStepMode::Vertex,
+                    attributes: &vertex_attrs,
+                },
+                VertexBufferLayout {
+                    array_stride: stride(INSTANCE_FORMATS),
+                    step_mode: VertexStepMode::Instance,
+                    attributes: &instance_attrs,
+                },
+            ];
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(pl),
+                vertex: VertexState {
+                    module,
+                    entry_point: vs,
+                    compilation_options: Default::default(),
+                    buffers: &bufs,
+                },
+                fragment: fs.map(|entry_point| FragmentState {
+                    module,
+                    entry_point,
+                    compilation_options: Default::default(),
+                    targets: &targets,
+                }),
+                primitive: two_sided,
+                depth_stencil: Some(depth),
+                multisample: samples,
+                multiview: None,
+                cache: None,
+            })
+        };
+        let skin = skin_pipeline(
+            "skin",
+            &skin_scene_pl,
+            &scene_mod,
+            "vs_skin",
+            Some("fs_skin"),
+            None,
+            depth_state(true, CompareFunction::Greater, DepthBiasState::default()),
+            msaa,
+        );
+        let skin_outline = skin_pipeline(
+            "skin-outline",
+            &skin_scene_pl,
+            &scene_mod,
+            "vs_skin",
+            Some("fs_outline"),
+            Some(premultiplied),
+            depth_state(
+                false,
+                CompareFunction::GreaterEqual,
+                DepthBiasState::default(),
+            ),
+            msaa,
+        );
+        let skin_shadow = skin_pipeline(
+            "skin-shadow",
+            &skin_shadow_pl,
+            &shadow_mod,
+            "vs_skin_shadow",
+            None,
+            None,
+            depth_state(
+                true,
+                CompareFunction::Less,
+                DepthBiasState {
+                    constant: 2,
+                    slope_scale: 2.0,
+                    clamp: 0.0,
+                },
+            ),
+            MultisampleState::default(),
+        );
         Self {
+            skin,
+            skin_shadow,
+            skin_outline,
             shadow,
             opaque: part("opaque", None, true),
             transparent: part("transparent", Some(premultiplied), false),

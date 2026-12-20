@@ -3281,6 +3281,7 @@ dependencies = [
  "png 0.17.16",
  "pollster 0.3.0",
  "sentez-dom",
+ "sentez-import",
  "sentez-reflection",
  "sentez-types",
  "serde",

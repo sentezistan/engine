@@ -144,3 +144,62 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
     premult = mix(premult, fog_color(to_eye / max(dist, 1e-4)) * out_alpha, fog);
     return vec4<f32>(premult, out_alpha);
 }
+
+struct SOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) world: vec3<f32>,
+    @location(1) normal: vec3<f32>,
+    @location(2) color: vec3<f32>,
+    @location(3) pbr: vec2<f32>,
+};
+
+@vertex
+fn vs_skin(v: SIn) -> SOut {
+    var o: SOut;
+    let w = skin_world(v);
+    o.pos = g.view_proj * vec4<f32>(w, 1.0);
+    o.world = w;
+    o.normal = skin_normal(v);
+    o.color = v.color.rgb;
+    o.pbr = v.pbr;
+    return o;
+}
+
+// Same lighting as `fs_part` without the material texture: colour and PBR factors come from the
+// vertices. Meshes are double sided, so the normal is flipped on back faces.
+@fragment
+fn fs_skin(in: SOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    var n = normalize(in.normal);
+    if !front {
+        n = -n;
+    }
+    let base = in.color;
+    let rough = clamp(in.pbr.x, 0.04, 1.0);
+    let metal = clamp(in.pbr.y, 0.0, 1.0);
+    let v = normalize(g.eye.xyz - in.world);
+    let n_dot_v = max(dot(n, v), 1e-3);
+    let f0 = mix(vec3<f32>(0.04), base, metal);
+    let diffuse = base * (1.0 - metal);
+    let l = g.to_sun.xyz;
+    let h = normalize(l + v);
+    let n_dot_l = clamp(dot(n, l), 0.0, 1.0);
+    let n_dot_h = clamp(dot(n, h), 0.0, 1.0);
+    let v_dot_h = clamp(dot(v, h), 0.0, 1.0);
+    var shadow = 1.0;
+    if g.sun_color.w > 0.5 && n_dot_l > 0.0 {
+        shadow = sun_visibility(in.world, n, n_dot_l);
+    }
+    let a = rough * rough;
+    let spec_sun = ggx_d(n_dot_h, a) * smith_vis(n_dot_v, n_dot_l, a) * fresnel(f0, v_dot_h);
+    let sun = g.sun_color.xyz * n_dot_l * shadow;
+    let direct = (diffuse / PI + spec_sun) * sun;
+    let r = reflect(-v, n);
+    let horizon_fade = clamp(r.y * 4.0 + 1.0, 0.0, 1.0);
+    let ambient = diffuse * ambient_at(n.y) + sky_blur(r, rough) * env_brdf(f0, rough, n_dot_v) * mix(0.35, 1.0, horizon_fade);
+    var premult = direct + ambient;
+    let to_eye = in.world - g.eye.xyz;
+    let dist = length(to_eye);
+    let fog = 1.0 - exp(-dist * g.eye.w);
+    premult = mix(premult, fog_color(to_eye / max(dist, 1e-4)), fog);
+    return vec4<f32>(premult, 1.0);
+}

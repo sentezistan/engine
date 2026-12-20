@@ -3,6 +3,7 @@
 use super::geometry::SHAPES;
 use super::instances::Batches;
 use super::resources::{QualityBound, Resources};
+use super::skin::{SkinFrame, SkinStore};
 use super::stats::{GpuTimer, PASS_POST, PASS_SCENE, PASS_SHADOW};
 use super::targets::Targets;
 use wgpu::*;
@@ -12,6 +13,8 @@ pub struct FramePlan<'a> {
     pub quality: &'a QualityBound,
     pub targets: &'a Targets,
     pub batches: &'a Batches,
+    pub skin: &'a SkinStore,
+    pub skin_frame: &'a SkinFrame,
     pub shadows: bool,
     /// False when the shadow map from the previous frame is still valid.
     pub draw_shadows: bool,
@@ -62,6 +65,12 @@ fn shadow_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
             instance..instance + 1,
         );
     }
+    if !plan.skin_frame.is_empty() {
+        pass.set_pipeline(&plan.quality.pipelines.skin_shadow);
+        pass.set_bind_group(0, &plan.quality.shadow_bind, &[]);
+        pass.set_bind_group(1, &plan.skin.bind, &[]);
+        plan.skin.draw(&mut pass, plan.skin_frame);
+    }
 }
 
 fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
@@ -99,6 +108,11 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
     pass.set_pipeline(&plan.quality.pipelines.opaque);
     bind_geometry(&mut pass, plan.res);
     draw_opaque(&mut pass, plan);
+    if !plan.skin_frame.is_empty() {
+        pass.set_pipeline(&plan.quality.pipelines.skin);
+        pass.set_bind_group(1, &plan.skin.bind, &[]);
+        plan.skin.draw(&mut pass, plan.skin_frame);
+    }
     pass.set_pipeline(&plan.quality.pipelines.sky);
     pass.draw(0..3, 0..1);
     if !plan.batches.transparent.is_empty() {
@@ -111,6 +125,11 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
                 instance..instance + 1,
             );
         }
+    }
+    if plan.outline && !plan.skin_frame.selected.is_empty() {
+        pass.set_pipeline(&plan.quality.pipelines.skin_outline);
+        pass.set_bind_group(1, &plan.skin.bind, &[]);
+        plan.skin.draw_selected(&mut pass, plan.skin_frame);
     }
     if plan.outline && !plan.batches.selected.is_empty() {
         pass.set_pipeline(&plan.quality.pipelines.outline);
@@ -190,5 +209,13 @@ pub fn tally(plan: &FramePlan) -> (u32, u64) {
             triangles += tris(b.transparent[i].1, 1);
         }
     }
+    let (skin_draws, skin_tris) = plan.skin_frame.tally();
+    let skin_passes = if plan.shadows && plan.draw_shadows {
+        2
+    } else {
+        1
+    };
+    draws += skin_draws * skin_passes + plan.skin_frame.selected.len() as u32;
+    triangles += skin_tris * skin_passes as u64;
     (draws, triangles)
 }

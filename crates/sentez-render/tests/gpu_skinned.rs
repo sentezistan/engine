@@ -1,0 +1,216 @@
+//! Renders the imported mannequin through the skinned pipeline on a software adapter and checks
+//! pixels. With `SENTEZ_SHOTS_DIR` set it writes PNGs. Skipped without an adapter unless
+//! `SENTEZ_REQUIRE_GPU=1`.
+
+use sentez_import::{FormatRegistry, ImportContext};
+use sentez_render::camera::Camera;
+use sentez_render::depth::Image;
+use sentez_render::gpu::{level, Headless};
+use sentez_render::scene::{DrawPart, Scene, Shape};
+use sentez_render::skinned::{SkinnedAsset, SkinnedDraw};
+use sentez_types::glam::{Mat4, Quat, Vec3};
+use sentez_types::{CFrame, Color3, InstanceId, Vector3};
+use std::sync::Arc;
+
+const W: u32 = 480;
+const H: u32 = 360;
+
+fn headless() -> Option<Headless> {
+    let h = Headless::new(level("High").unwrap());
+    if h.is_none() {
+        assert!(
+            std::env::var("SENTEZ_REQUIRE_GPU").is_err(),
+            "no GPU adapter but SENTEZ_REQUIRE_GPU is set"
+        );
+        eprintln!("skipped: no wgpu adapter");
+    }
+    h
+}
+
+fn mannequin() -> Arc<SkinnedAsset> {
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/characters/default/UAL1_Standard.glb"
+    ))
+    .unwrap();
+    let model = FormatRegistry::embedded()
+        .import("UAL1_Standard.glb", &bytes, &ImportContext::default())
+        .unwrap();
+    Arc::new(SkinnedAsset::from_model(&model, 0).unwrap())
+}
+
+fn scene(draws: Vec<SkinnedDraw>, ground_y: Option<f32>) -> Scene {
+    let parts = ground_y
+        .map(|y| DrawPart {
+            id: InstanceId(900),
+            cframe: CFrame::from_position(Vector3::new(0.0, y - 0.5, 0.0)),
+            size: Vector3::new(60.0, 1.0, 60.0),
+            color: Color3::new(0.55, 0.62, 0.45),
+            transparency: 0.0,
+            shape: Shape::Block,
+            material: "Plastic".into(),
+            reflectance: 0.0,
+        })
+        .into_iter()
+        .collect();
+    Scene {
+        skinned: draws,
+        parts,
+        global_shadows: true,
+        light_dir: -Vec3::new(0.45, 0.8, 0.35).normalize(),
+        daylight: 1.0,
+        sky: None,
+        sky_settings: Default::default(),
+    }
+}
+
+fn draw(asset: &Arc<SkinnedAsset>, id: u64, root: Mat4, arm: f32) -> SkinnedDraw {
+    let mut locals = asset.rest_locals().to_vec();
+    let node = asset.node_index("upperarm_l").unwrap();
+    locals[node].rotation = Quat::from_rotation_z(arm) * locals[node].rotation;
+    SkinnedDraw {
+        id: InstanceId(id),
+        asset: asset.clone(),
+        palette: asset.palette(root, &locals),
+    }
+}
+
+fn camera_for(asset: &SkinnedAsset, spread: f32) -> Camera {
+    let (lo, hi) = asset.bounds(&asset.palette(Mat4::IDENTITY, asset.rest_locals()));
+    let center = (lo + hi) * 0.5;
+    let size = (hi - lo).max_element().max(spread);
+    Camera {
+        eye: center + Vec3::new(0.0, 0.0, size * 1.7),
+        yaw: 0.0,
+        pitch: 0.0,
+        ..Camera::default()
+    }
+}
+
+fn differing(a: &Image, b: &Image) -> usize {
+    let (pa, pb) = (a.rgba.as_chunks::<4>().0, b.rgba.as_chunks::<4>().0);
+    pa.iter().zip(pb).filter(|(x, y)| x != y).count()
+}
+
+fn save(name: &str, img: &Image) {
+    let Ok(dir) = std::env::var("SENTEZ_SHOTS_DIR") else {
+        return;
+    };
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = std::fs::File::create(format!("{dir}/{name}.png")).unwrap();
+    let mut enc = png::Encoder::new(file, img.width as u32, img.height as u32);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header()
+        .unwrap()
+        .write_image_data(&img.rgba)
+        .unwrap();
+}
+
+#[test]
+fn tpose_draws_pixels_and_rotating_the_upper_arm_changes_them() {
+    let Some(mut gpu) = headless() else { return };
+    let asset = mannequin();
+    let cam = camera_for(&asset, 0.0);
+    let empty = gpu.render_image(&scene(vec![], None), &cam, W, H);
+    let tpose = gpu.render_image(
+        &scene(vec![draw(&asset, 1, Mat4::IDENTITY, 0.0)], None),
+        &cam,
+        W,
+        H,
+    );
+    let drawn = differing(&empty, &tpose);
+    let arm_down = gpu.render_image(
+        &scene(vec![draw(&asset, 1, Mat4::IDENTITY, 1.0)], None),
+        &cam,
+        W,
+        H,
+    );
+    let moved = differing(&tpose, &arm_down);
+    println!("mannequin pixels: {drawn}, changed by upper-arm rotation: {moved}");
+    save("mannequin-tpose", &tpose);
+    save("mannequin-arm-rotated", &arm_down);
+    assert!(
+        drawn > 2000,
+        "mannequin should cover thousands of pixels, got {drawn}"
+    );
+    assert!(
+        moved > 300,
+        "rotating the arm must change pixels, got {moved}"
+    );
+}
+
+#[test]
+fn instances_share_one_mesh_and_only_palettes_differ() {
+    let Some(mut gpu) = headless() else { return };
+    let asset = mannequin();
+    let cam = camera_for(&asset, 4.0);
+    let draws = (0..3)
+        .map(|i| {
+            let root = Mat4::from_translation(Vec3::new(i as f32 * 1.4 - 1.4, 0.0, 0.0));
+            draw(&asset, 10 + i, root, i as f32 * 0.5)
+        })
+        .collect();
+    let img = gpu.render_image(&scene(draws, None), &cam, W, H);
+    let empty = gpu.render_image(&scene(vec![], None), &cam, W, H);
+    save("mannequin-three", &img);
+    assert_eq!(gpu.renderer.skinned_mesh_count(), 1);
+    let covered = differing(&empty, &img);
+    println!("three instances cover {covered} pixels");
+    assert!(covered > 1500);
+}
+
+#[test]
+fn offscreen_instances_are_culled() {
+    let Some(mut gpu) = headless() else { return };
+    let asset = mannequin();
+    let cam = camera_for(&asset, 0.0);
+    let behind = Mat4::from_translation(Vec3::new(0.0, 0.0, 500.0));
+    let empty = gpu.render_image(&scene(vec![], None), &cam, W, H);
+    let img = gpu.render_image(&scene(vec![draw(&asset, 1, behind, 0.0)], None), &cam, W, H);
+    assert_eq!(differing(&empty, &img), 0);
+}
+
+#[test]
+fn selection_outline_tints_the_skinned_silhouette() {
+    let Some(mut gpu) = headless() else { return };
+    let asset = mannequin();
+    let cam = camera_for(&asset, 0.0);
+    let s = scene(vec![draw(&asset, 7, Mat4::IDENTITY, 0.0)], None);
+    let plain = gpu.render_image(&s, &cam, W, H);
+    let selected = gpu.selection_image(&s, &cam, W, H, &[InstanceId(7)]);
+    let other = gpu.selection_image(&s, &cam, W, H, &[InstanceId(8)]);
+    let outlined = differing(&plain, &selected);
+    println!("selection outline pixels: {outlined}");
+    assert!(outlined > 1000);
+    assert_eq!(differing(&plain, &other), 0);
+}
+
+#[test]
+fn shadow_map_follows_the_pose() {
+    let Some(mut gpu) = headless() else { return };
+    let asset = mannequin();
+    let (lo, _) = asset.bounds(&asset.palette(Mat4::IDENTITY, asset.rest_locals()));
+    let cam = Camera {
+        eye: Vec3::new(0.0, 4.0, 9.0),
+        yaw: 0.0,
+        pitch: -0.3,
+        ..Camera::default()
+    };
+    let pose = |arm: f32| scene(vec![draw(&asset, 1, Mat4::IDENTITY, arm)], Some(lo.y));
+    gpu.render_image(&pose(0.0), &cam, W, H);
+    gpu.render_image(&pose(0.0), &cam, W, H);
+    assert!(
+        gpu.renderer.stats().shadow_cached,
+        "same pose reuses the shadow map"
+    );
+    let a = gpu.render_image(&pose(0.0), &cam, W, H);
+    save("mannequin-shadow", &a);
+    let b = gpu.render_image(&pose(1.2), &cam, W, H);
+    assert!(
+        !gpu.renderer.stats().shadow_cached,
+        "a new pose redraws the shadow map"
+    );
+    assert!(gpu.renderer.stats().shadow_drawn);
+    assert!(differing(&a, &b) > 300);
+}

@@ -11,6 +11,10 @@ cylinder_segments = 48
 sphere_rings = 24
 sphere_segments = 48
 
+[skinning]
+initial_palette_matrices = 256
+initial_instances = 16
+
 [[level]]
 name = "Low"
 msaa = 1
