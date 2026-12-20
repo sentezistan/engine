@@ -249,6 +249,7 @@ impl LuauRuntime {
         if self.shared.mode.get() != RunMode::Edit {
             physics_step::advance(&self.lua, &self.shared, dt);
         }
+        crate::api::animation::step(&self.lua, &self.shared, dt);
         fire("Heartbeat", vec![dt]);
         fire("PostSimulation", vec![dt]);
         if self.mode() != RunMode::Server {
@@ -257,6 +258,15 @@ impl LuauRuntime {
         }
         scheduler::step(&self.lua, &self.shared, dt);
         self.pump();
+    }
+
+    /// Makes `id` an `AnimationId` that resolves to `clip`, ahead of the shipped library.
+    pub fn register_animation(&self, id: &str, clip: sentez_anim::Clip) {
+        self.shared
+            .animation
+            .borrow_mut()
+            .clips
+            .insert(id.to_owned(), std::sync::Arc::new(clip));
     }
 
     /// Delivers pending DOM changes to script signals.
@@ -271,6 +281,7 @@ impl LuauRuntime {
         self.shared.render_steps.borrow_mut().clear();
         self.shared.signals.borrow_mut().clear();
         self.shared.modules.borrow_mut().clear();
+        self.shared.animation.borrow_mut().states.clear();
     }
 
     /// `(class, member)` pairs with an implementation, Rust or Luau.

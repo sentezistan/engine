@@ -4,6 +4,7 @@
 //! `fn(&Lua, &InstanceRef, MultiValue) -> Result<MultiValue>` and register it in that file's
 //! `register`. `cargo run -p sentez-cli -- parity` then shows it as implemented.
 
+pub(crate) mod animation;
 mod args;
 mod bindable;
 mod collection;
@@ -66,6 +67,7 @@ pub fn registry() -> &'static Registry {
         model::register(&mut r);
         http_service::register(&mut r);
         render_step::register(&mut r);
+        animation::register(&mut r);
         r
     })
 }

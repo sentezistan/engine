@@ -39,6 +39,7 @@ pub struct Shared {
     pub render_steps: RefCell<Vec<(String, i32, mlua::Function)>>,
     /// `BasePart:SetNetworkOwner` bookkeeping until real networking exists.
     pub network_owners: RefCell<HashMap<InstanceId, Option<InstanceId>>>,
+    pub animation: RefCell<crate::api::animation::AnimationWorld>,
 }
 
 impl Shared {
@@ -61,6 +62,7 @@ impl Shared {
             physics: RefCell::new(world),
             render_steps: RefCell::new(Vec::new()),
             network_owners: RefCell::new(HashMap::new()),
+            animation: RefCell::default(),
         })
     }
 

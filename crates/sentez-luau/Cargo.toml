@@ -10,6 +10,7 @@ sentez-types.workspace = true
 sentez-reflection.workspace = true
 sentez-dom.workspace = true
 sentez-physics.workspace = true
+sentez-anim = { path = "../sentez-anim" }
 mlua.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

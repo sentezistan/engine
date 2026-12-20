@@ -20,3 +20,15 @@ min_frames = 2
 id_prefix = "sentez://anim/"
 # Printed when an AnimationId cannot be resolved; {id} is replaced.
 unknown_id_warning = "Failed to load animation with sanitized ID {id}: animation not found in this engine's library"
+# Enum whose items name the track priorities (Core is the lowest, Action4 the highest).
+priority_enum = "AnimationPriority"
+# Priority of a freshly loaded track, like an unpublished animation.
+default_priority = "Core"
+keyframe_event = "KeyframeReached"
+did_loop_event = "DidLoop"
+stopped_event = "Stopped"
+ended_event = "Ended"
+# Marker signals are keyed by this prefix plus the marker name.
+marker_prefix = "Marker:"
+missing_keyframe_error = "Could not find a keyframe by that name!"
+not_loaded_error = "AnimationTrack is not loaded"

@@ -14,6 +14,15 @@ pub struct Export {
 pub struct Library {
     pub id_prefix: String,
     pub unknown_id_warning: String,
+    pub priority_enum: String,
+    pub default_priority: String,
+    pub keyframe_event: String,
+    pub did_loop_event: String,
+    pub stopped_event: String,
+    pub ended_event: String,
+    pub marker_prefix: String,
+    pub missing_keyframe_error: String,
+    pub not_loaded_error: String,
 }
 
 #[derive(Deserialize)]

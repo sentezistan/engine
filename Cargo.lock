@@ -3221,6 +3221,7 @@ name = "sentez-luau"
 version = "0.1.0"
 dependencies = [
  "mlua",
+ "sentez-anim",
  "sentez-dom",
  "sentez-physics",
  "sentez-reflection",
