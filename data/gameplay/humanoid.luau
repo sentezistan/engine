@@ -1,4 +1,11 @@
+--[[ Humanoid: default player-script module. Requires: nothing.
+install() first installs what it requires, so the load order is the require graph. ]]
 local engine, methods = ...
+local module = {}
+
+function module.install()
+    if engine.installed[script.Name] then return end
+    engine.installed[script.Name] = true
 local states = Enum.HumanoidStateType
 local records = setmetatable({}, {__mode='k'})
 local api = {}
@@ -55,3 +62,6 @@ function engine.watch(h,c,p)
     update()
 end
 engine.record=record
+
+end
+return module

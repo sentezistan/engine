@@ -76,7 +76,34 @@ Not done in this pass: the Character Tuning panel and preset save/load, the came
 | Viewport size to camera | Studio/player push `engine.view(...)` | Rust | correct |
 | Avatar construction | Luau `avatar.luau` from `data/characters/primitive/rig.toml` | Luau, rig from data; mannequin pending (needs skinned render) | rig now data, mannequin not done |
 | Animation | none (`animate.luau` only mirrors the state into an attribute) | Rust blender, Luau Animate | **not implemented** |
-| Gameplay module order | Rust `bootstrap` list in `defaults.toml`, modules are not `require`d by each other | `require` chain from one `PlayerModule` | **not done** |
+| Gameplay module order | `require` graph (below); Rust only runs the tiny `ClientBootstrap` (`data/gameplay/bootstrap.luau`) | `require` chain | **done** (build 17) |
 
 Data sources: `data/config/player.toml` (names, keys, input, camera, spawn), `data/config/character_feel.toml` (movement feel),
 `data/characters/primitive/rig.toml` (block rig), all surfaced to the embedded modules as `engine.config.*` / `engine.feel`.
+
+## Module graph (build 17)
+
+`defaults.toml` no longer has a `bootstrap` order list. Rust runs `ClientBootstrap` once outside Edit; it requires the
+`Players` module (always) and, on the client (Play), `PlayerModule`, and calls their `install()`. Each `install()` first installs
+what it `require`s, so the order is the graph:
+
+```
+ClientBootstrap -> Players -> Config, Avatar(Config), Humanoid, Movement(Config, Humanoid), Input(Config)
+                -> PlayerModule -> ControlModule(Config), CameraModule(Config)
+```
+
+* `PlayerModule:GetControls()` returns `ControlModule` (`Enable`, `Disable`, `GetMoveVector`); `GetCameras()` returns `CameraModule`.
+  It hooks controls into player join through `engine.joinHooks`.
+* Delete `PlayerModule`: a warning is printed, the character still spawns, WASD does nothing. Delete `Players`: warning, no characters. A broken
+  module prints its error; the engine continues. Restore Default Player Scripts restores sources and missing modules.
+* A place whose StarterPlayerScripts is missing or empty is filled in on Play/Run (legacy places); otherwise deletions are respected.
+* ModuleScripts under StarterPlayerScripts/PlayerScripts get `(engine, methods)` as chunk arguments, so the copy in PlayerScripts shares
+  state (`engine.controlState`, `engine.installed`). Edit mode runs none of it.
+* Circular `require` raises `Requested module was required recursively` (it used to recurse until the stack overflowed).
+* Bugs found while converting: hidden install-order dependencies (`Avatar` used `methods.Player` defined by `Players`; `Input` too),
+  a stub `engine.camera`/`engine.view` in `camera.luau` silently overwritten by `controls.luau`, `move_to_timeout` ignored (literal 8 in code).
+* Not done: `--!strict` type annotations (no `luau-analyze` available here), the `Animate` rewrite, `AnimationModule`.
+
+Tests (`crates/sentez-runtime/tests/character.rs`): delete/restore, broken module, `require(PlayerModule):GetControls()` from the
+StarterPlayerScripts copy and the PlayerScripts copy, editing `ControlModule` changes movement (walk distance 30 frames > 1 vs < 0.5), every default module required
+by another module, no cycles, circular require error.

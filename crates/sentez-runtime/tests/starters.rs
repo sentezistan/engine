@@ -146,12 +146,12 @@ fn delete_then_restore_defaults() {
     let mut dm = template("Baseplate");
     let player = starters::container(&dm, false).unwrap();
     let module = starters::existing(&dm, player, "PlayerModule").unwrap();
-    let controls = starters::existing(&dm, player, "InputService").unwrap();
+    let controls = starters::existing(&dm, player, "Input").unwrap();
     dm.destroy(module);
     set_source(&mut dm, controls, "return 'edited'");
     assert_eq!(starters::missing(&dm, player), ["PlayerModule"]);
     starters::insert(&mut dm, player).unwrap();
-    let controls = starters::existing(&dm, player, "InputService").unwrap();
+    let controls = starters::existing(&dm, player, "Input").unwrap();
     assert_eq!(
         dm.property(controls, "Source").unwrap().as_str(),
         Some("return 'edited'")
@@ -160,7 +160,7 @@ fn delete_then_restore_defaults() {
     starters::restore(&mut dm, player).unwrap();
     let original = starters::entries(false)
         .into_iter()
-        .find(|e| e.1 == "InputService")
+        .find(|e| e.1 == "Input")
         .unwrap()
         .2;
     assert_eq!(

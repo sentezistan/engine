@@ -280,7 +280,7 @@ impl LuauRuntime {
             .map(|(c, m)| (c.to_owned(), m.to_owned()))
             .collect();
         let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
-        if let Ok(rt) = LuauRuntime::new(dm, OutputLog::default(), RunMode::Edit) {
+        if let Ok(rt) = LuauRuntime::new(dm, OutputLog::default(), RunMode::Server) {
             if let Ok(prelude) = rt.lua.named_registry_value::<Table>("sentez.prelude") {
                 if let Ok(methods) = prelude.get::<Table>("methods") {
                     for pair in methods.pairs::<String, Table>().flatten() {
@@ -343,8 +343,21 @@ pub fn run_module(lua: &Lua, shared: &Rc<Shared>, id: InstanceId) -> mlua::Resul
             "Attempted to call require with invalid argument(s).",
         ));
     }
-    let f = compile(lua, shared, &src, &name, Some(id))?;
-    let v: Value = f.call(())?;
+    if !shared.loading.borrow_mut().insert(id) {
+        return Err(mlua::Error::runtime(
+            "Requested module was required recursively",
+        ));
+    }
+    let f = compile(lua, shared, &src, &name, Some(id));
+    let v: mlua::Result<Value> =
+        f.and_then(
+            |f| match crate::gameplay::engine_arguments(lua, shared, id) {
+                Some(args) => f.call(args),
+                None => f.call(()),
+            },
+        );
+    shared.loading.borrow_mut().remove(&id);
+    let v = v?;
     if matches!(v, Value::Nil) {
         return Err(mlua::Error::runtime(format!(
             "Module code did not return exactly one value ({name})"

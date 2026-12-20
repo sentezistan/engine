@@ -32,6 +32,8 @@ pub struct Shared {
     pub mode: Cell<RunMode>,
     /// Results of already-required ModuleScripts.
     pub modules: RefCell<HashMap<InstanceId, Value>>,
+    /// ModuleScripts whose code is running right now; detects circular `require`.
+    pub loading: RefCell<std::collections::HashSet<InstanceId>>,
     pub physics: RefCell<PhysicsWorld>,
     /// `BindToRenderStep` callbacks: (name, priority, function), sorted by priority.
     pub render_steps: RefCell<Vec<(String, i32, mlua::Function)>>,
@@ -55,6 +57,7 @@ impl Shared {
             time: Cell::new(0.0),
             mode: Cell::new(mode),
             modules: RefCell::new(HashMap::new()),
+            loading: RefCell::new(std::collections::HashSet::new()),
             physics: RefCell::new(world),
             render_steps: RefCell::new(Vec::new()),
             network_owners: RefCell::new(HashMap::new()),

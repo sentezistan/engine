@@ -22,3 +22,9 @@ file = "data/gameplay/*.luau"
 value = "string|table|function|number|boolean"
 kind = "name/key string"
 reason = "Luau type() result names, defined by the language"
+
+[[allow]]
+file = "crates/sentez-luau/src/runtime.rs"
+value = "Requested module was required recursively"
+kind = "user-visible text"
+reason = "Roblox's exact error wording for circular require; scripts and users search for this string (AGENTS.md convention)"

@@ -1,6 +1,24 @@
+--[[ Players: default player-script module. Requires: Config, Avatar, Humanoid, Movement, CameraProjection, Input.
+install() first installs what it requires, so the load order is the require graph. ]]
 local engine, methods = ...
+local module = {}
+local Config = require(script.Parent.Config)
+local CameraProjection = require(script.Parent.CameraProjection)
+local Avatar = require(script.Parent.Avatar)
+local Humanoid = require(script.Parent.Humanoid)
+local Movement = require(script.Parent.Movement)
+local Input = require(script.Parent.Input)
+
+function module.install()
+    if engine.installed[script.Name] then return end
+    engine.installed[script.Name] = true
+    Avatar.install()
+    Humanoid.install()
+    Movement.install()
+    Input.install()
+    CameraProjection.install()
 local player, players, stopMotion, stopCamera
-local spawn = engine.config.player.spawn
+local spawn = Config.player.spawn
 local function spawnFor(p)
     local fallback
     for _, s in workspace:GetDescendants() do
@@ -25,7 +43,8 @@ methods.Players = {
     GetPlayers = function(self) return player and {player} or {} end,
     GetPlayerFromCharacter = function(self,c) if player and player.Character == c then return player end end,
 }
-methods.Player = {}
+methods.Player = methods.Player or {}
+function methods.Player.HasAppearanceLoaded(p) return p.Character~=nil end
 local function refill(player,service,class)
     local dest=player:FindFirstChildOfClass(class)
     if not dest then dest=engine.create(class);dest.Parent=player end
@@ -64,7 +83,7 @@ function methods.Player.LoadCharacter(p)
     end)
     engine.watch(h,c,p)
     stopMotion=engine.motion(h,c)
-    stopCamera=engine.camera(c,h)
+    stopCamera=engine.camera and engine.camera(c,h)
     engine.fire(p,'CharacterAdded',c)
     refill(p,'StarterGui','PlayerGui')
     refill(p,'StarterPack','Backpack')
@@ -76,12 +95,13 @@ function engine.join()
     if player then return end
     players = game:GetService('Players')
     player = engine.create('Player')
-    player.Name = engine.config.player.names.player
+    player.Name = Config.player.names.player
     player.Parent = players
     engine.set(players,'LocalPlayer',player)
     engine.inputSetup(player)
     engine.fire(players,'PlayerAdded',player)
-    engine.playerScripts(player)
+    local scripts = engine.playerScripts(player)
+    for _, hook in engine.joinHooks do hook(player, scripts) end
     if players.CharacterAutoLoads and not player.Character then player:LoadCharacter() end
 end
 function engine.leave()
@@ -92,3 +112,6 @@ function engine.leave()
     player:Destroy()
     player = nil
 end
+
+end
+return module

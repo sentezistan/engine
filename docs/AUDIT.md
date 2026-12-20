@@ -43,7 +43,11 @@ Of the 152 removed: 97 in `data/gameplay/*.luau` (105 → 8, then → 1 with two
 Allowlist (3 rules): `include_str!` build-time paths (2), Luau `type()` result names (1); reasons in `data/config/audit_allow.toml`.
 Behaviour check: `cargo test -p sentez-runtime --test primitive_rig` (rig parts, sizes, parents, colours equal the former literals; W moves the character with keys read from config) and all earlier character/feel tests.
 
-**Not zero.** 1528 violations remain, concentrated in sentez-studio (772), sentez-render (406), sentez-luau (161). The CI gate is a per-file ratchet until then.
+| `require` chain (task 1): modules rewritten, bootstrap, circular-require error | 1527 | 4 |
+
+Known behaviour difference from the `require` change: Edit mode no longer installs the Luau-implemented API (`Players:GetPlayers`, `Humanoid:ChangeState`, ...) because project modules are never auto-run in Edit (AGENTS.md); those members raise the usual "not implemented" error in the Edit command bar. The API coverage report counts them in Server mode (137/3186, unchanged).
+
+**Not zero.** 1527 violations remain, concentrated in sentez-studio (772), sentez-render (406), sentez-luau (161). The CI gate is a per-file ratchet until then.
 
 # Audit (build 16)
 

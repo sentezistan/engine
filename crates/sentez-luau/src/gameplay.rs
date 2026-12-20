@@ -5,7 +5,8 @@ use crate::{
     shared::Shared,
     signals,
 };
-use mlua::{Function, Lua, MultiValue, Table, UserDataRef, Value};
+use mlua::{Lua, MultiValue, Table, UserDataRef, Value};
+use sentez_dom::starters;
 use std::rc::Rc;
 
 pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<()> {
@@ -65,36 +66,50 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
     crate::config::install(lua, &engine)?;
     crate::feel::install(lua, &engine)?;
     let methods = prelude.get::<Table>("methods")?;
-    use sentez_dom::starters;
-    let play = shared.mode.get() == crate::RunMode::Play;
-    if play {
-        starters::populate(&mut shared.dm.borrow_mut()).map_err(mlua::Error::runtime)?;
+    if shared.mode.get() != crate::RunMode::Edit {
+        starters::ensure(&mut shared.dm.borrow_mut()).map_err(mlua::Error::runtime)?;
     }
-    for (name, original) in starters::bootstrap() {
-        let binding = if play {
-            let dm = shared.dm.borrow();
-            starters::container(&dm, false)
-                .and_then(|p| starters::existing(&dm, p, name))
-                .and_then(|id| {
-                    dm.property(id, sentez_types::names::Source)
-                        .and_then(|v| v.as_str().map(|s| (id, s.to_owned())))
-                })
-        } else {
-            None
-        };
-        let (id, src) = binding
-            .as_ref()
-            .map_or((None, original), |(id, s)| (Some(*id), s.as_str()));
-        crate::runtime::compile(lua, shared, src, name, id)?
-            .call::<()>((engine.clone(), methods.clone()))?;
+    engine.set("client", shared.mode.get() == crate::RunMode::Play)?;
+    lua.set_named_registry_value("gameplay", engine.clone())?;
+    lua.set_named_registry_value("gameplay_methods", methods.clone())?;
+    if shared.mode.get() != crate::RunMode::Edit {
+        let run = crate::runtime::compile(
+            lua,
+            shared,
+            starters::BOOTSTRAP_SOURCE,
+            &starters::CONFIG.bootstrap,
+            None,
+        )
+        .and_then(|f| f.call::<()>((engine, methods)));
+        if let Err(e) = run {
+            shared.log(crate::LogKind::Error, e.to_string());
+        }
     }
-    lua.set_named_registry_value("gameplay", engine)
+    Ok(())
+}
+
+/// Engine bridge handed to the chunk of default player-script modules so they can install themselves.
+pub(crate) fn engine_arguments(
+    lua: &Lua,
+    shared: &Shared,
+    module: sentez_types::InstanceId,
+) -> Option<(Table, Table)> {
+    if !starters::is_player_script(&shared.dm.borrow(), module) {
+        return None;
+    }
+    Some((
+        lua.named_registry_value("gameplay").ok()?,
+        lua.named_registry_value("gameplay_methods").ok()?,
+    ))
 }
 pub fn invoke(lua: &Lua, shared: &Shared, name: &str) {
     let result = lua
         .named_registry_value::<Table>("gameplay")
-        .and_then(|t| t.get::<Function>(name))
-        .and_then(|f| f.call::<()>(()));
+        .and_then(|t| t.get::<Value>(name))
+        .and_then(|v| match v {
+            Value::Function(f) => f.call::<()>(()),
+            _ => Ok(()),
+        });
     if let Err(e) = result {
         shared.log(crate::LogKind::Error, e.to_string());
     }

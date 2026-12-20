@@ -3,8 +3,20 @@ container = "StarterPlayerScripts"
 character = "StarterCharacterScripts"
 module = "ModuleScript"
 client = "LocalScript"
-player_module = "PlayerModule"
 animate = "Animate"
 insert = "Insert Default Player Scripts"
 restore = "Restore Default Player Scripts"
-bootstrap = ["PlayersService", "Avatar", "HumanoidService", "Movement", "CameraService", "InputService"]
+bootstrap = "ClientBootstrap"   # name of the tiny engine bootstrap script (data/gameplay/bootstrap.luau)
+# Default module tree of StarterPlayerScripts. Order here is only the order shown in Explorer; load order comes from `require`.
+modules = [
+  { name = "PlayerModule", file = "player_module" },
+  { name = "ControlModule", file = "control_module" },
+  { name = "CameraModule", file = "camera_module" },
+  { name = "CameraProjection", file = "camera_projection" },
+  { name = "Config", file = "config" },
+  { name = "Input", file = "input" },
+  { name = "Humanoid", file = "humanoid" },
+  { name = "Avatar", file = "avatar" },
+  { name = "Movement", file = "movement" },
+  { name = "Players", file = "players" },
+]

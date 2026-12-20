@@ -144,43 +144,193 @@ end
     lua(&g, "_G.checkMotion()");
     assert!(lines(&g).is_empty(), "{:?}", lines(&g));
 }
+fn last_line(g: &Game) -> String {
+    g.log.lines().last().unwrap().text.trim().to_owned()
+}
+
+fn all_lines(g: &Game) -> Vec<String> {
+    g.log.lines().into_iter().map(|l| l.text).collect()
+}
+
+fn baseplate() -> sentez_dom::DataModel {
+    templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap()
+}
+
+fn player_scripts(dm: &sentez_dom::DataModel) -> sentez_types::InstanceId {
+    sentez_dom::starters::container(dm, false).unwrap()
+}
+
+fn set_source(dm: &mut sentez_dom::DataModel, name: &str, from: &str, to: &str) {
+    let id = sentez_dom::starters::existing(dm, player_scripts(dm), name).unwrap();
+    let src = dm
+        .property(id, "Source")
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(src.contains(from), "{name} lacks {from}");
+    dm.set_property(
+        id,
+        "Source",
+        sentez_types::Variant::String(src.replace(from, to)),
+    )
+    .unwrap();
+}
+
+fn start(dm: &sentez_dom::DataModel) -> Game {
+    let g = Game::from_json(&place::to_json(dm).unwrap()).unwrap();
+    g.start();
+    g
+}
+
+fn walk_distance(g: &Game) -> f64 {
+    let z = |g: &Game| {
+        lua(
+            g,
+            "print(game.Players.LocalPlayer.Character.PrimaryPart.Position.Z)",
+        );
+        last_line(g).parse::<f64>().unwrap()
+    };
+    frames(g, 20);
+    let before = z(g);
+    key(g, "W", true);
+    frames(g, 30);
+    (z(g) - before).abs()
+}
+
 #[test]
-fn template_script_precedence_and_fallback() {
-    use sentez_dom::starters;
-    for override_module in [false, true] {
-        let mut dm =
-            templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0])
-                .unwrap();
-        let player = starters::container(&dm, false).unwrap();
-        let character = starters::container(&dm, true).unwrap();
-        let module = starters::existing(&dm, player, "PlayerModule").unwrap();
-        let animate = starters::existing(&dm, character, "Animate").unwrap();
-        dm.destroy(animate);
-        if override_module {
-            let id = dm.create("ModuleScript").unwrap();
-            dm.set_property(
-                id,
-                "Name",
-                sentez_types::Variant::String("PlayerModule".into()),
-            )
-            .unwrap();
-            dm.set_property(
-                id,
-                "Source",
-                sentez_types::Variant::String("print('override');return {}".into()),
-            )
-            .unwrap();
-            dm.set_parent(id, Some(player)).unwrap();
-        } else {
-            dm.destroy(module);
-        }
-        let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
-        g.start();
-        lua(&g,"local p=game.Players.LocalPlayer; assert(p.PlayerScripts.PlayerModule and p.Character.Animate:GetAttribute('LocomotionState'));print('live')");
-        if override_module {
-            assert_eq!(lines(&g), ["override", "live"]);
-        } else {
-            assert_eq!(lines(&g), ["live"]);
-        }
+fn deleting_player_module_turns_controls_off_and_restore_brings_them_back() {
+    let mut dm = baseplate();
+    let player = player_scripts(&dm);
+    let module = sentez_dom::starters::existing(&dm, player, "PlayerModule").unwrap();
+    dm.destroy(module);
+    let g = start(&dm);
+    frames(&g, 10);
+    assert!(
+        all_lines(&g)
+            .iter()
+            .any(|l| l.contains("PlayerModule is not in StarterPlayerScripts")),
+        "{:?}",
+        all_lines(&g)
+    );
+    lua(&g, "print(game.Players.LocalPlayer ~= nil)");
+    assert_eq!(last_line(&g), "true");
+    assert!(
+        walk_distance(&g) < 0.5,
+        "controls must be off without PlayerModule"
+    );
+    sentez_dom::starters::restore(&mut dm, player).unwrap();
+    let g = start(&dm);
+    assert!(walk_distance(&g) > 1.);
+}
+
+#[test]
+fn broken_player_module_reports_and_does_not_crash() {
+    let mut dm = baseplate();
+    set_source(
+        &mut dm,
+        "PlayerModule",
+        "function module.install()\n    CameraModule.install()",
+        "function module.install()\n    error('boom')",
+    );
+    let g = start(&dm);
+    frames(&g, 10);
+    assert!(
+        all_lines(&g)
+            .iter()
+            .any(|l| l.contains("PlayerModule failed to load") && l.contains("boom")),
+        "{:?}",
+        all_lines(&g)
+    );
+}
+
+#[test]
+fn user_script_uses_player_module_parts() {
+    let g = start(&baseplate());
+    frames(&g, 10);
+    for path in [
+        "game:GetService('StarterPlayer').StarterPlayerScripts.PlayerModule",
+        "game.Players.LocalPlayer.PlayerScripts.PlayerModule",
+    ] {
+        lua(&g, &format!("local pm=require({path}); local c=pm:GetControls(); c.Disable(); print(typeof(c.GetMoveVector()), pm:GetCameras() ~= nil); c.Enable()"));
+        assert_eq!(last_line(&g), "Vector3 true", "{path}");
     }
+}
+
+#[test]
+fn editing_a_sub_module_changes_behaviour() {
+    let g = start(&baseplate());
+    assert!(walk_distance(&g) > 1.);
+    let mut dm = baseplate();
+    set_source(
+        &mut dm,
+        "ControlModule",
+        "h:Move(v*(held[keys.walk]==1 and input.walk_scale or 1))",
+        "h:Move(v*0)",
+    );
+    assert!(walk_distance(&start(&dm)) < 0.5);
+}
+
+#[test]
+fn every_default_module_is_required_by_another_and_none_cycle() {
+    use sentez_dom::starters;
+    let entries = starters::entries(false);
+    let mut graph = std::collections::BTreeMap::new();
+    for (_, name, src) in &entries {
+        let deps: Vec<&str> = entries
+            .iter()
+            .map(|(_, other, _)| *other)
+            .filter(|other| src.contains(&format!("require(script.Parent.{other})")))
+            .collect();
+        graph.insert(*name, deps);
+    }
+    for (_, name, _) in &entries {
+        let used = graph
+            .iter()
+            .any(|(owner, deps)| owner != name && deps.contains(name));
+        assert!(
+            used || ["PlayerModule", "Players"].contains(name),
+            "{name} is required by nobody"
+        );
+    }
+    fn walk<'a>(
+        g: &std::collections::BTreeMap<&'a str, Vec<&'a str>>,
+        at: &'a str,
+        path: &mut Vec<&'a str>,
+    ) {
+        assert!(!path.contains(&at), "cycle through {at}: {path:?}");
+        path.push(at);
+        for next in &g[at] {
+            walk(g, next, path);
+        }
+        path.pop();
+    }
+    for name in graph.keys() {
+        walk(&graph, name, &mut Vec::new());
+    }
+}
+
+#[test]
+fn circular_require_is_an_error_not_a_hang() {
+    let mut dm = baseplate();
+    let player = player_scripts(&dm);
+    for (name, other) in [("LoopA", "LoopB"), ("LoopB", "LoopA")] {
+        let id = dm.create("ModuleScript").unwrap();
+        dm.set_property(id, "Name", sentez_types::Variant::String(name.into()))
+            .unwrap();
+        dm.set_property(
+            id,
+            "Source",
+            sentez_types::Variant::String(format!("return require(script.Parent.{other})")),
+        )
+        .unwrap();
+        dm.set_parent(id, Some(player)).unwrap();
+    }
+    let g = start(&dm);
+    lua(&g, "print(select(2, pcall(require, game:GetService('StarterPlayer').StarterPlayerScripts.LoopA)))");
+    assert!(
+        last_line(&g).contains("Requested module was required recursively"),
+        "{:?}",
+        all_lines(&g)
+    );
 }

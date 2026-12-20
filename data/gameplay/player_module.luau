@@ -1,0 +1,15 @@
+--[[ PlayerModule: the public entry of the default controls and camera, like Roblox's PlayerModule.
+GetControls() and GetCameras() return the ControlModule and CameraModule. Removing or replacing this module
+turns the default controls and camera off; characters still spawn (the Players module does that). ]]
+local engine, methods = ...
+local module = {}
+local ControlModule = require(script.Parent.ControlModule)
+local CameraModule = require(script.Parent.CameraModule)
+function module.install()
+    CameraModule.install()
+    ControlModule.install()
+    table.insert(engine.joinHooks, ControlModule.start)
+end
+function module:GetControls() return ControlModule end
+function module:GetCameras() return CameraModule end
+return module

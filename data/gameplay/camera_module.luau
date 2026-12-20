@@ -1,42 +1,17 @@
-local module={}
-function module.start(p,scripts,engine)
-    module.camera(engine)
-    local settings=engine.config.player
-    local names,input,keys=settings.names,settings.input,settings.input.keys
-    if scripts:FindFirstChild(names.control_script) or scripts:FindFirstChild(names.loader_script) then return end
-    local cas=game:GetService('ContextActionService')
-    local held={}
-    local active=false
-    local function handle(_,state,inputObject)
-        local key=inputObject.KeyCode.Name
-        held[key]=state==Enum.UserInputState.Begin and 1 or 0
-        active=true
-        return Enum.ContextActionResult.Pass
-    end
-    local K=Enum.KeyCode
-    cas:BindActionAtPriority(names.movement_action,handle,false,input.action_priority,K[keys.forward],K[keys.left],K[keys.back],K[keys.right],K[keys.jump],K[keys.walk])
-    game:GetService('RunService').PreSimulation:Connect(function()
-        if not active or not p.Character then return end
-        local h=p.Character:FindFirstChildOfClass('Humanoid')
-        if not h then return end
-        local x=(held[keys.right] or 0)-(held[keys.left] or 0)
-        local z=(held[keys.back] or 0)-(held[keys.forward] or 0)
-        local v=Vector3.new(x,0,z)
-        local camera=workspace.CurrentCamera
-        if camera then
-            local look=camera.CFrame.LookVector
-            local forward=Vector3.new(look.X,0,look.Z)
-            if forward.Magnitude>input.dead_zone then v=camera.CFrame.RightVector*x-forward.Unit*z end
-        end
-        if v.Magnitude>0 then v=v.Unit end
-        h:Move(v*(held[keys.walk]==1 and input.walk_scale or 1))
-        if held[keys.jump]==1 then h.Jump=true end
-        active=v.Magnitude>0 or held[keys.jump]==1
-    end)
-end
-function module.camera(engine)
+--[[ CameraModule: default player-script module. Requires: Config, CameraProjection.
+install() first installs what it requires, so the load order is the require graph. ]]
+local engine, methods = ...
+local module = {}
+local Config = require(script.Parent.Config)
+local CameraProjection = require(script.Parent.CameraProjection)
+
+function module.install()
+    if engine.installed[script.Name] then return end
+    engine.installed[script.Name] = true
+    CameraProjection.install()
+
     local V=Vector3.new
-local cfg=engine.config.player.camera
+local cfg=Config.player.camera
 local yaw,pitch,zoom=0,cfg.initial_pitch,cfg.initial_zoom
 local width,height=cfg.viewport_width,cfg.viewport_height
 function engine.view(w,h,dx,dy,wheel)
@@ -85,5 +60,6 @@ function engine.camera(c,h)
     local conn=game:GetService('RunService').RenderStepped:Connect(update)
     return function() conn:Disconnect() end
 end
+
 end
 return module

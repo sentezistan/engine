@@ -1,6 +1,14 @@
+--[[ Avatar: default player-script module. Requires: Config.
+install() first installs what it requires, so the load order is the require graph. ]]
 local engine, methods = ...
+local module = {}
+local Config = require(script.Parent.Config)
+
+function module.install()
+    if engine.installed[script.Name] then return end
+    engine.installed[script.Name] = true
 local V = Vector3.new
-local layout = engine.config.primitive_rig
+local layout = Config.primitive_rig
 local function vec(t) return V(table.unpack(t)) end
 local function color(name) return Color3.fromRGB(table.unpack(layout.palette[name])) end
 local rig = {}
@@ -38,14 +46,10 @@ function engine.playerScripts(p)
     dest.Parent=p
     copy('StarterPlayerScripts',dest)
     engine.scripts(dest)
-    local playerModule=dest:FindFirstChild(engine.config.player.names.player_module)
-    if playerModule and playerModule:IsA('ModuleScript') then
-        local module=require(playerModule)
-        if type(module)=='table' and type(module.start)=='function' then module.start(p,dest,engine) end
-    end
+    return dest
 end
 function engine.avatar(cf)
-    local template=starter():FindFirstChild(engine.config.player.names.starter_character)
+    local template=starter():FindFirstChild(Config.player.names.starter_character)
     if template and template:IsA('Model') and template:FindFirstChildOfClass('Humanoid') then
         local c=template:Clone()
         c.PrimaryPart=c:FindFirstChild(layout.root.name) or c.PrimaryPart
@@ -78,4 +82,6 @@ function engine.avatar(cf)
     copy('StarterCharacterScripts',c)
     return c,h
 end
-function methods.Player.HasAppearanceLoaded(p) return p.Character~=nil end
+
+end
+return module

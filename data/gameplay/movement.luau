@@ -1,4 +1,14 @@
-local engine,methods=...
+--[[ Movement: default player-script module. Requires: Config, Humanoid.
+install() first installs what it requires, so the load order is the require graph. ]]
+local engine, methods = ...
+local module = {}
+local Config = require(script.Parent.Config)
+local Humanoid = require(script.Parent.Humanoid)
+
+function module.install()
+    if engine.installed[script.Name] then return end
+    engine.installed[script.Name] = true
+    Humanoid.install()
 local api=methods.Humanoid
 local S=Enum.HumanoidStateType
 local V=Vector3.new
@@ -137,3 +147,6 @@ function engine.motion(h,c)
     end)
     return function() conn:Disconnect() end
 end
+
+end
+return module

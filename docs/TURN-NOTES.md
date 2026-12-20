@@ -1,3 +1,18 @@
+# Build 17 — baseline 3e76985
+
+| Task | Status | Evidence |
+|---|---|---|
+| 0a Audit script (Rust + Luau), allowlist, CI gate | **done** (gate is a per-file ratchet until zero) | `scripts/audit-data.py`, `scripts/test-audit.py`, `data/config/audit_{allow,baseline}.toml`, `.github/workflows/ci.yml`; baseline 1680, `docs/audit-violations-baseline.txt` |
+| 0b Move character/camera/input/rig values to data | **partly**: block rig, player names/keys/camera/spawn, feel epsilons; Luau violations 105 → 1; Studio panels and render values not moved | `data/config/player.toml`, `data/characters/primitive/rig.toml`, `primitive_rig.rs` tests; 1680 → 1527 |
+| 0c Remaining violations to zero | **not done**: 1527 remain (studio 772, render 406, luau 161 ...) | `docs/AUDIT.md` |
+| 1 Real `require` chain, PlayerModule, Config, no `bootstrap` list | **done**; `--!strict` annotations not done (no `luau-analyze`) | `docs/CHARACTER.md` "Module graph", 6 new tests in `character.rs` |
+| 2 Skinned mannequin render and spawn | **not done** (no GPU skinning, no Import 3D integration) | importer and rig table only |
+| 3 Animation core and Animate | **not done** | `animate.luau` still only mirrors the state |
+| 4 Camera/character controls (UE style) | **not done** beyond the earlier feel presets | `docs/CHARACTER.md` |
+| 5 Logic-error sweep | **partly**: bugs found while converting (see CHARACTER.md), circular `require` fixed, `move_to_timeout` ignored | tests in `character.rs` |
+| 6 Organisation, stress, rustudio comparison | **not done** | no PERF numbers produced |
+| Hardware GPU, keyboard/mouse feel, animation look | not verified | no hardware in the sandbox |
+
 # Build 16 — baseline 1e7bdb3
 
 Behavior reference: rustudio v0.10.4 a57bc23, read only. No external code, shaders or assets from it. Third-party asset: Quaternius UAL1 (CC0, CREDITS.md).

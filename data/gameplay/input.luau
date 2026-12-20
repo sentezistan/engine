@@ -1,5 +1,14 @@
-local engine,methods=...
-local mouseRay=engine.config.player.input.mouse_ray_length
+--[[ Input: default player-script module. Requires: Config.
+install() first installs what it requires, so the load order is the require graph. ]]
+local engine, methods = ...
+local module = {}
+local Config = require(script.Parent.Config)
+
+function module.install()
+    if engine.installed[script.Name] then return end
+    engine.installed[script.Name] = true
+local mouseRay=Config.player.input.mouse_ray_length
+methods.Player=methods.Player or {}
 local keys,actions={},{}
 local mouse,player,uis
 local location=Vector2.new(0,0)
@@ -27,7 +36,7 @@ function cas.BindActionAtPriority(_,name,fn,touch,priority,...)
     serial+=1
     actions[name]={name=name,fn=fn,priority=priority,order=serial,inputs={...}}
 end
-function cas.BindAction(self,name,fn,touch,...) cas.BindActionAtPriority(self,name,fn,touch,engine.config.player.input.bind_priority,...) end
+function cas.BindAction(self,name,fn,touch,...) cas.BindActionAtPriority(self,name,fn,touch,Config.player.input.bind_priority,...) end
 function cas.UnbindAction(_,name) actions[name]=nil end
 function cas.UnbindAllActions() table.clear(actions) end
 local function dispatch(item)
@@ -63,7 +72,7 @@ local function interact(item)
 end
 function engine.input(kind,name,state,x,y,z)
     if not uis then return end
-    if kind==engine.config.player.names.blur_input then
+    if kind==Config.player.names.blur_input then
         for key in table.clone(keys) do engine.input('Keyboard',key,'End',x,y,0) end
         return
     end
@@ -86,10 +95,13 @@ function engine.input(kind,name,state,x,y,z)
         end
         if kind=='MouseMovement' then engine.fire(mouse,'Move')
         elseif kind=='MouseWheel' then engine.fire(mouse,z>0 and 'WheelForward' or 'WheelBackward')
-        else engine.fire(mouse,string.sub(kind,engine.config.player.input.mouse_button_prefix_length)..(state=='Begin' and 'Down' or 'Up')) end
+        else engine.fire(mouse,string.sub(kind,Config.player.input.mouse_button_prefix_length)..(state=='Begin' and 'Down' or 'Up')) end
     end
     local consumed=dispatch(item)
     engine.fire(uis,({Begin='InputBegan',End='InputEnded',Change='InputChanged'})[state],item,consumed)
     if not consumed and state=='Begin' then interact(item) end
 end
 function engine.cursor() return uis.MouseIconEnabled,uis.MouseBehavior.Name end
+
+end
+return module

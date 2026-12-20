@@ -3,7 +3,6 @@
 "crates/sentez-cli/src/main.rs" = 8
 "crates/sentez-dom/src/coerce.rs" = 14
 "crates/sentez-dom/src/datamodel.rs" = 1
-"crates/sentez-dom/src/starters.rs" = 1
 "crates/sentez-import/src/gltf_importer.rs" = 11
 "crates/sentez-import/src/model.rs" = 10
 "crates/sentez-import/src/normals.rs" = 3
