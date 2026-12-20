@@ -69,3 +69,129 @@ fn insert_popup_inserts_the_picked_class_into_its_parent() {
     let popup = explorer.insert.as_ref().unwrap();
     assert_eq!(popup.parent, ws);
 }
+
+fn expanded_everything(
+    dm: &sentez_dom::DataModel,
+) -> std::collections::HashSet<sentez_types::InstanceId> {
+    dm.descendants(dm.root()).into_iter().collect()
+}
+
+fn character_model(dm: &sentez_dom::DataModel) -> Option<sentez_types::InstanceId> {
+    let ws = dm.find_service("Workspace")?;
+    dm.children(ws)
+        .iter()
+        .copied()
+        .find(|m| dm.is_a(*m, "Model") && dm.children(*m).iter().any(|c| dm.is_a(*c, "Humanoid")))
+}
+
+#[test]
+fn playing_character_is_in_the_explorer_and_edit_has_none() {
+    let mut s = EditorSession::new();
+    assert!(
+        character_model(&s.dm.borrow()).is_none(),
+        "no character in Edit"
+    );
+    s.play();
+    for _ in 0..30 {
+        s.tick(1. / 60.);
+    }
+    let dm = s.dm.borrow();
+    let model = character_model(&dm).expect("character Model under Workspace while playing");
+    let rows = flatten::rows(&dm, &expanded_everything(&dm), "");
+    let listed: std::collections::HashSet<_> = rows.iter().map(|r| r.id).collect();
+    for id in dm.descendants(model).into_iter().chain([model]) {
+        assert!(
+            listed.contains(&id),
+            "{} ({:?}) missing from Explorer",
+            dm.name(id),
+            dm.class(id)
+        );
+    }
+    let classes: Vec<_> = dm
+        .descendants(model)
+        .iter()
+        .filter_map(|i| dm.class(*i))
+        .collect();
+    for needed in ["Humanoid", "Animator", "Bone", "Part"] {
+        assert!(classes.contains(&needed), "{needed} missing from character");
+    }
+    drop(dm);
+    s.stop();
+    assert!(
+        character_model(&s.dm.borrow()).is_none(),
+        "Stop removes the character"
+    );
+}
+
+fn assert_every_draw_has_an_explorer_row(s: &EditorSession) -> (usize, usize) {
+    let dm = s.dm.borrow();
+    let scene = sentez_render::scene::extract(&dm);
+    let listed: std::collections::HashSet<_> = flatten::rows(&dm, &expanded_everything(&dm), "")
+        .iter()
+        .map(|r| r.id)
+        .collect();
+    let ws = dm.find_service("Workspace").unwrap();
+    let ids = scene
+        .parts
+        .iter()
+        .map(|p| p.id)
+        .chain(scene.skinned.iter().map(|d| d.id));
+    for id in ids {
+        assert!(dm.is_a(id, "BasePart"), "drawn object is not a DOM part");
+        assert!(
+            dm.is_descendant_of(id, ws),
+            "{} is drawn outside Workspace",
+            dm.name(id)
+        );
+        assert!(
+            listed.contains(&id),
+            "{} is drawn but not in Explorer",
+            dm.name(id)
+        );
+    }
+    (scene.parts.len(), scene.skinned.len())
+}
+
+#[test]
+fn every_drawn_part_is_a_dom_instance_in_edit_and_play() {
+    let mut s = EditorSession::new();
+    let (parts, skinned) = assert_every_draw_has_an_explorer_row(&s);
+    assert!(parts > 0 && skinned == 0, "Edit draws the place only");
+    s.play();
+    for _ in 0..30 {
+        s.tick(1. / 60.);
+    }
+    let (_, skinned) = assert_every_draw_has_an_explorer_row(&s);
+    assert_eq!(
+        skinned, 1,
+        "Play draws exactly the one character, backed by its HumanoidRootPart"
+    );
+    s.stop();
+    assert_eq!(assert_every_draw_has_an_explorer_row(&s).1, 0);
+}
+
+#[test]
+fn character_is_revealed_when_play_starts() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut s = EditorSession::new();
+    let mut explorer = Explorer::default();
+    s.play();
+    for _ in 0..30 {
+        s.tick(1. / 60.);
+    }
+    run(&mut explorer, &mut s, &ctx);
+    let dm = s.dm.borrow();
+    let model = character_model(&dm).unwrap();
+    assert!(explorer.rows.rows().iter().any(|r| r.id == model));
+}
+
+#[test]
+fn render_only_objects_are_the_documented_overlays() {
+    let listed = &crate::config::explorer().render_only;
+    assert!(listed.iter().all(|o| !o.is_empty()));
+    assert!(
+        listed.len() < 8,
+        "new render-only objects must be justified in data/config/explorer.toml"
+    );
+}

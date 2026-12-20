@@ -8,6 +8,8 @@ pub struct ExplorerConfig {
     pub drop_edge_fraction: f32,
     pub child_order: Vec<String>,
     pub service_order: Vec<String>,
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub render_only: Vec<String>,
 }
 
 embedded_toml!(

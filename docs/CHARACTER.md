@@ -107,3 +107,16 @@ ClientBootstrap -> Players -> Config, Avatar(Config), Humanoid, Movement(Config,
 Tests (`crates/sentez-runtime/tests/character.rs`): delete/restore, broken module, `require(PlayerModule):GetControls()` from the
 StarterPlayerScripts copy and the PlayerScripts copy, editing `ControlModule` changes movement (walk distance 30 frames > 1 vs < 0.5), every default module required
 by another module, no cycles, circular require error.
+
+## Everything drawn is in the Explorer
+
+Scene extraction (`sentez-render/src/scene.rs`) walks `Workspace` descendants only; the skinned mannequin is drawn from the
+`HumanoidRootPart` of a character `Model` that is a normal Workspace child (Humanoid, Animator, Bones, parts), so it is listed and
+selectable in the Explorer. Edit mode draws no character; Stop restores the snapshot and the character disappears. When Play
+creates the character the Explorer expands Workspace and scrolls to it once. Tests: `panels/explorer/tests.rs`
+(`every_drawn_part_is_a_dom_instance_in_edit_and_play`, `playing_character_is_in_the_explorer_and_edit_has_none`).
+
+Audit of other state that is drawn or runs without a DOM instance: the viewport grid, the selection outline, the transform gizmo and
+(F3) the marquee are Studio overlays, declared in `data/config/explorer.toml` `render_only`. Sky and lighting are read from the `Lighting`/`Sky`
+instances; the Play camera is `Workspace.CurrentCamera`; the editor camera is mirrored into `Workspace.Camera`. No other render-only
+objects were found.

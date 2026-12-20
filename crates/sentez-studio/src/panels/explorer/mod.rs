@@ -41,6 +41,7 @@ pub struct Explorer {
     insert: Option<InsertPopup>,
     scroll_to: Option<InstanceId>,
     last_primary: Option<InstanceId>,
+    revealed_character: Option<InstanceId>,
     offset: f32,
     view_height: f32,
     rows: flatten::RowCache,
@@ -60,6 +61,7 @@ impl Default for Explorer {
             insert: None,
             scroll_to: None,
             last_primary: None,
+            revealed_character: None,
             offset: 0.0,
             view_height: 0.0,
             rows: flatten::RowCache::default(),
@@ -93,6 +95,32 @@ impl Explorer {
         }
     }
 
+    /// The Play character is revealed once when it appears, so it is never hidden in a collapsed Workspace.
+    fn reveal_character(&mut self, s: &EditorSession) {
+        let dm = s.dm.borrow();
+        let found = s
+            .is_playing()
+            .then(|| dm.find_service(sentez_types::names::Workspace))
+            .flatten()
+            .and_then(|ws| {
+                dm.children(ws).iter().copied().find(|m| {
+                    dm.is_a(*m, sentez_types::names::Model)
+                        && dm
+                            .children(*m)
+                            .iter()
+                            .any(|c| dm.is_a(*c, sentez_types::names::Humanoid))
+                })
+            });
+        if found != self.revealed_character {
+            if let Some(id) = found {
+                drop(dm);
+                self.expand_ancestors(s, id);
+                self.scroll_to = Some(id);
+            }
+            self.revealed_character = found;
+        }
+    }
+
     fn search_box(&mut self, ui: &mut Ui) {
         let r = ui.add(
             TextEdit::singleline(&mut self.filter)
@@ -108,6 +136,7 @@ impl Explorer {
         self.search_box(ui);
         ui.add_space(2.0);
         self.reveal_external_selection(s);
+        self.reveal_character(s);
         let mut cache = std::mem::take(&mut self.rows);
         if cache.epoch != s.documents.epoch {
             cache = Default::default();
