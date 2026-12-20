@@ -8,8 +8,8 @@ use egui::Align2;
 
 impl StudioApp {
     pub fn open_settings(&mut self) {
-        self.prefs = crate::studio_settings::Preferences::load();
-        self.settings = Some(RenderSettings::load());
+        self.prefs = crate::studio_settings::Preferences::load(&self.session);
+        self.settings = Some(RenderSettings::load_report(&self.session));
     }
 
     fn close_settings(&mut self) {

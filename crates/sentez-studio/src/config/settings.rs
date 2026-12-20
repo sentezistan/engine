@@ -29,6 +29,10 @@ pub struct FpsChoice {
 
 #[derive(Deserialize, Clone)]
 pub struct SettingsLabels {
+    pub backup_extension: String,
+    pub invalid_step: String,
+    pub missing_config: String,
+    pub studio_file: String,
     pub quality: Choice,
     pub msaa: Choice,
     pub shadow_map: Choice,

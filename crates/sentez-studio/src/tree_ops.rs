@@ -27,7 +27,7 @@ impl EditorSession {
             return None;
         }
         let point: Vec3 = self.insert_point;
-        let snap = self.snap.move_step;
+        let snap = self.snap;
         let selected = self.primary();
         let result = self.edit(
             &format!("Insert {class}"),
@@ -64,9 +64,9 @@ impl EditorSession {
                 }
                 if dm.is_a(id, sentez_types::names::BasePart) {
                     let p = Vector3::new(
-                        (point.x / snap).round() * snap,
-                        (point.y / snap).round() * snap,
-                        (point.z / snap).round() * snap,
+                        snap.translation(point.x),
+                        snap.translation(point.y),
+                        snap.translation(point.z),
                     );
                     dm.set_property(id, sentez_types::names::Position, Variant::Vector3(p))
                         .map_err(|e| e.to_string())?;
@@ -712,6 +712,21 @@ mod batch_tree {
                 .filter(|l| l.text.contains("ScreenGui"))
                 .count()
                 >= 2
+        );
+    }
+}
+#[test]
+fn prefs_insertion() {
+    let mut s = EditorSession::new();
+    s.insert_point = Vec3::splat(1.18);
+    s.snap.move_step = 0.25;
+    for (enabled, want) in [(false, 1.18), (true, 1.25)] {
+        s.snap.move_on = enabled;
+        s.insert("Part");
+        let id = s.primary().unwrap();
+        assert_eq!(
+            s.dm.borrow().property(id, "Position"),
+            Some(Variant::Vector3(Vector3::new(want, want, want)))
         );
     }
 }

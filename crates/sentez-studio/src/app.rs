@@ -57,7 +57,9 @@ impl StudioApp {
             session.open(p);
         }
         session.info("Sentez Engine Studio ready");
-        let prefs = crate::studio_settings::Preferences::load();
+        let mut prefs = crate::studio_settings::Preferences::load(&session);
+        let applied_settings = RenderSettings::load_report(&session);
+        let fps_limit = applied_settings.frame_interval();
         prefs.apply(&mut session);
         let mut viewport = Viewport::default();
         viewport.perf.show = prefs.stats;
@@ -78,12 +80,12 @@ impl StudioApp {
             ui_state: UiState::default(),
             dialog: None,
             settings: None,
-            applied_settings: RenderSettings::load(),
+            applied_settings,
             pending_action: None,
             appearance: None,
             quit: false,
             frozen: false,
-            fps_limit: crate::settings::RenderSettings::load().frame_interval(),
+            fps_limit,
             last_frame: None,
         }
     }

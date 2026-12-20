@@ -29,13 +29,33 @@ impl Default for Preferences {
     }
 }
 impl Preferences {
-    pub fn load() -> Self {
+    fn path() -> Option<std::path::PathBuf> {
         RenderSettings::path()
-            .and_then(|p| std::fs::read_to_string(p.with_file_name("studio.toml")).ok())
-            .and_then(|s| toml::from_str(&s).ok())
-            .unwrap_or_default()
+            .map(|p| p.with_file_name(&crate::config::settings_labels().studio_file))
     }
-    pub fn apply(&self, s: &mut EditorSession) {
+    pub fn load(s: &EditorSession) -> Self {
+        let mut prefs: Self = crate::settings::load_file(Self::path(), Some(s));
+        prefs.validate(s);
+        prefs
+    }
+    fn validate(&mut self, s: &EditorSession) {
+        let d = Snap::default();
+        for (v, fallback) in [
+            (&mut self.step, d.move_step),
+            (&mut self.angle, d.rotate_step),
+            (&mut self.scale, d.scale_step),
+        ] {
+            if !v.is_finite() || *v <= 0.0 {
+                s.error(format!(
+                    "{}: {v}",
+                    crate::config::settings_labels().invalid_step
+                ));
+                *v = fallback;
+            }
+        }
+    }
+    pub fn apply(&mut self, s: &mut EditorSession) {
+        self.validate(s);
         s.snap = Snap {
             move_on: self.move_on,
             rotate_on: self.rotate_on,
@@ -45,16 +65,7 @@ impl Preferences {
         }
     }
     pub fn save(&self) -> std::io::Result<()> {
-        if let Some(p) = RenderSettings::path() {
-            if let Some(dir) = p.parent() {
-                std::fs::create_dir_all(dir)?
-            }
-            std::fs::write(
-                p.with_file_name("studio.toml"),
-                toml::to_string(self).map_err(std::io::Error::other)?,
-            )?
-        }
-        Ok(())
+        crate::settings::save_file(Self::path(), self)
     }
     pub fn show(&mut self, ui: &mut egui::Ui) -> bool {
         ui.add(egui::TextEdit::singleline(&mut self.query).hint_text("Search settings"));
@@ -96,4 +107,22 @@ fn preference_roundtrip() {
         .unwrap()
         .apply(&mut s);
     assert_eq!(s.snap.move_step, 2.5);
+}
+#[test]
+fn prefs_invalid_steps() {
+    for invalid in [0., -1., f32::NAN] {
+        let mut s = EditorSession::new();
+        let mut p = Preferences {
+            step: invalid,
+            angle: invalid,
+            scale: invalid,
+            ..Default::default()
+        };
+        p.apply(&mut s);
+        assert_eq!(s.snap, Snap::default());
+        assert!(!s.log.lines().is_empty());
+        p.step = 0.25;
+        p.apply(&mut s);
+        assert_eq!(s.snap.move_step, 0.25);
+    }
 }

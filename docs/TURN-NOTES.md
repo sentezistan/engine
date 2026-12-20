@@ -160,3 +160,4 @@ Interim results are not added to these totals. Initial compilation overlapped so
 
 varsayım: Aşama numaraları için AUDIT-PLAN yerine görevdeki 8–12 sırası ve bulgu kimlikleri esas alınır.
 varsayım: A23 için izinli kökler tek Undo adımında uygulanır, reddedilenler değiştirilmez. Başarılar ve ret nedenleri nesne bazında Output’a yazılır. A22 ise bütünüyle atomiktir.
+varsayım: Bozuk TOML veya UTF-8 içeriği ayrı bir yedeğe kopyalanır; yedek alınamazsa kayıt reddedilir. Sonlu olmayan veya pozitif olmayan snap alanları diğer ayarları silmeden yapılandırılmış varsayılana döner.

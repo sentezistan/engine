@@ -1,3 +1,7 @@
+backup_extension = "toml.bak"
+invalid_step = "Invalid snap increment; restored default"
+missing_config = "Cannot resolve settings directory"
+studio_file = "studio.toml"
 # Studio Settings > Rendering. Choices are labels for the data-driven menu; values map to
 # render_quality.toml levels and to the renderer's own clamps.
 

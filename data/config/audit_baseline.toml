@@ -141,7 +141,7 @@
 "crates/sentez-studio/src/snapshot/mod.rs" = 2
 "crates/sentez-studio/src/snapshot/raster.rs" = 22
 "crates/sentez-studio/src/snapshot/setup.rs" = 2
-"crates/sentez-studio/src/studio_settings.rs" = 11
+"crates/sentez-studio/src/studio_settings.rs" = 9
 "crates/sentez-studio/src/template_picker.rs" = 16
 "crates/sentez-studio/src/template_picker/home.rs" = 17
 "crates/sentez-studio/src/tree_ops.rs" = 5

@@ -48,25 +48,14 @@ impl RenderSettings {
     }
 
     pub fn load() -> Self {
-        let Some(path) = Self::path() else {
-            return Self::default();
-        };
-        std::fs::read_to_string(path)
-            .ok()
-            .and_then(|t| toml::from_str(&t).ok())
-            .unwrap_or_default()
+        load_file(Self::path(), None)
     }
-
+    pub fn load_report(s: &EditorSession) -> Self {
+        load_file(Self::path(), Some(s))
+    }
     pub fn save(&self) -> std::io::Result<()> {
-        let Some(path) = Self::path() else {
-            return Ok(());
-        };
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        std::fs::write(path, toml::to_string_pretty(self).unwrap_or_default())
+        save_file(Self::path(), self)
     }
-
     /// Level name to hand to the renderer; `Auto` picks by adapter class.
     pub fn level_name(&self, software: bool) -> &str {
         if self.quality != "Auto" {
@@ -137,6 +126,97 @@ fn dirs_config() -> Option<PathBuf> {
     })
 }
 
+use crate::config::settings_labels;
+use crate::session::EditorSession;
+use serde::de::DeserializeOwned;
+use std::io::{self, ErrorKind, Write};
+use std::path::Path;
+
+fn missing_dir() -> io::Error {
+    io::Error::new(
+        ErrorKind::NotFound,
+        settings_labels().missing_config.clone(),
+    )
+}
+fn backup(path: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
+    let mut dest = path.with_extension(&settings_labels().backup_extension);
+    loop {
+        match std::fs::File::create_new(&dest) {
+            Ok(mut f) => {
+                f.write_all(bytes)?;
+                f.sync_all()?;
+                return Ok(dest);
+            }
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+                if std::fs::read(&dest).is_ok_and(|old| old == bytes) {
+                    return Ok(dest);
+                }
+                dest.as_mut_os_string()
+                    .push(&settings_labels().backup_extension);
+            }
+            Err(e) => return Err(e),
+        }
+    }
+}
+fn parse<T: DeserializeOwned>(bytes: &[u8]) -> io::Result<T> {
+    let text = std::str::from_utf8(bytes).map_err(io::Error::other)?;
+    toml::from_str(text).map_err(io::Error::other)
+}
+pub(crate) fn load_file<T: DeserializeOwned + Default>(
+    path: Option<PathBuf>,
+    session: Option<&EditorSession>,
+) -> T {
+    let Some(path) = path else {
+        if let Some(s) = session {
+            s.error(missing_dir().to_string());
+        }
+        return T::default();
+    };
+    match std::fs::read(&path) {
+        Ok(bytes) => match parse(&bytes) {
+            Ok(value) => return value,
+            Err(err) => {
+                if let Some(s) = session {
+                    let outcome = match backup(&path, &bytes) {
+                        Ok(dest) => dest.display().to_string(),
+                        Err(e) => e.to_string(),
+                    };
+                    s.error(format!("{}: {err} ({outcome})", path.display()));
+                }
+            }
+        },
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        Err(e) => {
+            if let Some(s) = session {
+                s.error(format!("{}: {e}", path.display()));
+            }
+        }
+    }
+    T::default()
+}
+pub(crate) fn save_file<T: Serialize + DeserializeOwned>(
+    path: Option<PathBuf>,
+    value: &T,
+) -> io::Result<()> {
+    let path = path.ok_or_else(missing_dir)?;
+    let text = toml::to_string_pretty(value).map_err(io::Error::other)?;
+    match std::fs::read(&path) {
+        Ok(bytes) => {
+            if path.metadata()?.permissions().readonly() {
+                return Err(ErrorKind::PermissionDenied.into());
+            }
+            if parse::<T>(&bytes).is_err() {
+                backup(&path, &bytes)?;
+            }
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(path, text)
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -216,4 +296,48 @@ mod tests {
         assert_eq!(b("Dx12"), Some(wgpu::Backends::DX12));
         assert_eq!(b("Vulkan"), Some(wgpu::Backends::VULKAN));
     }
+}
+
+#[test]
+fn prefs_backup() {
+    let s = crate::session::EditorSession::new();
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("render.toml");
+    let load = || load_file::<RenderSettings>(Some(p.clone()), Some(&s));
+    assert_eq!(load(), RenderSettings::default());
+    assert!(s.log.lines().is_empty());
+    std::fs::write(&p, b"broken = [").unwrap();
+    assert_eq!(load(), RenderSettings::default());
+    assert!(s.log.lines().iter().any(|l| l.text.contains("render.toml")));
+    let old = p.with_extension("toml.bak");
+    assert_eq!(std::fs::read(&old).unwrap(), b"broken = [");
+    std::fs::write(&p, b"bad = {").unwrap();
+    load();
+    assert_eq!(std::fs::read(&old).unwrap(), b"broken = [");
+    assert!(std::fs::read_dir(dir.path())
+        .unwrap()
+        .flatten()
+        .any(|f| f.path() != p && std::fs::read(f.path()).unwrap() == b"bad = {"));
+}
+#[test]
+fn prefs_read_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("studio.toml");
+    std::fs::write(&p, "step = 0.25").unwrap();
+    let mut perms = p.metadata().unwrap().permissions();
+    perms.set_readonly(true);
+    std::fs::set_permissions(&p, perms).unwrap();
+    let mut s = crate::session::EditorSession::new();
+    let mut prefs = load_file::<crate::studio_settings::Preferences>(Some(p.clone()), Some(&s));
+    prefs.apply(&mut s);
+    assert_eq!(s.snap.move_step, 0.25);
+    assert!(save_file(Some(p.clone()), &prefs).is_err());
+    assert_eq!(std::fs::read_to_string(&p).unwrap(), "step = 0.25");
+}
+#[test]
+fn prefs_no_dir() {
+    let s = crate::session::EditorSession::new();
+    let p = load_file::<RenderSettings>(None, Some(&s));
+    assert!(!s.log.lines().is_empty());
+    assert!(save_file(None, &p).is_err());
 }
