@@ -148,3 +148,9 @@ Interim results are not added to these totals. Initial compilation overlapped so
 - varsayım: Studio Kopyala ve Kes için aynı tamlık kontrolü uygulanır; Luau Instance:Clone davranışı değişmez. Hizmetler taşınabilir seçim dışındadır.
 - varsayım: scripts/check-names.sh çalıştırılabilir işaretlenmediği için bash üzerinden çağrılır.
 - varsayım: yer dosyası yükleyicisinin tüm uyarıları (atlanmış sınıf, özellik veya çözülemeyen başvuru) olası kayıptır. Kurtarma koruması aynı oturumda farklı bir dosyaya başarılı kayıttan sonra da özgün yolu korur. Yeni kopya yeniden açıldığında kendi yükleme sonucuna göre değerlendirilir.
+
+# Denetim 4–7 (başlangıç fe25321)
+
+- varsayım: A07 için görevdeki aşama 7 sırası geçerli; AUDIT-PLAN tablosundaki 11 yerine bu sıra izlendi.
+- varsayım: taşınabilir olmayan hizmetler seçimden önce çıkarılır; kalan köklerin ilk seçim sırası korunur. Yinelenen anahtar kontrolü model içe aktarımına özgüdür; anahtarsız düğümler geçerlidir.
+- varsayım: test verisi ve tanı iletileri ayar değildir; üretim kodunda sınıf ve özellik adları şemadan alınır. Denetim tavanları değiştirilmez.

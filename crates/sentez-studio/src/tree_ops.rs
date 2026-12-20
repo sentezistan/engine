@@ -87,13 +87,15 @@ impl EditorSession {
         }
     }
 
-    fn movable_selection(&self) -> Vec<InstanceId> {
+    pub(crate) fn movable_selection(&self) -> Vec<InstanceId> {
         let dm = self.dm.borrow();
-        self.selection
+        let movable: Vec<_> = self
+            .selection
             .iter()
             .copied()
-            .filter(|i| dm.exists(*i) && dm.class(*i).is_some_and(|c| !dm.db().is_service(c)))
-            .collect()
+            .filter(|i| dm.class(*i).is_some_and(|c| !dm.db().is_service(c)))
+            .collect();
+        dm.selection_roots(&movable)
     }
 
     fn prepare_clipboard(&mut self, ids: &[InstanceId]) -> Result<(), String> {
@@ -306,6 +308,30 @@ pub fn can_drop(dm: &DataModel, ids: &[InstanceId], parent: InstanceId) -> bool 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn audit_model_selection() {
+        let mut s = EditorSession::new();
+        let ws = workspace(&s);
+        let root = s.insert_into("Model", ws).unwrap();
+        let child = s.insert_into("Folder", root).unwrap();
+        let part = s.insert_into("Part", child).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("selection.snmodel");
+        for ids in [vec![root, part], vec![part, root]] {
+            s.selection = ids;
+            assert_eq!(s.movable_selection(), [root]);
+            s.save_selection_to(path.clone());
+            let json = std::fs::read_to_string(&path).unwrap();
+            let mut dm = s.dm.borrow_mut();
+            let (created, warnings) =
+                sentez_project::place::import_model(&mut dm, &json, ws).unwrap();
+            assert!(warnings.is_empty());
+            assert_eq!(created.len(), 1);
+            assert_eq!(dm.children(created[0]).len(), 1);
+            assert_eq!(dm.descendants(created[0]).len(), 2);
+        }
+    }
 
     fn workspace(s: &EditorSession) -> InstanceId {
         s.dm.borrow().find_service("Workspace").unwrap()

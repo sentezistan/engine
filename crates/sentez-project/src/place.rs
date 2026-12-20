@@ -134,7 +134,7 @@ pub fn selection_to_json(dm: &DataModel, ids: &[InstanceId]) -> Result<String, P
         version: VERSION,
         api_version: dm.db().version.clone(),
         metadata: BTreeMap::new(),
-        children: forest(dm, ids, false),
+        children: forest(dm, &dm.selection_roots(ids), false),
     };
     Ok(serde_json::to_string_pretty(&file)?)
 }
@@ -151,6 +151,18 @@ pub fn import_model(
     }
     if file.version > VERSION {
         return Err(ProjectError::Version(file.version));
+    }
+    let mut keys = std::collections::HashSet::new();
+    let mut pending: Vec<_> = file.children.iter().collect();
+    while let Some(node) = pending.pop() {
+        if let Some(key) = node.key {
+            if !keys.insert(key) {
+                return Err(ProjectError::Json(serde::de::Error::duplicate_field(
+                    stringify!(key),
+                )));
+            }
+        }
+        pending.extend(&node.children);
     }
     let before: Vec<InstanceId> = dm.children(parent).to_vec();
     let mut warnings = Vec::new();
@@ -271,6 +283,33 @@ pub fn load(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn audit_model_roundtrip() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let ws = dm.get_service("Workspace").unwrap();
+        let root = dm.create("Model").unwrap();
+        let part = dm.create("Part").unwrap();
+        dm.set_parent(root, Some(ws)).unwrap();
+        dm.set_parent(part, Some(root)).unwrap();
+        for ids in [[root, part, root], [part, root, part]] {
+            let json = selection_to_json(&dm, &ids).unwrap();
+            let (created, warnings) = import_model(&mut dm, &json, ws).unwrap();
+            assert!(warnings.is_empty());
+            assert_eq!(created.len(), 1);
+            assert_eq!(dm.children(created[0]).len(), 1);
+        }
+    }
+
+    #[test]
+    fn audit_model_duplicate_key() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let ws = dm.get_service("Workspace").unwrap();
+        let before = to_json(&dm).unwrap();
+        let json = r#"{"format":"sentez-engine-model","version":1,"api_version":"test","children":[{"class":"Model","key":7,"children":[{"class":"Part","key":7}]}]}"#;
+        assert!(import_model(&mut dm, json, ws).is_err());
+        assert_eq!(to_json(&dm).unwrap(), before);
+    }
 
     #[test]
     fn unknown_parent_reports_recognized_descendants() {

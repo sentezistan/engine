@@ -6,7 +6,7 @@ use crate::instance::Instance;
 use crate::services::default_services;
 use sentez_reflection::{ClassDb, MemberKind};
 use sentez_types::{InstanceId, Variant};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -194,6 +194,21 @@ impl DataModel {
             stack.extend(self.children(n).iter().rev().copied());
         }
         out
+    }
+
+    /// Unique outermost instances, in selection order.
+    pub fn selection_roots(&self, ids: &[InstanceId]) -> Vec<InstanceId> {
+        let selected: HashSet<_> = ids.iter().copied().collect();
+        let mut seen = HashSet::new();
+        ids.iter()
+            .copied()
+            .filter(|&id| {
+                self.exists(id)
+                    && seen.insert(id)
+                    && !std::iter::successors(self.parent(id), |&p| self.parent(p))
+                        .any(|p| selected.contains(&p))
+            })
+            .collect()
     }
 
     pub fn is_ancestor_of(&self, ancestor: InstanceId, id: InstanceId) -> bool {
