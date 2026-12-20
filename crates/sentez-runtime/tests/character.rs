@@ -230,8 +230,8 @@ fn broken_player_module_reports_and_does_not_crash() {
     set_source(
         &mut dm,
         "PlayerModule",
-        "function module.install()\n    CameraModule.install()",
-        "function module.install()\n    error('boom')",
+        "function module.install()",
+        "function module.install() error('boom') end local function unused()",
     );
     let g = start(&dm);
     frames(&g, 10);
