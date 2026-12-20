@@ -563,7 +563,7 @@ impl DataModel {
         let mut v: Vec<_> = self
             .instances
             .values()
-            .filter(|i| i.tags.contains(tag))
+            .filter(|i| i.tags.contains(tag) && self.is_descendant_of(i.id, self.root()))
             .map(|i| i.id)
             .collect();
         v.sort();

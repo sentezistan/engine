@@ -155,3 +155,4 @@ Interim results are not added to these totals. Initial compilation overlapped so
 - varsayım: taşınabilir olmayan hizmetler seçimden önce çıkarılır; kalan köklerin ilk seçim sırası korunur. Yinelenen anahtar kontrolü model içe aktarımına özgüdür; anahtarsız düğümler geçerlidir.
 - varsayım: test verisi ve tanı iletileri ayar değildir; üretim kodunda sınıf ve özellik adları şemadan alınır. Denetim tavanları değiştirilmez.
 - varsayım: orman dışı hedefler özgün kimliğe bağlı kalır. Duplicate arşivlenemeyen kökleri eskisi gibi atlar; Paste geçersiz hedefte bağlantıların panoya dönmesini önlemek için tüm grubu reddeder.
+- varsayım: DataModel altı kökün kendisini içermez. Pano ve Undo nesneleri etiketlerini korur; görünürlüğü sorgu anındaki ata zinciri belirler.

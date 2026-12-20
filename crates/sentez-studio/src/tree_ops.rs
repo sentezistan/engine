@@ -388,6 +388,44 @@ mod tests {
         linked_forest(true);
     }
 
+    #[test]
+    fn audit_tagged_lifecycle() {
+        let mut s = EditorSession::new();
+        let ws = workspace(&s);
+        let model = s.insert_into("Model", ws).unwrap();
+        let child = s.insert_into("Part", model).unwrap();
+        s.dm.borrow_mut().add_tag(model, "tracked");
+        s.dm.borrow_mut().add_tag(child, "nested");
+        s.selection = vec![model];
+        s.copy_selection();
+        let check = |s: &EditorSession, live: bool| {
+            let dm = s.dm.borrow();
+            for (tag, id) in [("tracked", model), ("nested", child)] {
+                assert_eq!(
+                    dm.tagged(tag),
+                    live.then_some(id).into_iter().collect::<Vec<_>>()
+                );
+            }
+        };
+        check(&s, true);
+        s.delete_selection();
+        check(&s, false);
+        s.play();
+        check(&s, false);
+        s.play.as_ref().unwrap().runtime.run_source(
+            "local cs = game:GetService('CollectionService'); if #cs:GetTagged('tracked') == 0 and #cs:GetTagged('nested') == 0 then print('no detached tags') end",
+            "tags",None).unwrap();
+        assert!(s
+            .log
+            .lines()
+            .iter()
+            .any(|line| line.text == "no detached tags"));
+        s.stop();
+        check(&s, false);
+        s.undo();
+        check(&s, true);
+    }
+
     fn workspace(s: &EditorSession) -> InstanceId {
         s.dm.borrow().find_service("Workspace").unwrap()
     }
