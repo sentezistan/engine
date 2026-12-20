@@ -579,7 +579,7 @@ impl DataModel {
         Some(new_root)
     }
 
-    fn is_archivable(&self, id: InstanceId) -> bool {
+    pub fn is_archivable(&self, id: InstanceId) -> bool {
         self.property(id, sentez_types::names::Archivable)
             .and_then(|v| v.as_bool())
             .unwrap_or(true)

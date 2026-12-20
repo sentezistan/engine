@@ -96,30 +96,59 @@ impl EditorSession {
             .collect()
     }
 
-    pub fn copy_selection(&mut self) {
-        let ids = self.movable_selection();
-        if ids.is_empty() {
-            return;
-        }
+    fn prepare_clipboard(&mut self, ids: &[InstanceId]) -> Result<(), String> {
         let mut dm = self.dm.borrow_mut();
-        for (old, _) in std::mem::take(&mut self.clipboard) {
+        let reason = |dm: &DataModel, id| {
+            format!(
+                "{}: {} ({id})",
+                config::explorer().copy_blocked,
+                dm.full_name(id)
+            )
+        };
+        for &root in ids {
+            if let Some(id) = std::iter::once(root)
+                .chain(dm.descendants(root))
+                .find(|&id| !dm.is_archivable(id))
+            {
+                return Err(reason(&dm, id));
+            }
+        }
+        let mut ready = Vec::with_capacity(ids.len());
+        for &id in ids {
+            let Some(copy) = dm.clone_instance(id) else {
+                for (clone, _) in ready {
+                    dm.destroy(clone);
+                }
+                return Err(reason(&dm, id));
+            };
+            ready.push((copy, dm.parent(id)));
+        }
+        for (old, _) in std::mem::replace(&mut self.clipboard, ready) {
             if dm.exists(old) {
                 dm.destroy(old);
             }
         }
-        for id in ids {
-            let origin = dm.parent(id);
-            if let Some(copy) = dm.clone_instance(id) {
-                self.clipboard.push((copy, origin));
-            }
+        Ok(())
+    }
+
+    fn transfer_selection(&mut self, cut: bool) {
+        let ids = self.movable_selection();
+        if ids.is_empty() {
+            return;
+        }
+        if let Err(e) = self.prepare_clipboard(&ids) {
+            self.error(e);
+        } else if cut {
+            self.selection = ids;
+            self.delete_selection();
         }
     }
 
+    pub fn copy_selection(&mut self) {
+        self.transfer_selection(false);
+    }
     pub fn cut_selection(&mut self) {
-        self.copy_selection();
-        let keep = self.movable_selection();
-        self.selection = keep;
-        self.delete_selection();
+        self.transfer_selection(true);
     }
 
     /// `into_selection` is Paste Into; otherwise each item returns to its original parent (Workspace if gone).
@@ -285,6 +314,79 @@ mod tests {
 
     fn count(s: &EditorSession) -> usize {
         s.dm.borrow().children(workspace(s)).len()
+    }
+
+    fn rejected_cut(mixed: bool, nested: bool, populated: bool) {
+        let mut s = EditorSession::new();
+        let ws = workspace(&s);
+        let good = s.insert_into("Part", ws).unwrap();
+        if populated {
+            s.copy_selection();
+        }
+        let root = s.insert_into("Model", ws).unwrap();
+        let blocked = if nested {
+            s.insert_into("Part", root).unwrap()
+        } else {
+            root
+        };
+        s.dm.borrow_mut()
+            .set_property(blocked, "Archivable", Variant::Bool(false))
+            .unwrap();
+        let name = s.dm.borrow().full_name(blocked);
+        let clipboard = s.clipboard.clone();
+        let selection = if mixed { vec![good, root] } else { vec![root] };
+        s.selection = selection.clone();
+        s.history.clear();
+        s.dirty = false;
+        let before = sentez_project::place::to_json(&s.dm.borrow()).unwrap();
+        s.cut_selection();
+        assert_eq!(s.selection, selection);
+        assert_eq!(s.clipboard, clipboard);
+        assert!(clipboard.iter().all(|(id, _)| s.dm.borrow().exists(*id)));
+        assert!(!s.dirty && !s.history.can_undo());
+        assert_eq!(
+            sentez_project::place::to_json(&s.dm.borrow()).unwrap(),
+            before
+        );
+        assert!(s
+            .log
+            .lines()
+            .iter()
+            .any(|l| l.text.contains(&name) && l.text.contains("Archivable")));
+    }
+
+    #[test]
+    fn safe_cut_root() {
+        rejected_cut(false, false, false);
+    }
+    #[test]
+    fn safe_cut_mixed() {
+        rejected_cut(true, false, false);
+    }
+    #[test]
+    fn safe_cut_descendant() {
+        rejected_cut(false, true, false);
+    }
+    #[test]
+    fn safe_cut_clipboard() {
+        rejected_cut(true, true, true);
+    }
+    #[test]
+    fn safe_cut_single_undo() {
+        let mut s = EditorSession::new();
+        let ws = workspace(&s);
+        let a = s.insert_into("Part", ws).unwrap();
+        let b = s.insert_into("Part", ws).unwrap();
+        s.selection = vec![a, b];
+        s.history.clear();
+        s.cut_selection();
+        assert_eq!(s.clipboard.len(), 2);
+        assert!([a, b].iter().all(|id| s.dm.borrow().parent(*id).is_none()));
+        s.undo();
+        assert!([a, b]
+            .iter()
+            .all(|id| s.dm.borrow().parent(*id) == Some(ws)));
+        assert!(!s.history.can_undo());
     }
 
     #[test]

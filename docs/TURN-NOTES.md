@@ -140,3 +140,10 @@ Interim results are not added to these totals. Initial compilation overlapped so
 ### D — closing verification
 
 `cargo clippy --workspace --all-targets -- -D warnings` passed; `cargo test --workspace`: 457 passed, 0 failed, 1 ignored (`bench::profile::studio_profile`). Formatting, naming, audit tokenizer and baseline checks passed. The physical feel, Windows release and publication are not tested.
+
+# Veri kaybı denetimi
+
+- varsayım: docs/AUDIT-PLAN.md ve docs/audit/mantik.md depoda ve erişilebilir eklerde bulunmadığından görev metni kapsam kabul edildi; belgeler yeniden üretilmedi.
+- varsayım: 176218f ile 23fcadc arasındaki beş hedef dosyada fark olmadığından inceleme yolları geçerli.
+- varsayım: Studio Kopyala ve Kes için aynı tamlık kontrolü uygulanır; Luau Instance:Clone davranışı değişmez. Hizmetler taşınabilir seçim dışındadır.
+- varsayım: scripts/check-names.sh çalıştırılabilir işaretlenmediği için bash üzerinden çağrılır.

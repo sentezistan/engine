@@ -1,3 +1,4 @@
+copy_blocked = "Cannot copy or cut: Archivable=false"
 # Explorer panel behaviour. Colours and row metrics live in data/theme/studio_dark.toml.
 indent = 14.0
 auto_expand_seconds = 0.6

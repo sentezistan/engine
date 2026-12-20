@@ -2,6 +2,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct ExplorerConfig {
+    pub copy_blocked: String,
     pub marquee: Marquee,
     pub indent: f32,
     pub auto_expand_seconds: f32,
