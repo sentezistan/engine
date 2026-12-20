@@ -9,6 +9,8 @@ macro_rules! data_file {
 }
 
 const FILES: &[(&str, &str)] = &[
+    data_file!("animate", "../../../data/config/animate.toml"),
+    data_file!("animation", "../../../data/config/animation.toml"),
     data_file!("default_rig", "../../../data/characters/default/rig.toml"),
     data_file!("player", "../../../data/config/player.toml"),
     data_file!(

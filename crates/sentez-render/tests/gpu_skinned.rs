@@ -309,3 +309,85 @@ fn playing_a_track_changes_mannequin_pixels_between_consecutive_frames() {
         "every frame must differ: {changes:?}"
     );
 }
+
+fn started(with_animate: bool) -> sentez_runtime::Game {
+    use sentez_project::{place, templates};
+    let mut dm =
+        templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    if !with_animate {
+        let container = sentez_dom::starters::container(&dm, true).unwrap();
+        let animate = sentez_dom::starters::existing(&dm, container, "Animate").unwrap();
+        dm.destroy(animate);
+    }
+    let g = sentez_runtime::Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
+    g.start();
+    for _ in 0..30 {
+        g.tick(1. / 60.);
+    }
+    g
+}
+
+fn key(g: &sentez_runtime::Game, name: &str, pressed: bool) {
+    let phase = if pressed { "Begin" } else { "End" };
+    g.runtime
+        .input("Keyboard", name, phase, 0., 0., 0.)
+        .unwrap();
+}
+
+fn shot(g: &sentez_runtime::Game, gpu: &mut Headless) -> Image {
+    let dm = g.dm.borrow();
+    let mut scene = sentez_render::scene::extract(&dm);
+    scene.global_shadows = false;
+    gpu.render_image(&scene, &play_camera(&dm), W, H)
+}
+
+fn walk_sequence(g: &sentez_runtime::Game, gpu: &mut Headless, prefix: &str) -> Vec<usize> {
+    key(g, "W", true);
+    for _ in 0..90 {
+        g.tick(1. / 60.);
+    }
+    let mut previous = shot(g, gpu);
+    let mut changes = Vec::new();
+    for i in 0..10 {
+        for _ in 0..3 {
+            g.tick(1. / 60.);
+        }
+        let frame = shot(g, gpu);
+        changes.push(differing(&previous, &frame));
+        save(&format!("{prefix}-{i:02}"), &frame);
+        previous = frame;
+    }
+    changes
+}
+
+#[test]
+fn animate_walk_sequence_differs_between_frames_and_stays_still_without_animate() {
+    let Some(mut gpu) = headless() else { return };
+    let animated = walk_sequence(&started(true), &mut gpu, "anim-walk");
+    let bare = walk_sequence(&started(false), &mut gpu, "anim-walk-noanimate");
+    println!("anim-walk changed pixels per consecutive frame: {animated:?}");
+    println!("anim-walk-noanimate changed pixels per consecutive frame: {bare:?}");
+    assert!(animated.iter().all(|c| *c > 100), "{animated:?}");
+    let sum = |v: &[usize]| v.iter().sum::<usize>();
+    assert!(sum(&animated) > sum(&bare) * 4, "{animated:?} vs {bare:?}");
+}
+
+#[test]
+fn idle_and_jump_frames_differ_from_each_other() {
+    let Some(mut gpu) = headless() else { return };
+    let g = started(true);
+    for _ in 0..60 {
+        g.tick(1. / 60.);
+    }
+    let idle = shot(&g, &mut gpu);
+    save("anim-idle", &idle);
+    key(&g, "Space", true);
+    for _ in 0..14 {
+        g.tick(1. / 60.);
+    }
+    let jump = shot(&g, &mut gpu);
+    save("anim-jump", &jump);
+    let changed = differing(&idle, &jump);
+    println!("idle vs jump changed pixels: {changed}");
+    assert!(changed > 200);
+}

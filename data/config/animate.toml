@@ -1,0 +1,67 @@
+# Default Animate script: which clip plays in which Humanoid state and how locomotion blends.
+# Units: studs/s, seconds. Clip names are files in data/animations/.
+priority = "Core"
+speed_smoothing = 14.0        # how fast the measured ground speed follows the real one (1/s)
+weight_fade = 0.12            # fade used when a locomotion weight changes
+state_fade = 0.2              # fade between locomotion and a state animation
+speed_scale_min = 0.4         # clip playback speed is real speed / clip reference speed, clamped to this range
+speed_scale_max = 1.8
+release_speed = 2.5           # a landing animation is cut short once the character moves faster than this
+hold_margin = 0.04            # a held clip (death) parks this many seconds before its end
+crouch_attribute = "Crouching"
+climb_reference = 8.0         # vertical speed at which the climb pose plays at normal speed
+
+# Locomotion bands, ordered by reference speed. Two neighbouring bands cross-fade continuously,
+# so no speed threshold exists where the animation could flicker.
+[[standing]]
+clip = "Idle_Loop"
+speed = 0.0
+
+[[standing]]
+clip = "Walk_Loop"
+speed = 6.0
+
+[[standing]]
+clip = "Jog_Fwd_Loop"
+speed = 12.0
+
+[[standing]]
+clip = "Sprint_Loop"
+speed = 20.0
+
+[[crouching]]
+clip = "Crouch_Idle_Loop"
+speed = 0.0
+
+[[crouching]]
+clip = "Crouch_Fwd_Loop"
+speed = 5.0
+
+# State animations (key = Enum.HumanoidStateType name).
+# next    = state entry that follows when this clip ends while the state is unchanged
+# delay   = seconds the state must last before its animation starts (avoids flicker on small drops)
+# release = the clip ends early when the character moves (see release_speed)
+# hold    = the clip stays on its last pose
+# climb   = playback speed follows the vertical speed instead of staying constant
+[states.Jumping]
+clip = "Jump_Start"
+next = "Freefall"
+
+[states.Freefall]
+clip = "Jump_Loop"
+delay = 0.12
+
+[states.Landed]
+clip = "Jump_Land"
+release = true
+
+[states.Seated]
+clip = "Sitting_Idle_Loop"
+
+[states.Dead]
+clip = "Death01"
+hold = true
+
+[states.Climbing]
+clip = "Jump_Loop"
+climb = true
