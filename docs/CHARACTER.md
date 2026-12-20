@@ -4,7 +4,7 @@ rustudio v0.10.4 (`play.rs`, `mech.rs`) allows manual LoadCharacter with automat
 
 ## Rig
 
-The reference keeps custom StarterCharacter motors and copies starter scripts at two distinct lifetimes. We clone player scripts once per join and character scripts per load. `avatar.luau` defines an original segmented teal and amber block rig with 15 visible parts, invisible root and no remote appearance requests. No animation tracks are loaded.
+The reference keeps custom StarterCharacter motors and copies starter scripts at two distinct lifetimes. We clone player scripts once per join and character scripts per load. `avatar.luau` defines an original segmented teal and amber block rig with 15 visible parts, invisible root and no remote appearance requests. The default mannequin uses the Animate script; the primitive rig is an alternative.
 
 ## Humanoid
 
@@ -14,7 +14,7 @@ Movement uses kinematic model pivots with anchored rig parts, a filtered Rapier 
 
 ## Camera
 
-The reference `runtime_ext.rs` projection tests distinguish full viewport and inset screen coordinates. Sentez currently has zero game GUI inset. The spring uses exponential time decay. Scriptable and Fixed preserve the assigned frame; Follow aligns behind its subject and Orbital bounds elevation. A filtered ray shortens the boom against collidable geometry.
+The reference `runtime_ext.rs` projection tests distinguish full viewport and inset screen coordinates. Sentez currently has zero game GUI inset. The spring uses exponential time decay. Scriptable and Fixed preserve the assigned frame; Follow aligns behind its subject and Orbital bounds elevation. The default shoulder camera uses a filtered sphere sweep; the classic path uses a ray. See CAMERA.md.
 
 ## Input
 
@@ -22,7 +22,7 @@ Reference input probes enumerate held keys as input objects. Sentez tracks press
 
 ## Controls
 
-The reference starts its player modules at join. Sentez supplies its own low-priority context action from `controls.luau`: camera-relative WASD, Space to jump and Shift for precise half-speed movement. Supply a `ControlScript`, `PlayerScriptsLoader` or `PlayerModule` in StarterPlayerScripts to replace the built-in mapping.
+The reference starts its player modules at join. Sentez supplies its own low-priority context action from `control_module.luau`: camera-relative WASD, Space to jump and Shift for walking. Supply a `ControlScript`, `PlayerScriptsLoader` or `PlayerModule` in StarterPlayerScripts to replace the built-in mapping.
 
 ## Evidence
 
@@ -43,15 +43,15 @@ Server Run uses no local player or render callbacks. Pause releases held client 
 ## Rotation regression (build 13)
 Rustudio v0.10.4's play_server_character_tests drives a focused, joined player with keyboard transitions at 60 Hz. Here we drive the public input bridge in Baseplate, also varying frame duration. World position and heading must change; local limb offsets, sizes and unit axes must not.
 
-## Feel presets (`data/config/character_feel.toml`)
+## Feel presets (`data/characters/default/movement.toml`)
 
-Every movement constant of the embedded controller (`data/gameplay/movement.luau`) is data: acceleration and deceleration on ground and in air, facing smoothing, coyote time, jump buffer, step height, fall-speed cap, landing recovery, probe sizes, fixed step. `[base]` lists every key; `[presets.roblox]`, `[presets.third_person]` (default) and `[presets.platformer]` override what differs. Rate `0` means instant. Select a preset per spawn with the StarterPlayer attribute `CharacterFeelPreset` (name in `preset_attribute`). Rust only converts the TOML into `engine.feel` (`crates/sentez-luau/src/feel.rs`).
+Every movement constant of the embedded controller (`data/gameplay/movement.luau`) is data: acceleration and deceleration on ground and in air, facing smoothing, coyote time, jump buffer, step height, fall-speed cap, landing recovery, probe sizes, fixed step. `[base]` lists every key; `[presets.roblox_classic]`, `[presets.tps_shoulder]` (default) and `[presets.platformer]` override what differs. Rate `0` means instant. Select a preset per spawn with the StarterPlayer attribute `CharacterFeelPreset` (name in `preset_attribute`). Rust only converts the TOML into `engine.feel` (`crates/sentez-luau/src/feel.rs`).
 
 The controller steps with an accumulator at `fixed_step`, so the same input for the same total time moves the character the same distance at 30, 60 or 120 Hz.
 
 Measured by `cargo test -p sentez-runtime --test feel` (headless, 60 Hz frames, WalkSpeed 16):
 
-| Quantity | third_person | roblox |
+| Quantity | tps_shoulder | roblox_classic |
 |---|---:|---:|
 | Time to 99% of WalkSpeed | 0.1833 s (16 / 90) | 0.0167 s (one frame) |
 | Time to stop after release | 0.1333 s (16 / 120) | 0.0167 s |
@@ -70,15 +70,15 @@ Not done in this pass: the Character Tuning panel and preset save/load, the came
 | Controller step: velocity, accel/decel, coyote, jump buffer, step/slope, landing | Luau `movement.luau` over `engine.feel` | Luau (feel), with ground/step queries as Rust primitives | correct, no Rust primitive for "ground state" yet; the controller composes two casts per step |
 | Humanoid state machine and events | Luau `humanoid.luau` | Rust (fast, identical for everyone) | **mismatch**, not moved yet |
 | Input events (key, mouse, blur) | Rust bridge (`runtime.input`) into Luau `input.luau` (ContextActionService, UserInputService) | Rust events, Luau services | correct |
-| Control mapping (WASD, jump, walk) | Luau `controls.luau`, keys from `data/config/player.toml` | Luau | correct, values now data |
-| Camera behaviour (orbit, follow, zoom, collision arm) | Luau `controls.luau` (`module.camera`), constants from `player.toml` | Luau; the collision probe is the Rust `Raycast` | correct |
+| Control mapping (WASD, jump, walk) | Luau `control_module.luau`, keys from `data/config/player.toml` | Luau | correct, values now data |
+| Camera behaviour (orbit, follow, zoom, collision arm) | Luau `control_module.luau` (`module.camera`), constants from `player.toml` | Luau; the collision probe is the Rust `Raycast` | correct |
 | Camera projection (`WorldToViewportPoint`, rays) | Luau `camera.luau` | Rust primitive | **mismatch**, not moved yet |
 | Viewport size to camera | Studio/player push `engine.view(...)` | Rust | correct |
 | Avatar construction | Luau `avatar.luau` from `data/characters/primitive/rig.toml` | Luau, rig from data; mannequin pending (needs skinned render) | rig now data, mannequin not done |
 | Animation | none (`animate.luau` only mirrors the state into an attribute) | Rust blender, Luau Animate | **not implemented** |
 | Gameplay module order | `require` graph (below); Rust only runs the tiny `ClientBootstrap` (`data/gameplay/bootstrap.luau`) | `require` chain | **done** (build 17) |
 
-Data sources: `data/config/player.toml` (names, keys, input, camera, spawn), `data/config/character_feel.toml` (movement feel),
+Data sources: `data/config/player.toml` (names, keys, input, spawn), `data/config/camera.toml` (camera), `data/characters/default/movement.toml` (movement feel),
 `data/characters/primitive/rig.toml` (block rig), all surfaced to the embedded modules as `engine.config.*` / `engine.feel`.
 
 ## Module graph (build 17)
@@ -101,7 +101,7 @@ ClientBootstrap -> Players -> Config, Avatar(Config), Humanoid, Movement(Config,
   state (`engine.controlState`, `engine.installed`). Edit mode runs none of it.
 * Circular `require` raises `Requested module was required recursively` (it used to recurse until the stack overflowed).
 * Bugs found while converting: hidden install-order dependencies (`Avatar` used `methods.Player` defined by `Players`; `Input` too),
-  a stub `engine.camera`/`engine.view` in `camera.luau` silently overwritten by `controls.luau`, `move_to_timeout` ignored (literal 8 in code).
+  a stub `engine.camera`/`engine.view` in `camera.luau` silently overwritten by `control_module.luau`, `move_to_timeout` ignored (literal 8 in code).
 * Not done: `--!strict` type annotations (no `luau-analyze` available here), the `Animate` rewrite, `AnimationModule`.
 
 Tests (`crates/sentez-runtime/tests/character.rs`): delete/restore, broken module, `require(PlayerModule):GetControls()` from the
@@ -120,3 +120,7 @@ Audit of other state that is drawn or runs without a DOM instance: the viewport 
 (F3) the marquee are Studio overlays, declared in `data/config/explorer.toml` `render_only`. Sky and lighting are read from the `Lighting`/`Sky`
 instances; the Play camera is `Workspace.CurrentCamera`; the editor camera is mirrored into `Workspace.Camera`. No other render-only
 objects were found.
+
+### Movement bindings (P3)
+
+`data/characters/default/movement.toml` is the single movement profile. `third_person` and `roblox` are aliases for `tps_shoulder` and `roblox_classic`. Speeds scale with Humanoid.WalkSpeed relative to `reference_walk_speed`. Default TPS walk/jog/sprint/crouch: 6/16/20/5 studs per second. `data/config/player.toml` binds walk to LeftShift, sprint to X and crouch to C. Crouch shortens the movement collision probe, not the visual rig. `Aiming` or `Strafing` on the Humanoid aligns yaw with the camera if AutoRotate is on. Otherwise rotation follows displacement with exponential `rotation_rate`. Ground friction is an additional braking acceleration. Disable unbinds the action and clears movement. Physical keyboard feel has not been verified.

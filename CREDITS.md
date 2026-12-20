@@ -8,3 +8,6 @@ Document formatting uses unmodified [StyLua 2.7](https://github.com/JohnnyMorgan
 
 ## Animation clips
 The 43 clips in `data/animations/` are sampled from the Quaternius Universal Animation Library 1 Standard (CC0 1.0), see Default character above.
+
+## Verification images
+The marquee and shoulder-camera captures were produced locally in Sentez with Mesa lavapipe (software Vulkan). The Studio drag was driven by xdotool under Xvfb. The mannequin and clips are credited above. No reference project code or assets were incorporated.

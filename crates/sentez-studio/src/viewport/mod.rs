@@ -4,6 +4,7 @@ mod camera_input;
 pub(crate) mod camera_sync;
 mod frame_graph;
 pub mod key_gate;
+mod marquee;
 mod outline;
 mod play_input;
 mod stats_overlay;
@@ -30,6 +31,7 @@ pub struct Viewport {
     scene_cache: SceneCache,
     gpu: Option<GpuViewport>,
     tool: TransformTool,
+    marquee: marquee::Marquee,
     camera_sync: CameraSync,
     game_view: Camera,
     pub(super) controls: camera_input::Controls,
@@ -92,11 +94,22 @@ impl Viewport {
             self.camera.clone()
         };
 
+        let view = View {
+            camera: &camera,
+            rect,
+        };
+        self.marquee
+            .update(&resp, s, &view, scene, self.flag.is_none());
+        let selected = self
+            .marquee
+            .preview
+            .as_ref()
+            .map_or(&s.selection, |(_, ids)| ids);
         self.perf.parts = scene.parts.len();
         self.perf.playing = playing;
-        self.perf.selected = s.selection.len();
+        self.perf.selected = selected.len();
         self.perf.gpu_path = self.gpu.is_some();
-        let plan = outline::Plan::new(&s.dm.borrow(), scene, &s.selection);
+        let plan = outline::Plan::new(&s.dm.borrow(), scene, selected);
         let outline = !plan.ids.is_empty();
         match &mut self.gpu {
             Some(gpu) => gpu.paint(&painter, rect, &self.scene_cache.view(), &camera, &plan.ids),
@@ -125,19 +138,17 @@ impl Viewport {
                 ui.visuals().strong_text_color(),
             );
         }
-        let view = View {
-            camera: &camera,
-            rect,
-        };
         let hover = resp
             .hover_pos()
             .filter(|_| !playing && !ui.input(|i| i.pointer.any_down()))
             .and_then(|p| pick(scene, view.ray(p)))
             .map(|(id, _)| id);
         plan.paint(&painter, &view, scene, hover);
-        let over_gizmo =
-            self.flag.is_none() && self.tool.show(ui, &resp, &painter, &view, s, scene);
+        let over_gizmo = self.marquee.preview.is_none()
+            && self.flag.is_none()
+            && self.tool.show(ui, &resp, &painter, &view, s, scene);
 
+        self.marquee.paint(&painter);
         if resp.clicked_by(egui::PointerButton::Primary) && !over_gizmo {
             if let Some(p) = resp.interact_pointer_pos() {
                 let size = Vec2::new(rect.width().max(1.0), rect.height().max(1.0));

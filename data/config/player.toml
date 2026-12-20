@@ -8,6 +8,7 @@ loader_script = "PlayerScriptsLoader"
 locomotion_attribute = "LocomotionState"
 blur_input = "Blur"
 player_module = "PlayerModule"
+control_module = "ControlModule"
 container_class = "StarterPlayerScripts"
 services_module = "Players"
 starter_character = "StarterCharacter"
@@ -15,7 +16,6 @@ starter_character = "StarterCharacter"
 [input]
 action_priority = 1000          # priority of the default movement binding
 bind_priority = 2000            # priority ContextActionService:BindAction uses
-walk_scale = 0.5                # fraction of speed while the walk key is held
 dead_zone = 0.001               # smallest camera forward length that still orients movement
 mouse_ray_length = 1000.0
 mouse_button_prefix_length = 6  # "Mouse" + name: strips the device prefix to get the button name
@@ -27,27 +27,8 @@ back = "S"
 right = "D"
 jump = "Space"
 walk = "LeftShift"
-
-[camera]
-fov_min = 1.0
-fov_max = 120.0
-initial_pitch = 0.31
-initial_zoom = 12.0
-viewport_width = 1280.0
-viewport_height = 720.0
-yaw_sensitivity = 0.005
-pitch_sensitivity = 0.005
-pitch_min = -1.35
-pitch_max = 1.45
-wheel_sensitivity = 0.003
-zoom_min = 2.0
-zoom_max = 100.0
-focus_height = 1.5
-follow_rate = 22.0
-orbital_pitch_min = 0.1
-orbital_pitch_max = 1.35
-collision_min_arm = 0.2
-collision_margin = 0.25
+sprint = "X"
+crouch = "C"
 
 [spawn]
 lift = 3.0                      # added to the spawn part's half height

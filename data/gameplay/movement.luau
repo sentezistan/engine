@@ -54,16 +54,19 @@ local function advance(c,h,d,dt)
     if jumpPressed then d.jumpBuffer=f.jump_buffer; h.Jump=false end
     local landing=d.recover>0
     local speed=idle and 0 or h.WalkSpeed*(landing and f.landing_speed_scale or 1)
-    local want=d.direction*speed
+    local crouch=h:GetAttribute(Config.animate.crouch_attribute)
+    local capsule=crouch and f.crouch_height or f.capsule_height
+    local lowered=(f.capsule_height-capsule)/2
+    local want=d.direction*speed*((d.gait or f.max_jog)/f.reference_walk_speed)
     local rate
-    if d.grounded then rate=want.Magnitude>0 and f.ground_accel or f.ground_decel
+    if d.grounded then rate=want.Magnitude>0 and f.ground_accel or (f.ground_decel+f.ground_friction)
     else rate=want.Magnitude>0 and f.air_accel or f.air_decel end
     d.vel=approach(d.vel,want,rate,dt)
     local offset=d.vel*dt
     local height=h.HipHeight+root.Size.Y/2
     local minNormal=math.cos(math.rad(h.MaxSlopeAngle))
     if offset.Magnitude>0 then
-        local wall=workspace:Blockcast(CFrame.new(pos),V(f.capsule_width,f.capsule_height,f.capsule_width),offset,d.params)
+        local wall=workspace:Blockcast(CFrame.new(pos-up*lowered),V(f.capsule_width,capsule,f.capsule_width),offset,d.params)
         if wall and wall.Normal.Y<minNormal then
             offset=offset.Unit*math.max(0,wall.Distance-f.wall_skin)
             d.vel=offset/dt
@@ -121,12 +124,18 @@ local function advance(c,h,d,dt)
         d.velocity-=gravity*dt
         if f.max_fall_speed>0 then d.velocity=math.max(d.velocity,-f.max_fall_speed) end
         if state==S.Swimming or state==S.Climbing then dy=speed*dt*f.climb_speed_scale; d.velocity=0 end
-        if dy>0 and workspace:Raycast(nextPos,up*(f.ceiling_probe+dy),d.params) then dy=0;d.velocity=0 end
+        if dy>0 and workspace:Raycast(nextPos,up*(f.ceiling_probe-lowered*2+dy),d.params) then dy=0;d.velocity=0 end
         nextPos+=up*dy
     end
     local cf=CFrame.new(nextPos)*root.CFrame.Rotation
-    if h.AutoRotate and offset.Magnitude>f.turn_min_offset then cf=cf:Lerp(CFrame.lookAt(nextPos,nextPos+offset),f.turn_rate<=0 and 1 or 1-math.exp(-f.turn_rate*dt)) end
-    if (nextPos-pos).Magnitude>f.move_epsilon then c:PivotTo(cf) end
+    local aim=h:GetAttribute(f.aim_attribute) or h:GetAttribute(f.strafe_attribute)
+    local facing=aim and workspace.CurrentCamera and flat(workspace.CurrentCamera.CFrame.LookVector) or offset
+    local turn=h.AutoRotate and (aim or f.orient_to_movement) and facing.Magnitude>f.turn_min_offset
+    if turn then
+        local target=CFrame.lookAt(nextPos,nextPos+facing)
+        cf=(aim or f.rotation_rate<=0) and target or cf:Lerp(target,1-math.exp(-f.rotation_rate*dt))
+    end
+    if turn or (nextPos-pos).Magnitude>f.move_epsilon then c:PivotTo(cf) end
     if nextPos.Y<workspace.FallenPartsDestroyHeight then h.Health=0 end
 end
 function engine.motion(h,c)

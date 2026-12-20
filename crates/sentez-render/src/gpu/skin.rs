@@ -22,7 +22,7 @@ pub const VERTEX_FORMATS: &[VertexFormat] = &[
     VertexFormat::Float32x4,
     VertexFormat::Float32x2,
 ];
-/// Per instance: first palette entry and a reserved word.
+/// Per instance: first palette entry and opacity bits.
 pub const INSTANCE_FORMATS: &[VertexFormat] = &[VertexFormat::Uint32x2];
 const MATRIX_BYTES: u64 = std::mem::size_of::<Mat4>() as u64;
 
@@ -134,7 +134,7 @@ impl SkinFrame {
             if let Some(b) = frame.batches.last_mut() {
                 b.instances.end = index + 1;
             }
-            frame.instances.push([base, 0]);
+            frame.instances.push([base, d.opacity.to_bits()]);
             d.asset.key.hash(&mut hasher);
             for m in &d.palette {
                 frame.palettes.extend_from_slice(&m.to_cols_array());

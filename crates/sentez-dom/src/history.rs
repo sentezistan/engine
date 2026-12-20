@@ -39,6 +39,7 @@ impl Op {
 struct Transaction {
     label: String,
     ops: Vec<Op>,
+    selection: Option<(Vec<InstanceId>, Vec<InstanceId>)>,
 }
 
 #[derive(Default)]
@@ -57,7 +58,30 @@ impl History {
         self.undo.push(Transaction {
             label: label.into(),
             ops,
+            selection: None,
         });
+    }
+
+    pub fn commit_selection(
+        &mut self,
+        label: &str,
+        before: Vec<InstanceId>,
+        after: Vec<InstanceId>,
+    ) {
+        if before != after {
+            self.redo.clear();
+            self.undo.push(Transaction {
+                label: label.into(),
+                ops: Vec::new(),
+                selection: Some((before, after)),
+            });
+        }
+    }
+
+    pub fn selection_target(&self, forward: bool) -> Option<&[InstanceId]> {
+        let stack = if forward { &self.redo } else { &self.undo };
+        let (before, after) = stack.last()?.selection.as_ref()?;
+        Some(if forward { after } else { before })
     }
 
     pub fn can_undo(&self) -> bool {

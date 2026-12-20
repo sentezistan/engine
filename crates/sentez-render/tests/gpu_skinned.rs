@@ -69,6 +69,7 @@ fn draw(asset: &Arc<SkinnedAsset>, id: u64, root: Mat4, arm: f32) -> SkinnedDraw
     let node = asset.node_index("upperarm_l").unwrap();
     locals[node].rotation = Quat::from_rotation_z(arm) * locals[node].rotation;
     SkinnedDraw {
+        opacity: 1.,
         id: InstanceId(id),
         asset: asset.clone(),
         palette: asset.palette(root, &locals),
@@ -390,4 +391,35 @@ fn idle_and_jump_frames_differ_from_each_other() {
     let changed = differing(&idle, &jump);
     println!("idle vs jump changed pixels: {changed}");
     assert!(changed > 200);
+}
+
+#[test]
+fn shoulder_normal_wall_ads() {
+    let Some(mut gpu) = headless() else { return };
+    let g = started(true);
+    let capture = |gpu: &mut Headless, label: &str| {
+        for _ in 0..60 {
+            g.tick(1. / 60.);
+        }
+        let camera = play_camera(&g.dm.borrow());
+        let frame = shot(&g, gpu);
+        save(&format!("cam-shoulder-{label}"), &frame);
+        println!("{label}: eye {:?}, FOV {}", camera.eye, camera.fov_degrees);
+        frame
+    };
+    let normal = capture(&mut gpu, "normal");
+    g.runtime.run_source("local r=game.Players.LocalPlayer.Character.PrimaryPart; _G.wall=Instance.new('Part',workspace); _G.wall.Anchored=true; _G.wall.Size=Vector3.new(20,20,1);_G.wall.Position=r.Position+Vector3.new(0,0,4)","wall",None).unwrap();
+    let wall = capture(&mut gpu, "wall");
+    g.runtime
+        .run_source("_G.wall:Destroy()", "remove", None)
+        .unwrap();
+    g.runtime
+        .input("MouseButton2", "Unknown", "Begin", 0., 0., 0.)
+        .unwrap();
+    let ads = capture(&mut gpu, "ads");
+    for (label, frame) in [("wall", wall), ("ads", ads)] {
+        let changed = differing(&normal, &frame);
+        println!("normal vs {label}: {changed} pixels");
+        assert!(changed > 1000);
+    }
 }

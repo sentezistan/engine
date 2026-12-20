@@ -37,6 +37,7 @@ pub struct EditorSession {
     pub dm: Rc<RefCell<DataModel>>,
     pub history: History,
     pub selection: Vec<InstanceId>,
+    pub(crate) explorer_matches: Option<std::collections::HashSet<InstanceId>>,
     pub path: Option<PathBuf>,
     pub dirty: bool,
     pub log: OutputLog,
@@ -75,6 +76,7 @@ impl EditorSession {
             dm: Rc::new(RefCell::new(dm)),
             history: History::default(),
             selection: Vec::new(),
+            explorer_matches: None,
             path,
             dirty: false,
             log,
@@ -204,15 +206,34 @@ impl EditorSession {
         }
     }
 
+    pub(crate) fn commit_box(&mut self, ids: Vec<InstanceId>) {
+        self.last_edit = None;
+        self.history.commit_selection(
+            &config::explorer().marquee.label,
+            std::mem::replace(&mut self.selection, ids.clone()),
+            ids,
+        );
+    }
+
     pub fn undo(&mut self) {
         let mut dm = self.dm.borrow_mut();
-        if self.history.undo(&mut dm) {
+        self.last_edit = None;
+        let target = self.history.selection_target(false).map(<[_]>::to_vec);
+        let changed = self.history.undo(&mut dm);
+        if let Some(ids) = target {
+            self.selection = ids;
+        } else if changed {
             self.dirty = true;
         }
     }
     pub fn redo(&mut self) {
         let mut dm = self.dm.borrow_mut();
-        if self.history.redo(&mut dm) {
+        self.last_edit = None;
+        let target = self.history.selection_target(true).map(<[_]>::to_vec);
+        let changed = self.history.redo(&mut dm);
+        if let Some(ids) = target {
+            self.selection = ids;
+        } else if changed {
             self.dirty = true;
         }
     }

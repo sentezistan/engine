@@ -223,3 +223,95 @@ fn jump_buffer_fires_on_landing_and_expires() {
         "a press far above the ground is forgotten after 0.1 s"
     );
 }
+
+fn steady_speed(g: &Game) -> f64 {
+    tick(g, 1. / 60., 30);
+    let start = z(g);
+    tick(g, 1. / 60., 15);
+    (z(g) - start).abs() * 4.
+}
+
+#[test]
+fn classic_reference_and_tps_gaits_blur_and_disable() {
+    let classic = spawn("roblox_classic");
+    key(&classic, "W", true);
+    assert!((steady_speed(&classic) - 16.).abs() < 0.01);
+    key(&classic, "LeftShift", true);
+    assert!((steady_speed(&classic) - 8.).abs() < 0.01);
+    let g = spawn("tps_shoulder");
+    key(&g, "W", true);
+    key(&g, "X", true);
+    assert!((steady_speed(&g) - 20.).abs() < 0.01);
+    key(&g, "C", true);
+    assert!((steady_speed(&g) - 5.).abs() < 0.01);
+    lua(
+        &g,
+        "assert(game.Players.LocalPlayer.Character.Humanoid:GetAttribute('Crouching'))",
+    );
+    g.runtime.input("Blur", "", "End", 0., 0., 0.).unwrap();
+    assert!(steady_speed(&g) < 0.01);
+    lua(&g,"_G.ctrl=require(game.Players.LocalPlayer.PlayerScripts.PlayerModule):GetControls(); _G.ctrl.Disable()");
+    key(&g, "W", true);
+    assert!(steady_speed(&g) < 0.01);
+    lua(&g, "_G.ctrl.Enable()");
+    key(&g, "W", false);
+    key(&g, "W", true);
+    assert!((steady_speed(&g) - 16.).abs() < 0.01);
+}
+
+#[test]
+fn air_accelerates_slower_and_facing_converges() {
+    let measure = |jump| {
+        let g = spawn("tps_shoulder");
+        if jump {
+            key(&g, "Space", true);
+            tick(&g, 1. / 60., 5);
+        }
+        let start = z(&g);
+        key(&g, "W", true);
+        tick(&g, 1. / 60., 6);
+        (z(&g) - start).abs()
+    };
+    let air = measure(true);
+    assert!(air > 0.01 && air < measure(false) * 0.6, "air {air}");
+    let g = spawn("tps_shoulder");
+    key(&g, "D", true);
+    let x = "game.Players.LocalPlayer.Character.PrimaryPart.CFrame.LookVector.X";
+    tick(&g, 1. / 60., 3);
+    let early = number(&g, x);
+    tick(&g, 1. / 60., 30);
+    assert!(
+        (0.01..0.99).contains(&early) && number(&g, x) > 0.99,
+        "early {early}"
+    );
+    lua(
+        &g,
+        "game.Players.LocalPlayer.Character.Humanoid:SetAttribute('Strafing',true)",
+    );
+    tick(&g, 1. / 60., 2);
+    assert!(number(&g, x).abs() < 0.01);
+}
+
+#[test]
+fn low_step_is_walkable_but_high_step_blocks() {
+    let distance = |height: f64| {
+        let g = spawn("tps_shoulder");
+        lua(
+            &g,
+            &format!(
+                r#"local c=game.Players.LocalPlayer.Character
+local r=c.PrimaryPart
+local floor=r.Position.Y-r.Size.Y/2-c.Humanoid.HipHeight
+local p=Instance.new('Part',workspace)
+p.Anchored=true;p.Size=Vector3.new(12,{height},10)
+p.Position=Vector3.new(r.Position.X,floor+{height}/2,r.Position.Z-8)"#
+            ),
+        );
+        let start = z(&g);
+        key(&g, "W", true);
+        tick(&g, 1. / 60., 40);
+        (z(&g) - start).abs()
+    };
+    let (low, high) = (distance(0.6), distance(1.6));
+    assert!(low > 6. && high < 3.2, "low {low}, high {high}");
+}

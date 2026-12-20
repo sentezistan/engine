@@ -14,6 +14,17 @@ pub struct TransformTool {
     near: Neighbours,
 }
 
+pub(super) fn on_handle(s: &EditorSession, view: &View, pos: egui::Pos2) -> bool {
+    if s.tool == Tool::Select {
+        return false;
+    }
+    let xfs = selected_starts(s)
+        .into_iter()
+        .map(|a| a.xf)
+        .collect::<Vec<_>>();
+    !xfs.is_empty() && handle_at(&handles::build(&xfs, s.pivot, s.tool, view), pos).is_some()
+}
+
 impl TransformTool {
     /// Draws and drives the gizmo; true while the pointer is over a handle or dragging one,
     /// so the viewport does not treat the click as a selection.

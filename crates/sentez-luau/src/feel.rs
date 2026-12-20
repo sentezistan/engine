@@ -1,8 +1,8 @@
-//! Character feel presets from `data/config/character_feel.toml`, exposed to the embedded
+//! Character feel presets from `data/characters/default/movement.toml`, exposed to the embedded
 //! movement module as `engine.feel` and switchable with `engine.applyFeel(name)`.
 use mlua::{Lua, Table};
 
-const SOURCE: &str = include_str!("../../../data/config/character_feel.toml");
+const SOURCE: &str = include_str!("../../../data/characters/default/movement.toml");
 
 pub(crate) fn to_lua(lua: &Lua, v: &toml::Value) -> mlua::Result<mlua::Value> {
     use mlua::{IntoLua, Value};
@@ -30,11 +30,15 @@ pub(crate) fn to_lua(lua: &Lua, v: &toml::Value) -> mlua::Result<mlua::Value> {
 }
 
 fn parse() -> toml::Table {
-    SOURCE.parse().expect("character_feel.toml is valid")
+    SOURCE.parse().expect("movement.toml is valid")
 }
 
 fn apply_preset(lua: &Lua, feel: &Table, name: &str) -> mlua::Result<bool> {
     let doc = parse();
+    let name = doc["aliases"]
+        .get(name)
+        .and_then(toml::Value::as_str)
+        .unwrap_or(name);
     let Some(preset) = doc["presets"].get(name).and_then(toml::Value::as_table) else {
         return Ok(false);
     };

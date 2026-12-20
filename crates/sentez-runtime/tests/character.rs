@@ -262,12 +262,7 @@ fn editing_a_sub_module_changes_behaviour() {
     let g = start(&baseplate());
     assert!(walk_distance(&g) > 1.);
     let mut dm = baseplate();
-    set_source(
-        &mut dm,
-        "ControlModule",
-        "h:Move(v*(held[keys.walk]==1 and input.walk_scale or 1))",
-        "h:Move(v*0)",
-    );
+    set_source(&mut dm, "ControlModule", "h:Move(v)", "h:Move(v*0)");
     assert!(walk_distance(&start(&dm)) < 0.5);
 }
 
@@ -363,4 +358,21 @@ print(c.Humanoid.Animator.ClassName,c.HumanoidRootPart.root.pelvis.ClassName,bon
             all_lines(&g)
         );
     }
+}
+
+#[test]
+fn removing_controls_preserves_spawn_humanoid_and_camera_until_restore() {
+    let mut dm = baseplate();
+    let scripts = player_scripts(&dm);
+    let id = sentez_dom::starters::existing(&dm, scripts, "ControlModule").unwrap();
+    dm.destroy(id);
+    let g = start(&dm);
+    assert!(walk_distance(&g) < 0.1);
+    lua(&g,"local h=game.Players.LocalPlayer.Character.Humanoid; assert(h.Health>0 and workspace.CurrentCamera.CameraSubject==h); h:Move(Vector3.new(1,0,0)); assert(h.MoveDirection.X>0.99)");
+    assert_eq!(
+        g.runtime.cursor().unwrap(),
+        (false, "LockCenter".to_owned())
+    );
+    sentez_dom::starters::restore(&mut dm, scripts).unwrap();
+    assert!(walk_distance(&start(&dm)) > 1.);
 }

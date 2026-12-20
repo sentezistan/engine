@@ -3,8 +3,16 @@ Public: Enable(), Disable(), GetMoveVector(). The state lives in engine.controlS
 local engine, methods = ...
 local module = {}
 local Config = require(script.Parent.Config)
-function module.Enable() engine.controlState.enabled = true end
-function module.Disable() engine.controlState.enabled = false end
+function module.Enable()
+    local state=engine.controlState
+    if not state.enabled and state.bind then state.bind() end
+    state.enabled=true
+end
+function module.Disable()
+    local state=engine.controlState
+    state.enabled=false
+    if state.unbind then state.unbind() end
+end
 function module.GetMoveVector() return engine.controlState.moveVector end
 function module.install()
     if engine.installed[script.Name] then return end
@@ -26,7 +34,28 @@ function module.start(p,scripts)
         return Enum.ContextActionResult.Pass
     end
     local K=Enum.KeyCode
-    cas:BindActionAtPriority(names.movement_action,handle,false,input.action_priority,K[keys.forward],K[keys.left],K[keys.back],K[keys.right],K[keys.jump],K[keys.walk])
+    local f=engine.feel
+    local function gait(h,walking,sprinting,crouching)
+        local d=engine.record(h)
+        d.gait=crouching and f.max_crouch or walking and f.max_walk or sprinting and f.max_sprint or f.max_jog
+        local function flag(name,value)
+            if h:GetAttribute(name)~=value then h:SetAttribute(name,value) end
+        end
+        flag(Config.animate.crouch_attribute,crouching)
+        flag(f.sprint_attribute,sprinting and not crouching and not walking)
+    end
+    state.bind=function()
+        cas:BindActionAtPriority(names.movement_action,handle,false,input.action_priority,K[keys.forward],K[keys.left],K[keys.back],K[keys.right],K[keys.jump],K[keys.walk],K[keys.sprint],K[keys.crouch])
+    end
+    state.unbind=function()
+        cas:UnbindAction(names.movement_action)
+        table.clear(held)
+        active=false
+        state.moveVector=Vector3.new()
+        local h=p.Character and p.Character:FindFirstChildOfClass('Humanoid')
+        if h then gait(h,false,false,false); h:Move(state.moveVector); h.Jump=false end
+    end
+    if state.enabled then state.bind() end
     game:GetService('RunService').PreSimulation:Connect(function()
         if not state.enabled or not active or not p.Character then return end
         local h=p.Character:FindFirstChildOfClass('Humanoid')
@@ -42,7 +71,8 @@ function module.start(p,scripts)
         end
         if v.Magnitude>0 then v=v.Unit end
         state.moveVector=v
-        h:Move(v*(held[keys.walk]==1 and input.walk_scale or 1))
+        gait(h,held[keys.walk]==1,held[keys.sprint]==1 and v.Magnitude>0,held[keys.crouch]==1)
+        h:Move(v)
         if held[keys.jump]==1 then h.Jump=true end
         active=v.Magnitude>0 or held[keys.jump]==1
     end)

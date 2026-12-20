@@ -1,0 +1,79 @@
+use sentez_project::{place, templates};
+use sentez_runtime::Game;
+fn game() -> Game {
+    let dm =
+        templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
+    g.start();
+    tick(&g, 60);
+    g
+}
+fn tick(g: &Game, n: usize) {
+    for _ in 0..n {
+        g.tick(1. / 60.);
+    }
+}
+fn run(g: &Game, src: &str) {
+    g.runtime.run_source(&format!("local c=workspace.CurrentCamera; local r=game.Players.LocalPlayer.Character.PrimaryPart; local eye=c.CFrame.Position; {src}"),"camera probe",None).unwrap();
+}
+fn input(g: &Game, kind: &str, key: &str, state: &str) {
+    g.runtime.input(kind, key, state, 0., 0., 0.).unwrap();
+}
+#[test]
+fn spring_arm_filters_character_retracts_and_recovers() {
+    let g = game();
+    run(&g,"assert(eye.Z-r.Position.Z>7); _G.normal=eye.Z; _G.wall=Instance.new('Part',r.Parent); _G.wall.Anchored=true; _G.wall.Size=Vector3.new(30,30,1); _G.wall.Position=r.Position+Vector3.new(0,0,3)");
+    tick(&g, 12);
+    run(
+        &g,
+        "assert(math.abs(eye.Z-_G.normal)<0.1); _G.wall.Parent=workspace",
+    );
+    tick(&g, 20);
+    run(&g,"assert(eye.Z-r.Position.Z<2.5 and r.LocalTransparencyModifier>0); _G.short=eye.Z; _G.wall:Destroy()");
+    tick(&g, 2);
+    run(&g, "assert(eye.Z>_G.short and eye.Z<_G.normal-1)");
+    tick(&g, 80);
+    run(
+        &g,
+        "assert(math.abs(eye.Z-_G.normal)<0.1 and r.LocalTransparencyModifier<0.01)",
+    );
+}
+#[test]
+fn shoulder_ads_pitch_and_blur() {
+    let g = game();
+    assert_eq!(
+        g.runtime.cursor().unwrap(),
+        (false, "LockCenter".to_owned())
+    );
+    run(&g, "assert(eye.X>r.Position.X+1); _G.normal=eye");
+    input(&g, "Keyboard", "Q", "Begin");
+    tick(&g, 1);
+    run(&g, "assert(eye.X<_G.normal.X and eye.X>r.Position.X)");
+    tick(&g, 45);
+    run(&g, "assert(eye.X<r.Position.X-1)");
+    input(&g, "MouseButton2", "Unknown", "Begin");
+    tick(&g, 25);
+    run(&g,"assert(math.abs(c.FieldOfView-48)<0.1 and eye.Z<_G.normal.Z-2 and math.abs(eye.X-r.Position.X)<1.3)");
+    input(&g, "Blur", "", "End");
+    tick(&g, 25);
+    run(&g, "assert(math.abs(c.FieldOfView-70)<0.1)");
+    g.runtime.viewport(800., 600., 0., 10000., 0.).unwrap();
+    tick(&g, 30);
+    run(
+        &g,
+        "assert(math.abs(math.asin(-c.CFrame.LookVector.Y)-1.45)<0.01)",
+    );
+}
+#[test]
+fn sprint_and_crouch_camera() {
+    let g = game();
+    run(&g, "_G.y=eye.Y");
+    input(&g, "Keyboard", "C", "Begin");
+    tick(&g, 60);
+    run(&g, "assert(eye.Y<_G.y-0.65)");
+    input(&g, "Keyboard", "C", "End");
+    input(&g, "Keyboard", "W", "Begin");
+    input(&g, "Keyboard", "X", "Begin");
+    tick(&g, 45);
+    run(&g, "assert(c.FieldOfView>79 and eye.Y>_G.y-0.1)");
+}

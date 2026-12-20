@@ -139,7 +139,8 @@ impl Controls {
                 })
                 .map(|(p, b)| (p, p, Some(b)))
         };
-        self.capture(ui.ctx(), focused, request, pos);
+        let menu = ui.memory(|m| m.any_popup_open() || m.focused().is_some_and(|id| id != resp.id));
+        self.capture(ui.ctx(), focused && !(game && menu), request, pos);
         match &self.grab {
             Some(g) => (delta, !game && (shift || g.button == Some(B::Middle))),
             None => Default::default(),

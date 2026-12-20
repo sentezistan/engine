@@ -2,16 +2,31 @@
 # `base` holds every key; each preset overrides only what differs. Selected per spawn by the
 # StarterPlayer attribute named in `preset_attribute`; `default_preset` applies otherwise.
 preset_attribute = "CharacterFeelPreset"
-default_preset = "third_person"
+default_preset = "tps_shoulder"
+
+[aliases]
+third_person = "tps_shoulder"
+roblox = "roblox_classic"
 
 [base]
+max_walk = 8.0
+max_jog = 16.0
+reference_walk_speed = 16.0
+max_sprint = 16.0
+max_crouch = 5.0
+crouch_height = 2.4
+ground_friction = 0.0
+orient_to_movement = true
+sprint_attribute = "Sprinting"
+aim_attribute = "Aiming"
+strafe_attribute = "Strafing"
 fixed_step = 0.008333333333333333   # physics step of the controller; remainders carry to the next frame
 max_frame_time = 0.25               # longest frame time simulated at once
 ground_accel = 0.0                  # studs/s^2 toward the wanted velocity while grounded
 ground_decel = 0.0                  # studs/s^2 toward rest while grounded and no input
 air_accel = 0.0
 air_decel = 0.0
-turn_rate = 24.0                    # exponential facing smoothing rate (1/s)
+rotation_rate = 24.0                    # exponential facing smoothing rate (1/s)
 coyote_time = 0.0                   # seconds after leaving a ledge in which a jump is still allowed
 jump_buffer = 0.0                   # seconds a jump press is remembered before landing
 step_height = 1.1                   # tallest ledge walked up without jumping
@@ -31,14 +46,17 @@ turn_min_offset = 0.0001            # smallest horizontal move that turns the ch
 move_epsilon = 0.00001              # smallest position change that is applied
 step_epsilon = 1e-9                 # tolerance when comparing accumulated time with the fixed step
 
-[presets.roblox]
+[presets.roblox_classic]
 
-[presets.third_person]
+[presets.tps_shoulder]
+max_walk = 6.0
+max_sprint = 20.0
+ground_friction = 20.0
 ground_accel = 90.0
-ground_decel = 120.0
+ground_decel = 100.0
 air_accel = 30.0
 air_decel = 12.0
-turn_rate = 14.0
+rotation_rate = 14.0
 coyote_time = 0.12
 jump_buffer = 0.1
 max_fall_speed = 180.0
@@ -50,7 +68,7 @@ ground_accel = 160.0
 ground_decel = 220.0
 air_accel = 90.0
 air_decel = 40.0
-turn_rate = 22.0
+rotation_rate = 22.0
 coyote_time = 0.18
 jump_buffer = 0.15
 max_fall_speed = 120.0

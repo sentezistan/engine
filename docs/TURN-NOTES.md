@@ -84,3 +84,38 @@ Pixels that differ between consecutive 480x360 frames (silhouette in both frames
 Verified numerically and by looking at the images: the walk frames show alternating legs, the jump frame an airborne pose. Not verifiable here: real GPU, real keyboard, how it feels.
 
 Not done in this turn: P3 (movement presets), P4 (shoulder camera), P5 (Rust port of Players/Humanoid/Input). See the delivery summary.
+
+## F3 — Edit marquee
+
+| Capture | Setup | Result |
+|---|---|---|
+| `marquee-select.png` | Obby, Xvfb 1360×820 Studio window, Vulkan lavapipe, xdotool primary drag (370,185) → (810,493) | 369013 changed pixels (ImageMagick AE, whole window before vs held); after release Explorer highlighted six rows and Properties showed six selected. |
+
+`explorer.toml` → `[marquee]`: `intersect = true` uses intersection with the screen-aligned bounds of projected part corners; false requires every corner inside. Shift or Ctrl/Cmd toggles hits relative to the starting selection. Projection, partial inclusion, locked and search-filtered parts, toggle and undo/redo covered by unit tests. `scripts/check.sh`: 444 passed. Software rendering and synthetic input only; his doğrulanamadı.
+
+## P3–P4 — movement and shoulder camera
+
+P3 `scripts/check.sh`: 447 tests. Includes classic speed, braking, air control, low vs high step, coyote, jump buffer, crouch, sprint, focus loss, rotation and fixed step. P4 software Vulkan (lavapipe), GPU skinned test, 480×360, shadows disabled. Camera comparison includes animation differences; not an isolated camera-only pixel metric.
+
+| Capture | Eye (studs) | FOV | Changed pixels vs normal |
+|---|---|---:|---:|
+| `cam-shoulder-normal.png` | 1.650, 8.143, 8.095 | 70 | — |
+| `cam-shoulder-wall.png` | 0.594, 6.484, 2.915 | 70 | 100748 |
+| `cam-shoulder-ads.png` | 1.050, 7.197, 5.143 | 48 | 153996 |
+
+| New shoulder-camera capture | Consecutive changed pixels |
+|---|---|
+| `anim-walk-00..09` | 4929, 5461, 5310, 5677, 5633, 4551, 4605, 4711, 5031, 4897 |
+| `anim-walk-noanimate-00..09` | 1210, 1604, 1110, 1091, 1169, 384, 650, 597, 727, 324 |
+
+The previous P2 table is historical; these frames replace the walk PNGs. No hardware input or physical GPU validation; his doğrulanamadı.
+
+| Local gate | Passed | Additional checks |
+|---|---:|---|
+| Baseline c117d0c | 442 | existing 10000-frame rotation test, Animate limits present |
+| F3 | 444 | Xvfb drag / release and screen projection |
+| P3 | 447 | preset and input regression tests |
+| P4 | 451 | camera, lavapipe comparison and animation sequence |
+| Optional ControlModule | 452 | deletion, camera, Humanoid movement and Restore; both GPU walk vectors identical to P4 |
+
+P5 not ported. The default Players, Avatar, Humanoid, Movement and Input modules remain Luau and remain in defaults.toml. ControlModule can now be removed independently of CameraModule. No release or remote write.

@@ -145,6 +145,8 @@ impl Explorer {
         cache.get(&s.dm.borrow(), &self.expanded, &self.filter);
         let rows = cache.rows();
         let order = cache.order();
+        s.explorer_matches =
+            (!self.filter.trim().is_empty()).then(|| order.iter().copied().collect());
         let panel = ui.available_rect_before_wrap();
         if let Some(p) = ui.input(|i| {
             i.pointer

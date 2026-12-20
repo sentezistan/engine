@@ -73,6 +73,7 @@ end
 function engine.input(kind,name,state,x,y,z)
     if not uis then return end
     if kind==Config.player.names.blur_input then
+        if engine.blurCamera then engine.blurCamera() end
         for key in table.clone(keys) do engine.input('Keyboard',key,'End',x,y,0) end
         return
     end

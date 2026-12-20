@@ -64,7 +64,12 @@ pub fn extract(dm: &DataModel, id: InstanceId) -> Option<SkinnedDraw> {
             local.rotation *= Quat::from_mat3(&delta.rotation);
         }
     }
+    let fade = dm
+        .property(id, n::LocalTransparencyModifier)
+        .and_then(|v| v.as_f64())
+        .unwrap_or_default();
     Some(SkinnedDraw {
+        opacity: (1.0 - fade as f32).clamp(0., 1.),
         id,
         palette: asset.palette(origin, &locals),
         asset,

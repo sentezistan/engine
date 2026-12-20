@@ -169,6 +169,7 @@ impl SkinnedAsset {
 /// One posed instance of a shared asset.
 #[derive(Clone, Debug)]
 pub struct SkinnedDraw {
+    pub opacity: f32,
     pub id: InstanceId,
     pub asset: Arc<SkinnedAsset>,
     pub palette: Vec<Mat4>,

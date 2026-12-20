@@ -18,3 +18,7 @@
 - Delete the Animate script and the character still spawns and moves, in its bind pose.
 - Animate reads its settings through `Players.LocalPlayer.PlayerScripts.Config`; if that module is deleted it does nothing.
 - Known limits: the bands are not phase-synchronised, and the reference speeds in the toml are estimates not tuned by eye.
+
+## Movement integration
+
+The TPS standing bands reference 6, 16 and 20 studs/s for walk, jog and sprint. Crouch uses 5 studs/s and the Humanoid `Crouching` attribute. When retuning `data/characters/default/movement.toml`, check `data/config/animate.toml` too. The reference speeds are not tuned by eye and bands are not phase-synchronised. The latest shoulder-camera captures and the no-Animate control are tabulated in TURN-NOTES.md.

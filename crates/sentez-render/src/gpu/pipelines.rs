@@ -387,7 +387,7 @@ impl Pipelines {
             &scene_mod,
             "vs_skin",
             Some("fs_skin"),
-            None,
+            Some(BlendState::ALPHA_BLENDING),
             depth_state(true, CompareFunction::Greater, DepthBiasState::default()),
             msaa,
         );

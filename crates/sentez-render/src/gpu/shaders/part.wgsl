@@ -146,6 +146,7 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
 }
 
 struct SOut {
+    @location(4) opacity: f32,
     @builtin(position) pos: vec4<f32>,
     @location(0) world: vec3<f32>,
     @location(1) normal: vec3<f32>,
@@ -160,6 +161,7 @@ fn vs_skin(v: SIn) -> SOut {
     o.pos = g.view_proj * vec4<f32>(w, 1.0);
     o.world = w;
     o.normal = skin_normal(v);
+    o.opacity = bitcast<f32>(v.inst.y);
     o.color = v.color.rgb;
     o.pbr = v.pbr;
     return o;
@@ -201,5 +203,5 @@ fn fs_skin(in: SOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
     let dist = length(to_eye);
     let fog = 1.0 - exp(-dist * g.eye.w);
     premult = mix(premult, fog_color(to_eye / max(dist, 1e-4)), fog);
-    return vec4<f32>(premult, 1.0);
+    return vec4<f32>(premult, in.opacity);
 }

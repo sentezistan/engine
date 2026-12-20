@@ -24,13 +24,13 @@ use sentez_dom::DataModel;
 use sentez_render::DrawPart;
 use sentez_types::glam::Mat3;
 #[derive(Clone, Copy)]
-struct Bounds {
+pub(super) struct Bounds {
     center: Vec3,
     axes: Mat3,
     half: Vec3,
 }
 impl Bounds {
-    fn part(p: &DrawPart) -> Self {
+    pub(super) fn part(p: &DrawPart) -> Self {
         Self {
             center: p.cframe.position.to_glam(),
             axes: p.cframe.rotation,
@@ -53,16 +53,20 @@ impl Bounds {
             axes: Mat3::IDENTITY,
         }
     }
-    fn draw(self, painter: &Painter, view: &View, alpha: f32) {
-        let st = &style().selection;
-        let eye = self.axes.transpose() * (view.camera.eye - self.center);
+    pub(super) fn corners(self, view: &View) -> [Option<egui::Pos2>; 8] {
         let sign = |i: usize, bit: usize| if i & bit == 0 { -1. } else { 1. };
-        let corners: [_; 8] = std::array::from_fn(|i| {
+        std::array::from_fn(|i| {
             view.project(
                 self.center
                     + self.axes * (Vec3::new(sign(i, 1), sign(i, 2), sign(i, 4)) * self.half),
             )
-        });
+        })
+    }
+    fn draw(self, painter: &Painter, view: &View, alpha: f32) {
+        let st = &style().selection;
+        let eye = self.axes.transpose() * (view.camera.eye - self.center);
+        let sign = |i: usize, bit: usize| if i & bit == 0 { -1. } else { 1. };
+        let corners = self.corners(view);
         for (a, b) in EDGES {
             if let (Some(pa), Some(pb)) = (corners[a], corners[b]) {
                 let front = (0..3).any(|axis| {
