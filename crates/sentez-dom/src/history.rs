@@ -37,6 +37,7 @@ impl Op {
 }
 
 struct Transaction {
+    state: usize,
     label: String,
     ops: Vec<Op>,
     selection: Option<(Vec<InstanceId>, Vec<InstanceId>)>,
@@ -44,18 +45,32 @@ struct Transaction {
 
 #[derive(Default)]
 pub struct History {
+    next: usize,
+    saved: usize,
     undo: Vec<Transaction>,
     redo: Vec<Transaction>,
 }
 
 impl History {
+    fn state(&self) -> usize {
+        self.undo.last().map(|t| t.state).unwrap_or_default()
+    }
+    pub fn mark_saved(&mut self) {
+        self.saved = self.state();
+    }
+    pub fn is_dirty(&self) -> bool {
+        self.saved != self.state()
+    }
+
     /// Pushes a finished recording. Empty recordings are ignored.
     pub fn commit(&mut self, label: impl Into<String>, ops: Vec<Op>) {
         if ops.is_empty() {
             return;
         }
         self.redo.clear();
+        self.next += 1;
         self.undo.push(Transaction {
+            state: self.next,
             label: label.into(),
             ops,
             selection: None,
@@ -71,6 +86,7 @@ impl History {
         if before != after {
             self.redo.clear();
             self.undo.push(Transaction {
+                state: self.state(),
                 label: label.into(),
                 ops: Vec::new(),
                 selection: Some((before, after)),
@@ -120,8 +136,7 @@ impl History {
     }
 
     pub fn clear(&mut self) {
-        self.undo.clear();
-        self.redo.clear();
+        *self = Self::default();
     }
 }
 
@@ -129,7 +144,11 @@ impl History {
     /// Folds `ops` into the newest transaction (used to merge a drag into one undo step).
     pub fn extend_last(&mut self, ops: Vec<Op>) {
         match self.undo.last_mut() {
-            Some(t) => t.ops.extend(ops),
+            Some(t) => {
+                self.next += 1;
+                t.state = self.next;
+                t.ops.extend(ops);
+            }
             None => self.commit("Edit", ops),
         }
         self.redo.clear();

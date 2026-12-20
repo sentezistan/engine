@@ -187,6 +187,8 @@ impl EditorSession {
                     recovery.visible = false;
                 }
                 self.path = Some(path);
+                self.history.mark_saved();
+                self.last_edit = None;
                 self.dirty = false;
                 self.documents.baseline.clear();
             }
@@ -214,6 +216,16 @@ impl EditorSession {
         merge_key: Option<String>,
         f: impl FnOnce(&mut DataModel) -> R,
     ) -> R {
+        self.edit_at(label, merge_key, f, Instant::now())
+    }
+
+    fn edit_at<R>(
+        &mut self,
+        label: &str,
+        merge_key: Option<String>,
+        f: impl FnOnce(&mut DataModel) -> R,
+        now: Instant,
+    ) -> R {
         if self.play.is_some() {
             return f(&mut self.dm.borrow_mut());
         }
@@ -228,7 +240,9 @@ impl EditorSession {
         }
         self.dirty = true;
         let merge = match (&merge_key, &self.last_edit) {
-            (Some(k), Some((lk, t))) => k == lk && t.elapsed().as_millis() < 600,
+            (Some(k), Some((lk, t))) => {
+                k == lk && now.saturating_duration_since(*t).as_millis() < 600
+            }
             _ => false,
         };
         if merge {
@@ -236,7 +250,7 @@ impl EditorSession {
         } else {
             self.history.commit(label, ops);
         }
-        self.last_edit = merge_key.map(|k| (k, Instant::now()));
+        self.last_edit = merge_key.map(|k| (k, now));
         r
     }
 
@@ -267,7 +281,7 @@ impl EditorSession {
         if let Some(ids) = target {
             self.selection = ids;
         } else if changed {
-            self.dirty = true;
+            self.dirty = self.history.is_dirty();
         }
     }
     pub fn redo(&mut self) {
@@ -278,7 +292,7 @@ impl EditorSession {
         if let Some(ids) = target {
             self.selection = ids;
         } else if changed {
-            self.dirty = true;
+            self.dirty = self.history.is_dirty();
         }
     }
 
@@ -480,6 +494,35 @@ pub(crate) fn find_container(dm: &mut DataModel, name: &str) -> Option<InstanceI
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn save_boundary() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = EditorSession::new();
+        s.insert("Part");
+        let id = s.primary().unwrap();
+        let start = Instant::now();
+        let rename = |s: &mut EditorSession, value: &str, time| {
+            s.edit_at(
+                "Name",
+                Some("Name".into()),
+                |dm| dm.set_property(id, "Name", Variant::String(value.into())),
+                time,
+            )
+            .unwrap();
+        };
+        rename(&mut s, "A", start);
+        rename(&mut s, "B", start);
+        s.save_to(dir.path().join("saved.snplace"));
+        assert!(!s.dirty);
+        rename(&mut s, "C", start + std::time::Duration::from_millis(100));
+        s.undo();
+        assert_eq!(s.dm.borrow().name(id), "B");
+        assert!(!s.dirty);
+        s.redo();
+        assert_eq!(s.dm.borrow().name(id), "C");
+        assert!(s.dirty);
+    }
 
     #[test]
     fn failed_save_keeps_dirty_and_path() {
