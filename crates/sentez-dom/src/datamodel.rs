@@ -574,13 +574,25 @@ impl DataModel {
 
     /// `Instance:Clone()`. Returns `None` if the instance (or root of the clone) is not Archivable.
     pub fn clone_instance(&mut self, id: InstanceId) -> Option<InstanceId> {
-        if !self.is_archivable(id) {
-            return None;
+        self.clone_forest(&[id]).ok()?.pop()
+    }
+
+    /// Clone disjoint roots together. References outside the copied forest keep their targets.
+    pub fn clone_forest(
+        &mut self,
+        roots: &[InstanceId],
+    ) -> std::result::Result<Vec<InstanceId>, InstanceId> {
+        for &id in roots {
+            if !self.exists(id) || !self.is_archivable(id) {
+                return Err(id);
+            }
         }
         let mut map = HashMap::new();
-        let new_root = self.clone_rec(id, &mut map)?;
-        // Re-point Instance references that stayed inside the cloned subtree.
-        for new in map.values().copied().collect::<Vec<_>>() {
+        let copies = roots
+            .iter()
+            .map(|&id| self.clone_rec(id, &mut map).ok_or(id))
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        for &new in map.values() {
             if let Some(inst) = self.instances.get_mut(&new) {
                 for v in inst.props.values_mut() {
                     if let Variant::Ref(Some(r)) = v {
@@ -591,7 +603,7 @@ impl DataModel {
                 }
             }
         }
-        Some(new_root)
+        Ok(copies)
     }
 
     pub fn is_archivable(&self, id: InstanceId) -> bool {

@@ -115,16 +115,11 @@ impl EditorSession {
                 return Err(reason(&dm, id));
             }
         }
-        let mut ready = Vec::with_capacity(ids.len());
-        for &id in ids {
-            let Some(copy) = dm.clone_instance(id) else {
-                for (clone, _) in ready {
-                    dm.destroy(clone);
-                }
-                return Err(reason(&dm, id));
-            };
-            ready.push((copy, dm.parent(id)));
-        }
+        let copies = dm.clone_forest(ids).map_err(|id| reason(&dm, id))?;
+        let ready = copies
+            .into_iter()
+            .zip(ids.iter().map(|&id| dm.parent(id)))
+            .collect();
         for (old, _) in std::mem::replace(&mut self.clipboard, ready) {
             if dm.exists(old) {
                 dm.destroy(old);
@@ -168,7 +163,8 @@ impl EditorSession {
         }
         let target = self.primary();
         let created = self.edit("Paste", None, |dm| {
-            let mut out = Vec::new();
+            let mut roots = Vec::new();
+            let mut parents = Vec::new();
             for (clip, origin) in items {
                 let parent = if into_selection {
                     target
@@ -177,16 +173,27 @@ impl EditorSession {
                         .filter(|o| dm.exists(*o) && dm.is_in_game(*o))
                         .or_else(|| dm.get_service(sentez_types::names::Workspace).ok())
                 };
-                let Some(parent) = parent else { continue };
-                let class = dm.class(clip).unwrap_or("").to_owned();
-                let parent_class = dm.class(parent).unwrap_or("").to_owned();
-                if !parenting::allowed(&dm.db().clone(), &class, &parent_class) {
-                    continue;
+                let Some(parent) = parent else {
+                    return Vec::new();
+                };
+                let (Some(class), Some(parent_class)) = (dm.class(clip), dm.class(parent)) else {
+                    return Vec::new();
+                };
+                if !parenting::allowed(dm.db(), class, parent_class) {
+                    return Vec::new();
                 }
-                if let Some(copy) = dm.clone_instance(clip) {
-                    if dm.set_parent(copy, Some(parent)).is_ok() {
-                        out.push(copy);
+                roots.push(clip);
+                parents.push(parent);
+            }
+            let Ok(out) = dm.clone_forest(&roots) else {
+                return Vec::new();
+            };
+            for (&copy, parent) in out.iter().zip(parents) {
+                if dm.set_parent(copy, Some(parent)).is_err() {
+                    for id in out {
+                        dm.destroy(id);
                     }
+                    return Vec::new();
                 }
             }
             out
@@ -331,6 +338,54 @@ mod tests {
             assert_eq!(dm.children(created[0]).len(), 1);
             assert_eq!(dm.descendants(created[0]).len(), 2);
         }
+    }
+
+    fn linked_forest(paste: bool) {
+        let mut s = EditorSession::new();
+        let ws = workspace(&s);
+        let a = s.insert_into("ObjectValue", ws).unwrap();
+        let b = s.insert_into("ObjectValue", ws).unwrap();
+        let c = s.insert_into("Part", ws).unwrap();
+        let external = s.insert_into("ObjectValue", a).unwrap();
+        for (owner, target) in [(a, b), (b, a), (external, c)] {
+            s.dm.borrow_mut()
+                .set_property(owner, "Value", Variant::Ref(Some(target)))
+                .unwrap();
+        }
+        s.selection = vec![a, b];
+        if paste {
+            s.copy_selection();
+            s.paste(false);
+        } else {
+            s.duplicate_selection();
+        }
+        let [x, y] = s.selection[..] else { panic!() };
+        assert_ne!(a, x);
+        assert_ne!(b, y);
+        let dm = s.dm.borrow();
+        for (owner, target) in [
+            (x, y),
+            (y, x),
+            (dm.children(x)[0], c),
+            (a, b),
+            (b, a),
+            (external, c),
+        ] {
+            assert_eq!(
+                dm.property(owner, "Value"),
+                Some(Variant::Ref(Some(target)))
+            );
+        }
+    }
+
+    #[test]
+    fn audit_forest_duplicate() {
+        linked_forest(false);
+    }
+
+    #[test]
+    fn audit_forest_paste() {
+        linked_forest(true);
     }
 
     fn workspace(s: &EditorSession) -> InstanceId {

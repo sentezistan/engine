@@ -328,14 +328,18 @@ impl EditorSession {
     }
 
     pub fn duplicate_selection(&mut self) {
-        let ids = self.selection.clone();
+        let mut ids = self.movable_selection();
         let created = self.edit("Duplicate", None, |dm| {
-            let mut out = Vec::new();
-            for id in ids {
-                if let Some(c) = dm.clone_instance(id) {
-                    let parent = dm.parent(id);
-                    let _ = dm.set_parent(c, parent);
-                    out.push(c);
+            ids.retain(|&id| dm.is_archivable(id));
+            let Ok(out) = dm.clone_forest(&ids) else {
+                return Vec::new();
+            };
+            for (&copy, id) in out.iter().zip(ids) {
+                if dm.set_parent(copy, dm.parent(id)).is_err() {
+                    for id in out {
+                        dm.destroy(id);
+                    }
+                    return Vec::new();
                 }
             }
             out
