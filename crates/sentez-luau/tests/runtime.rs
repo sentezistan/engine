@@ -430,6 +430,7 @@ fn original_avatar_and_starter_copies() {
     rt.run_source(
         r#"
 local sp=game:GetService('StarterPlayer')
+sp:SetAttribute('RigType','primitive')
 for _,folder in {sp.StarterPlayerScripts,sp.StarterCharacterScripts} do
 local script=Instance.new('LocalScript',folder)
 script.Source='print(script.Parent.ClassName)'

@@ -57,6 +57,13 @@ function engine.avatar(cf)
         copy('StarterCharacterScripts',c)
         return c,c:FindFirstChildOfClass('Humanoid')
     end
+    local settings=Config.player.character
+    local selected=starter():GetAttribute(settings.rig_attribute) or settings.default_rig
+    if selected~=settings.primitive_rig then
+        local c,h=engine.mannequin(cf)
+        copy('StarterCharacterScripts',c)
+        return c,h
+    end
     local c=Instance.new('Model')
     local root=Instance.new('Part',c)
     root.Name=layout.root.name
@@ -78,6 +85,7 @@ function engine.avatar(cf)
         joint.C0=joint.Part0.CFrame:ToObjectSpace(part.CFrame)
     end
     local h=Instance.new('Humanoid',c)
+    h:SetAttribute(settings.rig_attribute,selected)
     Instance.new('Animator',h)
     copy('StarterCharacterScripts',c)
     return c,h

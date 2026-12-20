@@ -171,8 +171,7 @@ impl Properties {
                 }
             });
         self.collected.groups = groups;
-        if self.reference.is_some() {
-            let target = self.reference.as_mut().expect("checked above");
+        if let Some(target) = self.reference.as_mut() {
             let candidates = reference::candidates(s, &target.expected_class, &target.query);
             let mut open = true;
             let choice = reference_picker(

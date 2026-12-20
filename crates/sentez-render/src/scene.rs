@@ -58,12 +58,16 @@ fn shape_of(dm: &DataModel, id: InstanceId) -> Shape {
 
 pub fn extract(dm: &DataModel) -> Scene {
     let mut parts = Vec::new();
+    let mut skinned = Vec::new();
     if let Some(ws) = dm.find_service(sentez_types::names::Workspace) {
         for id in dm.descendants(ws) {
             if !dm.is_a(id, sentez_types::names::BasePart)
                 || dm.is_a(id, sentez_types::names::Terrain)
             {
                 continue;
+            }
+            if let Some(draw) = crate::character::extract(dm, id) {
+                skinned.push(draw);
             }
             let transparency = dm
                 .property(id, sentez_types::names::Transparency)
@@ -123,7 +127,7 @@ pub fn extract(dm: &DataModel) -> Scene {
             .and_then(|v| v.as_bool())
             .unwrap_or_default(),
         parts,
-        skinned: Vec::new(),
+        skinned,
         sky,
         sky_settings,
         light_dir: -to_sun,

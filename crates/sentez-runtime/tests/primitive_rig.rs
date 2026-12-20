@@ -8,7 +8,7 @@ fn spawned() -> Game {
     let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
     g.start();
     g.runtime
-        .run_source("game.Players.LocalPlayer:LoadCharacter()", "probe", None)
+        .run_source("game.StarterPlayer:SetAttribute('RigType','primitive');game.Players.LocalPlayer:LoadCharacter()", "probe", None)
         .unwrap();
     for _ in 0..10 {
         g.tick(1. / 60.);

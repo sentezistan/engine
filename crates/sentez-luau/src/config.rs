@@ -8,7 +8,8 @@ macro_rules! data_file {
     };
 }
 
-const FILES: [(&str, &str); 2] = [
+const FILES: &[(&str, &str)] = &[
+    data_file!("default_rig", "../../../data/characters/default/rig.toml"),
     data_file!("player", "../../../data/config/player.toml"),
     data_file!(
         "primitive_rig",
@@ -18,7 +19,7 @@ const FILES: [(&str, &str); 2] = [
 
 pub fn install(lua: &Lua, engine: &Table) -> mlua::Result<()> {
     let config = lua.create_table()?;
-    for (stem, source) in FILES {
+    for &(stem, source) in FILES {
         let doc: toml::Table = source
             .parse()
             .map_err(|e| mlua::Error::runtime(format!("{stem}: {e}")))?;

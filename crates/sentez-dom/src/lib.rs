@@ -4,6 +4,7 @@
 //! a change reads [`DomEvent`]s from [`DataModel::drain_events`]; everything that wants an
 //! undoable change goes through [`DataModel::begin_recording`] / [`History`].
 
+pub mod character;
 mod coerce;
 mod datamodel;
 mod error;

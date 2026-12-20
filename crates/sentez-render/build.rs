@@ -174,6 +174,13 @@ fn load_target_sizes(materials_toml: &Path) -> (u32, HashMap<String, u32>) {
 fn main() {
     catalog();
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let character = manifest.join("../../data/characters/default");
+    let rig = character.join("rig.toml");
+    println!("cargo:rerun-if-changed={}", rig.display());
+    let table: toml::Table = std::fs::read_to_string(rig).unwrap().parse().unwrap();
+    let asset = character.join(table["source"].as_str().unwrap());
+    println!("cargo:rerun-if-changed={}", asset.display());
+    println!("cargo:rustc-env=SENTEZ_CHARACTER={}", asset.display());
     let tex_dir = manifest.join("../../data/materials/textures");
     let mat_toml = manifest.join("../../data/materials/materials.toml");
     println!("cargo:rerun-if-changed={}", tex_dir.display());

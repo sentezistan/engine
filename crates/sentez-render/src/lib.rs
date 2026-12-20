@@ -15,6 +15,7 @@
 //! * `style`   — viewport look loaded from `data/theme/viewport.toml`.
 
 pub mod camera;
+mod character;
 pub mod cull;
 pub mod depth;
 #[cfg(feature = "egui")]

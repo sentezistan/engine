@@ -214,3 +214,48 @@ fn shadow_map_follows_the_pose() {
     assert!(gpu.renderer.stats().shadow_drawn);
     assert!(differing(&a, &b) > 300);
 }
+
+#[test]
+fn play_mannequin() {
+    use sentez_project::{place, templates};
+    use sentez_types::{names as n, Variant};
+    let dm =
+        templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let g = sentez_runtime::Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
+    assert!(sentez_render::scene::extract(&g.dm.borrow())
+        .skinned
+        .is_empty());
+    g.start();
+    for _ in 0..30 {
+        g.tick(1. / 60.);
+    }
+    let dm = g.dm.borrow();
+    let mut scene = sentez_render::scene::extract(&dm);
+    assert_eq!(scene.skinned.len(), 1);
+    assert_eq!(scene.skinned[0].palette.len(), 65);
+    let ws = dm.find_service(n::Workspace).unwrap();
+    let Some(Variant::Ref(Some(camera))) = dm.property(ws, n::CurrentCamera) else {
+        panic!("missing Play camera")
+    };
+    let cf = dm.property(camera, n::CFrame).unwrap().as_cframe().unwrap();
+    let look = -cf.rotation.z_axis;
+    let cam = Camera {
+        eye: cf.position.to_glam(),
+        yaw: (-look.x).atan2(-look.z),
+        pitch: look.y.asin(),
+        fov_degrees: dm
+            .property(camera, n::FieldOfView)
+            .unwrap()
+            .as_f64()
+            .unwrap() as f32,
+    };
+    let Some(mut gpu) = headless() else { return };
+    scene.global_shadows = false;
+    let live = gpu.render_image(&scene, &cam, W, H);
+    scene.skinned.clear();
+    let empty = gpu.render_image(&scene, &cam, W, H);
+    let pixels = differing(&live, &empty);
+    println!("Play mannequin pixels without shadows: {pixels}");
+    save("play-mannequin", &live);
+    assert!(pixels > 1000);
+}

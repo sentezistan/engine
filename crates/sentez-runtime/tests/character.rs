@@ -334,3 +334,33 @@ fn circular_require_is_an_error_not_a_hang() {
         all_lines(&g)
     );
 }
+
+#[test]
+fn default_skeleton_survives_missing_client_scripts() {
+    use sentez_dom::{character::RIG, starters};
+    for (character, script) in [(true, "Animate"), (false, "PlayerModule")] {
+        let mut dm = baseplate();
+        let parent = starters::container(&dm, character).unwrap();
+        dm.destroy(starters::existing(&dm, parent, script).unwrap());
+        let g = start(&dm);
+        frames(&g, 10);
+        lua(
+            &g,
+            r#"
+local c=game.Players.LocalPlayer.Character
+local bones,parts=0,0
+for _,item in c:GetDescendants() do
+    if item:IsA('Bone') then bones+=1 end
+    if item:IsA('BasePart') then parts+=1 end
+end
+print(c.Humanoid.Animator.ClassName,c.HumanoidRootPart.root.pelvis.ClassName,bones,parts,c:FindFirstChild('Animate')~=nil)
+"#,
+        );
+        assert_eq!(
+            last_line(&g),
+            format!("Animator Bone {} 1 {}", RIG.bone.len(), !character),
+            "{:?}",
+            all_lines(&g)
+        );
+    }
+}

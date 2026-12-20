@@ -32,7 +32,6 @@ pub fn signature_at(a: &Analysis, caret: usize, db: &ClassDb) -> Option<Signatur
             '{' | '[' if depth == 0 => commas = 0,
             '(' | '{' | '[' => depth -= 1,
             ',' if depth == 0 => commas += 1,
-            '\n' if a.chars[..i].iter().rev().take(1).all(|c| *c == '\n') && false => return None,
             _ => {}
         }
     };

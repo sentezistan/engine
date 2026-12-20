@@ -11,6 +11,18 @@ use std::rc::Rc;
 
 pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<()> {
     let engine = lua.create_table()?;
+    let state = shared.clone();
+    engine.set(
+        "mannequin",
+        lua.create_function(move |lua, cf: UserDataRef<crate::datatypes::LCFrame>| {
+            let (model, h) = sentez_dom::character::mannequin(&mut state.dm.borrow_mut(), cf.0)
+                .map_err(mlua::Error::external)?;
+            Ok((
+                instance_to_lua(lua, &state, model)?,
+                instance_to_lua(lua, &state, h)?,
+            ))
+        })?,
+    )?;
     let s = shared.clone();
     engine.set(
         "create",

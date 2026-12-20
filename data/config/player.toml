@@ -59,3 +59,14 @@ services_missing = "The Players module is not in StarterPlayerScripts; character
 services_failed = "The Players module failed to load: "
 player_module_missing = "PlayerModule is not in StarterPlayerScripts; the default player controls were not loaded. Use Restore Default Player Scripts to bring them back."
 player_module_failed = "PlayerModule failed to load, default player controls are off: "
+
+[character]
+rig_attribute = "RigType"
+default_rig = "mannequin"
+primitive_rig = "primitive"
+source_attribute = "CharacterSkin"
+part_attribute = "RetargetPart"
+root_name = "HumanoidRootPart"
+root_size = [1.8, 2.0, 0.9]
+height = 6.0
+facing_degrees = 180.0
