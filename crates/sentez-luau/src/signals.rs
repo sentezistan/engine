@@ -231,6 +231,7 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
                             fire(lua, shared, id, &key, MultiValue::new());
                         }
                     }
+                    DomEvent::TagChanged { .. } => {}
                     DomEvent::Destroying { id } => {
                         if has_listeners(shared, id, "Destroying") {
                             fire(lua, shared, id, "Destroying", MultiValue::new());

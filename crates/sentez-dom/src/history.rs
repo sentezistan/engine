@@ -8,6 +8,17 @@ use sentez_types::{InstanceId, Variant};
 
 #[derive(Clone, Debug)]
 pub enum Op {
+    Attribute {
+        id: InstanceId,
+        name: String,
+        old: Option<Variant>,
+        new: Option<Variant>,
+    },
+    Tag {
+        id: InstanceId,
+        tag: String,
+        present: bool,
+    },
     SetProperty {
         id: InstanceId,
         name: String,
@@ -24,6 +35,10 @@ pub enum Op {
 impl Op {
     fn apply(&self, dm: &mut DataModel, forward: bool) {
         match self {
+            Op::Attribute { id, name, old, new } => {
+                dm.set_attribute(*id, name, if forward { new } else { old }.clone())
+            }
+            Op::Tag { id, tag, present } => dm.set_tag(*id, tag, forward == *present),
             Op::SetProperty { id, name, old, new } => {
                 let v = if forward { new } else { old };
                 let _ = dm.set_property_raw(*id, name, v.clone());

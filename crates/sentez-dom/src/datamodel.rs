@@ -531,26 +531,56 @@ impl DataModel {
         let Some(inst) = self.instances.get_mut(&id) else {
             return;
         };
-        let changed = match value {
-            Some(v) => inst.attributes.insert(name.to_owned(), v.clone()) != Some(v),
-            None => inst.attributes.remove(name).is_some(),
-        };
-        if changed {
-            self.push_event(DomEvent::AttributeChanged {
+        let old = inst.attributes.get(name).cloned();
+        if old == value {
+            return;
+        }
+        if let Some(rec) = &mut self.recording {
+            rec.push(Op::Attribute {
                 id,
-                name: name.to_owned(),
+                name: name.into(),
+                old,
+                new: value.clone(),
             });
         }
-    }
-
-    pub fn add_tag(&mut self, id: InstanceId, tag: &str) {
-        if let Some(i) = self.instances.get_mut(&id) {
-            i.tags.insert(tag.to_owned());
+        if let Some(v) = value {
+            inst.attributes.insert(name.into(), v);
+        } else {
+            inst.attributes.remove(name);
         }
+        self.push_event(DomEvent::AttributeChanged {
+            id,
+            name: name.into(),
+        });
+    }
+    pub fn add_tag(&mut self, id: InstanceId, tag: &str) {
+        self.set_tag(id, tag, true);
     }
     pub fn remove_tag(&mut self, id: InstanceId, tag: &str) {
-        if let Some(i) = self.instances.get_mut(&id) {
-            i.tags.remove(tag);
+        self.set_tag(id, tag, false);
+    }
+    pub(crate) fn set_tag(&mut self, id: InstanceId, tag: &str, present: bool) {
+        let Some(inst) = self.instances.get_mut(&id) else {
+            return;
+        };
+        let changed = if present {
+            inst.tags.insert(tag.into())
+        } else {
+            inst.tags.remove(tag)
+        };
+        if changed {
+            if let Some(rec) = &mut self.recording {
+                rec.push(Op::Tag {
+                    id,
+                    tag: tag.into(),
+                    present,
+                });
+            }
+            self.push_event(DomEvent::TagChanged {
+                id,
+                tag: tag.into(),
+                present,
+            });
         }
     }
     pub fn has_tag(&self, id: InstanceId, tag: &str) -> bool {

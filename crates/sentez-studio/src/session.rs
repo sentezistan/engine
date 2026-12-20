@@ -496,6 +496,68 @@ mod tests {
     use super::*;
 
     #[test]
+    fn metadata_history() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("meta.snplace");
+        let mut s = EditorSession::new();
+        s.insert("Part");
+        let id = s.primary().unwrap();
+        s.save_to(path.clone());
+        let rev = s.dm.borrow().revision();
+        s.edit("tag", None, |dm| dm.add_tag(id, "one"));
+        assert_ne!(rev, s.dm.borrow().revision());
+        assert!(s.dirty);
+        s.undo();
+        assert!(!s.dm.borrow().has_tag(id, "one") && !s.dirty);
+        s.redo();
+        assert!(s.dm.borrow().has_tag(id, "one"));
+        s.edit("attribute", None, |dm| {
+            dm.set_attribute(id, "flag", Some(Variant::Bool(false)))
+        });
+        s.undo();
+        assert!(s.dm.borrow().attribute(id, "flag").is_none());
+        s.redo();
+        s.edit("change", None, |dm| {
+            dm.remove_tag(id, "one");
+            dm.add_tag(id, "two");
+            dm.set_attribute(id, "flag", Some(Variant::Bool(true)));
+        });
+        s.undo();
+        assert!(s.dm.borrow().has_tag(id, "one"));
+        assert_eq!(
+            s.dm.borrow().attribute(id, "flag"),
+            Some(&Variant::Bool(false))
+        );
+        s.redo();
+        s.save_to(path.clone());
+        let rev = s.dm.borrow().revision();
+        s.edit("noop", None, |dm| {
+            dm.remove_tag(id, "one");
+            dm.add_tag(id, "two");
+            dm.set_attribute(id, "flag", Some(Variant::Bool(true)));
+        });
+        assert!(!s.dirty);
+        assert_eq!(rev, s.dm.borrow().revision());
+        s.edit("remove", None, |dm| {
+            dm.remove_tag(id, "two");
+            dm.set_attribute(id, "flag", None);
+        });
+        s.undo();
+        assert!(!s.dirty && s.dm.borrow().has_tag(id, "two"));
+        assert_eq!(
+            s.dm.borrow().attribute(id, "flag"),
+            Some(&Variant::Bool(true))
+        );
+        s.redo();
+        assert!(s.dirty && !s.dm.borrow().has_tag(id, "two"));
+        assert!(s.dm.borrow().attribute(id, "flag").is_none());
+        s.open(path);
+        let dm = s.dm.borrow();
+        let loaded = dm.tagged("two")[0];
+        assert_eq!(dm.attribute(loaded, "flag"), Some(&Variant::Bool(true)));
+    }
+
+    #[test]
     fn save_boundary() {
         let dir = tempfile::tempdir().unwrap();
         let mut s = EditorSession::new();

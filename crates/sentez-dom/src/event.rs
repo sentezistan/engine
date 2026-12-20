@@ -4,6 +4,11 @@ use sentez_types::InstanceId;
 /// replication) translate these into their own notifications.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DomEvent {
+    TagChanged {
+        id: InstanceId,
+        tag: String,
+        present: bool,
+    },
     ChildAdded {
         parent: InstanceId,
         child: InstanceId,
