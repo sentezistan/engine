@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fixture tests for audit-data.py tokenizers and classifier."""
+from collections import Counter
 import importlib.util
 import re
 from pathlib import Path
@@ -38,6 +39,31 @@ assert audit.classify_string('Players', 'luau', api) is None
 assert audit.classify_string('idle_loop', 'luau', api) == 'name/key string'
 assert audit.match_rule(('a/b.rs', 3, 'x', 'numeric literal'), [{'file': 'a/*.rs', 'value': 'x'}]) == 0
 assert audit.match_rule(('a/b.rs', 3, 'y', 'numeric literal'), [{'file': 'a/*.rs', 'value': 'x'}]) is None
+def idents(*vs):
+    return audit.identity_counts([(f, line, value, kind) for f, line, value, kind in vs])
+
+
+base = idents(('a.rs', 1, '0.5', 'numeric literal'), ('a.rs', 9, 'Hello world', 'user-visible text'), ('b.rs', 2, '7', 'numeric literal'))
+moved = idents(('a.rs', 40, '0.5', 'numeric literal'), ('a.rs', 3, 'Hello world', 'user-visible text'), ('b.rs', 70, '7', 'numeric literal'))
+assert audit.compare_baseline(moved, base) == ({}, {}), 'moving lines must be accepted'
+swapped = idents(('a.rs', 1, '0.9', 'numeric literal'), ('a.rs', 9, 'Hello world', 'user-visible text'), ('b.rs', 2, '7', 'numeric literal'))
+worse, stale = audit.compare_baseline(swapped, base)
+assert list(worse['a.rs']) == [('numeric literal', '0.9')] and list(stale['a.rs']) == [('numeric literal', '0.5')], (worse, stale)
+retyped = idents(('a.rs', 1, '0.5', 'user-visible text'), ('a.rs', 9, 'Hello world', 'user-visible text'), ('b.rs', 2, '7', 'numeric literal'))
+assert all(audit.compare_baseline(retyped, base)), 'a kind change is a swap'
+moved_file = idents(('a.rs', 1, '0.5', 'numeric literal'), ('a.rs', 9, 'Hello world', 'user-visible text'), ('c.rs', 2, '7', 'numeric literal'))
+assert all(audit.compare_baseline(moved_file, base)), 'moving a value to another file is a swap'
+dup = idents(('a.rs', 1, '0.5', 'numeric literal'), ('a.rs', 2, '0.5', 'numeric literal'), ('a.rs', 9, 'Hello world', 'user-visible text'), ('b.rs', 2, '7', 'numeric literal'))
+worse, stale = audit.compare_baseline(dup, base)
+assert worse['a.rs'][('numeric literal', '0.5')] == 1 and not stale, 'an extra copy of an allowed value is new'
+less = idents(('a.rs', 9, 'Hello world', 'user-visible text'), ('b.rs', 2, '7', 'numeric literal'))
+worse, stale = audit.compare_baseline(less, base)
+assert not worse and stale['a.rs'][('numeric literal', '0.5')] == 1, 'a removed value makes the baseline stale'
+odd = idents(('a.rs', 1, 'say \\"hi\\"\\n\\tcol: \\u00e9 \\x7f', 'user-visible text'), ('a.rs', 2, 'say \\"hi\\"\\n\\tcol: \\u00e9 \\x7f', 'user-visible text'), ('b.rs', 3, '1', 'numeric literal'))
+import tomllib
+parsed = tomllib.loads(audit.render_baseline(odd))['violations']
+assert {f: Counter(tuple(e.split(': ', 1)) for e in es) for f, es in parsed.items()} == odd, parsed
+
 root = Path(__file__).resolve().parent.parent
 doc_paths = re.findall(r'`((?:data|crates|docs|tools|scripts)/[^`\s<>*]+)`', (root / 'AGENTS.md').read_text(encoding='utf8'))
 assert 'crates/sentez-luau/src/gameplay/motion.rs' in doc_paths and 'data/characters/default/movement.toml' in doc_paths, doc_paths

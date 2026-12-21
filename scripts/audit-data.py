@@ -6,10 +6,10 @@ Rust (crates/*/src, excluding test code) and Luau (data/gameplay, crates/*/src/*
 and reports numeric literals, colour literals, user-visible strings and path/name strings.
 Exceptions live in data/config/audit_allow.toml, each with a reason.
 
-  audit-data.py --check            CI gate: exit 1 if any file has more violations than data/config/audit_baseline.toml
-                                   allows, or fewer (the baseline must shrink with the code); an empty baseline means zero
+  audit-data.py --check            CI gate: exit 1 unless every file's multiset of (kind, value) violations equals
+                                   data/config/audit_baseline.toml (swaps fail, line moves pass); an empty baseline means zero
   audit-data.py --strict           exit 1 on any violation, ignoring the baseline
-  audit-data.py --update-baseline  rewrite the baseline from the current counts (only ever lowers it in review)
+  audit-data.py --update-baseline  rewrite the baseline from the current violation identities (only ever lowers it in review)
   audit-data.py --list [FILE]      print file:line:value:reason, optionally write to FILE
   audit-data.py --summary          counts per category and per crate
 """
@@ -24,6 +24,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parent.parent
 ALLOW_PATH = ROOT / 'data/config/audit_allow.toml'
 BASELINE_PATH = ROOT / 'data/config/audit_baseline.toml'
+BASELINE_HEADER = '# Per-file violation identities (kind: value) for scripts/audit-data.py --check. The goal is an empty file.'
 SUFFIX = r'(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64)'
 ident_start = re.compile(r'[A-Za-z_]')
 word_re = re.compile(r'\w+')
@@ -288,21 +289,53 @@ def collect():
     return violations, allowed_hits, allow, files, used
 
 
+def identity_counts(violations):
+    per_file = {}
+    for f, _line, value, kind in violations:
+        per_file.setdefault(f, Counter())[(kind, value)] += 1
+    return per_file
+
+
+def toml_string(s):
+    out = json.dumps(s, ensure_ascii=False).replace('\x7f', '\\u007f')
+    return out
+
+
 def load_baseline():
     if not BASELINE_PATH.exists():
         return {}
-    return {k: int(v) for k, v in tomllib.loads(BASELINE_PATH.read_text(encoding='utf8')).get('files', {}).items()}
+    files = tomllib.loads(BASELINE_PATH.read_text(encoding='utf8')).get('violations', {})
+    return {f: Counter(tuple(e.split(': ', 1)) for e in entries) for f, entries in files.items()}
 
 
-def write_baseline(counts):
-    lines = ['# Per-file violation ceiling for scripts/audit-data.py --check. The goal is an empty file.', '[files]']
-    lines += [f'"{k}" = {v}' for k, v in sorted(counts.items())]
-    BASELINE_PATH.write_text('\n'.join(lines) + '\n', encoding='utf8')
+def render_baseline(per_file):
+    lines = [BASELINE_HEADER, '[violations]']
+    for f in sorted(per_file):
+        entries = sorted(f'{kind}: {value}' for (kind, value), n in per_file[f].items() for _ in range(n))
+        lines.append(f'{toml_string(f)} = [')
+        lines += [f'  {toml_string(e)},' for e in entries]
+        lines.append(']')
+    return '\n'.join(lines) + '\n'
+
+
+def write_baseline(per_file):
+    BASELINE_PATH.write_text(render_baseline(per_file), encoding='utf8')
+
+
+def compare_baseline(current, baseline):
+    worse, stale = {}, {}
+    for f in sorted(set(current) | set(baseline)):
+        cur, base = current.get(f, Counter()), baseline.get(f, Counter())
+        if cur - base:
+            worse[f] = cur - base
+        if base - cur:
+            stale[f] = base - cur
+    return worse, stale
 
 
 def main():
     violations, allowed_hits, allow, files, used = collect()
-    per_file = Counter(v[0] for v in violations)
+    per_file = identity_counts(violations)
     if '--update-baseline' in sys.argv:
         write_baseline(per_file)
     unused = [r for i, r in enumerate(allow['rules']) if i not in used]
@@ -328,13 +361,14 @@ def main():
         if bad_reason:
             sys.exit(f'{len(bad_reason)} allowlist rules without a reason')
         baseline = load_baseline()
-        worse = {f: (c, baseline.get(f, 0)) for f, c in per_file.items() if c > baseline.get(f, 0)}
-        stale = {f: (per_file.get(f, 0), b) for f, b in baseline.items() if per_file.get(f, 0) < b}
-        for f, (c, b) in sorted(worse.items()):
-            print(f'NEW hard-coded values: {f} has {c}, baseline allows {b}')
-        for f, (c, b) in sorted(stale.items()):
-            print(f'baseline is stale: {f} has {c}, baseline says {b}; run --update-baseline')
-        print(f'baseline ceiling: {sum(baseline.values())} violations in {len(baseline)} files')
+        worse, stale = compare_baseline(per_file, baseline)
+        for f, extra in worse.items():
+            for (kind, value), n in sorted(extra.items()):
+                print(f'NEW hard-coded value: {f} {kind} {value!r} x{n} is not in the baseline')
+        for f, gone in stale.items():
+            for (kind, value), n in sorted(gone.items()):
+                print(f'baseline is stale: {f} {kind} {value!r} x{n} is gone; run --update-baseline')
+        print(f'baseline ceiling: {sum(sum(c.values()) for c in baseline.values())} violations in {len(baseline)} files')
         if worse or stale or unused:
             sys.exit(1)
     if '--strict' in sys.argv and (violations or unused):
