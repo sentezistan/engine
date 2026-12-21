@@ -5,6 +5,8 @@ pub(crate) mod camera_sync;
 mod frame_graph;
 mod marquee;
 mod outline;
+#[cfg(test)]
+mod parity_tests;
 mod stats_overlay;
 mod transform_tool;
 

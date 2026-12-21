@@ -1,19 +1,46 @@
 //! Plays the game embedded in this executable (or a `.snplace` given as the first argument).
 
 use sentez_render::Camera;
+use sentez_runtime::play::{camera::game_camera, input};
 use sentez_runtime::Game;
-use sentez_types::glam::Vec3;
 
-struct Player {
+pub struct Player {
     game: Game,
     camera: Camera,
     console: bool,
+    ended: Option<String>,
 }
 
-impl eframe::App for Player {
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+impl Player {
+    pub fn new(game: Game) -> Self {
+        Self {
+            game,
+            camera: Camera::default(),
+            console: false,
+            ended: None,
+        }
+    }
+
+    pub fn game(&self) -> &Game {
+        &self.game
+    }
+
+    pub fn camera(&self) -> &Camera {
+        &self.camera
+    }
+
+    /// Why the game stopped, once a VM was cut by its execution budget.
+    pub fn ended(&self) -> Option<&str> {
+        self.ended.as_deref()
+    }
+
+    /// One window frame: step the game, forward egui input, follow the game's camera, paint.
+    pub fn frame(&mut self, ctx: &egui::Context) {
         let dt = ctx.input(|i| i.stable_dt);
-        self.game.tick(dt as f64);
+        if self.ended.is_none() {
+            self.game.tick(dt as f64);
+            self.end_if_cut(ctx);
+        }
         ctx.request_repaint();
 
         egui::CentralPanel::default()
@@ -21,22 +48,17 @@ impl eframe::App for Player {
             .show(ctx, |ui| {
                 let (resp, painter) =
                     ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
-                if resp.dragged_by(egui::PointerButton::Secondary) {
-                    let d = resp.drag_delta();
-                    self.camera.look(d.x, d.y);
-                }
-                let (fwd, right, up, fast) = ctx.input(|i| {
-                    let ax = |p: egui::Key, n: egui::Key| {
-                        (i.key_down(p) as i32 - i.key_down(n) as i32) as f32
+                if self.ended.is_none() {
+                    let look = if resp.dragged_by(egui::PointerButton::Secondary) {
+                        resp.drag_delta()
+                    } else {
+                        egui::Vec2::ZERO
                     };
-                    (
-                        ax(egui::Key::W, egui::Key::S),
-                        ax(egui::Key::D, egui::Key::A),
-                        ax(egui::Key::E, egui::Key::Q),
-                        i.modifiers.shift,
-                    )
-                });
-                self.camera.fly(Vec3::new(right, up, fwd), dt, fast);
+                    input::update(ui, &resp, &self.game.runtime, look);
+                }
+                if let Some(camera) = game_camera(&self.game.dm.borrow()) {
+                    self.camera = camera;
+                }
                 if ctx.input(|i| i.key_pressed(egui::Key::F9)) {
                     self.console = !self.console;
                 }
@@ -62,6 +84,23 @@ impl eframe::App for Player {
                     );
                 }
             });
+    }
+
+    /// A VM that hit its execution budget is not trusted again: the game ends.
+    fn end_if_cut(&mut self, ctx: &egui::Context) {
+        let Some(abort) = self.game.runtime.take_abort() else {
+            return;
+        };
+        eprintln!("sentez-player: {}", abort.message);
+        self.game.runtime.shutdown();
+        self.ended = Some(abort.message);
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+}
+
+impl eframe::App for Player {
+    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.frame(ctx);
     }
 }
 
@@ -91,12 +130,74 @@ pub fn run() -> eframe::Result<()> {
     eframe::run_native(
         "Sentez Engine Game",
         options,
-        Box::new(move |_| {
-            Ok(Box::new(Player {
-                game,
-                camera: Camera::default(),
-                console: false,
-            }))
-        }),
+        Box::new(move |_| Ok(Box::new(Player::new(game)))),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sentez_dom::DataModel;
+    use sentez_luau::{Budget, LuauRuntime, OutputLog, RunMode};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    fn cut_game() -> Game {
+        let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
+        let log = OutputLog::default();
+        let budget = Budget {
+            time_limit_ms: 50,
+            ..Budget::configured().unwrap()
+        };
+        let runtime =
+            LuauRuntime::with_budget(dm.clone(), log.clone(), RunMode::Play, budget).unwrap();
+        Game {
+            dm,
+            runtime,
+            log,
+            warnings: Vec::new(),
+        }
+    }
+
+    fn closes(output: &egui::FullOutput) -> bool {
+        output.viewport_output.values().any(|v| {
+            v.commands
+                .iter()
+                .any(|c| matches!(c, egui::ViewportCommand::Close))
+        })
+    }
+
+    #[test]
+    fn a_cut_vm_ends_the_game_and_closes_the_window() {
+        let game = cut_game();
+        game.runtime
+            .run_source("while true do end", "Loop", None)
+            .ok();
+        let mut player = Player::new(game);
+        let ctx = egui::Context::default();
+        let first = ctx.run(egui::RawInput::default(), |ctx| player.frame(ctx));
+        assert!(player.ended().is_some_and(|m| !m.is_empty()));
+        assert!(closes(&first));
+        let leftover = player.game().runtime.take_abort();
+        assert!(leftover.is_none(), "the abort is consumed once");
+        let second = ctx.run(egui::RawInput::default(), |ctx| player.frame(ctx));
+        assert!(!closes(&second), "a finished game does not close twice");
+    }
+
+    #[test]
+    fn a_healthy_game_keeps_running() {
+        let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
+        let log = OutputLog::default();
+        let runtime = LuauRuntime::new(dm.clone(), log.clone(), RunMode::Play).unwrap();
+        let mut player = Player::new(Game {
+            dm,
+            runtime,
+            log,
+            warnings: Vec::new(),
+        });
+        let ctx = egui::Context::default();
+        let out = ctx.run(egui::RawInput::default(), |ctx| player.frame(ctx));
+        assert!(player.ended().is_none());
+        assert!(!closes(&out));
+    }
 }
