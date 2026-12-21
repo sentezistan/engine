@@ -240,3 +240,13 @@ Başlanmadı. A30: AGENTS.md "Tune character movement feel" satırı `data/gamep
 ## Doğrulama durumu
 
 Geçti: `check-names.sh`, `test-audit.py`, `audit-data.py --check`, `cargo fmt --all -- --check`, sentez-dom, sentez-luau (diagnostics, runtime, budget, animation), `sentez-render --lib character`, sentez-runtime (`starters`, `character`), sentez-studio (`session` filtreli 15 test). Çalıştırılmadı: tam `cargo clippy`, tam `cargo test --workspace`, GPU testleri.
+
+# G7–G8 oturumu (başlangıç aedbaec, CI yeşil: GET ile okundu)
+
+- A30: AGENTS.md hareket tarifi `crates/sentez-luau/src/gameplay/motion.rs` ve `data/characters/default/movement.toml`'a bağlandı; `data/templates/x.toml` yer tutucusu `<name>` oldu. `scripts/test-audit.py` AGENTS.md'deki depo köklü yolların varlığını sınar.
+- A31: baseline artık dosya başına `kind: value` çoklu kümesi (`[violations]`); eşit sayılı takas hem "NEW" hem "stale" verir, salt satır taşıması kabul edilir. Dosya taşıması (örn. G7 taşıması) da takas sayılır, baseline `--update-baseline` ile yenilenir.
+- A32: arama terimleri `data/config/settings.toml` `[search]` içinde (Türkçe eşanlamlılar dahil); sorgu küçük harfe çevrilip sözcüklere bölünür, her sözcük bölümün bir teriminde geçmeli, sıra önemsiz. Birleşik noktalı `İ` küçük harfte `i` olur.
+- G7 (A10): `play::{input, key_gate, camera}` `sentez-runtime` altında `egui` özelliğiyle; Studio ve `sentez-player` aynı modülleri kullanır. `Player::frame` serbest kamerayı bıraktı, `Game::tick` sonrası `take_abort()` ile kesilen VM'de `shutdown` + pencere kapatma. Test: `viewport::parity_tests` aynı kayıtlı egui girdisini Player ve Studio `Viewport::show` ile oynatır; her karede Character konumu, CurrentCamera, W/Space durumu (blur sonrası dahil) ve çizim kamerası eşit.
+- Sınır: Player'da `look` yalnız sağ tuş sürüklemesinden gelir; Studio'nun imleç kilidi (`lock_center/current`) ve Shift-lock yolu Player'da yok, bu yüzden kayıtlı girdide sağ tuş sürüklemesi/kilit yok.
+- Clip dışa aktarım: `clip_export::export_all` ve `rest_relative_local` bozuk gömülü varlıkta `Err` döner (panic yok); test kırpılmış ve boş baytla.
+- Doğrulama: `cargo test --workspace` 45 paket, 551 test geçti, 0 başarısız; `cargo clippy --workspace --all-targets -D warnings` temiz; GPU testleri (`required-features`) çalıştırılmadı.
