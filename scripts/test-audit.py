@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fixture tests for audit-data.py tokenizers and classifier."""
 import importlib.util
+import re
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location('audit', Path(__file__).with_name('audit-data.py'))
@@ -37,4 +38,9 @@ assert audit.classify_string('Players', 'luau', api) is None
 assert audit.classify_string('idle_loop', 'luau', api) == 'name/key string'
 assert audit.match_rule(('a/b.rs', 3, 'x', 'numeric literal'), [{'file': 'a/*.rs', 'value': 'x'}]) == 0
 assert audit.match_rule(('a/b.rs', 3, 'y', 'numeric literal'), [{'file': 'a/*.rs', 'value': 'x'}]) is None
+root = Path(__file__).resolve().parent.parent
+doc_paths = re.findall(r'`((?:data|crates|docs|tools|scripts)/[^`\s<>*]+)`', (root / 'AGENTS.md').read_text(encoding='utf8'))
+assert 'crates/sentez-luau/src/gameplay/motion.rs' in doc_paths and 'data/characters/default/movement.toml' in doc_paths, doc_paths
+missing = [d for d in doc_paths if not (root / d).exists()]
+assert not missing, f'AGENTS.md names paths that do not exist: {missing}'
 print('audit tokenizer tests passed')
