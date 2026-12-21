@@ -69,16 +69,17 @@ impl Preferences {
     }
     pub fn show(&mut self, ui: &mut egui::Ui) -> bool {
         ui.add(egui::TextEdit::singleline(&mut self.query).hint_text("Search settings"));
-        let q = self.query.to_lowercase();
-        if "studio command bar".contains(&q) {
+        let terms = &crate::config::settings_labels().search;
+        let words = search_words(&self.query);
+        if matches_terms(&words, &terms.studio) {
             ui.heading(sentez_types::names::Studio);
             ui.checkbox(&mut self.commands, "Show Command Bar at startup");
         }
-        if "diagnostics statistics".contains(&q) {
+        if matches_terms(&words, &terms.diagnostics) {
             ui.heading("Diagnostics");
             ui.checkbox(&mut self.stats, "Show viewport statistics");
         }
-        if "selection snap move scale rotate".contains(&q) {
+        if matches_terms(&words, &terms.selection) {
             ui.heading(sentez_types::names::Selection);
             ui.checkbox(&mut self.move_on, "Move and scale snap");
             ui.checkbox(&mut self.rotate_on, "Rotate snap");
@@ -93,8 +94,27 @@ impl Preferences {
                 });
             }
         }
-        "rendering quality msaa shadow resolution scale backend fps vsync".contains(&q)
+        matches_terms(&words, &terms.rendering)
     }
+}
+
+fn search_words(query: &str) -> Vec<String> {
+    let mut words = vec![String::new()];
+    for c in query.to_lowercase().chars() {
+        if c.is_alphanumeric() {
+            words.last_mut().into_iter().for_each(|w| w.push(c));
+        } else if c.is_whitespace() || c.is_ascii_punctuation() {
+            words.push(String::new());
+        }
+    }
+    words.retain(|w| !w.is_empty());
+    words
+}
+
+fn matches_terms(words: &[String], terms: &[String]) -> bool {
+    words
+        .iter()
+        .all(|w| terms.iter().any(|t| t.to_lowercase().contains(w.as_str())))
 }
 #[test]
 fn preference_roundtrip() {
@@ -124,5 +144,71 @@ fn prefs_invalid_steps() {
         p.step = 0.25;
         p.apply(&mut s);
         assert_eq!(s.snap.move_step, 0.25);
+    }
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+
+    fn sections(query: &str) -> [bool; 4] {
+        let terms = &crate::config::settings_labels().search;
+        let words = search_words(query);
+        [
+            matches_terms(&words, &terms.studio),
+            matches_terms(&words, &terms.diagnostics),
+            matches_terms(&words, &terms.selection),
+            matches_terms(&words, &terms.rendering),
+        ]
+    }
+
+    #[test]
+    fn empty_query_shows_everything() {
+        assert_eq!(sections(""), [true; 4]);
+        assert_eq!(sections("  \t "), [true; 4]);
+    }
+
+    #[test]
+    fn word_order_does_not_matter() {
+        assert_eq!(sections("rotate snap"), sections("snap rotate"));
+        assert_eq!(sections("rotate snap"), [false, false, true, false]);
+        assert_eq!(sections("  SNAP   Rotate "), [false, false, true, false]);
+        assert_eq!(sections("shadow quality"), [false, false, false, true]);
+        assert_eq!(sections("quality shadow"), [false, false, false, true]);
+    }
+
+    #[test]
+    fn words_must_all_match_one_section() {
+        assert_eq!(sections("rotate shadow"), [false; 4]);
+        assert_eq!(sections("snap"), [false, false, true, false]);
+    }
+
+    #[test]
+    fn turkish_synonyms_find_their_sections() {
+        assert_eq!(sections("çubuğu komut"), [true, false, false, false]);
+        assert_eq!(sections("İSTATİSTİK"), [false, true, false, false]);
+        assert_eq!(sections("döndür yakalama"), [false, false, true, false]);
+        assert_eq!(sections("gölge çözünürlük"), [false, false, false, true]);
+    }
+
+    #[test]
+    fn no_match_shows_nothing() {
+        assert_eq!(sections("zzzz"), [false; 4]);
+    }
+
+    #[test]
+    fn show_reports_rendering_visibility_for_reordered_query() {
+        let ctx = egui::Context::default();
+        for (query, expected) in [("scale render", true), ("vsync zzzz", false)] {
+            let mut prefs = Preferences {
+                query: query.into(),
+                ..Default::default()
+            };
+            let mut shown = false;
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| shown = prefs.show(ui));
+            });
+            assert_eq!(shown, expected, "{query}");
+        }
     }
 }

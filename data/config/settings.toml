@@ -2,6 +2,13 @@ backup_extension = "toml.bak"
 invalid_step = "Invalid snap increment; restored default"
 missing_config = "Cannot resolve settings directory"
 studio_file = "studio.toml"
+
+# Settings search: every query word must be found in one of a section's terms, in any order.
+[search]
+studio = ["studio", "command bar", "startup", "stüdyo", "komut", "komut çubuğu", "başlangıç", "açılış"]
+diagnostics = ["diagnostics", "statistics", "stats", "viewport", "tanılama", "tanı", "istatistik", "görüntü alanı"]
+selection = ["selection", "snap", "move", "scale", "rotate", "grid", "increment", "seçim", "yakalama", "tutturma", "taşı", "ölçek", "döndür", "adım"]
+rendering = ["rendering", "quality", "msaa", "anti-aliasing", "shadow", "resolution", "render scale", "backend", "graphics", "fps", "vsync", "v-sync", "işleme", "kalite", "gölge", "çözünürlük", "arka uç", "grafik", "kare hızı", "dikey senkron"]
 # Studio Settings > Rendering. Choices are labels for the data-driven menu; values map to
 # render_quality.toml levels and to the renderer's own clamps.
 
