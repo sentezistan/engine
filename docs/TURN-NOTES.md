@@ -208,3 +208,35 @@ Sapmanın nedeni: `visual_size` üç ondalığa yuvarlanmıştı. Veri tam bind 
 - varsayım: tekrar anahtarı (köprü, ileti); ayrıntı yalnız ilk görülen örnekte gösterilir, böylece her tuş için ayrı satır çıkmaz.
 - Sınır: DOM olay köprüsünün dönüşüm hatası (`instance_to_lua`) tetiklenebilir bir girdiyle üretilemedi; o yol birim testle (`report_bridge_error`, Events) doğrulandı, uçtan uca tetiklenmedi.
 - Studio'da `play_input.rs` hatayı artık kendisi yazmaz; `LuauRuntime::input/viewport/cursor` yazar ve `Err` döndürmeye devam eder.
+
+# G4–G8 oturumu (başlangıç 648cfb4, CI yeşil: GET ile okundu)
+
+## G4 — A17, A24, A25 (tamamlandı)
+
+- A17: `starters::ensure/populate/insert` artık gerçekten oluşturulan betikleri (`Added { id, name }`) döndürür. `LuauRuntime::defaults_lines` iki ayrı Output satırı üretir: bu oturum için eklenenler ve konteyner doluyken eklenmeyen (silinmiş) olanlar. Eski "yerleşik kopyalar kullanılır" iddiası kalktı. Metinler `data/config/diagnostics.toml` `[defaults]`. Testler: `runtime/tests/starters.rs` (boş, kısmi, konteyneri olmayan, tam), Studio `legacy_place_play_suggests_inserting_default_scripts`.
+- A24: Config yüklenemezse Animate hatayı `script:GetFullName()` önekiyle bir kez fırlatır; Animate silinmişse betik çalışmadığı için hata yoktur. `docs/ANIMATION.md` güncellendi. Test: `broken_animate_config_errors_once_with_context_and_deleted_animate_is_silent`.
+- A25: `Defaults::load` modül adı/dosya tekrarını, kaynağı olmayan girişi, kullanılmayan kaynağı ve boş kaynağı reddeder; boş metne düşme yolu kalktı. Testler `sentez-dom/src/starters.rs`.
+- varsayım: Animate hatası uyarı değil hata olarak yazılır; denetim betiği Luau içine yeni metin sabiti koymayı yasakladığı için ileti motor tarafından değil hata değerinden gelir.
+
+## G5 — A19, A20 (tamamlandı)
+
+- A19: `run_module` dönüş değerlerini sayar; 0, `nil` ve 2+ değer reddedilir, `false` ve tek değer kabul edilir, hatalı sonuç önbelleğe girmez, özyineleme hatası korunur. Test: `module_return_count_is_checked_and_failures_are_not_cached`.
+- A20: `DomEvent::ChildAdded/ChildRemoved` değişim anındaki ata zincirini (`ancestors`) taşır; `pump_dom_events` zinciri yeniden hesaplamaz. Testler: `child_events_record_the_ancestor_chain_of_the_moment` (dom), `descendant_events_use_the_ancestors_of_the_moment_of_change` (luau).
+
+## G6 — A26, A27 (tamamlandı, sınırlarla)
+
+- A26: `Rig::parse/validate` (benzersiz ve boş olmayan ad, ebeveyn daha önce listelenmiş: eksik ebeveyn, döngü, çift ad). `mannequin_with` bozuk rigde `DomError::Rig` döner ve hiçbir nesne oluşturmaz. Render tarafı `build(rig, bytes)` Result döner (yanlış skin, olmayan kemik, bozuk bayt); `ASSET` Result tutar, `extract` hata durumunda çizmez, `character_asset_status` hatayı verir, `character_natural_size` artık `Option`.
+- Sınır: çevrimdışı klip dışa aktarımı (`clip_export::load`) gömülü varlık bozuksa hâlâ panic eder; çalışma zamanı yolu panic etmez.
+- A27: `HasAppearanceLoaded` karakter atanınca değil, refill ve betikler bitince (`CharacterAppearanceLoaded`ten hemen önce) true olur; `CharacterAdded` içinde false. Mid-load hatada false kalır, olay ateşlenmez. `leave` durumu temizler. Testler (`runtime/tests/character.rs`): ilk yükleme, `LoadCharacter` ve ölümle yeniden doğuş, StarterGui betiğinde derleme hatası, Stop sonrası temiz sahne ve yeni VM.
+
+## TAMAMLANMADI: G7 (A10) — bağımsız Player ve Studio Play aynı giriş adaptörünü kullansın
+
+Başlanmadı (oturum çağrı limiti). Plan: `viewport/play_input.rs` ve `key_gate.rs` Studio'dan `sentez-runtime` altında `egui` özelliğiyle kapılı bir modüle taşınır; `camera_sync::game_camera/apply_cframe` da oraya. `sentez-player` `Player::update` serbest kamerayı bırakır, `play_input::update` ve `game_camera` kullanır; `Game::tick` sonrası `runtime.take_abort()` ile kesilen VM'de oyunu bitirir (G2 notu). Test: aynı kayıtlı egui girdisiyle iki istemcinin Character konumu, CurrentCamera ve blur sonrası tuş durumu.
+
+## TAMAMLANMADI: G8 (A30, A31, A32)
+
+Başlanmadı. A30: AGENTS.md "Tune character movement feel" satırı `data/gameplay/movement.luau` diyor, dosya yok; gerçek yol `crates/sentez-luau/src/gameplay/motion.rs` ve `data/characters/default/movement.toml`. A31: `scripts/audit-data.py` yalnız dosya başına sayı karşılaştırıyor; ihlal kimliği (dosya, değer, tür) çoklu kümesi karşılaştırılmalı. A32: `studio_settings.rs show` arama `contains` kullanıyor; terimler sözcüklere bölünüp sıradan bağımsız eşleşmeli.
+
+## Doğrulama durumu
+
+Geçti: `check-names.sh`, `test-audit.py`, `audit-data.py --check`, `cargo fmt --all -- --check`, sentez-dom, sentez-luau (diagnostics, runtime, budget, animation), `sentez-render --lib character`, sentez-runtime (`starters`, `character`), sentez-studio (`session` filtreli 15 test). Çalıştırılmadı: tam `cargo clippy`, tam `cargo test --workspace`, GPU testleri.
