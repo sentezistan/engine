@@ -3,10 +3,8 @@
 mod camera_input;
 pub(crate) mod camera_sync;
 mod frame_graph;
-pub mod key_gate;
 mod marquee;
 mod outline;
-mod play_input;
 mod stats_overlay;
 mod transform_tool;
 
@@ -75,11 +73,11 @@ impl Viewport {
         let scene = self.scene_cache.scene();
         let motion = self.controls.pointer(ui, &resp, s, client.is_some());
         if let Some(play) = client.filter(|p| !p.paused) {
-            play_input::update(ui, &resp, &play.runtime, motion.0);
+            sentez_runtime::play::input::update(ui, &resp, &play.runtime, motion.0);
         }
         let game_view = client.is_some();
         if game_view {
-            if let Some(cam) = camera_sync::game_camera(&s.dm.borrow()) {
+            if let Some(cam) = sentez_runtime::play::camera::game_camera(&s.dm.borrow()) {
                 self.game_view = cam;
             }
         } else {

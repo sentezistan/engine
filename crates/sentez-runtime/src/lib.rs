@@ -1,5 +1,8 @@
 //! `Game` = a DataModel + a Luau VM in Play mode, with no window attached.
 
+#[cfg(feature = "egui")]
+pub mod play;
+
 use sentez_dom::DataModel;
 use sentez_luau::{LuauRuntime, OutputLog, RunMode, StartReport};
 use std::cell::RefCell;

@@ -880,6 +880,12 @@
   "numeric literal: 3",
   "numeric literal: 3",
 ]
+"crates/sentez-runtime/src/play/camera.rs" = [
+  "numeric literal: 120.",
+]
+"crates/sentez-runtime/src/play/input.rs" = [
+  "user-visible text: Blur",
+]
 "crates/sentez-studio/src/actions/dispatch.rs" = [
   "numeric literal: 5",
   "path/asset name: MyGame.snplace",
@@ -1804,7 +1810,6 @@
 ]
 "crates/sentez-studio/src/viewport/camera_sync.rs" = [
   "numeric literal: 1.5",
-  "numeric literal: 120.",
 ]
 "crates/sentez-studio/src/viewport/frame_graph.rs" = [
   "numeric literal: 3",
@@ -1838,9 +1843,6 @@
   "numeric literal: 7",
   "numeric literal: 7",
   "numeric literal: 8",
-]
-"crates/sentez-studio/src/viewport/play_input.rs" = [
-  "user-visible text: Blur",
 ]
 "crates/sentez-studio/src/viewport/stats_overlay.rs" = [
   "numeric literal: 100",

@@ -10,6 +10,12 @@ sentez-reflection.workspace = true
 sentez-dom.workspace = true
 sentez-luau.workspace = true
 sentez-project.workspace = true
+sentez-types = { workspace = true, optional = true }
+sentez-render = { workspace = true, optional = true }
+egui = { workspace = true, optional = true }
 
 [dev-dependencies]
 sentez-types.workspace = true
+
+[features]
+egui = ["dep:egui", "dep:sentez-types", "dep:sentez-render", "sentez-render/egui"]

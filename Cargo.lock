@@ -3307,10 +3307,12 @@ dependencies = [
 name = "sentez-runtime"
 version = "0.1.0"
 dependencies = [
+ "egui",
  "sentez-dom",
  "sentez-luau",
  "sentez-project",
  "sentez-reflection",
+ "sentez-render",
  "sentez-types",
 ]
 
@@ -3333,6 +3335,7 @@ dependencies = [
  "sentez-project",
  "sentez-reflection",
  "sentez-render",
+ "sentez-runtime",
  "sentez-types",
  "serde",
  "serde_json",

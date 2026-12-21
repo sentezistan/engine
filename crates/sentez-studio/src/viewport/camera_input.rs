@@ -8,7 +8,7 @@ pub struct Controls {
     grab: Option<Grab>,
     velocity: Vec3,
     remaining: Vec3,
-    gate: super::key_gate::KeyGate<egui::Key>,
+    gate: sentez_runtime::play::key_gate::KeyGate<egui::Key>,
     pub seen: bool,
 }
 struct Grab {
@@ -193,7 +193,7 @@ impl Controls {
         let active = (resp.hovered() || self.grab.is_some()) && !ui.ctx().wants_keyboard_input();
         let (target, dt, focus) = ui.input(|i| {
             use egui::Key::*;
-            let blocked = super::key_gate::blocks_movement(&i.modifiers);
+            let blocked = sentez_runtime::play::key_gate::blocks_movement(&i.modifiers);
             let pressed = i
                 .events
                 .iter()

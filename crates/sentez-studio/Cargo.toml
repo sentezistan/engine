@@ -16,6 +16,7 @@ sentez-reflection.workspace = true
 sentez-dom.workspace = true
 sentez-physics.workspace = true
 sentez-luau.workspace = true
+sentez-runtime = { workspace = true, features = ["egui"] }
 sentez-project.workspace = true
 sentez-player = { path = "../sentez-player" }
 sentez-render = { workspace = true, features = ["egui", "egui-gpu"] }
