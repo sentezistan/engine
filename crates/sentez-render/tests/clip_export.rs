@@ -4,7 +4,7 @@ use sentez_render::clip_export::{export_all, rest_relative_local};
 
 #[test]
 fn shipped_clips_match_a_fresh_export_of_the_glb() {
-    let fresh = export_all();
+    let fresh = export_all().unwrap();
     let tolerance = 3.0 / sentez_anim::SETTINGS.export.quantum;
     assert_eq!(
         library::names().count(),
@@ -46,7 +46,7 @@ fn shipped_clips_match_a_fresh_export_of_the_glb() {
 #[test]
 fn loop_suffix_sets_looped_and_every_clip_is_sampled_at_the_configured_rate() {
     let rate = sentez_anim::SETTINGS.export.sample_hz;
-    for clip in export_all() {
+    for clip in export_all().unwrap() {
         assert_eq!(
             clip.looped,
             clip.name
@@ -83,7 +83,9 @@ fn bind_relative_deltas_rebuild_the_glb_pose() {
     let mut checked = 0;
     for b in &baked.bones {
         let node = model.find_node(&b.name).unwrap();
-        let (t, r) = rest_relative_local(&baked, &b.name, frame).unwrap();
+        let (t, r) = rest_relative_local(&baked, &b.name, frame)
+            .unwrap()
+            .unwrap();
         assert!(
             r.dot(pose[node].rotation).abs() > 0.9999,
             "{} rotation",

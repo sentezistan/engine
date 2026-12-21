@@ -15,7 +15,7 @@ use std::{
     sync::{Arc, LazyLock, Mutex},
 };
 
-const CHARACTER_BYTES: &[u8] = include_bytes!(env!("SENTEZ_CHARACTER"));
+pub(crate) const CHARACTER_BYTES: &[u8] = include_bytes!(env!("SENTEZ_CHARACTER"));
 
 /// Imports `bytes` and binds `rig` to it; a rig that does not match the asset is an error.
 pub(crate) fn build(
@@ -42,9 +42,9 @@ pub(crate) fn build(
     Ok((model, asset))
 }
 
-/// The embedded default character; offline tools only. The runtime path reports the same error through `ASSET`.
-pub(crate) fn load() -> (sentez_import::ImportedModel, SkinnedAsset) {
-    build(&RIG, CHARACTER_BYTES).unwrap_or_else(|e| panic!("default character: {e}"))
+/// The embedded default character for offline tools; the runtime path reports the same error through `ASSET`.
+pub(crate) fn load() -> Result<(sentez_import::ImportedModel, SkinnedAsset), String> {
+    build(&RIG, CHARACTER_BYTES).map_err(|e| format!("default character: {e}"))
 }
 
 static ASSET: LazyLock<Result<Arc<SkinnedAsset>, String>> =

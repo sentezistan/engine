@@ -1,9 +1,9 @@
 //! Bakes the imported character animations into native `sentez-anim` clips: uniformly sampled,
 //! bone deltas relative to the bind pose, translation in studs.
-use crate::character::{height_scale, load};
+use crate::character::{build, height_scale, load, CHARACTER_BYTES};
 use crate::skinned::SkinnedAsset;
 use sentez_anim::{BoneCurve, Clip, SETTINGS};
-use sentez_dom::character::RIG;
+use sentez_dom::character::{Rig, RIG};
 use sentez_import::{Channel, ChannelProperty, ImportedModel};
 use sentez_types::glam::{Quat, Vec3};
 
@@ -90,21 +90,31 @@ fn bake_clip(
 }
 
 /// Every animation of the default character asset, baked.
-pub fn export_all() -> Vec<Clip> {
-    let (model, asset) = load();
+pub fn export_all() -> Result<Vec<Clip>, String> {
+    export_with(&RIG, CHARACTER_BYTES)
+}
+
+fn export_with(rig: &Rig, bytes: &[u8]) -> Result<Vec<Clip>, String> {
+    let (model, asset) = build(rig, bytes)?;
     let scale = height_scale(&asset);
-    model
+    Ok(model
         .clips
         .iter()
         .map(|c| bake_clip(&model, &asset, scale, c))
-        .collect()
+        .collect())
 }
 
 /// Bone locals (translation in model units, rotation) a baked frame resolves to; for drift checks.
-pub fn rest_relative_local(clip: &Clip, bone: &str, frame: usize) -> Option<(Vec3, Quat)> {
-    let (_, asset) = load();
+pub fn rest_relative_local(
+    clip: &Clip,
+    bone: &str,
+    frame: usize,
+) -> Result<Option<(Vec3, Quat)>, String> {
+    let (_, asset) = load()?;
     let scale = height_scale(&asset);
-    let node = asset.node_index(bone)?;
+    let Some(node) = asset.node_index(bone) else {
+        return Ok(None);
+    };
     let rest = asset.rest_locals()[node];
     let curve = clip.bones.iter().find(|b| b.name == bone);
     let rot = curve
@@ -117,8 +127,26 @@ pub fn rest_relative_local(clip: &Clip, bone: &str, frame: usize) -> Option<(Vec
         .map_or(Vec3::ZERO, |c| {
             Vec3::from_slice(&c.position[frame * VEC3_STRIDE..(frame + 1) * VEC3_STRIDE])
         });
-    Some((
+    Ok(Some((
         rest.translation + rest.rotation * pos / scale,
         rest.rotation * rot,
-    ))
+    )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_corrupt_embedded_asset_is_an_error_not_a_panic() {
+        let mut corrupt = CHARACTER_BYTES.to_vec();
+        corrupt.truncate(corrupt.len() / 2);
+        assert!(export_with(&RIG, &corrupt).is_err());
+        assert!(export_with(&RIG, &[]).is_err());
+    }
+
+    #[test]
+    fn the_shipped_asset_exports_every_clip() {
+        assert!(!export_all().unwrap().is_empty());
+    }
 }
