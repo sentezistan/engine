@@ -89,7 +89,8 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
     input::install(lua, &native, &engine)?;
     let methods = prelude.get::<Table>("methods")?;
     if shared.mode.get() != crate::RunMode::Edit {
-        starters::ensure(&mut shared.dm.borrow_mut()).map_err(mlua::Error::runtime)?;
+        let added = starters::ensure(&mut shared.dm.borrow_mut()).map_err(mlua::Error::runtime)?;
+        *shared.defaults_added.borrow_mut() = added.into_iter().map(|a| a.name).collect();
     }
     engine.set("client", shared.mode.get() == crate::RunMode::Play)?;
     lua.set_named_registry_value("gameplay", engine.clone())?;

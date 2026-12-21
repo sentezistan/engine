@@ -267,7 +267,7 @@ impl Explorer {
                 TreeAction::SaveAs => s.request_save_model = true,
                 TreeAction::Defaults(id) => {
                     if let Err(e) = s.edit(&sentez_dom::starters::CONFIG.insert, None, |dm| {
-                        sentez_dom::starters::insert(dm, id)
+                        sentez_dom::starters::insert(dm, id).map(drop)
                     }) {
                         s.error(e);
                     }

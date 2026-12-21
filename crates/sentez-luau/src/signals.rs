@@ -163,28 +163,32 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
             let context = ev.clone();
             let result = (|| -> mlua::Result<()> {
                 match ev {
-                    DomEvent::ChildAdded { parent, child } => {
+                    DomEvent::ChildAdded {
+                        parent,
+                        child,
+                        ancestors,
+                    } => {
                         if has_listeners(shared, parent, "ChildAdded") {
                             fire(lua, shared, parent, "ChildAdded", one(inst(child)?));
                         }
-                        let mut cur = Some(parent);
-                        while let Some(a) = cur {
+                        for a in ancestors {
                             if has_listeners(shared, a, "DescendantAdded") {
                                 fire(lua, shared, a, "DescendantAdded", one(inst(child)?));
                             }
-                            cur = shared.dm.borrow().parent(a);
                         }
                     }
-                    DomEvent::ChildRemoved { parent, child } => {
+                    DomEvent::ChildRemoved {
+                        parent,
+                        child,
+                        ancestors,
+                    } => {
                         if has_listeners(shared, parent, "ChildRemoved") {
                             fire(lua, shared, parent, "ChildRemoved", one(inst(child)?));
                         }
-                        let mut cur = Some(parent);
-                        while let Some(a) = cur {
+                        for a in ancestors {
                             if has_listeners(shared, a, "DescendantRemoving") {
                                 fire(lua, shared, a, "DescendantRemoving", one(inst(child)?));
                             }
-                            cur = shared.dm.borrow().parent(a);
                         }
                     }
                     DomEvent::AncestryChanged { id, new_parent } => {

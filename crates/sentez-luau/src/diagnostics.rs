@@ -28,9 +28,17 @@ pub struct BridgeText {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+pub struct DefaultsText {
+    pub added: String,
+    pub skipped: String,
+    pub separator: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 pub struct Config {
     pub repeat_log_every: u32,
     pub start: StartText,
+    pub defaults: DefaultsText,
     pub bridge: BridgeText,
 }
 

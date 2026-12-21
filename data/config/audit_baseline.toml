@@ -133,7 +133,7 @@
 "crates/sentez-studio/src/script_editor/mod.rs" = 32
 "crates/sentez-studio/src/script_editor/popup.rs" = 33
 "crates/sentez-studio/src/script_editor/view.rs" = 18
-"crates/sentez-studio/src/session.rs" = 13
+"crates/sentez-studio/src/session.rs" = 12
 "crates/sentez-studio/src/session_flags.rs" = 1
 "crates/sentez-studio/src/settings.rs" = 9
 "crates/sentez-studio/src/settings_ui.rs" = 9

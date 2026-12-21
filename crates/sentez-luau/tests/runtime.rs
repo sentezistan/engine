@@ -675,3 +675,72 @@ fn replaceable_controller() {
         );
     }
 }
+
+#[test]
+fn module_return_count_is_checked_and_failures_are_not_cached() {
+    let out = run(r#"
+        local function module(name, src)
+            local m = Instance.new("ModuleScript")
+            m.Name = name
+            m.Source = src
+            m.Parent = game:GetService("ReplicatedStorage")
+            return m
+        end
+        local function try(name, src)
+            local ok, res = pcall(require, module(name, src))
+            print(name, ok, ok and tostring(res) or (string.find(res, "exactly one", 1, true) ~= nil))
+        end
+        try("none", "")
+        try("isnil", "return nil")
+        try("isfalse", "return false")
+        try("one", "return 1")
+        try("two", "return 1, 2")
+        local bad = module("bad", "_G.bad = (_G.bad or 0) + 1 return 1, 2")
+        pcall(require, bad)
+        pcall(require, bad)
+        local good = module("good", "_G.good = (_G.good or 0) + 1 return 1")
+        require(good)
+        require(good)
+        print("runs", _G.bad, _G.good)
+        local folder = Instance.new("Folder")
+        folder.Parent = game:GetService("ReplicatedStorage")
+        local a = module("A", "return require(script.Parent.B)")
+        local b = module("B", "return require(script.Parent.A)")
+        a.Parent, b.Parent = folder, folder
+        local ok, err = pcall(require, a)
+        print("cycle", ok, string.find(err, "recursively", 1, true) ~= nil)
+    "#);
+    assert_eq!(
+        out,
+        [
+            "none false true",
+            "isnil false true",
+            "isfalse true false",
+            "one true 1",
+            "two false true",
+            "runs 2 1",
+            "cycle false true",
+        ]
+    );
+}
+
+#[test]
+fn descendant_events_use_the_ancestors_of_the_moment_of_change() {
+    let out = run(r#"
+        local a, b, m, c = Instance.new("Folder"), Instance.new("Folder"), Instance.new("Model"), Instance.new("Part")
+        a.Name, b.Name, m.Name, c.Name = "A", "B", "M", "C"
+        a.Parent, b.Parent = workspace, workspace
+        local seen = {}
+        for _, f in {a, b} do
+            f.DescendantAdded:Connect(function(d) table.insert(seen, f.Name .. "+" .. d.Name) end)
+            f.DescendantRemoving:Connect(function(d) table.insert(seen, f.Name .. "-" .. d.Name) end)
+        end
+        m.Parent = a
+        c.Parent = m
+        m.Parent = b
+        task.wait(0.2)
+        table.sort(seen)
+        print(table.concat(seen, " "))
+    "#);
+    assert_eq!(out, ["A+C A+M A-M B+M"]);
+}

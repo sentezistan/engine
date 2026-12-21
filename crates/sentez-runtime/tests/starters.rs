@@ -185,3 +185,71 @@ fn restore_keeps_engine_services_native() {
     }
     assert!(starters::missing(&dm, parent).is_empty());
 }
+
+fn added_names(added: &[starters::Added], dm: &DataModel) -> Vec<String> {
+    added
+        .iter()
+        .map(|a| {
+            assert_eq!(dm.name(a.id), a.name);
+            assert!(dm.is_in_game(a.id));
+            a.name.to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn the_defaults_report_lists_exactly_the_scripts_that_were_created() {
+    let all = starters::entries(false).len() + starters::entries(true).len();
+    let mut full = template("Baseplate");
+    assert!(starters::ensure(&mut full).unwrap().is_empty());
+
+    let mut partial = template("Baseplate");
+    let player = starters::container(&partial, false).unwrap();
+    partial.destroy(starters::existing(&partial, player, "PlayerModule").unwrap());
+    assert!(starters::ensure(&mut partial).unwrap().is_empty());
+    assert_eq!(starters::missing(&partial, player), ["PlayerModule"]);
+
+    let mut empty = template("Baseplate");
+    let player = starters::container(&empty, false).unwrap();
+    for id in empty.children(player).to_vec() {
+        empty.destroy(id);
+    }
+    let added = starters::ensure(&mut empty).unwrap();
+    assert_eq!(added.len(), starters::entries(false).len());
+    assert_eq!(added_names(&added, &empty).len(), added.len());
+    assert!(starters::missing(&empty, player).is_empty());
+
+    let mut bare = DataModel::new(sentez_reflection::embedded());
+    let added = starters::ensure(&mut bare).unwrap();
+    assert_eq!(added.len(), all);
+    assert!(added.iter().any(|a| a.name == "Animate"));
+    assert_eq!(added_names(&added, &bare).len(), all);
+}
+
+#[test]
+fn output_says_added_for_created_scripts_and_not_replaced_for_deleted_ones() {
+    let mut partial = template("Baseplate");
+    let player = starters::container(&partial, false).unwrap();
+    partial.destroy(starters::existing(&partial, player, "PlayerModule").unwrap());
+    let (rt, _, _) = headless(partial, RunMode::Play);
+    let lines = rt.defaults_lines(&["PlayerModule"]);
+    assert_eq!(lines.len(), 1);
+    assert!(lines[0].1.contains("not replaced") && lines[0].1.contains("PlayerModule"));
+    assert!(!lines[0].1.contains("built-in"));
+
+    let mut empty = template("Baseplate");
+    let player = starters::container(&empty, false).unwrap();
+    for id in empty.children(player).to_vec() {
+        empty.destroy(id);
+    }
+    let (rt, dm, _) = headless(empty, RunMode::Play);
+    let lines = rt.defaults_lines(&["PlayerModule", "ControlModule"]);
+    assert_eq!(lines.len(), 1);
+    assert!(lines[0].1.contains("this session only") && lines[0].1.contains("PlayerModule"));
+    let dm = dm.borrow();
+    let player = starters::container(&dm, false).unwrap();
+    assert!(starters::existing(&dm, player, "PlayerModule").is_some());
+
+    let (rt, _, _) = headless(template("Baseplate"), RunMode::Play);
+    assert!(rt.defaults_lines(&[]).is_empty());
+}

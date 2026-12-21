@@ -28,7 +28,7 @@ fn palette_sum(scene: &Scene) -> f32 {
 
 #[test]
 fn visual_size_in_data_matches_the_asset() {
-    let natural = character_natural_size();
+    let natural = character_natural_size().unwrap();
     let (x, y, z) = CONFIG.visual_size;
     for (data, asset) in [(x, natural.x), (y, natural.y), (z, natural.z)] {
         assert!((data - asset).abs() <= asset * 0.005, "{data} vs {asset}");

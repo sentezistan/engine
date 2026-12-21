@@ -1,11 +1,12 @@
 --[[ Animate: default character animation. Settings: data/config/animate.toml, read through the Config module.
-Edit this script or delete it; without it the character simply stays in its bind pose. ]]
+Edit this script or delete it; without it the character simply stays in its bind pose. A Config that fails to load raises its error here once per spawn, prefixed with the script path. ]]
 local Players = game:GetService('Players')
 local RunService = game:GetService('RunService')
 local character = script.Parent
 local humanoid = character:FindFirstChildOfClass('Humanoid')
 local ok, Config = pcall(function() return require(Players.LocalPlayer.PlayerScripts.Config) end)
-if not humanoid or not ok then return end
+if not humanoid then return end
+if not ok then error(script:GetFullName() .. ': ' .. tostring(Config), 0) end
 local cfg, prefix = Config.animate, Config.animation.library.id_prefix
 local tracks, loco, active, pending = {}, {}, nil, nil
 local set, speed, vertical = nil, 0, 0

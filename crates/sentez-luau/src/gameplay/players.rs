@@ -10,6 +10,23 @@ use sentez_types::{CFrame, Vector3 as V};
 fn local(lua: &Lua) -> Result<Option<U>> {
     service(lua, "Players")?.get("LocalPlayer")
 }
+fn appearance(lua: &Lua) -> Result<Table> {
+    match lua.named_registry_value::<Option<Table>>("appearance")? {
+        Some(t) => Ok(t),
+        None => {
+            let t = lua.create_table()?;
+            lua.set_named_registry_value("appearance", &t)?;
+            Ok(t)
+        }
+    }
+}
+/// Appearance is its own phase: a character exists from assignment, but its appearance only counts as
+/// loaded once refill and scripts finished, right before `CharacterAppearanceLoaded`.
+fn track(lua: &Lua, character: Option<&U>, loaded: bool) -> Result<()> {
+    let t = appearance(lua)?;
+    t.set("character", character)?;
+    t.set("loaded", loaded)
+}
 fn pad(ws: &U, p: &U) -> Result<Option<U>> {
     let mut first = None;
     let chosen = p.get::<Option<U>>("RespawnLocation")?;
@@ -88,6 +105,7 @@ fn load(lua: &Lua, p: U) -> Result<()> {
         return Ok(());
     }
     remove(lua, &p)?;
+    track(lua, None, false)?;
     let ws = lua.globals().get::<U>("workspace")?;
     let s = pad(&ws, &p)?;
     let cfg = config(lua)?.get::<Table>("spawn")?;
@@ -113,6 +131,7 @@ fn load(lua: &Lua, p: U) -> Result<()> {
     }
     c.set("Name", p.get::<String>("Name")?)?;
     c.set("Parent", ws)?;
+    track(lua, Some(&c), false)?;
     p.set("Character", &c)?;
     if let Some(s) = s {
         let duration = s.get::<f64>("Duration")?;
@@ -134,6 +153,7 @@ fn load(lua: &Lua, p: U) -> Result<()> {
     refill(lua, &p, "StarterGui", "PlayerGui")?;
     refill(lua, &p, "StarterPack", "Backpack")?;
     scripts(lua, &c)?;
+    track(lua, Some(&c), true)?;
     fire(lua, &p, "CharacterAppearanceLoaded", c)
 }
 fn join(lua: &Lua, (): ()) -> Result<()> {
@@ -168,6 +188,7 @@ fn leave(lua: &Lua, (): ()) -> Result<()> {
     if let Some(p) = local(lua)? {
         let players = service(lua, "Players")?;
         remove(lua, &p)?;
+        track(lua, None, false)?;
         fire(lua, &players, "PlayerRemoving", &p)?;
         engine(lua)?.call_function::<()>("set", (players, "LocalPlayer", Value::Nil))?;
         p.call_method::<()>("Destroy", ())?
@@ -194,7 +215,13 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
     )?;
     player.set(
         "HasAppearanceLoaded",
-        lua.create_function(|_, p: U| Ok(p.get::<Option<U>>("Character")?.is_some()))?,
+        lua.create_function(|lua, p: U| {
+            let t = appearance(lua)?;
+            let character = p.get::<Option<U>>("Character")?;
+            Ok(character.is_some()
+                && t.get::<Option<U>>("character")? == character
+                && t.get::<Option<bool>>("loaded")?.unwrap_or_default())
+        })?,
     )?;
     let load = lua.create_function(load)?;
     player.set("LoadCharacter", &load)?;

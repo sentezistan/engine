@@ -69,6 +69,11 @@ impl DataModel {
         out
     }
 
+    /// `id` followed by its ancestors, nearest first.
+    fn lineage(&self, id: InstanceId) -> Vec<InstanceId> {
+        std::iter::successors(Some(id), |&at| self.parent(at)).collect()
+    }
+
     fn push_event(&mut self, event: DomEvent) {
         self.revision = next_revision();
         self.events.push(event);
@@ -272,9 +277,11 @@ impl DataModel {
             if let Some(oi) = self.instances.get_mut(&o) {
                 oi.children.retain(|c| *c != id);
             }
+            let ancestors = self.lineage(o);
             self.push_event(DomEvent::ChildRemoved {
                 parent: o,
                 child: id,
+                ancestors,
             });
         }
         self.instances.get_mut(&id).expect("checked").parent = parent;
@@ -284,9 +291,11 @@ impl DataModel {
                 .expect("checked")
                 .children
                 .push(id);
+            let ancestors = self.lineage(p);
             self.push_event(DomEvent::ChildAdded {
                 parent: p,
                 child: id,
+                ancestors,
             });
         }
         self.push_event(DomEvent::AncestryChanged {
@@ -712,6 +721,41 @@ mod tests {
 
     fn dm() -> DataModel {
         DataModel::new(sentez_reflection::embedded())
+    }
+
+    #[test]
+    fn child_events_record_the_ancestor_chain_of_the_moment() {
+        use crate::DomEvent;
+        let mut dm = dm();
+        let ws = dm.find_service("Workspace").unwrap();
+        let root = dm.parent(ws).unwrap();
+        let a = dm.create("Folder").unwrap();
+        let b = dm.create("Folder").unwrap();
+        let child = dm.create("Part").unwrap();
+        dm.set_parent(a, Some(ws)).unwrap();
+        dm.set_parent(b, Some(root)).unwrap();
+        dm.drain_events();
+        dm.set_parent(child, Some(a)).unwrap();
+        dm.set_parent(a, Some(b)).unwrap();
+        let chains: Vec<_> = dm
+            .drain_events()
+            .into_iter()
+            .filter_map(|e| match e {
+                DomEvent::ChildAdded {
+                    child: c,
+                    ancestors,
+                    ..
+                } if c == child => Some(("add", ancestors)),
+                DomEvent::ChildRemoved {
+                    child: c,
+                    ancestors,
+                    ..
+                } if c == a => Some(("remove", ancestors)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(chains[0], ("add", vec![a, ws, root]));
+        assert_eq!(chains[1], ("remove", vec![ws, root]));
     }
 
     #[test]

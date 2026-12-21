@@ -44,6 +44,8 @@ pub struct Shared {
     pub animation: RefCell<crate::api::animation::AnimationWorld>,
     pub meter: Rc<Meter>,
     pub diagnostics: Diagnostics,
+    /// Default player scripts the run created because the place held none.
+    pub defaults_added: RefCell<Vec<&'static str>>,
 }
 
 impl Shared {
@@ -75,6 +77,7 @@ impl Shared {
             animation: RefCell::default(),
             meter: Meter::new(budget),
             diagnostics: Diagnostics::new(diagnostics),
+            defaults_added: RefCell::default(),
         })
     }
 

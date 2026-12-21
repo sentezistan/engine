@@ -20,4 +20,6 @@ pub enum DomError {
     Cycle(InstanceId),
     #[error("instance {0} no longer exists")]
     Missing(InstanceId),
+    #[error("invalid character rig: {0}")]
+    Rig(String),
 }

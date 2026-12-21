@@ -1,7 +1,7 @@
 //! Convert the runtime skeleton into a draw sharing one imported mesh.
 use crate::skinned::{SkinnedAsset, SkinnedDraw};
 use sentez_dom::{
-    character::{CONFIG, RIG},
+    character::{Rig, CONFIG, RIG},
     DataModel,
 };
 use sentez_import::{FormatRegistry, ImportContext};
@@ -15,25 +15,45 @@ use std::{
     sync::{Arc, LazyLock, Mutex},
 };
 
-pub(crate) fn load() -> (sentez_import::ImportedModel, SkinnedAsset) {
+const CHARACTER_BYTES: &[u8] = include_bytes!(env!("SENTEZ_CHARACTER"));
+
+/// Imports `bytes` and binds `rig` to it; a rig that does not match the asset is an error.
+pub(crate) fn build(
+    rig: &Rig,
+    bytes: &[u8],
+) -> Result<(sentez_import::ImportedModel, SkinnedAsset), String> {
+    rig.validate()?;
     let model = FormatRegistry::embedded()
-        .import(
-            &RIG.source,
-            include_bytes!(env!("SENTEZ_CHARACTER")),
-            &ImportContext::default(),
-        )
-        .expect("default character asset");
+        .import(&rig.source, bytes, &ImportContext::default())
+        .map_err(|e| format!("character asset {}: {e}", rig.source))?;
     let skin = model
         .skins
         .iter()
-        .position(|s| s.name == RIG.skin)
-        .expect("configured character skin");
-    let asset = SkinnedAsset::from_model(&model, skin).expect("character mesh");
-    assert!(RIG.bone.iter().all(|b| asset.node_index(&b.name).is_some()));
-    (model, asset)
+        .position(|s| s.name == rig.skin)
+        .ok_or_else(|| format!("character asset has no skin {:?}", rig.skin))?;
+    let asset = SkinnedAsset::from_model(&model, skin)?;
+    if let Some(bone) = rig
+        .bone
+        .iter()
+        .find(|b| asset.node_index(&b.name).is_none())
+    {
+        return Err(format!("character asset has no bone {:?}", bone.name));
+    }
+    Ok((model, asset))
 }
 
-static ASSET: LazyLock<Arc<SkinnedAsset>> = LazyLock::new(|| Arc::new(load().1));
+/// The embedded default character; offline tools only. The runtime path reports the same error through `ASSET`.
+pub(crate) fn load() -> (sentez_import::ImportedModel, SkinnedAsset) {
+    build(&RIG, CHARACTER_BYTES).unwrap_or_else(|e| panic!("default character: {e}"))
+}
+
+static ASSET: LazyLock<Result<Arc<SkinnedAsset>, String>> =
+    LazyLock::new(|| build(&RIG, CHARACTER_BYTES).map(|(_, asset)| Arc::new(asset)));
+
+/// The default character asset, or why it cannot be used.
+pub fn asset_status() -> Result<(), String> {
+    ASSET.as_ref().map(|_| ()).map_err(Clone::clone)
+}
 
 /// Per-axis studs per model unit, from the mesh object's `Size` against the bind-pose extent.
 pub(crate) fn scale_of(asset: &SkinnedAsset, size: Vec3) -> Vec3 {
@@ -46,10 +66,10 @@ pub(crate) fn height_scale(asset: &SkinnedAsset) -> f32 {
 }
 
 /// Bind-pose extent of the default asset at the configured character height, in studs.
-pub fn natural_size() -> Vec3 {
-    let asset = ASSET.clone();
+pub fn natural_size() -> Option<Vec3> {
+    let asset = ASSET.as_ref().ok()?;
     let extent = asset.bind_max - asset.bind_min;
-    extent * (CONFIG.height / extent.y)
+    Some(extent * (CONFIG.height / extent.y))
 }
 
 fn tinted(asset: &Arc<SkinnedAsset>, tint: Vec3) -> Arc<SkinnedAsset> {
@@ -89,7 +109,7 @@ pub fn extract(dm: &DataModel, id: InstanceId) -> Option<SkinnedDraw> {
     }
     let cf = dm.property(id, n::CFrame)?.as_cframe()?;
     let size = dm.property(id, n::Size)?.as_vector3()?.to_glam();
-    let asset = ASSET.clone();
+    let asset = ASSET.as_ref().ok()?.clone();
     let scale = scale_of(&asset, size);
     let origin = Mat4::from(cf.to_affine())
         * Mat4::from_rotation_y(CONFIG.facing_degrees.to_radians())
@@ -136,4 +156,40 @@ pub fn extract(dm: &DataModel, id: InstanceId) -> Option<SkinnedDraw> {
         palette: asset.palette(origin, &locals),
         asset: tinted(&asset, Vec3::new(tint.r, tint.g, tint.b)),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TABLE: &str = include_str!("../../../data/characters/default/rig.toml");
+
+    #[test]
+    fn the_default_rig_binds_to_the_embedded_asset() {
+        assert!(build(&RIG, CHARACTER_BYTES).is_ok());
+        assert!(asset_status().is_ok());
+        assert!(natural_size().is_some());
+    }
+
+    #[test]
+    fn a_rig_that_does_not_match_the_asset_is_an_error() {
+        let skin = TABLE.replacen(&format!("skin = \"{}\"", RIG.skin), "skin = \"Missing\"", 1);
+        let ghost =
+            format!("{TABLE}\n[[bone]]\nname = \"ghost\"\nparent = \"root\"\npart = \"p\"\n");
+        for (label, text, expect) in [("skin", skin, "no skin"), ("bone", ghost, "no bone")] {
+            let rig = Rig::parse(&text).unwrap();
+            let err = build(&rig, CHARACTER_BYTES).unwrap_err();
+            assert!(err.contains(expect), "{label}: {err}");
+        }
+    }
+
+    #[test]
+    fn broken_topology_and_bytes_are_errors() {
+        let orphan: Rig =
+            toml::from_str(&TABLE.replacen("parent = \"root\"", "parent = \"nobody\"", 1)).unwrap();
+        assert!(build(&orphan, CHARACTER_BYTES)
+            .unwrap_err()
+            .contains("nobody"));
+        assert!(build(&RIG, b"not a glb").is_err());
+    }
 }

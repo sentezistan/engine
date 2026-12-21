@@ -9,13 +9,17 @@ pub enum DomEvent {
         tag: String,
         present: bool,
     },
+    /// `ancestors` is `parent` followed by its ancestors as they were when the change happened.
     ChildAdded {
         parent: InstanceId,
         child: InstanceId,
+        ancestors: Vec<InstanceId>,
     },
+    /// `ancestors` is `parent` followed by its ancestors as they were when the change happened.
     ChildRemoved {
         parent: InstanceId,
         child: InstanceId,
+        ancestors: Vec<InstanceId>,
     },
     /// `new_parent` is where `id` ended up (its own parent, not a descendant's).
     AncestryChanged {

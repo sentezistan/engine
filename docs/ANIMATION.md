@@ -16,7 +16,7 @@
 - States: Jumping → Jump_Start then Jump_Loop, Freefall → Jump_Loop after a short delay, Landed → Jump_Land (cut short when the character moves), Seated, Dead (holds its last pose), Climbing (one clip whose speed follows the vertical speed; there is no dedicated climb clip).
 - Tracks use priority Core, the lowest. Any user track with Idle or higher wins the bones it animates.
 - Delete the Animate script and the character still spawns and moves, in its bind pose.
-- Animate reads its settings through `Players.LocalPlayer.PlayerScripts.Config`; if that module is deleted it does nothing.
+- Animate reads its settings through `Players.LocalPlayer.PlayerScripts.Config`; if that module is deleted or fails to load, Animate warns once per spawn in Output (script name, Config and the error) and the character stays in its bind pose. Deleting Animate itself is silent.
 - Known limits: the bands are not phase-synchronised, and the reference speeds in the toml are estimates not tuned by eye.
 
 ## Movement integration

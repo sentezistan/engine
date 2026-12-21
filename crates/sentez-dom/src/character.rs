@@ -24,14 +24,46 @@ pub struct Character {
     pub height: f32,
     pub facing_degrees: f32,
 }
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 pub struct Rig {
     pub source: String,
     pub skin: String,
     pub mesh: String,
+    #[serde(default)]
     pub bone: Vec<Bone>,
 }
-#[derive(Deserialize)]
+impl Rig {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let rig: Self = toml::from_str(text).map_err(|e| format!("rig.toml: {e}"))?;
+        rig.validate()?;
+        Ok(rig)
+    }
+
+    /// Bone names must be unique and non-empty, and every parent must be a bone listed before it
+    /// (or the empty name for the mesh object), which also excludes cycles.
+    pub fn validate(&self) -> Result<(), String> {
+        let mut seen = std::collections::HashSet::new();
+        for (row, bone) in self.bone.iter().enumerate() {
+            if bone.name.is_empty() {
+                return Err(format!("bone {row} has no name"));
+            }
+            if !bone.parent.is_empty() && !seen.contains(bone.parent.as_str()) {
+                return Err(format!(
+                    "bone {} has parent {:?} which is not listed before it",
+                    bone.name, bone.parent
+                ));
+            }
+            if !seen.insert(bone.name.as_str()) {
+                return Err(format!("bone {} is listed twice", bone.name));
+            }
+        }
+        if self.bone.is_empty() {
+            return Err("rig lists no bones".to_owned());
+        }
+        Ok(())
+    }
+}
+#[derive(Debug, Deserialize)]
 pub struct Bone {
     pub name: String,
     pub parent: String,
@@ -47,7 +79,7 @@ pub static CONFIG: LazyLock<Character> = LazyLock::new(|| {
         .character
 });
 pub static RIG: LazyLock<Rig> = LazyLock::new(|| {
-    toml::from_str(include_str!("../../../data/characters/default/rig.toml")).expect("default rig")
+    Rig::parse(include_str!("../../../data/characters/default/rig.toml")).expect("default rig")
 });
 
 /// The skinned mesh object the renderer draws for this instance, if it is one.
@@ -67,6 +99,16 @@ pub fn skinned_mesh(dm: &DataModel, id: InstanceId) -> bool {
 /// The collider (`HumanoidRootPart`) and the visual (`MeshPart` carrying the bones) are separate
 /// objects; their sizes are independent and each is tagged with a role attribute.
 pub fn mannequin(dm: &mut DataModel, cf: CFrame) -> Result<(InstanceId, InstanceId), DomError> {
+    mannequin_with(dm, cf, &RIG)
+}
+
+/// [`mannequin`] for an explicit rig table; a malformed table is an error and nothing is created.
+pub fn mannequin_with(
+    dm: &mut DataModel,
+    cf: CFrame,
+    rig: &Rig,
+) -> Result<(InstanceId, InstanceId), DomError> {
+    rig.validate().map_err(DomError::Rig)?;
     let model = dm.create(n::Model)?;
     let root = dm.create(n::Part)?;
     let (x, y, z) = CONFIG.root_size;
@@ -94,7 +136,7 @@ pub fn mannequin(dm: &mut DataModel, cf: CFrame) -> Result<(InstanceId, Instance
     let (vx, vy, vz) = CONFIG.visual_size;
     let (r, g, b) = CONFIG.visual_color;
     dm.set_property(mesh, n::Name, Variant::String(CONFIG.visual_name.clone()))?;
-    dm.set_property(mesh, n::MeshId, Variant::Content(RIG.source.clone()))?;
+    dm.set_property(mesh, n::MeshId, Variant::Content(rig.source.clone()))?;
     dm.set_property(mesh, n::HasSkinnedMesh, Variant::Bool(true))?;
     dm.set_property(mesh, n::Size, Variant::Vector3(Vector3::new(vx, vy, vz)))?;
     dm.set_property(mesh, n::Color, Variant::Color3(Color3::new(r, g, b)))?;
@@ -112,7 +154,7 @@ pub fn mannequin(dm: &mut DataModel, cf: CFrame) -> Result<(InstanceId, Instance
     );
     dm.set_parent(mesh, Some(model))?;
     let mut parents = HashMap::from([("", mesh)]);
-    for row in &RIG.bone {
+    for row in &rig.bone {
         let id = dm.create(n::Bone)?;
         dm.set_property(id, n::Name, Variant::String(row.name.clone()))?;
         dm.set_attribute(
@@ -120,8 +162,73 @@ pub fn mannequin(dm: &mut DataModel, cf: CFrame) -> Result<(InstanceId, Instance
             &CONFIG.part_attribute,
             Some(Variant::String(row.part.clone())),
         );
-        dm.set_parent(id, Some(parents[row.parent.as_str()]))?;
+        let parent = *parents.get(row.parent.as_str()).ok_or_else(|| {
+            DomError::Rig(format!("bone {} has no parent {:?}", row.name, row.parent))
+        })?;
+        dm.set_parent(id, Some(parent))?;
         parents.insert(row.name.as_str(), id);
     }
     Ok((model, humanoid))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rig(bones: &str) -> String {
+        format!("source='a.glb'\nskin='s'\nmesh='m'\n{bones}")
+    }
+    fn bone(name: &str, parent: &str) -> String {
+        format!("[[bone]]\nname='{name}'\nparent='{parent}'\npart='p'\n")
+    }
+
+    #[test]
+    fn the_default_rig_is_a_valid_tree() {
+        assert!(RIG.validate().is_ok());
+    }
+
+    #[test]
+    fn malformed_topology_is_a_diagnostic_and_not_a_panic() {
+        let cases = [
+            (
+                "missing parent",
+                bone("a", "") + &bone("b", "ghost"),
+                "ghost",
+            ),
+            (
+                "cycle",
+                bone("a", "b") + &bone("b", "a"),
+                "not listed before",
+            ),
+            ("self parent", bone("a", "a"), "not listed before"),
+            ("duplicate", bone("a", "") + &bone("a", ""), "twice"),
+            ("unnamed", bone("", ""), "no name"),
+            ("no bones", String::new(), "no bones"),
+        ];
+        for (label, bones, expect) in cases {
+            let text = rig(&bones);
+            let err = Rig::parse(&text).unwrap_err();
+            assert!(err.contains(expect), "{label}: {err}");
+            let table: Rig = toml::from_str(&text).unwrap();
+            let mut dm = DataModel::new(sentez_reflection::embedded());
+            let before = dm.len();
+            let err = mannequin_with(&mut dm, CFrame::IDENTITY, &table).unwrap_err();
+            assert!(matches!(err, DomError::Rig(_)), "{label}");
+            assert_eq!(dm.len(), before, "{label}: nothing is created");
+        }
+        assert!(Rig::parse("source = 1").unwrap_err().contains("rig.toml"));
+    }
+
+    #[test]
+    fn a_valid_custom_rig_builds_its_bones_in_order() {
+        let table = Rig::parse(&rig(&(bone("a", "") + &bone("b", "a")))).unwrap();
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let (model, _) = mannequin_with(&mut dm, CFrame::IDENTITY, &table).unwrap();
+        let bones = dm
+            .descendants(model)
+            .into_iter()
+            .filter(|&i| dm.is_a(i, n::Bone))
+            .count();
+        assert_eq!(bones, 2);
+    }
 }

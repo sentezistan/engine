@@ -329,6 +329,29 @@ impl LuauRuntime {
         report.lines(&self.shared.diagnostics.config.start)
     }
 
+    /// Output lines about default player scripts: those this run created, and `absent` ones it did not
+    /// replace because the container already holds other scripts.
+    pub fn defaults_lines(&self, absent: &[&str]) -> Vec<(LogKind, String)> {
+        let text = &self.shared.diagnostics.config.defaults;
+        let added = self.shared.defaults_added.borrow();
+        let skipped: Vec<&str> = absent
+            .iter()
+            .copied()
+            .filter(|name| !added.contains(name))
+            .collect();
+        let insert = &sentez_dom::starters::CONFIG.insert;
+        [(&added[..], &text.added), (&skipped[..], &text.skipped)]
+            .into_iter()
+            .filter(|(names, _)| !names.is_empty())
+            .map(|(names, template)| {
+                (
+                    LogKind::Info,
+                    crate::diagnostics::render(template, &[&names.join(&text.separator), insert]),
+                )
+            })
+            .collect()
+    }
+
     /// Writes a host-bridge failure to Output with its context; repeats are counted, not repeated.
     pub fn report_bridge_error(&self, bridge: Bridge, detail: &str, error: &mlua::Error) {
         self.shared.report_bridge(bridge, detail, error);
@@ -469,20 +492,22 @@ pub fn run_module(lua: &Lua, shared: &Rc<Shared>, id: InstanceId) -> mlua::Resul
         ));
     }
     let f = compile(lua, shared, &src, &name, Some(id));
-    let v: mlua::Result<Value> =
-        f.and_then(
-            |f| match crate::gameplay::engine_arguments(lua, shared, id) {
-                Some(args) => f.call(args),
-                None => f.call(()),
-            },
-        );
+    let returned: mlua::Result<MultiValue> = f.and_then(
+        |f| match crate::gameplay::engine_arguments(lua, shared, id) {
+            Some(args) => f.call(args),
+            None => f.call(()),
+        },
+    );
     shared.loading.borrow_mut().remove(&id);
-    let v = v?;
-    if matches!(v, Value::Nil) {
-        return Err(mlua::Error::runtime(format!(
-            "Module code did not return exactly one value ({name})"
-        )));
-    }
+    let mut returned = returned?;
+    let v = match (returned.pop_front(), returned.is_empty()) {
+        (Some(v), true) if !matches!(v, Value::Nil) => v,
+        _ => {
+            return Err(mlua::Error::runtime(format!(
+                "Module code did not return exactly one value ({name})"
+            )))
+        }
+    };
     shared.modules.borrow_mut().insert(id, v.clone());
     Ok(v)
 }

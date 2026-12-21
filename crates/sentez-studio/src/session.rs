@@ -432,12 +432,8 @@ impl EditorSession {
         let snapshot = self.dm.borrow().clone();
         match LuauRuntime::new(self.dm.clone(), self.log.clone(), mode) {
             Ok(runtime) => {
-                if mode == RunMode::Play && !absent.is_empty() {
-                    self.info(format!(
-                        "Default scripts missing from StarterPlayer ({}); built-in copies are used for this session. Right-click StarterPlayerScripts or StarterCharacterScripts and choose \"{}\" to add them to the place.",
-                        absent.join(", "),
-                        sentez_dom::starters::CONFIG.insert
-                    ));
+                for (kind, line) in runtime.defaults_lines(&absent) {
+                    self.log.push(kind, line, 0.0);
                 }
                 self.info(if mode == RunMode::Server {
                     "Run started"
