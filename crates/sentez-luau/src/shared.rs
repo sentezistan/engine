@@ -1,5 +1,6 @@
 //! State shared by every Lua callback. One `Rc<Shared>` per runtime.
 
+use crate::budget::{Budget, Meter};
 use crate::log::{LogContext, LogKind, OutputLog};
 use crate::scheduler::Scheduler;
 use crate::signals::SignalHub;
@@ -40,10 +41,16 @@ pub struct Shared {
     /// `BasePart:SetNetworkOwner` bookkeeping until real networking exists.
     pub network_owners: RefCell<HashMap<InstanceId, Option<InstanceId>>>,
     pub animation: RefCell<crate::api::animation::AnimationWorld>,
+    pub meter: Rc<Meter>,
 }
 
 impl Shared {
-    pub fn new(dm: Rc<RefCell<DataModel>>, log: OutputLog, mode: RunMode) -> Rc<Self> {
+    pub fn new(
+        dm: Rc<RefCell<DataModel>>,
+        log: OutputLog,
+        mode: RunMode,
+        budget: Budget,
+    ) -> Rc<Self> {
         let db = dm.borrow().db().clone();
         let mut world = PhysicsWorld::new();
         if let Some(data) = dm.borrow().metadata("collision_groups") {
@@ -63,7 +70,14 @@ impl Shared {
             render_steps: RefCell::new(Vec::new()),
             network_owners: RefCell::new(HashMap::new()),
             animation: RefCell::default(),
+            meter: Meter::new(budget),
         })
+    }
+
+    /// Logs a script error the way Output shows it and records memory-limit aborts.
+    pub fn log_error(&self, error: &mlua::Error) {
+        self.meter.note(error);
+        self.log(LogKind::Error, crate::error_text::roblox_message(error));
     }
 
     pub fn log(&self, kind: LogKind, text: impl Into<String>) {

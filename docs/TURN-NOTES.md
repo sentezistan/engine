@@ -188,3 +188,15 @@ varsayım: Bozuk TOML veya UTF-8 içeriği ayrı bir yedeğe kopyalanır; yedek 
 Sapmanın nedeni: `visual_size` üç ondalığa yuvarlanmıştı. Veri tam bind ölçüsüne getirilince iki dizi de P4 sayılarıyla birebir aynı. Gerçek GPU, klavye ve his doğrulanamadı.
 
 - varsayım: MeshPart `Material` ve `TextureID` iskinli yolda çizilmez: köşe renkleri varlıktan gelir, doku koordinatı yok, malzeme tablosu (`gpu/material_table.rs`) iskinli boru hattına bağlı değil. Bağlamak yeni bir iskinli malzeme yolu gerektirir; bu turda yapılmadı. Bunun yerine `player.toml` `ignored_properties` listesindeki özellikler düzenlendiğinde Output'a uyarı yazılır (`ignored_notice`). Test: `texture_edit_on_the_skinned_mesh_is_reported_and_a_plain_part_is_not`. Scriptten yazılan değer için bildirim yok (yalnız Studio Properties yolu).
+
+# G2–G8 oturumu (başlangıç 9e4864e, CI yeşil: GET ile okundu)
+
+## G2 — A16 Luau yürütme bütçesi
+
+- Sınırlar `data/config/luau_budget.toml`: dilim başına süre (`time_limit_ms`), VM başına bellek (`memory_limit_mib`), saat okuma aralığı ve ileti şablonları. Rust yalnız yorumlar; sıfır değer ve boş yer tutucu yükleme hatasıdır.
+- Süre: `sentez-luau/src/budget.rs` VM kesmesinde (Luau interrupt) son tarihi kontrol eder. Dilim = ana bilgisayardan her giriş (betik başlatma, `step`, giriş/viewport olayı, komut çubuğu). İç içe girişler tek son tarihi paylaşır. Süre dolunca aynı dilimde sonraki her kesme hata verir, bu yüzden `pcall` döngüyü kurtaramaz.
+- Bellek: `Lua::set_memory_limit`. Kanıt: `tests/budget.rs` (24 MiB sınırı, tablo büyütme ve dizgi katlama "not enough memory" ile durur, tepe kullanım sınırı aşmaz, kesilen VM sonra çalışır).
+- Kesilen VM güvenilmez sayılır: Studio `discard_cut_vm` Play'i durdurur (sahne anlık görüntüden döner), sonraki Play yeni VM kurar (`_G` sızıntısı, zaman ve görevler temiz; Studio ve luau testleri).
+- varsayım: varsayılanlar 500 ms ve 256 MiB; ölçüme dayalı ayar değil, makul başlangıç. Gerçek bir oyunda çok kare süren işler görülürse `luau_budget.toml` değiştirilir.
+- Sınır: yalnız Luau bayt kodu çalışırken kesilir. Rust tarafındaki uzun çağrılar (fizik adımı, tek bir çok büyük C işlevi) kesilmez; bellek sınırı yalnız Luau ayırıcısını kapsar, Rust tarafı (DataModel) kapsam dışıdır. `pcall` ile yutulan bellek hatası Studio'da abort bayrağı kaldırmaz (hata Output'ta yine görünür).
+- Kapsam dışı: bağımsız Player kesilen VM'yi şimdilik atmaz (`take_abort` G7'de ortak adaptörle bağlanacak). 

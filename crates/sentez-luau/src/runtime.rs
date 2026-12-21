@@ -1,4 +1,5 @@
 use crate::api::registry;
+use crate::budget::{Abort, Budget};
 use crate::globals;
 use crate::log::{LogKind, OutputLog};
 use crate::scheduler::{self, Scheduled, Wake};
@@ -40,8 +41,19 @@ pub struct LuauRuntime {
 
 impl LuauRuntime {
     pub fn new(dm: Rc<RefCell<DataModel>>, log: OutputLog, mode: RunMode) -> mlua::Result<Self> {
+        let budget = Budget::configured().map_err(mlua::Error::runtime)?;
+        Self::with_budget(dm, log, mode, budget)
+    }
+
+    pub fn with_budget(
+        dm: Rc<RefCell<DataModel>>,
+        log: OutputLog,
+        mode: RunMode,
+        budget: Budget,
+    ) -> mlua::Result<Self> {
         let lua = Lua::new();
-        let shared = Shared::new(dm, log, mode);
+        let shared = Shared::new(dm, log, mode, budget);
+        shared.meter.install(&lua)?;
         datatypes::install(&lua, &shared.db)?;
         datatypes::install_physics(&lua, &shared)?;
 
@@ -125,22 +137,51 @@ impl LuauRuntime {
         y: f32,
         z: f32,
     ) -> mlua::Result<()> {
-        self.lua
-            .named_registry_value::<Table>("gameplay")?
-            .get::<Function>("input")?
-            .call((kind, name, phase, x, y, z))
+        self.entered_result(|| {
+            self.lua
+                .named_registry_value::<Table>("gameplay")?
+                .get::<Function>("input")?
+                .call((kind, name, phase, x, y, z))
+        })
     }
     pub fn cursor(&self) -> mlua::Result<(bool, String)> {
-        self.lua
-            .named_registry_value::<Table>("gameplay")?
-            .get::<Function>("cursor")?
-            .call(())
+        self.entered_result(|| {
+            self.lua
+                .named_registry_value::<Table>("gameplay")?
+                .get::<Function>("cursor")?
+                .call(())
+        })
     }
     pub fn viewport(&self, w: f32, h: f32, dx: f32, dy: f32, wheel: f32) -> mlua::Result<()> {
-        self.lua
-            .named_registry_value::<Table>("gameplay")?
-            .get::<Function>("view")?
-            .call((w, h, dx, dy, wheel))
+        self.entered_result(|| {
+            self.lua
+                .named_registry_value::<Table>("gameplay")?
+                .get::<Function>("view")?
+                .call((w, h, dx, dy, wheel))
+        })
+    }
+
+    /// Why the VM was cut short since the last call, if it was. The host discards a cut VM.
+    pub fn take_abort(&self) -> Option<Abort> {
+        self.shared.meter.take_abort()
+    }
+    pub fn budget(&self) -> &Budget {
+        self.shared.meter.budget()
+    }
+    pub fn used_memory(&self) -> usize {
+        self.lua.used_memory()
+    }
+
+    fn entered<T>(&self, f: impl FnOnce() -> T) -> T {
+        let _entry = self.shared.meter.enter();
+        f()
+    }
+    fn entered_result<T>(&self, f: impl FnOnce() -> mlua::Result<T>) -> mlua::Result<T> {
+        let result = self.entered(f);
+        if let Err(e) = &result {
+            self.shared.meter.note(e);
+        }
+        result
     }
     pub fn time(&self) -> f64 {
         self.shared.time.get()
@@ -160,15 +201,18 @@ impl LuauRuntime {
         chunk_name: &str,
         script: Option<InstanceId>,
     ) -> Result<(), String> {
-        let func = compile(&self.lua, &self.shared, source, chunk_name, script).map_err(|e| {
-            let msg = crate::error_text::roblox_message(&e);
-            self.shared.log(LogKind::Error, msg.clone());
-            msg
-        })?;
-        let thread = self.lua.create_thread(func).map_err(|e| e.to_string())?;
-        scheduler::resume(&self.lua, &self.shared, thread, ());
-        self.pump();
-        Ok(())
+        self.entered(|| {
+            let func =
+                compile(&self.lua, &self.shared, source, chunk_name, script).map_err(|e| {
+                    let msg = crate::error_text::roblox_message(&e);
+                    self.shared.log(LogKind::Error, msg.clone());
+                    msg
+                })?;
+            let thread = self.lua.create_thread(func).map_err(|e| e.to_string())?;
+            scheduler::resume(&self.lua, &self.shared, thread, ());
+            self.pump();
+            Ok(())
+        })
     }
 
     /// Starts every enabled Script / LocalScript according to `data/config/script_containers.toml`.
@@ -223,14 +267,20 @@ impl LuauRuntime {
             let _ = self.run_source(&src, &name, Some(id));
         }
         if self.mode() == RunMode::Play {
-            crate::gameplay::invoke(&self.lua, &self.shared, "join");
-            self.pump();
+            self.entered(|| {
+                crate::gameplay::invoke(&self.lua, &self.shared, "join");
+                self.pump();
+            });
         }
         n
     }
 
     /// One frame: RunService signals around the physics step, due tasks, then DOM-event signals.
     pub fn step(&self, dt: f64) {
+        self.entered(|| self.step_entered(dt));
+    }
+
+    fn step_entered(&self, dt: f64) {
         let rs = self
             .shared
             .dm
@@ -271,12 +321,12 @@ impl LuauRuntime {
 
     /// Delivers pending DOM changes to script signals.
     pub fn pump(&self) {
-        signals::pump_dom_events(&self.lua, &self.shared);
+        self.entered(|| signals::pump_dom_events(&self.lua, &self.shared));
     }
 
     /// Drops every pending task and connection. Call when Play stops.
     pub fn shutdown(&self) {
-        crate::gameplay::invoke(&self.lua, &self.shared, "leave");
+        self.entered(|| crate::gameplay::invoke(&self.lua, &self.shared, "leave"));
         self.shared.scheduler.borrow_mut().clear();
         self.shared.render_steps.borrow_mut().clear();
         self.shared.signals.borrow_mut().clear();

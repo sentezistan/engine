@@ -13,6 +13,7 @@
 //! * `scheduler.rs`— the `task` scheduler (wait / spawn / delay / defer).
 
 mod api;
+mod budget;
 mod config;
 mod convert;
 mod datatypes;
@@ -31,6 +32,7 @@ mod signals;
 mod syntax;
 
 pub use api::coverage::{coverage_report, CoverageReport};
+pub use budget::{Abort, AbortKind, Budget};
 pub use log::{LogContext, LogKind, LogLine, OutputLog};
 pub use runtime::{LuauRuntime, RunMode};
 pub use syntax::{check_syntax, SyntaxIssue};

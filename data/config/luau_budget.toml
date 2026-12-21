@@ -1,0 +1,13 @@
+# Execution budget of one Luau VM. A "slice" is one entry from the host: a script start, a frame step,
+# an input or viewport event, a command-bar run. The time limit applies per slice; memory to the whole VM.
+time_limit_ms = 500
+memory_limit_mib = 256
+bytes_per_mib = 1048576
+# The clock is read once per this many VM interrupts (function calls and loop back-edges).
+interrupt_stride = 1024
+
+[messages]
+placeholder = "{limit}"
+timeout = "Script timeout: exhausted allowed execution time ({limit} ms)"
+time_abort = "Play stopped: a script exceeded the execution time limit of {limit} ms"
+memory_abort = "Play stopped: the script VM exceeded its memory limit of {limit} MiB"

@@ -3,7 +3,6 @@
 //! Scripts run as Lua coroutines. A coroutine that calls `task.wait(n)` yields
 //! `("wait", n)` (see `luau/prelude.luau`); `resume` interprets that and parks the thread here.
 
-use crate::log::LogKind;
 use crate::shared::Shared;
 use mlua::{IntoLuaMulti, Lua, MultiValue, Thread, ThreadStatus, Value};
 use std::rc::Rc;
@@ -72,7 +71,7 @@ pub fn resume(lua: &Lua, shared: &Rc<Shared>, thread: Thread, args: impl IntoLua
                 _ => {}
             }
         }
-        Err(e) => shared.log(LogKind::Error, crate::error_text::roblox_message(&e)),
+        Err(e) => shared.log_error(&e),
     }
     let _ = lua;
 }

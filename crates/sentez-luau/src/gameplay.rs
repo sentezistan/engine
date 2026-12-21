@@ -133,6 +133,6 @@ pub fn invoke(lua: &Lua, shared: &Shared, name: &str) {
             _ => Ok(()),
         });
     if let Err(e) = result {
-        shared.log(crate::LogKind::Error, e.to_string());
+        shared.log_error(&e);
     }
 }

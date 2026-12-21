@@ -458,6 +458,7 @@ impl EditorSession {
                     dirty: self.dirty,
                     history: std::mem::take(&mut self.history),
                 });
+                self.discard_cut_vm();
             }
             Err(e) => {
                 *self.dm.borrow_mut() = snapshot;
@@ -503,6 +504,16 @@ impl EditorSession {
                 p.runtime.step(dt);
             }
         }
+        self.discard_cut_vm();
+    }
+
+    /// A VM that hit its execution budget is not trusted again: Play ends and the next one builds a new VM.
+    fn discard_cut_vm(&mut self) {
+        let Some(abort) = self.play.as_ref().and_then(|p| p.runtime.take_abort()) else {
+            return;
+        };
+        self.error(abort.message);
+        self.stop();
     }
 
     pub fn is_playing(&self) -> bool {
@@ -664,6 +675,59 @@ mod tests {
         assert!(s.log.lines().iter().any(|l| l.text == "hi"));
         s.stop();
         assert_eq!(s.dm.borrow().len(), n);
+    }
+
+    fn script_with(s: &mut EditorSession, source: &str) -> InstanceId {
+        s.insert("Script");
+        let script = s.primary().unwrap();
+        s.set_property(script, "Source", Variant::String(source.into()));
+        script
+    }
+
+    fn has_line(s: &EditorSession, needle: &str) -> bool {
+        s.log.lines().iter().any(|l| l.text.contains(needle))
+    }
+
+    #[test]
+    fn a_runaway_script_ends_play_and_the_next_play_is_clean() {
+        let mut s = EditorSession::new();
+        let script = script_with(&mut s, "_G.leak = 1 while true do end");
+        let before = s.dm.borrow().len();
+        s.play();
+        assert!(!s.is_playing());
+        assert!(has_line(&s, "Script timeout"));
+        assert!(has_line(
+            &s,
+            "Play stopped: a script exceeded the execution time limit"
+        ));
+        assert_eq!(before, s.dm.borrow().len());
+        s.set_property(
+            script,
+            "Source",
+            Variant::String("print('fresh', _G.leak == nil)".into()),
+        );
+        s.play();
+        s.tick(1. / 60.);
+        assert!(s.is_playing());
+        assert!(has_line(&s, "fresh true"));
+        s.stop();
+    }
+
+    #[test]
+    fn a_runaway_frame_handler_ends_play_from_tick() {
+        let mut s = EditorSession::new();
+        script_with(
+            &mut s,
+            "game:GetService('RunService').Heartbeat:Connect(function() while true do end end)",
+        );
+        s.play();
+        assert!(s.is_playing());
+        s.tick(1. / 60.);
+        assert!(!s.is_playing());
+        assert!(has_line(
+            &s,
+            "Play stopped: a script exceeded the execution time limit"
+        ));
     }
 
     #[test]
