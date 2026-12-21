@@ -75,9 +75,9 @@ Her satır ayrı bir agent oturumudur. Efor bütçesi aşılırsa yalnız belirt
 |9|8|A14 tag ve attribute işlemleri|Ters kayıt tam; eşdeğer yazı olay üretmiyor.|
 |10|5,8|A22–23 toplu düzenleme|Kısmi başarı yok; geçersiz hedef sebebi ve tek Undo.|
 |11|—|A07 karakteri göster|Önce NPC, sonra iki respawn ve Server izleri doğru.|
-|12|11|A08 ortak sınır kaydı|Edit rig seçimi, kutusu ve F aynı ID; Play araç yazımı kapalı.|
-|13|12|A29 kök/görsel ayrımı|Collider ile görsel ayrı raporlanır, çift çizim yok.|
-|14|13|A09 CPU vekil görünümü|CPU/GPU nesne kapsama farkı açık, poz yenilenmesi testli.|
+|12|11|A08 ortak sınır kaydı|Edit rig seçimi, kutusu ve F aynı ID; Play araç yazımı kapalı. **YAPILDI**|
+|13|12|A29 kök/görsel ayrımı|Collider ile görsel ayrı raporlanır, çift çizim yok. **YAPILDI**|
+|14|13|A09 CPU vekil görünümü|CPU/GPU nesne kapsama farkı açık, poz yenilenmesi testli. **YAPILDI**|
 |15|—|A16 VM bütçesi taslağı ve süre sınırı|İzole iptal sonrası yeni VM temiz; bellek sınırı kanıtlanmadan güvenli etiketi yok.|
 |16|15|A18,21 hata sonuçları|İş/adet/hata bağlamları ve stderr yerine görünür tanı.|
 |17|—|Haklar ve köken kapısı|Sahip ve private sınırı, metadata ve P kaydı doğrulanır veya kopyalama kilitli kalır.|

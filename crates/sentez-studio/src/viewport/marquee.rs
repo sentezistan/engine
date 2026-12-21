@@ -37,7 +37,7 @@ fn selection(
 ) -> Vec<InstanceId> {
     let dm = s.dm.borrow();
     let mut hits = Vec::new();
-    for p in &scene.parts {
+    for p in scene.cpu_parts() {
         if s.explorer_matches
             .as_ref()
             .is_some_and(|set| !set.contains(&p.id))
@@ -169,6 +169,47 @@ mod tests {
                 fov_degrees: 90.,
             },
         )
+    }
+    #[test]
+    fn placed_mannequin_is_found_by_box_click_and_outline_as_the_mesh_object() {
+        use crate::viewport::outline::Plan;
+        let s = EditorSession::new();
+        let (model, mesh) = {
+            let mut dm = s.dm.borrow_mut();
+            let ws = dm.find_service(names::Workspace).unwrap();
+            let (model, _) =
+                sentez_dom::character::mannequin(&mut dm, sentez_types::CFrame::IDENTITY).unwrap();
+            dm.set_parent(model, Some(ws)).unwrap();
+            let name = &sentez_dom::character::CONFIG.visual_name;
+            (model, dm.find_first_child(model, name, false).unwrap())
+        };
+        let scene = sentez_render::scene::extract(&s.dm.borrow());
+        let cam = Camera {
+            eye: Vec3::Z * 30.,
+            yaw: 0.,
+            pitch: 0.,
+            fov_degrees: 90.,
+        };
+        let view = View {
+            camera: &cam,
+            rect: Rect::from_min_size(egui::pos2(20., 50.), egui::vec2(400., 400.)),
+        };
+        let boxed = selection(&s, &scene, &view, view.rect, false);
+        assert!(boxed.contains(&mesh));
+        let root =
+            s.dm.borrow()
+                .find_first_child(model, &sentez_dom::character::CONFIG.root_name, false)
+                .unwrap();
+        assert!(!boxed.contains(&root));
+        let ray = view.ray(view.rect.center());
+        let mut only_mesh = scene.clone();
+        only_mesh.parts.clear();
+        assert_eq!(
+            sentez_render::pick::pick(&only_mesh, ray).map(|h| h.0),
+            Some(mesh)
+        );
+        let plan = Plan::new(&s.dm.borrow(), &scene, &[model]);
+        assert_eq!(plan.boxes_len(), 1);
     }
     #[test]
     fn projected_inside_outside_partial_and_behind() {

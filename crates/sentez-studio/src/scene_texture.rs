@@ -17,7 +17,15 @@ pub struct SceneTexture {
 
 pub(crate) fn scene_key(scene: &Scene) -> u64 {
     let mut h = DefaultHasher::new();
-    for p in &scene.parts {
+    for d in &scene.skinned {
+        d.id.0.hash(&mut h);
+        d.asset.key.hash(&mut h);
+        d.opacity.to_bits().hash(&mut h);
+        for m in &d.palette {
+            m.to_cols_array().map(f32::to_bits).hash(&mut h);
+        }
+    }
+    for p in scene.cpu_parts() {
         p.id.0.hash(&mut h);
         let c = &p.cframe;
         for v in [c.position.x, c.position.y, c.position.z]
@@ -99,5 +107,37 @@ impl SceneTexture {
             let uv = Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
             painter.image(handle.id(), rect, uv, Color32::WHITE);
         }
+    }
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::scene_key;
+    use sentez_types::{names as n, CFrame, Variant};
+
+    #[test]
+    fn key_follows_character_pose_and_opacity() {
+        let mut dm = sentez_dom::DataModel::new(sentez_reflection::embedded());
+        let (model, _) = sentez_dom::character::mannequin(&mut dm, CFrame::IDENTITY).unwrap();
+        let ws = dm.get_service(n::Workspace).unwrap();
+        dm.set_parent(model, Some(ws)).unwrap();
+        let mesh = dm
+            .find_first_child(model, &sentez_dom::character::CONFIG.visual_name, false)
+            .unwrap();
+        let before = scene_key(&sentez_render::extract(&dm));
+        assert_eq!(before, scene_key(&sentez_render::extract(&dm)));
+        let bone = dm
+            .descendants(mesh)
+            .into_iter()
+            .find(|b| dm.is_a(*b, n::Bone))
+            .unwrap();
+        let pose = CFrame::from_position(sentez_types::Vector3::new(0.0, 1.0, 0.0));
+        dm.set_property(bone, n::Transform, Variant::CFrame(pose))
+            .unwrap();
+        let posed = scene_key(&sentez_render::extract(&dm));
+        assert_ne!(before, posed);
+        dm.set_property(mesh, n::Transparency, Variant::Float(0.5))
+            .unwrap();
+        assert_ne!(posed, scene_key(&sentez_render::extract(&dm)));
     }
 }

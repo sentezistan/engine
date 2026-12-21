@@ -11,7 +11,7 @@ pub struct Tri {
 /// World-space triangles with outward normals; balls get smooth per-vertex normals.
 pub fn build(scene: &Scene) -> Vec<Tri> {
     let mut out = Vec::new();
-    for part in &scene.parts {
+    for part in scene.cpu_parts() {
         let mesh = unit_mesh(part.shape);
         let affine = part.cframe.to_affine();
         let size = part.size.to_glam();

@@ -24,7 +24,7 @@ pub struct SkinVertex {
     pub pbr: Vec2,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct SkinnedAsset {
     pub key: u64,
     pub name: String,

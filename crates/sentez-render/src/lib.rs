@@ -32,6 +32,7 @@ pub mod sky;
 pub mod style;
 
 pub use camera::Camera;
+pub use character::natural_size as character_natural_size;
 pub use raster::{rasterize, ScreenPoly};
 pub use scene::{extract, DrawPart, Scene, Shape};
 pub use style::{style, Style};

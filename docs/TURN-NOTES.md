@@ -1,3 +1,14 @@
+# Build 18 — baseline fe36872
+
+Varsayım: BasePart'ta `Visible` özelliği yok; "Visible=false" için `Transparency >= 1` kullanıldı.
+Varsayım: görsel ölçek `MeshPart.Size` (eksen başına), `Color` tint olarak, `Material` ve `TextureID` skinned yolda okunmuyor (CHARACTER.md).
+Varsayım: CPU yolu karakteri iskeletli çizemez; `Scene::proxies` kutu vekili çizilir (A09).
+Varsayım: eski `CharacterSkin` özniteliği artık okunmuyor; Play anlık görüntüsü kaydedilmediği için geriye dönük okuma eklenmedi.
+
+| Task | Status | Evidence |
+|---|---|---|
+| G1 Character as MeshPart in the DOM (A08, A09, A29) | **done except item 9 (lavapipe pixel rerun not run this session)** | `sentez-render/tests/character_object.rs`, `viewport/marquee.rs`, `panels/explorer/tests.rs`, `scene_texture.rs`; `docs/CHARACTER.md` |
+
 # Build 17 — baseline 3e76985
 
 | Task | Status | Evidence |

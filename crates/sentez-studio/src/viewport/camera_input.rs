@@ -236,7 +236,7 @@ impl Controls {
             let dm = s.dm.borrow();
             let mut lo = Vec3::splat(f32::INFINITY);
             let mut hi = -lo;
-            for p in scene.parts.iter().filter(|p| {
+            for p in scene.cpu_parts().filter(|p| {
                 p.transparency < 1.
                     && s.selection
                         .iter()

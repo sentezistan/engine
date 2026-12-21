@@ -171,6 +171,7 @@ mod tests {
 
     fn scene(parts: Vec<DrawPart>) -> Scene {
         Scene {
+            proxies: Vec::new(),
             skinned: Vec::new(),
             parts,
             global_shadows: true,

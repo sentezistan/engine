@@ -348,12 +348,12 @@ for _,item in c:GetDescendants() do
     if item:IsA('Bone') then bones+=1 end
     if item:IsA('BasePart') then parts+=1 end
 end
-print(c.Humanoid.Animator.ClassName,c.HumanoidRootPart.root.pelvis.ClassName,bones,parts,c:FindFirstChild('Animate')~=nil)
+print(c.Humanoid.Animator.ClassName,c.Mannequin.root.pelvis.ClassName,bones,parts,c:FindFirstChild('Animate')~=nil)
 "#,
         );
         assert_eq!(
             last_line(&g),
-            format!("Animator Bone {} 1 {}", RIG.bone.len(), !character),
+            format!("Animator Bone {} 2 {}", RIG.bone.len(), !character),
             "{:?}",
             all_lines(&g)
         );

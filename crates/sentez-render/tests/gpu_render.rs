@@ -60,6 +60,7 @@ impl Builder {
     }
     fn scene(&self) -> Scene {
         Scene {
+            proxies: Vec::new(),
             skinned: Vec::new(),
             parts: self.0.clone(),
             global_shadows: true,
@@ -451,6 +452,7 @@ fn brick_normal_relief_faces_top_light() {
         0.0,
     );
     let scene = Scene {
+        proxies: Vec::new(),
         skinned: Vec::new(),
         parts: b.0,
         global_shadows: true,
@@ -521,6 +523,7 @@ fn all_materials_color_grid_renders_clean_tints() {
         }
     }
     let scene = Scene {
+        proxies: Vec::new(),
         skinned: Vec::new(),
         parts: b.0,
         global_shadows: true,

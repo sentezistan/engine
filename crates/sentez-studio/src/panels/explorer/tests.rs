@@ -135,9 +135,11 @@ fn assert_every_draw_has_an_explorer_row(s: &EditorSession) -> (usize, usize) {
         .parts
         .iter()
         .map(|p| p.id)
+        .chain(scene.proxies.iter().map(|p| p.id))
         .chain(scene.skinned.iter().map(|d| d.id));
     for id in ids {
         assert!(dm.is_a(id, "BasePart"), "drawn object is not a DOM part");
+        assert!(!dm.is_a(id, "Terrain"));
         assert!(
             dm.is_descendant_of(id, ws),
             "{} is drawn outside Workspace",
@@ -148,6 +150,10 @@ fn assert_every_draw_has_an_explorer_row(s: &EditorSession) -> (usize, usize) {
             "{} is drawn but not in Explorer",
             dm.name(id)
         );
+    }
+    for d in &scene.skinned {
+        assert!(dm.is_a(d.id, "MeshPart"), "skinned draw is not a MeshPart");
+        assert!(scene.proxies.iter().any(|p| p.id == d.id));
     }
     (scene.parts.len(), scene.skinned.len())
 }
@@ -164,7 +170,7 @@ fn every_drawn_part_is_a_dom_instance_in_edit_and_play() {
     let (_, skinned) = assert_every_draw_has_an_explorer_row(&s);
     assert_eq!(
         skinned, 1,
-        "Play draws exactly the one character, backed by its HumanoidRootPart"
+        "Play draws exactly the one character, backed by its visual MeshPart"
     );
     s.stop();
     assert_eq!(assert_every_draw_has_an_explorer_row(&s).1, 0);

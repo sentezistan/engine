@@ -77,11 +77,44 @@ Camera and control choices remain editable. Without PlayerModule the character a
 
 ## Everything drawn is in the Explorer
 
-Scene extraction (`sentez-render/src/scene.rs`) walks `Workspace` descendants only; the skinned mannequin is drawn from the
-`HumanoidRootPart` of a character `Model` that is a normal Workspace child (Humanoid, Animator, Bones, parts), so it is listed and
-selectable in the Explorer. Edit mode draws no character; Stop restores the snapshot and the character disappears. When Play
-creates the character the Explorer expands Workspace and scrolls to it once. Tests: `panels/explorer/tests.rs`
-(`every_drawn_part_is_a_dom_instance_in_edit_and_play`, `playing_character_is_in_the_explorer_and_edit_has_none`).
+The character `Model` is a normal Workspace child. Its tree, as built by `mannequin` (`sentez-dom/src/character.rs`):
+
+```
+Model            PrimaryPart = HumanoidRootPart
+|- HumanoidRootPart  Part      SentezRole=Collider  Size = player.toml root_size, Transparency 1
+|- Humanoid          > Animator
+`- Mannequin         MeshPart  SentezRole=Visual    MeshId = rig.toml source, HasSkinnedMesh, Size = visual_size, Color tint
+   `- root (Bone) > pelvis > ... (65 Bones, RetargetPart attribute)
+```
+
+The drawn mannequin is the `Mannequin` MeshPart, nothing else. Everything that is rendered comes from its properties:
+`Size` is the visual scale (per axis, against the bind-pose extent), `Color` multiplies the vertex colours, `Transparency`
+and `LocalTransparencyModifier` (the camera fade, read from the mesh or the model's PrimaryPart) set the opacity, `CFrame`
+places it, and the Bones below it supply the pose through `Transform`. Which mesh a Bone drives is the tree: a Bone drives its
+ancestor MeshPart. `Transparency = 1` hides it (BasePart has no `Visible` property), deleting it removes the draw, and the
+next frame reflects any property change. `Material` and `TextureID` are ordinary BasePart properties that the skinned
+pipeline does not read yet.
+
+Visual and physics are separate objects (A29). `HumanoidRootPart` is the collider box and `Humanoid` movement uses the
+capsule from `movement.toml`; `Mannequin` has `CanCollide`, `CanQuery` and `CanTouch` off. Resizing the root changes only
+physics, resizing the mesh only the picture. `visual_size` in `player.toml` must equal the asset's bind extent at `height`
+(checked by `visual_size_in_data_matches_the_asset`); `facing_degrees` must be a multiple of 180 because the per-axis scale
+is applied in asset axes. The skinned normals are not corrected for non-uniform `Size`, so lighting is only approximate then.
+
+Scene extraction (`sentez-render/src/scene.rs`) walks `Workspace` descendants. A skinned MeshPart yields a `SkinnedDraw`
+(GPU) and a box *proxy* in `Scene::proxies`. `Scene::cpu_parts()` (real parts plus proxies) feeds the CPU rasteriser, the CPU
+triangle builder, picking, marquee selection, the selection outline and F focus, so an Edit-placed mannequin is selected by
+click, box and F as the MeshPart (A08). On the CPU the character is therefore drawn as a box of the mesh's size and colour
+(A09, an explicit proxy, not a skinned silhouette); the Studio scene key hashes the palette and opacity so pose and fade
+changes redraw. Play never writes through the transform tools (`transform_tool.rs` returns early while playing).
+Edit mode draws no character; Stop restores the snapshot and the character disappears. When Play creates the character the
+Explorer expands Workspace and scrolls to it once.
+
+Format: Models, MeshParts and Bones are existing classes, so saved places need no new reader. The former `CharacterSkin`
+attribute on the root is no longer written or read; a place saved with one keeps a plain invisible root and no picture.
+Tests: `sentez-render/tests/character_object.rs` (tree, property to render input, delete, hide, fade, pick),
+`panels/explorer/tests.rs` (`every_drawn_part_is_a_dom_instance_in_edit_and_play`, `playing_character_is_in_the_explorer_and_edit_has_none`),
+`viewport/marquee.rs` (click, box and outline on a placed mannequin), `scene_texture.rs` (CPU key).
 
 Audit of other state that is drawn or runs without a DOM instance: the viewport grid, the selection outline, the transform gizmo and
 (F3) the marquee are Studio overlays, declared in `data/config/explorer.toml` `render_only`. Sky and lighting are read from the `Lighting`/`Sky`

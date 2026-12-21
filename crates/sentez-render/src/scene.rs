@@ -26,6 +26,8 @@ pub struct DrawPart {
 pub struct Scene {
     pub global_shadows: bool,
     pub parts: Vec<DrawPart>,
+    /// Boxes standing in for skinned meshes on backends that cannot skin (CPU raster and pick).
+    pub proxies: Vec<DrawPart>,
     pub skinned: Vec<crate::skinned::SkinnedDraw>,
     /// Direction light travels (from the sun toward the world).
     pub light_dir: Vec3,
@@ -56,8 +58,59 @@ fn shape_of(dm: &DataModel, id: InstanceId) -> Shape {
     }
 }
 
+impl Scene {
+    /// Everything the CPU backend and picking can see: real boxes plus skinned-mesh proxies.
+    pub fn cpu_parts(&self) -> impl Iterator<Item = &DrawPart> {
+        self.parts.iter().chain(&self.proxies)
+    }
+}
+
+fn draw_part(dm: &DataModel, id: InstanceId) -> Option<DrawPart> {
+    let transparency = dm
+        .property(id, sentez_types::names::Transparency)
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0) as f32;
+    if transparency >= 1.0 {
+        return None;
+    }
+    let cf = dm
+        .property(id, sentez_types::names::CFrame)
+        .and_then(|v| v.as_cframe())?;
+    let size = dm
+        .property(id, sentez_types::names::Size)
+        .and_then(|v| v.as_vector3())?;
+    let color = dm
+        .property(id, sentez_types::names::Color)
+        .and_then(|v| v.as_color3())?;
+    let material = dm
+        .property(id, sentez_types::names::Material)
+        .and_then(|v| v.as_enum_value())
+        .and_then(|v| {
+            dm.db()
+                .enum_info(sentez_types::names::Material)
+                .and_then(|e| e.by_value(v))
+                .map(|i| i.name.clone())
+        })
+        .unwrap_or_else(|| "Plastic".to_string());
+    let reflectance = dm
+        .property(id, sentez_types::names::Reflectance)
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0) as f32;
+    Some(DrawPart {
+        id,
+        cframe: cf,
+        size,
+        color,
+        transparency,
+        shape: shape_of(dm, id),
+        material,
+        reflectance,
+    })
+}
+
 pub fn extract(dm: &DataModel) -> Scene {
     let mut parts = Vec::new();
+    let mut proxies = Vec::new();
     let mut skinned = Vec::new();
     if let Some(ws) = dm.find_service(sentez_types::names::Workspace) {
         for id in dm.descendants(ws) {
@@ -66,50 +119,17 @@ pub fn extract(dm: &DataModel) -> Scene {
             {
                 continue;
             }
-            if let Some(draw) = crate::character::extract(dm, id) {
-                skinned.push(draw);
-            }
-            let transparency = dm
-                .property(id, sentez_types::names::Transparency)
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0) as f32;
-            if transparency >= 1.0 {
+            if sentez_dom::character::skinned_mesh(dm, id) {
+                if let Some(draw) = crate::character::extract(dm, id) {
+                    if let Some(mut proxy) = draw_part(dm, id) {
+                        proxy.transparency = 1.0 - draw.opacity;
+                        proxies.push(proxy);
+                    }
+                    skinned.push(draw);
+                }
                 continue;
             }
-            let (Some(cf), Some(size), Some(color)) = (
-                dm.property(id, sentez_types::names::CFrame)
-                    .and_then(|v| v.as_cframe()),
-                dm.property(id, sentez_types::names::Size)
-                    .and_then(|v| v.as_vector3()),
-                dm.property(id, sentez_types::names::Color)
-                    .and_then(|v| v.as_color3()),
-            ) else {
-                continue;
-            };
-            let material = dm
-                .property(id, sentez_types::names::Material)
-                .and_then(|v| v.as_enum_value())
-                .and_then(|v| {
-                    dm.db()
-                        .enum_info(sentez_types::names::Material)
-                        .and_then(|e| e.by_value(v))
-                        .map(|i| i.name.clone())
-                })
-                .unwrap_or_else(|| "Plastic".to_string());
-            let reflectance = dm
-                .property(id, sentez_types::names::Reflectance)
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0) as f32;
-            parts.push(DrawPart {
-                id,
-                cframe: cf,
-                size,
-                color,
-                transparency,
-                shape: shape_of(dm, id),
-                material,
-                reflectance,
-            });
+            parts.extend(draw_part(dm, id));
         }
     }
     let clock = dm
@@ -127,6 +147,7 @@ pub fn extract(dm: &DataModel) -> Scene {
             .and_then(|v| v.as_bool())
             .unwrap_or_default(),
         parts,
+        proxies,
         skinned,
         sky,
         sky_settings,

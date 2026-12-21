@@ -54,6 +54,7 @@ fn scene(draws: Vec<SkinnedDraw>, ground_y: Option<f32>) -> Scene {
         .into_iter()
         .collect();
     Scene {
+        proxies: Vec::new(),
         skinned: draws,
         parts,
         global_shadows: true,

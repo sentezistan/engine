@@ -1,6 +1,6 @@
 //! Bakes the imported character animations into native `sentez-anim` clips: uniformly sampled,
 //! bone deltas relative to the bind pose, translation in studs.
-use crate::character::{load, scale_of};
+use crate::character::{height_scale, load};
 use crate::skinned::SkinnedAsset;
 use sentez_anim::{BoneCurve, Clip, SETTINGS};
 use sentez_dom::character::RIG;
@@ -92,7 +92,7 @@ fn bake_clip(
 /// Every animation of the default character asset, baked.
 pub fn export_all() -> Vec<Clip> {
     let (model, asset) = load();
-    let scale = scale_of(&asset);
+    let scale = height_scale(&asset);
     model
         .clips
         .iter()
@@ -103,7 +103,7 @@ pub fn export_all() -> Vec<Clip> {
 /// Bone locals (translation in model units, rotation) a baked frame resolves to; for drift checks.
 pub fn rest_relative_local(clip: &Clip, bone: &str, frame: usize) -> Option<(Vec3, Quat)> {
     let (_, asset) = load();
-    let scale = scale_of(&asset);
+    let scale = height_scale(&asset);
     let node = asset.node_index(bone)?;
     let rest = asset.rest_locals()[node];
     let curve = clip.bones.iter().find(|b| b.name == bone);

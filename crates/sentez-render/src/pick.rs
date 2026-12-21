@@ -6,7 +6,7 @@ use sentez_types::InstanceId;
 /// Nearest part hit by `ray`, with distance. Uses each part's oriented bounding box.
 pub fn pick(scene: &Scene, ray: Ray) -> Option<(InstanceId, f32)> {
     let mut best: Option<(InstanceId, f32)> = None;
-    for p in &scene.parts {
+    for p in scene.cpu_parts() {
         let inv = p.cframe.inverse().to_affine();
         let o = inv.transform_point3(ray.origin);
         let d = inv.transform_vector3(ray.dir);

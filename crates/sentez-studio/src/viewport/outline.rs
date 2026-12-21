@@ -87,6 +87,10 @@ pub struct Plan {
     total: Option<Bounds>,
 }
 impl Plan {
+    #[cfg(test)]
+    pub(super) fn boxes_len(&self) -> usize {
+        self.boxes.len()
+    }
     pub fn new(dm: &DataModel, scene: &Scene, selection: &[InstanceId]) -> Self {
         let mut plan = Self::default();
         if selection.is_empty() {
@@ -97,8 +101,7 @@ impl Plan {
             let mut group = Vec::new();
             let mut direct = false;
             for p in scene
-                .parts
-                .iter()
+                .cpu_parts()
                 .filter(|p| p.transparency < 1. && (p.id == *id || dm.is_descendant_of(p.id, *id)))
             {
                 let b = Bounds::part(p);
@@ -125,7 +128,7 @@ impl Plan {
     pub fn paint(&self, painter: &Painter, view: &View, scene: &Scene, hover: Option<InstanceId>) {
         if let Some(part) = hover
             .filter(|id| !self.ids.contains(id))
-            .and_then(|id| scene.parts.iter().find(|p| p.id == id))
+            .and_then(|id| scene.cpu_parts().find(|p| p.id == id))
         {
             Bounds::part(part).draw(painter, view, style().selection.hover);
         }
