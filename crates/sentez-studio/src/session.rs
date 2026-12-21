@@ -270,8 +270,27 @@ impl EditorSession {
         let result = self.edit(&format!("Set {name}"), Some(key), |dm| {
             dm.set_property(id, name, value)
         });
-        if let Err(e) = result {
-            self.error(e.to_string());
+        match result {
+            Ok(_) => self.note_ignored_property(id, name),
+            Err(e) => self.error(e.to_string()),
+        }
+    }
+
+    /// Properties the skinned character mesh does not render are accepted but reported once per edit.
+    fn note_ignored_property(&self, id: InstanceId, name: &str) {
+        let cfg = &sentez_dom::character::CONFIG;
+        let notice = {
+            let dm = self.dm.borrow();
+            (cfg.ignored_properties.iter().any(|p| p == name)
+                && sentez_dom::character::skinned_mesh(&dm, id))
+            .then(|| {
+                cfg.ignored_notice
+                    .replace("{property}", name)
+                    .replace("{name}", dm.name(id))
+            })
+        };
+        if let Some(text) = notice {
+            self.log.push(sentez_luau::LogKind::Warning, text, 0.0);
         }
     }
 
@@ -645,6 +664,46 @@ mod tests {
         assert!(s.log.lines().iter().any(|l| l.text == "hi"));
         s.stop();
         assert_eq!(s.dm.borrow().len(), n);
+    }
+
+    #[test]
+    fn texture_edit_on_the_skinned_mesh_is_reported_and_a_plain_part_is_not() {
+        let mut s = EditorSession::new();
+        let (a, b) = {
+            let mut dm = s.dm.borrow_mut();
+            sentez_dom::character::mannequin(
+                &mut dm,
+                sentez_types::CFrame::from_position(sentez_types::Vector3::new(0.0, 0.0, 0.0)),
+            )
+            .unwrap()
+        };
+        let mesh = {
+            let dm = s.dm.borrow();
+            let mut all = dm.descendants(a);
+            all.extend(dm.descendants(b));
+            all.extend([a, b]);
+            all.into_iter()
+                .find(|&i| sentez_dom::character::skinned_mesh(&dm, i))
+                .unwrap()
+        };
+        s.set_property(
+            mesh,
+            "TextureID",
+            Variant::Content("rbxasset://x.png".into()),
+        );
+        let warnings = |s: &EditorSession| {
+            s.log
+                .lines()
+                .into_iter()
+                .filter(|l| l.kind == sentez_luau::LogKind::Warning)
+                .map(|l| l.text)
+                .collect::<Vec<_>>()
+        };
+        let first = warnings(&s);
+        assert_eq!(first.len(), 1, "{first:?}");
+        assert!(first[0].contains("TextureID") && first[0].contains("no effect"));
+        s.set_property(mesh, "Transparency", Variant::Float(0.5));
+        assert_eq!(warnings(&s).len(), 1, "Transparency is rendered");
     }
 
     #[test]

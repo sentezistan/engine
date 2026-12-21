@@ -172,3 +172,19 @@ Interim results are not added to these totals. Initial compilation overlapped so
 varsayım: Aşama numaraları için AUDIT-PLAN yerine görevdeki 8–12 sırası ve bulgu kimlikleri esas alınır.
 varsayım: A23 için izinli kökler tek Undo adımında uygulanır, reddedilenler değiştirilmez. Başarılar ve ret nedenleri nesne bazında Output’a yazılır. A22 ise bütünüyle atomiktir.
 varsayım: Bozuk TOML veya UTF-8 içeriği ayrı bir yedeğe kopyalanır; yedek alınamazsa kayıt reddedilir. Sonlu olmayan veya pozitif olmayan snap alanları diğer ayarları silmeden yapılandırılmış varsayılana döner.
+
+# G0 — G1'i kapat (başlangıç a5b0f5b)
+
+- a5b0f5b CI (GET, yalnız okuma): audit işi başarılı, clippy adımı başarılı; `cargo test --workspace` bu oturumun başında sürüyordu, sonucu raporda ayrıca belirtilir.
+- anim-walk lavapipe (Mesa 22.3.6 lvp, `SENTEZ_REQUIRE_GPU=1 cargo test -p sentez-render --features gpu --test gpu_skinned animate_walk`):
+
+| Durum | anim-walk | anim-walk-noanimate |
+|---|---|---|
+| P4 tablosu (önceki tur) | 4929, 5461, 5310, 5677, 5633, 4551, 4605, 4711, 5031, 4897 | 1210, 1604, 1110, 1091, 1169, 384, 650, 597, 727, 324 |
+| a5b0f5b, `visual_size = [6.38, 6.0, 1.213]` | 4929, 5461, 5310, 5677, 5634, 4550, 4609, 4713, 5033, 4899 | 1204, 1592, 1107, 1096, 1134, 402, 643, 601, 753, 319 |
+| fe36872 (a5b0f5b'nin atası, aynı sürücü) | P4 ile aynı | P4 ile aynı |
+| bu tur, `visual_size` varlığın tam ölçüsü `[6.379734, 6.0, 1.2126485]` | P4 ile aynı | P4 ile aynı |
+
+Sapmanın nedeni: `visual_size` üç ondalığa yuvarlanmıştı. Veri tam bind ölçüsüne getirilince iki dizi de P4 sayılarıyla birebir aynı. Gerçek GPU, klavye ve his doğrulanamadı.
+
+- varsayım: MeshPart `Material` ve `TextureID` iskinli yolda çizilmez: köşe renkleri varlıktan gelir, doku koordinatı yok, malzeme tablosu (`gpu/material_table.rs`) iskinli boru hattına bağlı değil. Bağlamak yeni bir iskinli malzeme yolu gerektirir; bu turda yapılmadı. Bunun yerine `player.toml` `ignored_properties` listesindeki özellikler düzenlendiğinde Output'a uyarı yazılır (`ignored_notice`). Test: `texture_edit_on_the_skinned_mesh_is_reported_and_a_plain_part_is_not`. Scriptten yazılan değer için bildirim yok (yalnız Studio Properties yolu).
