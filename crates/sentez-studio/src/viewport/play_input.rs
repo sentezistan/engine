@@ -18,9 +18,7 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
         )
     });
     let send = |kind: &str, key: &str, state: &str, z: f32| {
-        if let Err(e) = rt.input(kind, key, state, pt.x, pt.y, z) {
-            eprintln!("{e}");
-        }
+        let _ = rt.input(kind, key, state, pt.x, pt.y, z);
     };
     if blocked || !focus {
         let gate_id = resp.id.with("key_gate");

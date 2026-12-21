@@ -1,6 +1,7 @@
 //! State shared by every Lua callback. One `Rc<Shared>` per runtime.
 
 use crate::budget::{Budget, Meter};
+use crate::diagnostics::{Bridge, Config, Diagnostics};
 use crate::log::{LogContext, LogKind, OutputLog};
 use crate::scheduler::Scheduler;
 use crate::signals::SignalHub;
@@ -42,6 +43,7 @@ pub struct Shared {
     pub network_owners: RefCell<HashMap<InstanceId, Option<InstanceId>>>,
     pub animation: RefCell<crate::api::animation::AnimationWorld>,
     pub meter: Rc<Meter>,
+    pub diagnostics: Diagnostics,
 }
 
 impl Shared {
@@ -50,6 +52,7 @@ impl Shared {
         log: OutputLog,
         mode: RunMode,
         budget: Budget,
+        diagnostics: Config,
     ) -> Rc<Self> {
         let db = dm.borrow().db().clone();
         let mut world = PhysicsWorld::new();
@@ -71,6 +74,7 @@ impl Shared {
             network_owners: RefCell::new(HashMap::new()),
             animation: RefCell::default(),
             meter: Meter::new(budget),
+            diagnostics: Diagnostics::new(diagnostics),
         })
     }
 
@@ -78,6 +82,14 @@ impl Shared {
     pub fn log_error(&self, error: &mlua::Error) {
         self.meter.note(error);
         self.log(LogKind::Error, crate::error_text::roblox_message(error));
+    }
+
+    /// Writes a bridge failure with its context; repeats of the same failure are throttled.
+    pub fn report_bridge(&self, bridge: Bridge, detail: &str, error: &mlua::Error) {
+        self.meter.note(error);
+        if let Some(line) = self.diagnostics.bridge_line(bridge, detail, error) {
+            self.log(LogKind::Error, line);
+        }
     }
 
     pub fn log(&self, kind: LogKind, text: impl Into<String>) {

@@ -47,10 +47,20 @@ impl Scheduler {
 
 /// Resumes `thread` and routes whatever it yielded. Errors go to the Output log.
 pub fn resume(lua: &Lua, shared: &Rc<Shared>, thread: Thread, args: impl IntoLuaMulti) {
+    let _ = resume_checked(lua, shared, thread, args);
+}
+
+/// Like `resume`, and returns the message of the error it already logged.
+pub fn resume_checked(
+    lua: &Lua,
+    shared: &Rc<Shared>,
+    thread: Thread,
+    args: impl IntoLuaMulti,
+) -> Result<(), String> {
     match thread.resume::<MultiValue>(args) {
         Ok(yielded) => {
             if thread.status() != ThreadStatus::Resumable {
-                return;
+                return Ok(());
             }
             let mut it = yielded.into_iter();
             let now = shared.time.get();
@@ -71,9 +81,13 @@ pub fn resume(lua: &Lua, shared: &Rc<Shared>, thread: Thread, args: impl IntoLua
                 _ => {}
             }
         }
-        Err(e) => shared.log_error(&e),
+        Err(e) => {
+            shared.log_error(&e);
+            return Err(crate::error_text::roblox_message(&e));
+        }
     }
     let _ = lua;
+    Ok(())
 }
 
 /// Advances time by `dt` and runs everything that became due.

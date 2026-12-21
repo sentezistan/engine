@@ -1,7 +1,7 @@
 //! `Game` = a DataModel + a Luau VM in Play mode, with no window attached.
 
 use sentez_dom::DataModel;
-use sentez_luau::{LuauRuntime, OutputLog, RunMode};
+use sentez_luau::{LuauRuntime, OutputLog, RunMode, StartReport};
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
@@ -35,8 +35,8 @@ impl Game {
         )
     }
 
-    /// Starts all scripts; returns how many.
-    pub fn start(&self) -> usize {
+    /// Starts all scripts and reports how many were found, started, error-free and failed.
+    pub fn start(&self) -> StartReport {
         self.runtime.run_scripts()
     }
 

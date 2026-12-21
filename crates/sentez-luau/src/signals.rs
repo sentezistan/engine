@@ -160,7 +160,8 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
         let inst = |id: InstanceId| instance_to_lua(lua, shared, id);
         let one = |v: Value| MultiValue::from_iter([v]);
         for ev in events {
-            let _ = (|| -> mlua::Result<()> {
+            let context = ev.clone();
+            let result = (|| -> mlua::Result<()> {
                 match ev {
                     DomEvent::ChildAdded { parent, child } => {
                         if has_listeners(shared, parent, "ChildAdded") {
@@ -242,6 +243,9 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
                 }
                 Ok(())
             })();
+            if let Err(e) = result {
+                shared.report_bridge(crate::Bridge::Events, &format!("{context:?}"), &e);
+            }
         }
     }
 }

@@ -444,8 +444,10 @@ impl EditorSession {
                 } else {
                     "Play started"
                 });
-                let n = runtime.run_scripts();
-                self.info(format!("{n} script(s) started"));
+                let report = runtime.run_scripts();
+                for (kind, line) in runtime.report_lines(&report) {
+                    self.log.push(kind, line, 0.0);
+                }
                 self.play = Some(PlayState {
                     paused: false,
                     snapshot,
@@ -710,6 +712,27 @@ mod tests {
         s.tick(1. / 60.);
         assert!(s.is_playing());
         assert!(has_line(&s, "fresh true"));
+        s.stop();
+    }
+
+    #[test]
+    fn play_reports_started_ok_and_failed_scripts_apart() {
+        let mut s = EditorSession::new();
+        script_with(&mut s, "print('fine')");
+        script_with(&mut s, "error('broken start')");
+        script_with(&mut s, "local = = 1");
+        s.play();
+        let summary = s
+            .log
+            .lines()
+            .into_iter()
+            .find(|l| l.text.starts_with("Scripts:"))
+            .expect("start summary")
+            .text;
+        assert!(summary.contains("3 found") && summary.contains("2 started"));
+        assert!(summary.contains("1 ran without error") && summary.contains("2 failed"));
+        assert!(has_line(&s, "Scripts with errors:"));
+        assert!(has_line(&s, "broken start"));
         s.stop();
     }
 

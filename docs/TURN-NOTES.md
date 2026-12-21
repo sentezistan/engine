@@ -200,3 +200,11 @@ Sapmanın nedeni: `visual_size` üç ondalığa yuvarlanmıştı. Veri tam bind 
 - varsayım: varsayılanlar 500 ms ve 256 MiB; ölçüme dayalı ayar değil, makul başlangıç. Gerçek bir oyunda çok kare süren işler görülürse `luau_budget.toml` değiştirilir.
 - Sınır: yalnız Luau bayt kodu çalışırken kesilir. Rust tarafındaki uzun çağrılar (fizik adımı, tek bir çok büyük C işlevi) kesilmez; bellek sınırı yalnız Luau ayırıcısını kapsar, Rust tarafı (DataModel) kapsam dışıdır. `pcall` ile yutulan bellek hatası Studio'da abort bayrağı kaldırmaz (hata Output'ta yine görünür).
 - Kapsam dışı: bağımsız Player kesilen VM'yi şimdilik atmaz (`take_abort` G7'de ortak adaptörle bağlanacak). 
+
+## G3 — A18 + A21
+
+- A18: `run_scripts` artık `StartReport` döner (bulunan, başlatılan, hatasız çalışan, hatalı; hatalıların adı ve aşaması: derleme / başlatma / ilk dilimde çalışma). `run_source` davranışı değişmedi (çalışma hatası loglanır, `Ok`); `create_thread` hatası artık Output'a yazılır. Metinler `data/config/diagnostics.toml`. "Hatasız çalışan" = ilk dilim (ilk `task.wait`a ya da sona kadar) hatasız; sonraki karelerde çıkan hatalar sayılmaz.
+- A21: giriş, imleç, viewport ve DOM olay köprüsü hataları `Shared::report_bridge` ile Output'a bağlamıyla (köprü adı, tuş/olay ayrıntısı, ileti) yazılır. Aynı köprü + aynı ileti ilk seferde yazılır, sonra yalnız `repeat_log_every` (300) tekrarda sayıyla. Studio `eprintln!` kaldırıldı.
+- varsayım: tekrar anahtarı (köprü, ileti); ayrıntı yalnız ilk görülen örnekte gösterilir, böylece her tuş için ayrı satır çıkmaz.
+- Sınır: DOM olay köprüsünün dönüşüm hatası (`instance_to_lua`) tetiklenebilir bir girdiyle üretilemedi; o yol birim testle (`report_bridge_error`, Events) doğrulandı, uçtan uca tetiklenmedi.
+- Studio'da `play_input.rs` hatayı artık kendisi yazmaz; `LuauRuntime::input/viewport/cursor` yazar ve `Err` döndürmeye devam eder.

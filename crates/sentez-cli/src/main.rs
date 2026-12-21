@@ -63,8 +63,10 @@ fn new_place(out: &str, template: Option<&str>) -> Result<(), String> {
 fn run(place: &str, seconds: f64) -> Result<(), String> {
     let game = Game::from_path(Path::new(place))?;
     game.warnings.iter().for_each(|w| eprintln!("warning: {w}"));
-    let n = game.start();
-    eprintln!("{n} script(s) started");
+    let report = game.start();
+    for (_, line) in game.runtime.report_lines(&report) {
+        eprintln!("{line}");
+    }
     let mut printed = 0;
     let steps = (seconds * 60.0).ceil() as usize;
     for _ in 0..steps {

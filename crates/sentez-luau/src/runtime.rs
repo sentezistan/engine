@@ -1,7 +1,9 @@
 use crate::api::registry;
 use crate::budget::{Abort, Budget};
+use crate::diagnostics::{Bridge, Config};
 use crate::globals;
 use crate::log::{LogKind, OutputLog};
+use crate::report::StartReport;
 use crate::scheduler::{self, Scheduled, Wake};
 pub use crate::shared::RunMode;
 use crate::shared::Shared;
@@ -33,6 +35,14 @@ fn container_config() -> ContainerConfig {
         .expect("script_containers.toml is valid")
 }
 
+/// How one script start ended.
+pub(crate) enum JobOutcome {
+    Compile(String),
+    Start(String),
+    Run(String),
+    Ran,
+}
+
 /// A Luau VM bound to one DataModel. Single-threaded by design (Roblox scripts are too).
 pub struct LuauRuntime {
     lua: Lua,
@@ -52,7 +62,8 @@ impl LuauRuntime {
         budget: Budget,
     ) -> mlua::Result<Self> {
         let lua = Lua::new();
-        let shared = Shared::new(dm, log, mode, budget);
+        let diagnostics = Config::configured().map_err(mlua::Error::runtime)?;
+        let shared = Shared::new(dm, log, mode, budget, diagnostics);
         shared.meter.install(&lua)?;
         datatypes::install(&lua, &shared.db)?;
         datatypes::install_physics(&lua, &shared)?;
@@ -137,28 +148,42 @@ impl LuauRuntime {
         y: f32,
         z: f32,
     ) -> mlua::Result<()> {
-        self.entered_result(|| {
+        let result = self.entered_result(|| {
             self.lua
                 .named_registry_value::<Table>("gameplay")?
                 .get::<Function>("input")?
                 .call((kind, name, phase, x, y, z))
-        })
+        });
+        if let Err(e) = &result {
+            self.shared
+                .report_bridge(Bridge::Input, &[kind, name, phase].join(" "), e);
+        }
+        result
     }
     pub fn cursor(&self) -> mlua::Result<(bool, String)> {
-        self.entered_result(|| {
+        let result = self.entered_result(|| {
             self.lua
                 .named_registry_value::<Table>("gameplay")?
                 .get::<Function>("cursor")?
                 .call(())
-        })
+        });
+        if let Err(e) = &result {
+            self.shared.report_bridge(Bridge::Cursor, "", e);
+        }
+        result
     }
     pub fn viewport(&self, w: f32, h: f32, dx: f32, dy: f32, wheel: f32) -> mlua::Result<()> {
-        self.entered_result(|| {
+        let result = self.entered_result(|| {
             self.lua
                 .named_registry_value::<Table>("gameplay")?
                 .get::<Function>("view")?
                 .call((w, h, dx, dy, wheel))
-        })
+        });
+        if let Err(e) = &result {
+            let size = [w, h, dx, dy, wheel].map(|v| v.to_string()).join(" ");
+            self.shared.report_bridge(Bridge::Viewport, &size, e);
+        }
+        result
     }
 
     /// Why the VM was cut short since the last call, if it was. The host discards a cut VM.
@@ -194,30 +219,53 @@ impl LuauRuntime {
     }
 
     /// Compiles `source` and runs it as a coroutine (so `task.wait` works at top level).
-    /// `script` becomes the chunk's `script` global.
+    /// `script` becomes the chunk's `script` global. A runtime error is logged and still returns `Ok`.
     pub fn run_source(
         &self,
         source: &str,
         chunk_name: &str,
         script: Option<InstanceId>,
     ) -> Result<(), String> {
+        match self.run_job(source, chunk_name, script) {
+            JobOutcome::Compile(message) | JobOutcome::Start(message) => Err(message),
+            JobOutcome::Ran | JobOutcome::Run(_) => Ok(()),
+        }
+    }
+
+    pub(crate) fn run_job(
+        &self,
+        source: &str,
+        chunk_name: &str,
+        script: Option<InstanceId>,
+    ) -> JobOutcome {
         self.entered(|| {
-            let func =
-                compile(&self.lua, &self.shared, source, chunk_name, script).map_err(|e| {
-                    let msg = crate::error_text::roblox_message(&e);
-                    self.shared.log(LogKind::Error, msg.clone());
-                    msg
-                })?;
-            let thread = self.lua.create_thread(func).map_err(|e| e.to_string())?;
-            scheduler::resume(&self.lua, &self.shared, thread, ());
+            let func = match compile(&self.lua, &self.shared, source, chunk_name, script) {
+                Ok(func) => func,
+                Err(e) => {
+                    let message = crate::error_text::roblox_message(&e);
+                    self.shared.log(LogKind::Error, message.clone());
+                    return JobOutcome::Compile(message);
+                }
+            };
+            let thread = match self.lua.create_thread(func) {
+                Ok(thread) => thread,
+                Err(e) => {
+                    self.shared.log_error(&e);
+                    return JobOutcome::Start(crate::error_text::roblox_message(&e));
+                }
+            };
+            let outcome = match scheduler::resume_checked(&self.lua, &self.shared, thread, ()) {
+                Ok(()) => JobOutcome::Ran,
+                Err(message) => JobOutcome::Run(message),
+            };
             self.pump();
-            Ok(())
+            outcome
         })
     }
 
     /// Starts every enabled Script / LocalScript according to `data/config/script_containers.toml`.
-    /// Returns how many were started.
-    pub fn run_scripts(&self) -> usize {
+    /// Returns separate counts of found, started, error-free and failed scripts.
+    pub fn run_scripts(&self) -> StartReport {
         let cfg = container_config();
         let jobs: Vec<(InstanceId, String, String)> = {
             let dm = self.shared.dm.borrow();
@@ -262,9 +310,10 @@ impl LuauRuntime {
                 })
                 .collect()
         };
-        let n = jobs.len();
+        let mut report = StartReport::default();
         for (id, name, src) in jobs {
-            let _ = self.run_source(&src, &name, Some(id));
+            let outcome = self.run_job(&src, &name, Some(id));
+            report.record(&name, outcome);
         }
         if self.mode() == RunMode::Play {
             self.entered(|| {
@@ -272,7 +321,17 @@ impl LuauRuntime {
                 self.pump();
             });
         }
-        n
+        report
+    }
+
+    /// Output lines describing `report`, worded by `data/config/diagnostics.toml`.
+    pub fn report_lines(&self, report: &StartReport) -> Vec<(LogKind, String)> {
+        report.lines(&self.shared.diagnostics.config.start)
+    }
+
+    /// Writes a host-bridge failure to Output with its context; repeats are counted, not repeated.
+    pub fn report_bridge_error(&self, bridge: Bridge, detail: &str, error: &mlua::Error) {
+        self.shared.report_bridge(bridge, detail, error);
     }
 
     /// One frame: RunService signals around the physics step, due tasks, then DOM-event signals.

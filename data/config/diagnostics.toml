@@ -1,0 +1,20 @@
+# Output wording for script start reports and host bridges. `{1}`, `{2}`... are positional values.
+# A repeated bridge error is written again only every `repeat_log_every` occurrences.
+repeat_log_every = 300
+
+[start]
+summary = "Scripts: {1} found, {2} started, {3} ran without error, {4} failed"
+failures = "Scripts with errors: {1}"
+failure_item = "{1} ({2})"
+separator = ", "
+compile = "did not compile"
+start = "could not start"
+run = "raised an error"
+
+[bridge]
+input = "Input bridge"
+viewport = "Viewport bridge"
+cursor = "Cursor bridge"
+events = "DOM event bridge"
+first = "{1} error ({2}): {3}"
+repeated = "{1} error ({2}): {3} [{4} times so far]"
