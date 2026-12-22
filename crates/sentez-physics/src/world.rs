@@ -303,7 +303,9 @@ impl PhysicsWorld {
         }
     }
 
-    fn sync_joints(&mut self, dm: &mut DataModel, found: &[(InstanceId, JointKind)]) {
+    /// Returns true when a weld moved a part.
+    fn sync_joints(&mut self, dm: &mut DataModel, found: &[(InstanceId, JointKind)]) -> bool {
+        let mut snapped = false;
         let live: HashSet<InstanceId> = found.iter().map(|(id, _)| *id).collect();
         let stale: Vec<_> = self
             .joints
@@ -336,6 +338,7 @@ impl PhysicsWorld {
             self.drop_joint(*id);
             if spec.kind == JointKind::Weld {
                 self.snap_weld(dm, &spec);
+                snapped = true;
             }
             let (cf0, cf1) = (
                 self.parts[&spec.part0].written,
@@ -352,10 +355,15 @@ impl PhysicsWorld {
                 },
             );
         }
+        snapped
     }
 
     /// Brings the physics world in line with the DataModel (new, removed or edited parts/joints).
     pub fn sync(&mut self, dm: &mut DataModel) {
+        let key = (dm.revision(), self.groups.version());
+        if self.synced == Some(key) {
+            return;
+        }
         let Some(ws) = dm.find_service(sentez_types::names::Workspace) else {
             return;
         };
@@ -399,11 +407,16 @@ impl PhysicsWorld {
             self.remove_part(id);
         }
         self.no_collide = no_collide;
-        self.sync_joints(dm, &found);
+        dirty |= self.sync_joints(dm, &found);
         self.apply_massless();
         if dirty {
+            self.bodies
+                .propagate_modified_body_positions_to_colliders(&mut self.colliders);
             self.queries.update(&self.colliders);
         }
+        // A sync that wrote to the model itself (weld snapping) re-runs once so it sees its own writes.
+        let after = (dm.revision(), self.groups.version());
+        self.synced = (after == key).then_some(after);
     }
 
     fn gravity(dm: &DataModel) -> Vector<Real> {
@@ -418,7 +431,8 @@ impl PhysicsWorld {
         vec(dir.unit() * g)
     }
 
-    fn write_back(&mut self, dm: &mut DataModel) {
+    /// Returns true when parts fell out of the world and were destroyed, which the world has not seen yet.
+    fn write_back(&mut self, dm: &mut DataModel) -> bool {
         let mut fallen = Vec::new();
         let destroy_height = dm
             .find_service(sentez_types::names::Workspace)
@@ -466,9 +480,11 @@ impl PhysicsWorld {
                 fallen.push(id);
             }
         }
+        let destroyed = !fallen.is_empty();
         for id in fallen {
             dm.destroy(id);
         }
+        destroyed
     }
 
     fn collect_touches(&mut self) -> Vec<TouchEvent> {
@@ -507,9 +523,7 @@ impl PhysicsWorld {
     /// Advances the simulation by `dt` wall-clock seconds in fixed steps and writes the result
     /// back to the DataModel. Returns the touch events produced.
     pub fn step(&mut self, dm: &mut DataModel, dt: f64) -> Vec<TouchEvent> {
-        if self.synced != Some((dm.revision(), self.groups.version())) {
-            self.sync(dm);
-        }
+        self.sync(dm);
         if self.all_asleep() {
             // Nothing can move: drop the backlog so a later disturbance resumes cleanly.
             self.accumulator = 0.0;
@@ -543,8 +557,8 @@ impl PhysicsWorld {
         if !stepped {
             return Vec::new();
         }
-        self.write_back(dm);
-        self.synced = Some((dm.revision(), self.groups.version()));
+        let destroyed = self.write_back(dm);
+        self.synced = (!destroyed).then_some((dm.revision(), self.groups.version()));
         self.collect_touches()
     }
 

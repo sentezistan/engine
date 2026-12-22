@@ -265,3 +265,7 @@ Geçti: `check-names.sh`, `test-audit.py`, `audit-data.py --check`, `cargo fmt -
 
 - Bulgular `docs/audit/mantik-2.md`: B01 (NaN/inf kaydı dosyayı okunamaz yapıyor), B02 (Exit sormuyor), B03 (geri al kardeş sırasını bozuyor), B04 (62+ derinlik okunamıyor). Dördü de düzeltildi ve testli; Play→Stop tam dönüşü hata çıkmadı, regresyon testi eklendi.
 - TAMAMLANMADI: şüpheler (pencere X elle, `pack::read_payload` taşma, geri alınan özelliğin açık varsayılanı, servis düğümlü model içe aktarma) testle üretilmedi, düzeltilmedi. Tam workspace testi ve CI sonucu doğrulanmadı.
+
+# Fizik sorgusu oturumu (başlangıç d315217)
+
+- Görev 1: `PhysicsWorld::sync` DataModel revision ve grup sürümü değişmediyse hiçbir şey yapmaz; kendi yazdığı (weld hizalama, düşen Part silme) sonrası bir kez daha çalışır. Sorgudan hemen önce taşınan Part'ın collider konumu artık sorguya yansıyor (önceden adım atılmadan yansımıyordu). Ölçüm ve testler `crates/sentez-physics/tests/query_{perf,sync}.rs`, `crates/sentez-luau/tests/physics_query_sync.rs`.
