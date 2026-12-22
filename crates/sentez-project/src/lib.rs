@@ -26,6 +26,8 @@ pub enum ProjectError {
     },
     #[error("unsupported place format version {0}")]
     Version(u32),
+    #[error("{0} is a service; a model file cannot contain one")]
+    ServiceInModel(String),
     #[error("{0}")]
     Other(String),
 }

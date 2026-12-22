@@ -110,3 +110,18 @@ fn a_written_file_always_reads_back_however_deep_the_tree() {
     }
     assert_eq!(refused_at, Some(100));
 }
+
+#[test]
+fn a_model_file_with_a_service_never_writes_into_the_live_service() {
+    let (mut dm, ws) = model();
+    let part = dm.create("Part").unwrap();
+    dm.set_parent(part, Some(ws)).unwrap();
+    dm.set_attribute(ws, "marker", Some(Variant::Int(1)));
+    let json = place::selection_to_json(&dm, &[ws]).unwrap();
+    dm.set_attribute(ws, "marker", Some(Variant::Int(2)));
+    let folder = dm.create("Folder").unwrap();
+    dm.set_parent(folder, Some(ws)).unwrap();
+    let before = place::to_json(&dm).unwrap();
+    assert!(place::import_model(&mut dm, &json, folder).is_err());
+    assert_eq!(place::to_json(&dm).unwrap(), before);
+}

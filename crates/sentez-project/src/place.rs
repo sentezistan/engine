@@ -182,6 +182,9 @@ pub fn import_model(
     let mut keys = std::collections::HashSet::new();
     let mut pending: Vec<_> = file.children.iter().collect();
     while let Some(node) = pending.pop() {
+        if dm.db().is_service(&node.class) {
+            return Err(ProjectError::ServiceInModel(node.class.clone()));
+        }
         if let Some(key) = node.key {
             if !keys.insert(key) {
                 return Err(ProjectError::Json(serde::de::Error::duplicate_field(
