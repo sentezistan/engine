@@ -36,3 +36,17 @@ XGetImage samples an interior 100×80 patch every ~2 ms plus readback overhead. 
 Idle investigation: a title command triggered another repaint on every frame under Xvfb. Caching the sent title reduced Studio CPU ticks over a two-second stationary hello-world sample from 594 to 0. Active capture requests continuous redraw. X11 F9 on/off changed 44,451 then 0 bytes versus the reference crop. The graph shows application update intervals, not the external visible-frame measurements. Vsync uses AutoVsync (AutoNoVsync when disabled), requested queue latency one frame. Release opt-level 3, thin LTO; dev optimizes rapier3d, egui, egui-wgpu, image, wgpu and wgpu-core.
 
 For repeat runs keep the display geometry, adapter, settings and build profile identical. The harness also reports per-process user + system CPU ticks during a two-second pause; this is separate from frame and latency sampling. No hardware or cross-platform timing was collected.
+
+## Physics query sync, 10,000 Parts (headless, no GPU)
+
+`cargo test -p sentez-physics --release --test query_perf -- --ignored --nocapture --test-threads=1`, Rust 1.100.1, Linux 6.1 x86_64, Intel Xeon @ 2.60GHz (4 vCPU, shared sandbox). 10,000 anchored Parts in a 22×22×21 grid, one raycast along +X, 100 repeats. Median of 3 runs. Before = d315217 with the same test file copied in (git worktree); after = 0700065 and later.
+
+| Case | Before (d315217) | After (0700065) |
+|---|---:|---:|
+| First query (full build), ms | 41.86 | 45.40 |
+| 100 repeat queries, nothing changed, total ms | 3227.95 | 0.052 |
+| 100 queries, one Part moved right before each, total ms | 3490.64 | 3587.20 |
+
+Runs: before first 47.26 / 41.86 / 41.51, repeat 3375.41 / 3222.67 / 3227.95, moved 3501.86 / 3445.81 / 3490.64; after first 45.91 / 42.23 / 45.40, repeat 0.052 / 0.048 / 0.055, moved 3587.20 / 3365.33 / 3718.69.
+
+The skip only helps when the DataModel did not change. When a Part is moved before each query the DataModel revision changes, so `PhysicsWorld::sync` still walks all 10,000 Parts (about 35 ms per query) and no gain was measured (3.49 s vs 3.59 s is within run-to-run spread, 3.37-3.72 s). The after-version does reflect the moved Part in the query (the before-version did not without a step), so those two moved numbers are not the same work. The first query is within noise of before.
