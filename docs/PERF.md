@@ -50,3 +50,27 @@ For repeat runs keep the display geometry, adapter, settings and build profile i
 Runs: before first 47.26 / 41.86 / 41.51, repeat 3375.41 / 3222.67 / 3227.95, moved 3501.86 / 3445.81 / 3490.64; after first 45.91 / 42.23 / 45.40, repeat 0.052 / 0.048 / 0.055, moved 3587.20 / 3365.33 / 3718.69.
 
 The skip only helps when the DataModel did not change. When a Part is moved before each query the DataModel revision changes, so `PhysicsWorld::sync` still walks all 10,000 Parts (about 35 ms per query) and no gain was measured (3.49 s vs 3.59 s is within run-to-run spread, 3.37-3.72 s). The after-version does reflect the moved Part in the query (the before-version did not without a step), so those two moved numbers are not the same work. The first query is within noise of before.
+
+## 10,000 Parts through Studio, headless (no GPU, no drawing)
+
+`cargo test -p sentez-studio --release --bins scale -- --ignored --nocapture --test-threads=1` (`crates/sentez-studio/src/bench/scale.rs`; `SENTEZ_SCALE_PARTS` overrides the count). Same machine as above (4 vCPU shared Xeon 2.60GHz, Rust 1.100.1), built with `CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16` to fit the sandbox build time (opt-level 3 kept; not the shipped thin-LTO binary). The place is `bench::scene::build(10000)`: 10,001 Parts, 90% anchored, the rest fall onto a floor. Median of 3 process runs, real size 10,000 (nothing reduced). No GPU or window involved, so none of this says anything about frame drawing.
+
+| Step | Median ms | Runs |
+|---|---:|---|
+| Build the place in memory | 31.97 | 32.56 / 31.97 / 28.66 |
+| Save to JSON (10.6 MB file) | 124.45 | 129.62 / 124.45 / 113.28 |
+| Load from JSON | 75.46 | 98.56 / 75.46 / 71.02 |
+| One undoable edit of all Parts | 9.17 | 10.10 / 9.17 / 8.34 |
+| Undo it | 24.64 | 26.63 / 24.64 / 20.30 |
+| Redo it | 16.86 | 18.62 / 16.86 / 14.45 |
+| Play start (`EditorSession::play`) | 130.96 | 133.45 / 130.96 / 123.66 |
+| Play tick, first 30 frames (idle script, bodies falling) | 136.84 | 136.84 / 138.20 / 135.26 |
+| Play tick, one Part moved by a script each frame | 106.15 | 107.84 / 106.15 / 103.02 |
+| Play stop | 15.47 | 16.50 / 15.47 / 13.89 |
+| Physics first sync (`PhysicsWorld::sync`) | 58.68 | 58.68 / 58.68 / 54.82 |
+| Physics step alone, mean of 20 | 12.75 | 12.55 / 13.23 / 12.75 |
+| Luau step, Edit mode, one Heartbeat handler, no physics | 0.016 | 0.018 / 0.016 / 0.015 |
+| Explorer, Workspace expanded, first draw | 12.78 | 14.07 / 12.78 / 11.97 |
+| Explorer, steady draw, mean of 20 | 0.070 | 0.077 / 0.070 / 0.068 |
+
+A Play frame (106-137 ms) is far above the standalone physics step (12.75 ms). A temporary timer inside `LuauRuntime::step` (not committed) split a frame as roughly 55-63 ms in `physics_step::advance`, 0.2 ms animation, 38-44 ms in the remaining Heartbeat/RenderStepped/scheduler part and about 1 ms in the DOM pump. Explorer is not a hot spot at this size (rows are virtualised). The Luau step number has no heavy script; it only bounds the engine overhead.

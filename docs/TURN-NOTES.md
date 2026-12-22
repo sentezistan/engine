@@ -274,3 +274,4 @@ Geçti: `check-names.sh`, `test-audit.py`, `audit-data.py --check`, `cargo fmt -
 # Fizik ve 10 bin Part ölçüm oturumu (başlangıç b8a3e21)
 
 - Görev 1: `query_perf.rs` Part taşınan durumla genişletildi; sayılar `docs/PERF.md`de. Değişmeyen modelde sorgu 3228 ms → 0.05 ms (100 sorgu); her sorgudan önce bir Part taşınırsa hâlâ tam tarama var (~35 ms/sorgu), kazanç yok.
+- Görev 2: `bench/scale.rs` ignored testleri (kaydet, yükle, geri al/yinele, Play başlat/durdur/tick, fizik adımı, Luau adımı, Explorer) 10 bin Part ile çalıştı, boyut küçültülmedi; sayılar PERF.md'de. En yavaş: Play karesi 106-137 ms, kaydet 124 ms, Play başlat 131 ms. GPU/çizim ölçülmedi.

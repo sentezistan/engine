@@ -135,3 +135,5 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
 
 #[cfg(test)]
 mod profile;
+#[cfg(test)]
+mod scale;
