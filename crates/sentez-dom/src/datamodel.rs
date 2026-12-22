@@ -242,11 +242,13 @@ impl DataModel {
         if old == parent {
             return Ok(());
         }
+        let old_index = old.and_then(|o| self.children(o).iter().position(|c| *c == id));
         self.set_parent_raw(id, parent)?;
         if let Some(rec) = &mut self.recording {
             rec.push(Op::SetParent {
                 id,
                 old,
+                old_index,
                 new: parent,
             });
         }
@@ -257,6 +259,16 @@ impl DataModel {
         &mut self,
         id: InstanceId,
         parent: Option<InstanceId>,
+    ) -> Result<()> {
+        self.set_parent_at(id, parent, None)
+    }
+
+    /// Re-parents `id`, placing it at `index` among the new siblings (the end when `None`).
+    pub(crate) fn set_parent_at(
+        &mut self,
+        id: InstanceId,
+        parent: Option<InstanceId>,
+        index: Option<usize>,
     ) -> Result<()> {
         if !self.exists(id) {
             return Err(DomError::Missing(id));
@@ -286,11 +298,8 @@ impl DataModel {
         }
         self.instances.get_mut(&id).expect("checked").parent = parent;
         if let Some(p) = parent {
-            self.instances
-                .get_mut(&p)
-                .expect("checked")
-                .children
-                .push(id);
+            let siblings = &mut self.instances.get_mut(&p).expect("checked").children;
+            siblings.insert(index.map_or(siblings.len(), |i| i.min(siblings.len())), id);
             let ancestors = self.lineage(p);
             self.push_event(DomEvent::ChildAdded {
                 parent: p,

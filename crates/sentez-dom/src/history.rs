@@ -28,6 +28,7 @@ pub enum Op {
     SetParent {
         id: InstanceId,
         old: Option<InstanceId>,
+        old_index: Option<usize>,
         new: Option<InstanceId>,
     },
 }
@@ -51,9 +52,17 @@ impl Op {
                 let v = if forward { new } else { old };
                 dm.set_property_raw(*id, name, v.clone())?;
             }
-            Op::SetParent { id, old, new } => {
-                let p = if forward { *new } else { *old };
-                dm.set_parent_raw(*id, p)?;
+            Op::SetParent {
+                id,
+                old,
+                old_index,
+                new,
+            } => {
+                if forward {
+                    dm.set_parent_raw(*id, *new)?;
+                } else {
+                    dm.set_parent_at(*id, *old, *old_index)?;
+                }
             }
         }
         Ok(())
