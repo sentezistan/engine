@@ -250,3 +250,13 @@ Geçti: `check-names.sh`, `test-audit.py`, `audit-data.py --check`, `cargo fmt -
 - Sınır: Player'da `look` yalnız sağ tuş sürüklemesinden gelir; Studio'nun imleç kilidi (`lock_center/current`) ve Shift-lock yolu Player'da yok, bu yüzden kayıtlı girdide sağ tuş sürüklemesi/kilit yok.
 - Clip dışa aktarım: `clip_export::export_all` ve `rest_relative_local` bozuk gömülü varlıkta `Err` döner (panic yok); test kırpılmış ve boş baytla.
 - Doğrulama: `cargo test --workspace` 45 paket, 551 test geçti, 0 başarısız; `cargo clippy --workspace --all-targets -D warnings` temiz; GPU testleri (`required-features`) çalıştırılmadı.
+
+# G2 kapanış notu (e9b5386..2c0edd1)
+
+- 4d1d8b3: Player'da giriş işleyicisi VM'yi keserse oyun aynı karede biter (`end_if_cut` giriş sonrası da çağrılır), imleç bırakılır, biten oyun ikinci kez kapanmaz.
+- 2f43133: Studio `tick` kesilen VM'yi Play onu yeniden adımlamadan önce atar (`discard_cut_vm`); `start` betikler sonrası da atar.
+- 5a7fa51: `pcall`/`xpcall`/`settle` hata değerini `native.fault`a verir; bellek sınırı hata metni (`luau_budget.toml` `memory_error`) bellek kesmesi sayılır, betik yutsa da Play biter.
+- 2c0edd1: bu davranışın Player ve Studio testleri.
+- 6a68977 (A32): arama sorgusu ve terimlerde noktalı/noktasız i katlanır.
+- Doğrulama (bu oturumda çalıştırıldı, geçti): `sentez-luau --test budget` 10/10, `sentez-player --lib` 4/4, `sentez-studio --bins` filtreli (`session`, `viewport::parity`, `play`) 29/29.
+- Çalıştırılmadı: tam `cargo test --workspace`, clippy, GPU testleri. GitHub Actions durumu belirteçle okunamadı (check-runs 403); `actions/runs` 2c0edd1 için `in_progress` gösterdi, sonuç bilinmiyor.
