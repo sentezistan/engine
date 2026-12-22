@@ -11,6 +11,7 @@ pub fn empty() -> EditorSession {
 pub struct Picker {
     pub open: bool,
     pub home: bool,
+    pub exit: bool,
     mode: String,
     confirmed: bool,
     name: String,
@@ -84,6 +85,11 @@ impl Picker {
             if ui.button("Cancel").clicked() {
                 self.open = false;
             }
+            return;
+        }
+        if self.mode == "file.exit" {
+            self.exit = true;
+            self.open = false;
             return;
         }
         if self.mode == "file.open" || self.mode == "file.open_folder" {
@@ -277,4 +283,59 @@ fn legacy_open_respects_unsaved_edits() {
     let ctx = egui::Context::default();
     let _ = ctx.run(Default::default(), |ctx| a.picker.show(ctx, &mut a.session));
     assert!(a.picker.open && !a.picker.confirmed && a.session.dirty);
+}
+#[cfg(test)]
+fn closes(ctx: &egui::Context, f: impl FnMut(&egui::Context)) -> bool {
+    ctx.run(Default::default(), f)
+        .viewport_output
+        .values()
+        .flat_map(|v| &v.commands)
+        .any(|c| matches!(c, egui::ViewportCommand::Close))
+}
+
+#[test]
+fn exit_with_unsaved_edits_asks_first_and_exits_only_when_discarded() {
+    let ctx = egui::Context::default();
+    let mut a = crate::app::StudioApp::new(None);
+    a.run_action("file.exit");
+    assert!(
+        a.quit && closes(&ctx, |ctx| a.finish(ctx)),
+        "a clean session exits at once"
+    );
+    let mut a = crate::app::StudioApp::new(None);
+    a.session.dirty = true;
+    a.run_action("file.exit");
+    assert!(!a.quit && a.picker.open);
+    assert!(!closes(&ctx, |ctx| {
+        a.picker.show(ctx, &mut a.session);
+        a.finish(ctx)
+    }));
+    assert!(a.picker.open && !a.picker.exit);
+    a.picker.confirmed = true;
+    assert!(closes(&ctx, |ctx| {
+        a.picker.show(ctx, &mut a.session);
+        a.finish(ctx)
+    }));
+    assert!(
+        a.session.dirty,
+        "the edits were not saved behind the user's back"
+    );
+}
+
+#[test]
+fn closing_the_window_with_unsaved_edits_is_cancelled_and_asks() {
+    let mut a = crate::app::StudioApp::new(None);
+    a.session.dirty = true;
+    let ctx = egui::Context::default();
+    let mut raw = egui::RawInput::default();
+    raw.viewports
+        .entry(egui::ViewportId::ROOT)
+        .or_default()
+        .events = vec![egui::ViewportEvent::Close];
+    let out = ctx.run(raw, |ctx| a.close_guard(ctx));
+    let cancelled = out.viewport_output[&egui::ViewportId::ROOT]
+        .commands
+        .iter()
+        .any(|c| matches!(c, egui::ViewportCommand::CancelClose));
+    assert!(cancelled && a.picker.open && !a.quit);
 }

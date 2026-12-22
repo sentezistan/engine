@@ -112,8 +112,24 @@ impl StudioApp {
         self
     }
 
+    /// A window close with unsaved edits is cancelled and turned into the Exit question.
+    pub(crate) fn close_guard(&mut self, ctx: &egui::Context) {
+        if !self.quit && self.session.dirty && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.run_action("file.exit");
+        }
+    }
+
+    pub(crate) fn finish(&mut self, ctx: &egui::Context) {
+        self.quit |= self.picker.exit;
+        if self.quit {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
     /// One editor frame: chrome, docked panels, dialogs, then the actions they requested.
     pub fn ui(&mut self, ctx: &egui::Context) {
+        self.close_guard(ctx);
         if self.picker.home {
             self.picker.show(ctx, &mut self.session);
             return;
@@ -328,9 +344,7 @@ impl StudioApp {
         for id in triggered {
             self.run_action(&id);
         }
-        if self.quit {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        }
+        self.finish(ctx);
         if let Some(dt) = since_last {
             self.viewport.graph.sample(dt * 1000.);
         }

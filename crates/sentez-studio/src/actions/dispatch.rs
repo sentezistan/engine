@@ -83,6 +83,7 @@ impl StudioApp {
                 ));
             }
             "file.export" => self.export(),
+            "file.exit" if s.dirty => self.picker.begin(id, s),
             "file.exit" => self.quit = true,
             "edit.undo" => s.undo(),
             "edit.redo" => s.redo(),
