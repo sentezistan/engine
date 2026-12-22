@@ -25,3 +25,11 @@ Kök `4575210`. A01–A32 (`mantik.md`) tekrarlanmadı. Yalnız testle yeniden �
 - Geri alınan, daha önce atanmamış özellik açık varsayılan değer olarak yazılır; `dirty` false iken kayıt metni değişebilir.
 - `import_model` model dosyasında servis düğümü varsa mevcut servise yazar; arayüzden servis seçip modele kaydetme yolu denenmedi.
 - 2c0edd1 CI sonucu belirteçle okunamadı.
+
+## Düzeltme durumu
+
+- B01 + B04 (83dc6a0): `place::to_json` ve `selection_to_json` çıktıyı geri okuyabildiğini doğrulamadan yazmaz; `ProjectError::Unreadable` hatanın yolunu (örn. `"Size" > "Vector3" > "x": null`) söyler, mevcut dosya dokunulmaz kalır. Sınır: 62+ derinlikteki ağaç artık kaydedilemez (reddedilir), kaybolmaz; derinlik sınırını kaldırmak yığın taşması riski taşıdığı için yapılmadı. Daha önce NaN ile kaydedilmiş dosyalar hâlâ açılmaz.
+- B03 (d845cb2): `Op::SetParent` eski dizini tutar, geri alma kardeş sırasını geri koyar. Testler `sentez-dom/tests/history_order.rs`.
+- B02 (0aece38): Exit ve pencere kapatma, `dirty` iken mevcut "Discard" onayını açar. Testler `template_picker` (Exit onayı, `close_guard` CancelClose). Gerçek pencerede X düğmesi elle denenmedi; `eframe`in `close_requested` olayı yalnız egui girdisiyle simüle edildi.
+- Şüpheler açık kaldı (yukarıdaki liste).
+- Doğrulama: `sentez-project`, `sentez-dom`, `sentez-luau`, `sentez-runtime`, `sentez-physics` testleri tam geçti; `sentez-studio` filtreli (`session`, `template_picker`, `tree_ops`, `viewport::parity`, `play`) 54/54; clippy `-D warnings` sentez-project, sentez-dom, sentez-studio temiz. Tam `cargo test --workspace`, GPU testleri ve Windows CI çalıştırılmadı (bu ortamda 1 GB bellek; tam Studio arayüz karesi çalıştırmak bellek yetmediği için denenemedi).

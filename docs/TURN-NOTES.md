@@ -260,3 +260,8 @@ Geçti: `check-names.sh`, `test-audit.py`, `audit-data.py --check`, `cargo fmt -
 - 6a68977 (A32): arama sorgusu ve terimlerde noktalı/noktasız i katlanır.
 - Doğrulama (bu oturumda çalıştırıldı, geçti): `sentez-luau --test budget` 10/10, `sentez-player --lib` 4/4, `sentez-studio --bins` filtreli (`session`, `viewport::parity`, `play`) 29/29.
 - Çalıştırılmadı: tam `cargo test --workspace`, clippy, GPU testleri. GitHub Actions durumu belirteçle okunamadı (check-runs 403); `actions/runs` 2c0edd1 için `in_progress` gösterdi, sonuç bilinmiyor.
+
+# İkinci mantık denetimi oturumu (başlangıç 2c0edd1)
+
+- Bulgular `docs/audit/mantik-2.md`: B01 (NaN/inf kaydı dosyayı okunamaz yapıyor), B02 (Exit sormuyor), B03 (geri al kardeş sırasını bozuyor), B04 (62+ derinlik okunamıyor). Dördü de düzeltildi ve testli; Play→Stop tam dönüşü hata çıkmadı, regresyon testi eklendi.
+- TAMAMLANMADI: şüpheler (pencere X elle, `pack::read_payload` taşma, geri alınan özelliğin açık varsayılanı, servis düğümlü model içe aktarma) testle üretilmedi, düzeltilmedi. Tam workspace testi ve CI sonucu doğrulanmadı.
