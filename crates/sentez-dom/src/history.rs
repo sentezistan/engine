@@ -22,7 +22,7 @@ pub enum Op {
     SetProperty {
         id: InstanceId,
         name: String,
-        old: Variant,
+        old: Option<Variant>,
         new: Variant,
     },
     SetParent {
@@ -48,10 +48,11 @@ impl Op {
                 }
                 dm.set_tag(*id, tag, forward == *present)
             }
-            Op::SetProperty { id, name, old, new } => {
-                let v = if forward { new } else { old };
-                dm.set_property_raw(*id, name, v.clone())?;
-            }
+            Op::SetProperty { id, name, old, new } => match (forward, old) {
+                (false, None) => dm.clear_property_raw(*id, name)?,
+                (false, Some(old)) => dm.set_property_raw(*id, name, old.clone())?,
+                (true, _) => dm.set_property_raw(*id, name, new.clone())?,
+            },
             Op::SetParent {
                 id,
                 old,

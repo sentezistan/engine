@@ -465,6 +465,11 @@ impl DataModel {
             return self.set_property(id, real, v);
         }
         let old = self.property(id, name);
+        let assigned = self
+            .instances
+            .get(&id)
+            .and_then(|i| i.props.get(name))
+            .cloned();
         self.set_property_raw(id, name, value.clone())?;
         if let (Some(old), Some(rec)) = (old, &mut self.recording) {
             let new = self
@@ -477,7 +482,7 @@ impl DataModel {
                 rec.push(Op::SetProperty {
                     id,
                     name: name.to_owned(),
-                    old,
+                    old: assigned,
                     new,
                 });
             }
@@ -498,6 +503,16 @@ impl DataModel {
             };
         }
         self.write_value(id, name, value, false)
+    }
+    pub(crate) fn clear_property_raw(&mut self, id: InstanceId, name: &str) -> Result<()> {
+        let inst = self.instances.get_mut(&id).ok_or(DomError::Missing(id))?;
+        if inst.props.remove(name).is_some() {
+            self.push_event(DomEvent::PropertyChanged {
+                id,
+                name: name.to_owned(),
+            });
+        }
+        Ok(())
     }
     /// Writes computed properties without granting scripts write access.
     pub fn set_runtime_property(
