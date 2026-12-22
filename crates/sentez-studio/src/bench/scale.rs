@@ -11,7 +11,7 @@ fn parts() -> usize {
     std::env::var("SENTEZ_SCALE_PARTS")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(10_000)
+        .unwrap_or_else(|| super::Options::default().sizes[1])
 }
 
 fn report(name: &str, since: Instant) {
@@ -34,7 +34,10 @@ fn scale_save_load_undo() {
     let t = Instant::now();
     sentez_project::place::save(&dm, &path).unwrap();
     report("save", t);
-    println!("scale file_bytes {}", std::fs::metadata(&path).unwrap().len());
+    println!(
+        "scale file_bytes {}",
+        std::fs::metadata(&path).unwrap().len()
+    );
     let t = Instant::now();
     let (loaded, warnings) =
         sentez_project::place::load(sentez_reflection::embedded(), &path).unwrap();
@@ -91,7 +94,10 @@ fn scale_play_cycle() {
     for _ in 0..30 {
         s.tick(1.0 / 60.0);
     }
-    println!("scale play_tick_script_moves_one ms {:.3}", super::ms(t) / 30.0);
+    println!(
+        "scale play_tick_script_moves_one ms {:.3}",
+        super::ms(t) / 30.0
+    );
     let t = Instant::now();
     s.stop();
     report("play_stop", t);
@@ -146,8 +152,7 @@ fn scale_explorer() {
                 ..Default::default()
             },
             |ctx| {
-                egui::CentralPanel::default()
-                    .show(ctx, |ui| panels.show("explorer", ui, &mut s));
+                egui::CentralPanel::default().show(ctx, |ui| panels.show("explorer", ui, &mut s));
             },
         );
     };
