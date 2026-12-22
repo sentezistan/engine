@@ -447,10 +447,10 @@ impl PhysicsWorld {
         let Some(ws) = dm.find_service(sentez_types::names::Workspace) else {
             return false;
         };
-        let mut dirty = false;
+        let mut tracked = Vec::new();
         for id in changed {
             if self.parts.contains_key(&id) {
-                dirty |= self.sync_part(dm, id);
+                tracked.push(id);
             } else if dm.class(id) == Some(self.cfg.terrain_class.as_str()) {
                 continue;
             } else if joints::is_joint_class(dm, id, &self.cfg).is_some()
@@ -461,6 +461,10 @@ impl PhysicsWorld {
             {
                 return false;
             }
+        }
+        let mut dirty = false;
+        for id in tracked {
+            dirty |= self.sync_part(dm, id);
         }
         self.apply_massless();
         if dirty {

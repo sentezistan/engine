@@ -282,3 +282,22 @@ fn stepping_dynamic_parts_and_moving_a_static_one_agree_with_a_full_walk() {
         twin_dm.property(faller, "CFrame").unwrap()
     );
 }
+
+#[test]
+fn a_declined_incremental_sync_keeps_the_moves_it_already_read() {
+    let (mut dm, ids, mut world) = primed();
+    let ws = dm.get_service("Workspace").unwrap();
+    let weld = dm.create("WeldConstraint").unwrap();
+    dm.set_property(weld, "Part0", Variant::Ref(Some(ids[2])))
+        .unwrap();
+    dm.set_property(weld, "Part1", Variant::Ref(Some(ids[3])))
+        .unwrap();
+    dm.set_property(weld, "Enabled", Variant::Bool(false))
+        .unwrap();
+    dm.set_parent(weld, Some(ws)).unwrap();
+    agrees_with_fresh(&mut world, &mut dm);
+    dm.set_property(ids[0], "CFrame", at(-35.0)).unwrap();
+    dm.set_property(weld, "Enabled", Variant::Bool(true))
+        .unwrap();
+    agrees_with_fresh(&mut world, &mut dm);
+}
