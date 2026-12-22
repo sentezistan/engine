@@ -126,6 +126,17 @@ impl LuauRuntime {
         let s = shared.clone();
         native.set("time", lua.create_function(move |_, ()| Ok(s.time.get()))?)?;
 
+        let meter = shared.meter.clone();
+        native.set(
+            "fault",
+            lua.create_function(move |_, error: Value| {
+                if let Value::String(text) = error {
+                    meter.note_text(&text.as_bytes());
+                }
+                Ok(())
+            })?,
+        )?;
+
         let prelude: Table = lua.load(PRELUDE).set_name("=prelude").call(native)?;
         lua.set_named_registry_value("sentez.prelude", prelude.clone())?;
         globals::install(&lua, &shared, &prelude)?;

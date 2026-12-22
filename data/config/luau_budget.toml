@@ -10,4 +10,5 @@ interrupt_stride = 1024
 placeholder = "{limit}"
 timeout = "Script timeout: exhausted allowed execution time ({limit} ms)"
 time_abort = "Play stopped: a script exceeded the execution time limit of {limit} ms"
+memory_error = "not enough memory"
 memory_abort = "Play stopped: the script VM exceeded its memory limit of {limit} MiB"

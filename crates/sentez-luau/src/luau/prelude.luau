@@ -109,6 +109,7 @@ local function settle(ok, ...)
 	if ok then
 		return true, ...
 	end
+	native.fault((...))
 	return false, clean((...))
 end
 
@@ -118,6 +119,7 @@ end
 
 local function safe_xpcall(f, handler, ...)
 	return rawxpcall(f, function(e)
+		native.fault(e)
 		return handler(clean(e))
 	end, ...)
 end

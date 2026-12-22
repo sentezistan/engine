@@ -13,6 +13,7 @@ pub struct Messages {
     pub timeout: String,
     pub time_abort: String,
     pub memory_abort: String,
+    pub memory_error: String,
 }
 
 impl Messages {
@@ -42,6 +43,7 @@ impl Budget {
             || budget.bytes_per_mib == 0
             || budget.interrupt_stride == 0
             || budget.messages.placeholder.is_empty()
+            || budget.messages.memory_error.is_empty()
         {
             return Err("luau_budget.toml: every limit must be greater than zero".to_owned());
         }
@@ -156,6 +158,13 @@ impl Meter {
             Error::CallbackError { cause, .. } => self.note(cause),
             Error::WithContext { cause, .. } => self.note(cause),
             _ => {}
+        }
+    }
+
+    /// Records a memory-limit failure that a script caught itself, seen only as its error text.
+    pub fn note_text(&self, text: &[u8]) {
+        if text == self.budget.messages.memory_error.as_bytes() {
+            self.abort.set(Some(AbortKind::Memory));
         }
     }
 

@@ -130,6 +130,56 @@ fn memory_growth_stops_at_the_limit_and_the_vm_survives() {
     assert!(rt.used_memory() < budget.memory_bytes() / 2);
 }
 
+fn small_memory() -> Budget {
+    Budget {
+        memory_limit_mib: 24,
+        time_limit_ms: 60_000,
+        ..Budget::configured().unwrap()
+    }
+}
+
+#[test]
+fn a_script_cannot_swallow_the_memory_cut_with_pcall() {
+    for call in [
+        "pcall(grow)",
+        "xpcall(grow, function(e) return e end)",
+        "coroutine.wrap(function() pcall(grow) end)()",
+    ] {
+        let (rt, log) = runtime(&small_memory());
+        rt.run_source(
+            &format!(
+                "local function grow() local t = {{}} while true do t[#t + 1] = {{1, 2, 3, 4}} end end\n\
+                 {call}\nprint('went on')"
+            ),
+            "Swallow",
+            None,
+        )
+        .ok();
+        assert!(
+            texts(&log).iter().any(|t| t == "went on"),
+            "{call}: {:?}",
+            texts(&log)
+        );
+        assert_eq!(
+            rt.take_abort().map(|a| a.kind),
+            Some(AbortKind::Memory),
+            "{call}"
+        );
+    }
+}
+
+#[test]
+fn ordinary_pcall_failures_are_not_aborts() {
+    let (rt, log) = runtime(&small_memory());
+    rt.run_source(
+        "print(pcall(error, 'not enough time')) print(pcall(error, {}))",
+        "Plain",
+        None,
+    )
+    .unwrap();
+    assert!(rt.take_abort().is_none(), "{:?}", texts(&log));
+}
+
 #[test]
 fn string_doubling_is_bounded_by_the_memory_limit() {
     let budget = Budget {
