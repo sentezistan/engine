@@ -19,6 +19,11 @@ pub enum ProjectError {
     Io(#[from] std::io::Error),
     #[error("invalid place file: {0}")]
     Json(#[from] serde_json::Error),
+    #[error("not written, it would not read back ({source}): {line}")]
+    Unreadable {
+        line: String,
+        source: serde_json::Error,
+    },
     #[error("unsupported place format version {0}")]
     Version(u32),
     #[error("{0}")]

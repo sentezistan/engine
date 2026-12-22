@@ -95,7 +95,34 @@ pub fn to_json(dm: &DataModel) -> Result<String, ProjectError> {
         metadata: dm.all_metadata().clone(),
         children: forest(dm, dm.children(dm.root()), true),
     };
-    Ok(serde_json::to_string_pretty(&file)?)
+    readable(serde_json::to_string_pretty(&file)?)
+}
+
+/// A file that cannot be read back is never produced: a value JSON cannot hold or a tree
+/// deeper than the parser accepts would otherwise replace a good file with a lost one.
+fn readable(json: String) -> Result<String, ProjectError> {
+    match serde_json::from_str::<PlaceFile>(&json) {
+        Ok(_) => Ok(json),
+        Err(source) => {
+            let lines: Vec<&str> = json.lines().collect();
+            let at = source
+                .line()
+                .saturating_sub(1)
+                .min(lines.len().saturating_sub(1));
+            let indent = |l: &str| l.len() - l.trim_start().len();
+            let mut depth = lines.get(at).map_or(0, |l| indent(l));
+            let mut chain: Vec<&str> = lines.get(at).copied().into_iter().collect();
+            for l in lines[..at].iter().rev() {
+                if indent(l) < depth {
+                    depth = indent(l);
+                    chain.push(l.trim().trim_end_matches(['{', '[', ' ']));
+                }
+            }
+            chain.reverse();
+            let line = chain.join(" > ");
+            Err(ProjectError::Unreadable { line, source })
+        }
+    }
 }
 
 fn atomic_write(
@@ -136,7 +163,7 @@ pub fn selection_to_json(dm: &DataModel, ids: &[InstanceId]) -> Result<String, P
         metadata: BTreeMap::new(),
         children: forest(dm, &dm.selection_roots(ids), false),
     };
-    Ok(serde_json::to_string_pretty(&file)?)
+    readable(serde_json::to_string_pretty(&file)?)
 }
 
 /// Inserts a model file under `parent` and returns the new top-level instances.
