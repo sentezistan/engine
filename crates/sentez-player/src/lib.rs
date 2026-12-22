@@ -152,12 +152,15 @@ mod tests {
     use std::rc::Rc;
 
     fn cut_game() -> Game {
-        let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
-        let log = OutputLog::default();
-        let budget = Budget {
+        game_with(Budget {
             time_limit_ms: 50,
             ..Budget::configured().unwrap()
-        };
+        })
+    }
+
+    fn game_with(budget: Budget) -> Game {
+        let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
+        let log = OutputLog::default();
         let runtime =
             LuauRuntime::with_budget(dm.clone(), log.clone(), RunMode::Play, budget).unwrap();
         Game {
@@ -250,6 +253,26 @@ mod tests {
         let _ = ctx.run(egui::RawInput::default(), |ctx| player.frame(ctx));
         assert_eq!(beats(&player), after, "a cut VM is not stepped again");
         assert_ne!(before, "nil");
+    }
+
+    #[test]
+    fn a_memory_error_swallowed_by_pcall_still_ends_the_game() {
+        let game = game_with(Budget {
+            memory_limit_mib: 24,
+            ..Budget::configured().unwrap()
+        });
+        game.runtime
+            .run_source(
+                "pcall(function() local t = {} while true do t[#t + 1] = {1, 2, 3, 4} end end)",
+                "Swallow",
+                None,
+            )
+            .unwrap();
+        let mut player = Player::new(game);
+        let ctx = egui::Context::default();
+        let out = ctx.run(egui::RawInput::default(), |ctx| player.frame(ctx));
+        assert!(player.ended().is_some_and(|m| m.contains("memory")));
+        assert!(closes(&out));
     }
 
     #[test]

@@ -751,6 +751,21 @@ mod tests {
     }
 
     #[test]
+    fn a_memory_error_swallowed_by_pcall_still_ends_play() {
+        let mut s = EditorSession::new();
+        script_with(
+            &mut s,
+            "pcall(function() local t = {} while true do t[#t + 1] = {1, 2, 3, 4} end end)",
+        );
+        s.play();
+        assert!(!s.is_playing());
+        assert!(has_line(
+            &s,
+            "Play stopped: the script VM exceeded its memory limit"
+        ));
+    }
+
+    #[test]
     fn a_vm_cut_by_input_is_not_stepped_again_before_play_ends() {
         let mut s = EditorSession::new();
         script_with(
