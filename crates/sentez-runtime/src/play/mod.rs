@@ -2,5 +2,6 @@
 //! egui input to the Luau input bridge, and the game's `CurrentCamera` as a render camera.
 
 pub mod camera;
+pub mod cursor;
 pub mod input;
 pub mod key_gate;

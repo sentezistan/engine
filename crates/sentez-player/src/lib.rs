@@ -1,12 +1,13 @@
 //! Plays the game embedded in this executable (or a `.snplace` given as the first argument).
 
 use sentez_render::Camera;
-use sentez_runtime::play::{camera::game_camera, input};
+use sentez_runtime::play::{camera::game_camera, cursor::Cursor, input};
 use sentez_runtime::Game;
 
 pub struct Player {
     game: Game,
     camera: Camera,
+    cursor: Cursor,
     console: bool,
     ended: Option<String>,
 }
@@ -16,6 +17,7 @@ impl Player {
         Self {
             game,
             camera: Camera::default(),
+            cursor: Cursor::default(),
             console: false,
             ended: None,
         }
@@ -48,12 +50,14 @@ impl Player {
             .show(ctx, |ui| {
                 let (resp, painter) =
                     ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
-                if self.ended.is_none() {
-                    let look = if resp.dragged_by(egui::PointerButton::Secondary) {
-                        resp.drag_delta()
-                    } else {
-                        egui::Vec2::ZERO
-                    };
+                if self.ended.is_some() {
+                    self.cursor.release(ctx);
+                } else {
+                    let mode = self.game.runtime.cursor().ok().map(|(_, mode)| mode);
+                    let look = self
+                        .cursor
+                        .pointer(ui, &resp, mode.as_deref(), true)
+                        .map_or(egui::Vec2::ZERO, |drag| drag.delta);
                     input::update(ui, &resp, &self.game.runtime, look);
                 }
                 if let Some(camera) = game_camera(&self.game.dm.borrow()) {
