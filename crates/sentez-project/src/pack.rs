@@ -33,7 +33,7 @@ fn trailer_len(data: &[u8]) -> Option<usize> {
         return None;
     }
     let len = u64::from_le_bytes(data[data.len() - 16..data.len() - 8].try_into().ok()?) as usize;
-    (len + 16 <= data.len()).then_some(len)
+    (len <= data.len() - 16).then_some(len)
 }
 
 /// Payload appended to `exe`, if any. Reads only the tail, so startup stays instant.
@@ -50,7 +50,7 @@ pub fn read_payload(exe: &Path) -> io::Result<Option<Vec<u8>>> {
         return Ok(None);
     }
     let len = u64::from_le_bytes(tail[..8].try_into().expect("8 bytes"));
-    if len + 16 > size {
+    if len > size - 16 {
         return Ok(None);
     }
     f.seek(SeekFrom::Start(size - 16 - len))?;
@@ -77,5 +77,27 @@ mod tests {
         build_executable(&out, b"second", &out2).unwrap();
         assert_eq!(read_payload(&out2).unwrap().unwrap(), b"second");
         assert_eq!(fs::metadata(&out2).unwrap().len(), 14 + 6 + 16);
+    }
+
+    fn forged(dir: &Path, name: &str, len: u64) -> std::path::PathBuf {
+        let path = dir.join(name);
+        let mut bytes = vec![7u8; 40];
+        bytes.extend_from_slice(&len.to_le_bytes());
+        bytes.extend_from_slice(MAGIC);
+        fs::write(&path, bytes).unwrap();
+        path
+    }
+
+    #[test]
+    fn a_trailer_length_that_overflows_is_not_a_payload() {
+        let dir = std::env::temp_dir().join(format!("sentez-pack-forged-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        for len in [u64::MAX, u64::MAX - 15, u64::MAX - 16, 41] {
+            let exe = forged(&dir, "forged", len);
+            assert!(read_payload(&exe).unwrap().is_none(), "len {len}");
+            let out = dir.join("repacked");
+            build_executable(&exe, b"x", &out).unwrap();
+            assert_eq!(read_payload(&out).unwrap().unwrap(), b"x", "len {len}");
+        }
     }
 }
