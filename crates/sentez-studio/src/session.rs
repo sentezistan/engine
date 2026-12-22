@@ -72,6 +72,7 @@ pub struct EditorSession {
     /// Set by a clickable Output line; the script editor consumes it.
     pub goto_line: Option<(InstanceId, usize)>,
     last_edit: Option<(String, Instant)>,
+    play_budget: Option<sentez_luau::Budget>,
 }
 
 impl EditorSession {
@@ -109,6 +110,7 @@ impl EditorSession {
             request_save_model: false,
             goto_line: None,
             last_edit: None,
+            play_budget: None,
         }
     }
 
@@ -430,7 +432,13 @@ impl EditorSession {
         }
         let absent = self.missing_defaults();
         let snapshot = self.dm.borrow().clone();
-        match LuauRuntime::new(self.dm.clone(), self.log.clone(), mode) {
+        let built = match &self.play_budget {
+            Some(budget) => {
+                LuauRuntime::with_budget(self.dm.clone(), self.log.clone(), mode, budget.clone())
+            }
+            None => LuauRuntime::new(self.dm.clone(), self.log.clone(), mode),
+        };
+        match built {
             Ok(runtime) => {
                 for (kind, line) in runtime.defaults_lines(&absent) {
                     self.log.push(kind, line, 0.0);
@@ -787,6 +795,12 @@ mod tests {
     #[test]
     fn a_memory_error_swallowed_by_pcall_still_ends_play() {
         let mut s = EditorSession::new();
+        let shipped = sentez_luau::Budget::configured().unwrap();
+        s.play_budget = Some(sentez_luau::Budget {
+            memory_limit_mib: 24,
+            time_limit_ms: shipped.time_limit_ms * 120,
+            ..shipped
+        });
         script_with(
             &mut s,
             "pcall(function() local t = {} while true do t[#t + 1] = {1, 2, 3, 4} end end)",
