@@ -47,6 +47,7 @@ pub struct PhysicsWorld {
     pub(crate) cfg: Config,
     /// (DataModel revision, group table version) right after the last sync or write-back; equal means nothing outside moved.
     synced: Option<(u64, u64)>,
+    walks: u64,
     pipeline: PhysicsPipeline,
     params: IntegrationParameters,
     islands: IslandManager,
@@ -105,6 +106,7 @@ impl PhysicsWorld {
             no_collide: HashSet::new(),
             accumulator: 0.0,
             synced: None,
+            walks: 0,
             steps: 0,
             idle_frames: 0,
         }
@@ -364,9 +366,13 @@ impl PhysicsWorld {
         if self.synced == Some(key) {
             return;
         }
+        if self.sync_changed_parts(dm, key) {
+            return;
+        }
         let Some(ws) = dm.find_service(sentez_types::names::Workspace) else {
             return;
         };
+        self.walks += 1;
         let mut seen = HashSet::new();
         let mut found = Vec::new();
         let mut no_collide = HashSet::new();
@@ -417,6 +423,53 @@ impl PhysicsWorld {
         // A sync that wrote to the model itself (weld snapping) re-runs once so it sees its own writes.
         let after = (dm.revision(), self.groups.version());
         self.synced = (after == key).then_some(after);
+    }
+
+    /// How many times `sync` walked the whole Workspace.
+    pub fn full_walks(&self) -> u64 {
+        self.walks
+    }
+
+    /// Re-reads only the Parts whose properties were set since the last sync. Declines (so the
+    /// caller walks the whole Workspace) when anything structural changed, the journal no longer
+    /// reaches the last sync, joints or no-collision pairs exist, or a changed instance is one
+    /// the walk would treat specially.
+    fn sync_changed_parts(&mut self, dm: &mut DataModel, key: (u64, u64)) -> bool {
+        let Some((from, group_version)) = self.synced else {
+            return false;
+        };
+        if group_version != key.1 || !self.joints.is_empty() || !self.no_collide.is_empty() {
+            return false;
+        }
+        let Some(changed) = dm.property_changes_since(from) else {
+            return false;
+        };
+        let Some(ws) = dm.find_service(sentez_types::names::Workspace) else {
+            return false;
+        };
+        let mut dirty = false;
+        for id in changed {
+            if self.parts.contains_key(&id) {
+                dirty |= self.sync_part(dm, id);
+            } else if dm.class(id) == Some(self.cfg.terrain_class.as_str()) {
+                continue;
+            } else if joints::is_joint_class(dm, id, &self.cfg).is_some()
+                || dm
+                    .class(id)
+                    .is_some_and(|c| self.cfg.no_collision_classes.iter().any(|n| n == c))
+                || (dm.is_a(id, sentez_types::names::BasePart) && dm.is_descendant_of(id, ws))
+            {
+                return false;
+            }
+        }
+        self.apply_massless();
+        if dirty {
+            self.bodies
+                .propagate_modified_body_positions_to_colliders(&mut self.colliders);
+            self.queries.update(&self.colliders);
+        }
+        self.synced = Some((dm.revision(), self.groups.version()));
+        true
     }
 
     fn gravity(dm: &DataModel) -> Vector<Real> {

@@ -1,3 +1,7 @@
+# How many property-change journal entries a DataModel keeps per instance before it drops the
+# oldest half. A consumer that falls behind the journal rescans instead.
+journal_entries_per_instance = 4
+
 # Services present in every new place, in Explorer order. Matches an empty Studio baseplate.
 # `children` are classes auto-created inside the service (as Studio does for StarterPlayer).
 

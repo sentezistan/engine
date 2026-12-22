@@ -74,3 +74,15 @@ The skip only helps when the DataModel did not change. When a Part is moved befo
 | Explorer, steady draw, mean of 20 | 0.070 | 0.077 / 0.070 / 0.068 |
 
 A Play frame (106-137 ms) is far above the standalone physics step (12.75 ms). A temporary timer inside `LuauRuntime::step` (not committed) split a frame as roughly 55-63 ms in `physics_step::advance`, 0.2 ms animation, 38-44 ms in the remaining Heartbeat/RenderStepped/scheduler part and about 1 ms in the DOM pump. Explorer is not a hot spot at this size (rows are virtualised). The Luau step number has no heavy script; it only bounds the engine overhead.
+
+## Incremental physics sync (after the 10,000 Part probes above)
+
+`DataModel` now keeps a journal of property sets (`property_changes_since`, limit in `data/config/default_services.toml`) and `PhysicsWorld::sync` re-reads only the Parts whose properties were set. It walks the whole Workspace instead when anything structural happened (parenting, creation, destruction, attributes, tags, place metadata), when joints or no-collision pairs exist, when the journal no longer reaches the last sync, or when the model is a different one than the world last saw. Same machine, same commands, median of 3 runs.
+
+| Case | Before | After |
+|---|---:|---:|
+| 100 raycasts, one Part moved before each, total ms (query_perf, thin-LTO release) | 3587.20 | 174.12 |
+| Play tick, first 30 frames, ms (scale, LTO off) | 136.84 | 21.94 |
+| Play tick, one Part moved by a script each frame, ms | 106.15 | 23.10 |
+
+After runs: moved queries 177.72 / 174.12 / 166.27; idle tick 23.21 / 21.87 / 21.94; script tick 23.10 / 23.32 / 22.65. Unchanged within noise: physics first sync 58.68 → 67.06 (runs 58.62 / 82.97 / 67.06, full walk is still used for the first sync), physics step alone 12.75 → 13.88, Play start 130.96 → 140.59 (runs 140.59 / 132.65 / 147.82), Play stop 15.47 → 14.55. The first-sync and Play-start spread (up to 83 ms) means no claim in either direction. The remaining ~22 ms per Play frame was not profiled further; the spatial index is still rebuilt after any moved Part (`QueryPipeline::update`).

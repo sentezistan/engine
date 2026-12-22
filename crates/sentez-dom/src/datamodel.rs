@@ -28,6 +28,9 @@ pub struct DataModel {
     root: InstanceId,
     events: Vec<DomEvent>,
     revision: u64,
+    journal: Vec<(u64, Option<InstanceId>)>,
+    journal_base: u64,
+    journaling: bool,
     recording: Option<Vec<Op>>,
     metadata: std::collections::BTreeMap<String, String>,
 }
@@ -36,6 +39,7 @@ impl DataModel {
     /// A DataModel with no services at all (used by loaders that bring their own).
     pub fn empty(db: Arc<ClassDb>) -> Self {
         let root = InstanceId(1);
+        let revision = next_revision();
         let mut instances = HashMap::new();
         let mut r = Instance::new(root, sentez_types::names::DataModel);
         r.props.insert(
@@ -49,7 +53,10 @@ impl DataModel {
             next_id: 2,
             root,
             events: Vec::new(),
-            revision: next_revision(),
+            revision,
+            journal: Vec::new(),
+            journal_base: revision,
+            journaling: true,
             recording: None,
             metadata: Default::default(),
         }
@@ -64,9 +71,51 @@ impl DataModel {
     /// (the editor camera mirrored into `Workspace.Camera`). Events are still queued.
     pub fn untracked<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
         let before = self.revision;
+        let was = std::mem::replace(&mut self.journaling, false);
         let out = f(self);
+        self.journaling = was;
         self.revision = before;
         out
+    }
+
+    /// Properties set on existing instances since `revision`, deduplicated. `None` when the model
+    /// is not a descendant of that revision's state or anything else (parenting, creation,
+    /// destruction, attributes, tags, place metadata) happened since, so the caller must rescan.
+    pub fn property_changes_since(&self, revision: u64) -> Option<Vec<InstanceId>> {
+        if revision == self.revision {
+            return Some(Vec::new());
+        }
+        let start = if revision == self.journal_base {
+            0
+        } else {
+            self.journal.binary_search_by_key(&revision, |e| e.0).ok()? + 1
+        };
+        let mut ids = self.journal[start..]
+            .iter()
+            .map(|(_, id)| *id)
+            .collect::<Option<Vec<_>>>()?;
+        ids.sort_unstable();
+        ids.dedup();
+        Some(ids)
+    }
+
+    fn record_change(&mut self, change: Option<InstanceId>) {
+        self.revision = next_revision();
+        if !self.journaling {
+            return;
+        }
+        self.journal.push((self.revision, change));
+        let keep = self.instances.len().saturating_mul(self.journal_slack());
+        if self.journal.len() > keep {
+            let cut = self.journal.len() / 2;
+            self.journal_base = self.journal[cut - 1].0;
+            self.journal.drain(..cut);
+        }
+    }
+
+    /// Journal entries kept per instance before the oldest half is dropped.
+    fn journal_slack(&self) -> usize {
+        crate::services::journal_entries_per_instance()
     }
 
     /// `id` followed by its ancestors, nearest first.
@@ -75,7 +124,13 @@ impl DataModel {
     }
 
     fn push_event(&mut self, event: DomEvent) {
-        self.revision = next_revision();
+        let change = match &event {
+            DomEvent::PropertyChanged { id, name } if name != sentez_types::names::Parent => {
+                Some(*id)
+            }
+            _ => None,
+        };
+        self.record_change(change);
         self.events.push(event);
     }
 
@@ -85,7 +140,7 @@ impl DataModel {
     }
 
     pub fn set_metadata(&mut self, key: &str, value: Option<String>) {
-        self.revision = next_revision();
+        self.record_change(None);
         match value {
             Some(v) => self.metadata.insert(key.to_owned(), v),
             None => self.metadata.remove(key),
@@ -841,5 +896,56 @@ mod tests {
         assert_ne!(c, m);
         assert_eq!(d.children(c).len(), 1);
         assert!(d.set_parent(m, Some(p)).is_err());
+    }
+
+    #[test]
+    fn property_journal_reports_sets_and_gives_up_on_anything_else() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let ws = dm.get_service("Workspace").unwrap();
+        let a = dm.create("Part").unwrap();
+        let b = dm.create("Part").unwrap();
+        dm.set_parent(a, Some(ws)).unwrap();
+        dm.set_parent(b, Some(ws)).unwrap();
+        let from = dm.revision();
+        assert_eq!(dm.property_changes_since(from), Some(vec![]));
+        dm.set_property(b, "Anchored", Variant::Bool(true)).unwrap();
+        dm.set_property(a, "Anchored", Variant::Bool(true)).unwrap();
+        dm.set_property(b, "Transparency", Variant::Float(0.5))
+            .unwrap();
+        let mut want = vec![a, b];
+        want.sort_unstable();
+        assert_eq!(dm.property_changes_since(from), Some(want));
+        let copy = dm.clone();
+        assert!(copy.property_changes_since(from).is_some());
+        dm.untracked(|dm| {
+            dm.set_property(a, "Transparency", Variant::Float(0.2))
+                .unwrap()
+        });
+        assert_eq!(dm.property_changes_since(dm.revision()), Some(vec![]));
+        let mid = dm.revision();
+        dm.set_attribute(a, "k", Some(Variant::Float(1.0)));
+        assert_eq!(dm.property_changes_since(from), None);
+        assert_eq!(dm.property_changes_since(mid), None);
+        assert_eq!(dm.property_changes_since(u64::MAX), None);
+        let later = dm.revision();
+        dm.set_parent(a, None).unwrap();
+        assert_eq!(dm.property_changes_since(later), None);
+    }
+
+    #[test]
+    fn property_journal_forgets_old_revisions_instead_of_growing() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let ws = dm.get_service("Workspace").unwrap();
+        let a = dm.create("Part").unwrap();
+        dm.set_parent(a, Some(ws)).unwrap();
+        let from = dm.revision();
+        for i in 0..2000 {
+            dm.set_property(a, "Transparency", Variant::Float(f64::from(i % 7) / 10.0))
+                .unwrap();
+        }
+        assert_eq!(dm.property_changes_since(from), None);
+        let recent = dm.revision();
+        dm.set_property(a, "Anchored", Variant::Bool(true)).unwrap();
+        assert_eq!(dm.property_changes_since(recent), Some(vec![a]));
     }
 }

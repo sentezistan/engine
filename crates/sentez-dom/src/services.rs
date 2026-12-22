@@ -15,14 +15,22 @@ pub struct ServiceEntry {
 
 #[derive(Deserialize)]
 struct File {
+    journal_entries_per_instance: usize,
     service: Vec<ServiceEntry>,
 }
 
-pub fn default_services() -> Vec<ServiceEntry> {
+fn file() -> File {
     let text = include_str!("../../../data/config/default_services.toml");
-    toml::from_str::<File>(text)
-        .expect("default_services.toml is valid")
-        .service
+    toml::from_str::<File>(text).expect("default_services.toml is valid")
+}
+
+pub fn default_services() -> Vec<ServiceEntry> {
+    file().service
+}
+
+pub fn journal_entries_per_instance() -> usize {
+    static VALUE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *VALUE.get_or_init(|| file().journal_entries_per_instance)
 }
 
 #[cfg(test)]
