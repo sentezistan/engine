@@ -497,6 +497,7 @@ impl EditorSession {
     }
 
     pub fn tick(&mut self, dt: f64) {
+        self.discard_cut_vm();
         if let Some(p) = &self.play {
             if !p.paused {
                 p.runtime.step(dt);
@@ -747,6 +748,32 @@ mod tests {
             &s,
             "Play stopped: a script exceeded the execution time limit"
         ));
+    }
+
+    #[test]
+    fn a_vm_cut_by_input_is_not_stepped_again_before_play_ends() {
+        let mut s = EditorSession::new();
+        script_with(
+            &mut s,
+            "local n = 0\n\
+             game:GetService('RunService').Heartbeat:Connect(function() n += 1 print('beat', n) end)\n\
+             game:GetService('UserInputService').InputBegan:Connect(function() while true do end end)",
+        );
+        s.play();
+        s.tick(1. / 60.);
+        let beats = |s: &EditorSession| {
+            s.log
+                .lines()
+                .iter()
+                .filter(|l| l.text.starts_with("beat"))
+                .count()
+        };
+        assert_eq!(beats(&s), 1);
+        let runtime = &s.play.as_ref().unwrap().runtime;
+        runtime.input("Keyboard", "A", "Begin", 0., 0., 0.).unwrap();
+        s.tick(1. / 60.);
+        assert!(!s.is_playing());
+        assert_eq!(beats(&s), 1, "the cut VM ran another frame");
     }
 
     #[test]
