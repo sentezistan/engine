@@ -59,6 +59,7 @@ impl Player {
                         .pointer(ui, &resp, mode.as_deref(), true)
                         .map_or(egui::Vec2::ZERO, |drag| drag.delta);
                     input::update(ui, &resp, &self.game.runtime, look);
+                    self.end_if_cut(ctx);
                 }
                 if let Some(camera) = game_camera(&self.game.dm.borrow()) {
                     self.camera = camera;
@@ -92,11 +93,15 @@ impl Player {
 
     /// A VM that hit its execution budget is not trusted again: the game ends.
     fn end_if_cut(&mut self, ctx: &egui::Context) {
+        if self.ended.is_some() {
+            return;
+        }
         let Some(abort) = self.game.runtime.take_abort() else {
             return;
         };
         eprintln!("sentez-player: {}", abort.message);
         self.game.runtime.shutdown();
+        self.cursor.release(ctx);
         self.ended = Some(abort.message);
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
@@ -186,6 +191,65 @@ mod tests {
         assert!(leftover.is_none(), "the abort is consumed once");
         let second = ctx.run(egui::RawInput::default(), |ctx| player.frame(ctx));
         assert!(!closes(&second), "a finished game does not close twice");
+    }
+
+    const BEATS: &str = "print(workspace:GetAttribute('beats'))";
+
+    fn beats(player: &Player) -> String {
+        player
+            .game()
+            .runtime
+            .run_source(BEATS, "beats", None)
+            .unwrap();
+        player.game().log.lines().pop().unwrap().text
+    }
+
+    fn pressed(key: egui::Key) -> egui::RawInput {
+        egui::RawInput {
+            focused: true,
+            events: vec![egui::Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_cut_during_input_ends_the_game_before_the_vm_runs_again() {
+        let game = cut_game();
+        game.start();
+        game.runtime
+            .run_source(
+                "workspace:SetAttribute('beats', 0)\n\
+                 game:GetService('RunService').Heartbeat:Connect(function()\n\
+                   workspace:SetAttribute('beats', workspace:GetAttribute('beats') + 1)\n\
+                 end)\n\
+                 game:GetService('UserInputService').InputBegan:Connect(function()\n\
+                   while true do end\n\
+                 end)",
+                "Setup",
+                None,
+            )
+            .unwrap();
+        let mut player = Player::new(game);
+        let ctx = egui::Context::default();
+        let _ = ctx.run(egui::RawInput::default(), |ctx| player.frame(ctx));
+        assert!(player.ended().is_none());
+        let before = beats(&player);
+        let cut = ctx.run(pressed(egui::Key::A), |ctx| player.frame(ctx));
+        assert!(
+            player.ended().is_some(),
+            "the cut is noticed in the frame it happens"
+        );
+        assert!(closes(&cut));
+        let after = beats(&player);
+        let _ = ctx.run(egui::RawInput::default(), |ctx| player.frame(ctx));
+        assert_eq!(beats(&player), after, "a cut VM is not stepped again");
+        assert_ne!(before, "nil");
     }
 
     #[test]
