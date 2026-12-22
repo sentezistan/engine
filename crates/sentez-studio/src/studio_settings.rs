@@ -98,9 +98,21 @@ impl Preferences {
     }
 }
 
+const COMBINING_DOT_ABOVE: char = '\u{307}';
+const DOTLESS_I: char = 'ı';
+
+/// Lower-cases for matching; the Turkish `İ`, `I` and `ı` all fold to a plain `i`.
+fn fold(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .filter(|c| *c != COMBINING_DOT_ABOVE)
+        .map(|c| if c == DOTLESS_I { 'i' } else { c })
+        .collect()
+}
+
 fn search_words(query: &str) -> Vec<String> {
     let mut words = vec![String::new()];
-    for c in query.to_lowercase().chars() {
+    for c in fold(query).chars() {
         if c.is_alphanumeric() {
             words.last_mut().into_iter().for_each(|w| w.push(c));
         } else if c.is_whitespace() || c.is_ascii_punctuation() {
@@ -114,7 +126,7 @@ fn search_words(query: &str) -> Vec<String> {
 fn matches_terms(words: &[String], terms: &[String]) -> bool {
     words
         .iter()
-        .all(|w| terms.iter().any(|t| t.to_lowercase().contains(w.as_str())))
+        .all(|w| terms.iter().any(|t| fold(t).contains(w.as_str())))
 }
 #[test]
 fn preference_roundtrip() {
@@ -189,6 +201,18 @@ mod search_tests {
         assert_eq!(sections("İSTATİSTİK"), [false, true, false, false]);
         assert_eq!(sections("döndür yakalama"), [false, false, true, false]);
         assert_eq!(sections("gölge çözünürlük"), [false, false, false, true]);
+    }
+
+    #[test]
+    fn turkish_case_pairs_of_i_match_either_way() {
+        assert_eq!(sections("AÇILIŞ"), [true, false, false, false]);
+        assert_eq!(sections("açılış"), [true, false, false, false]);
+        assert_eq!(sections("KARE HIZI"), [false, false, false, true]);
+        assert_eq!(sections("kare hizi"), [false, false, false, true]);
+        assert_eq!(sections("ISTATISTIK"), [false, true, false, false]);
+        assert_eq!(sections("İSTATİSTİK"), [false, true, false, false]);
+        assert_eq!(sections("ıstatıstık"), [false, true, false, false]);
+        assert_eq!(sections("DIKEY SENKRON"), [false, false, false, true]);
     }
 
     #[test]
