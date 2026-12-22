@@ -269,3 +269,4 @@ Geçti: `check-names.sh`, `test-audit.py`, `audit-data.py --check`, `cargo fmt -
 # Fizik sorgusu oturumu (başlangıç d315217)
 
 - Görev 1: `PhysicsWorld::sync` DataModel revision ve grup sürümü değişmediyse hiçbir şey yapmaz; kendi yazdığı (weld hizalama, düşen Part silme) sonrası bir kez daha çalışır. Sorgudan hemen önce taşınan Part'ın collider konumu artık sorguya yansıyor (önceden adım atılmadan yansımıyordu). Ölçüm ve testler `crates/sentez-physics/tests/query_{perf,sync}.rs`, `crates/sentez-luau/tests/physics_query_sync.rs`.
+- Görev 2: 13 crate için clippy `-D warnings` ve `cargo test -p` temiz (studio 263 geçti, 2 ignored); GPU testleri çalıştırılmadı. `mantik-2.md` Şüpheler tablosu B05/B06/B07 kapalı, B02 pencere X ve B07 arayüz yolu açık; B08 eklendi.
