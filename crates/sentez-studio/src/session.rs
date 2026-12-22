@@ -676,6 +676,40 @@ mod tests {
         assert_eq!(s.dm.borrow().len(), n);
     }
 
+    #[test]
+    fn stop_returns_the_scene_and_the_editor_state_exactly() {
+        let mut s = EditorSession::new();
+        s.insert("Part");
+        let part = s.primary().unwrap();
+        s.edit("Mark", None, |dm| {
+            dm.set_attribute(part, "a", Some(Variant::Int(1)));
+            dm.add_tag(part, "t");
+        });
+        script_with(
+            &mut s,
+            "local p = workspace:FindFirstChildOfClass('Part')\n\
+             p.Name = 'X' p.Position = Vector3.new(1, 2, 3) p:SetAttribute('a', 2) p:RemoveTag('t')\n\
+             Instance.new('Part').Parent = workspace\n\
+             p:Destroy()\n\
+             workspace.Gravity = 5\n\
+             game:GetService('Lighting').Brightness = 9",
+        );
+        let json = |s: &EditorSession| sentez_project::place::to_json(&s.dm.borrow()).unwrap();
+        let (before, dirty, selection, undo) = (
+            json(&s),
+            s.dirty,
+            s.selection.clone(),
+            s.history.undo_label().map(str::to_owned),
+        );
+        s.play();
+        s.tick(0.016);
+        s.stop();
+        assert_eq!(json(&s), before);
+        assert_eq!(s.dirty, dirty);
+        assert_eq!(s.selection, selection);
+        assert_eq!(s.history.undo_label().map(str::to_owned), undo);
+    }
+
     fn script_with(s: &mut EditorSession, source: &str) -> InstanceId {
         s.insert("Script");
         let script = s.primary().unwrap();
