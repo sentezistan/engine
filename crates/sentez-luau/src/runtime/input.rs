@@ -1,0 +1,65 @@
+use super::*;
+
+impl LuauRuntime {
+    pub fn mode(&self) -> RunMode {
+        self.shared.mode.get()
+    }
+
+    pub fn set_mode(&self, mode: RunMode) {
+        self.shared.mode.set(mode);
+    }
+
+    pub fn input(
+        &self,
+        kind: &str,
+        name: &str,
+        phase: &str,
+        x: f32,
+        y: f32,
+        z: f32,
+    ) -> mlua::Result<()> {
+        let result = self.entered_result(|| {
+            self.lua
+                .named_registry_value::<Table>("gameplay")?
+                .get::<Function>("input")?
+                .call((kind, name, phase, x, y, z))
+        });
+        if let Err(e) = &result {
+            self.shared
+                .report_bridge(Bridge::Input, &[kind, name, phase].join(" "), e);
+        }
+        result
+    }
+
+    pub fn cursor(&self) -> mlua::Result<(bool, String)> {
+        let result = self.entered_result(|| {
+            self.lua
+                .named_registry_value::<Table>("gameplay")?
+                .get::<Function>("cursor")?
+                .call(())
+        });
+        if let Err(e) = &result {
+            self.shared.report_bridge(Bridge::Cursor, "", e);
+        }
+        result
+    }
+
+    pub fn viewport(&self, w: f32, h: f32, dx: f32, dy: f32, wheel: f32) -> mlua::Result<()> {
+        let result = self.entered_result(|| {
+            self.lua
+                .named_registry_value::<Table>("gameplay")?
+                .get::<Function>("view")?
+                .call((w, h, dx, dy, wheel))
+        });
+        if let Err(e) = &result {
+            let size = [w, h, dx, dy, wheel].map(|v| v.to_string()).join(" ");
+            self.shared.report_bridge(Bridge::Viewport, &size, e);
+        }
+        result
+    }
+
+    /// Why the VM was cut short since the last call, if it was. The host discards a cut VM.
+    pub fn take_abort(&self) -> Option<Abort> {
+        self.shared.meter.take_abort()
+    }
+}

@@ -72,3 +72,17 @@ viewport/  camera input, outline, transform tool
 Menus and the ribbon are drawn from `menus.toml` / `ribbon.toml`; an item is greyed (`disabled = true`) until its
 handler exists, and a test fails if an enabled item has no handler. `sentez-studio --screenshot` renders the real UI
 through egui without a window or GPU, so a change can be checked by looking at the PNG.
+
+## Module layout of the large files
+One `impl` per responsibility; the parent `mod.rs` keeps the type, its fields and the public re-exports. Tests live in `tests.rs` next to `mod.rs`.
+| Module | Files |
+|--------|-------|
+| `sentez-dom/src/datamodel/` | `mod.rs` (struct, ctor, accessors), `journal.rs` (revisions, change journal, events, recording), `metadata.rs`, `hierarchy.rs` (create, parent, destroy), `lookup.rs` (find-first, full name), `properties.rs` (properties, attributes), `tags.rs`, `cloning.rs` |
+| `sentez-studio/src/session/` | `mod.rs`, `persistence.rs` (new, open, save), `editing.rs` (edit, undo, redo), `selection.rs`, `play.rs` (Play mode) |
+| `sentez-studio/src/tree_ops/` | `mod.rs`, `insert.rs`, `clipboard.rs` (copy, cut, paste), `structure.rs` (group, reparent, rename), `drop_rules.rs` (parenting checks) |
+| `sentez-studio/src/script_editor/buffer/` | `mod.rs` (types, ctor), `lines.rs`, `editing.rs`, `cursors.rs` |
+| `sentez-physics/src/world/` | `mod.rs`, `parts.rs`, `joint_sync.rs`, `sync.rs`, `stepping.rs`, `queries.rs` |
+| `sentez-luau/src/runtime/` | `mod.rs`, `input.rs`, `scripts.rs`, `frame.rs`, `loading.rs` (compile, `run_module`) |
+| `sentez-project/src/place/` | `mod.rs` (file types), `serialize.rs`, `write.rs`, `read.rs` |
+
+See AGENTS.md for the same map. Public paths did not change; only the files behind them did.

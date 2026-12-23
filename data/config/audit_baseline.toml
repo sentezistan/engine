@@ -26,7 +26,7 @@
   "user-visible text: Ray",
   "user-visible text: Ray",
 ]
-"crates/sentez-dom/src/datamodel.rs" = [
+"crates/sentez-dom/src/datamodel/mod.rs" = [
   "user-visible text: service class exists in API dump",
 ]
 "crates/sentez-import/src/gltf_importer.rs" = [
@@ -272,10 +272,12 @@
   "numeric literal: 4",
   "numeric literal: 6",
 ]
-"crates/sentez-luau/src/runtime.rs" = [
-  "path/asset name: luau/prelude.luau",
+"crates/sentez-luau/src/runtime/loading.rs" = [
   "user-visible text: Attempted to call require with invalid argument(s).",
   "user-visible text: Module code did not return exactly one value ({name})",
+]
+"crates/sentez-luau/src/runtime/mod.rs" = [
+  "path/asset name: ../luau/prelude.luau",
 ]
 "crates/sentez-luau/src/signals.rs" = [
   "instance/animation/service name: ConnectParallel",
@@ -334,8 +336,10 @@
   "numeric literal: 0.5",
   "numeric literal: 0.5",
 ]
-"crates/sentez-physics/src/world.rs" = [
+"crates/sentez-physics/src/world/mod.rs" = [
   "numeric literal: 100",
+]
+"crates/sentez-physics/src/world/stepping.rs" = [
   "numeric literal: 196.2",
   "numeric literal: 500.0",
   "numeric literal: 500.0",
@@ -366,7 +370,7 @@
   "numeric literal: 8",
   "numeric literal: 8",
 ]
-"crates/sentez-project/src/place.rs" = [
+"crates/sentez-project/src/place/read.rs" = [
   "user-visible text: not a {FORMAT} file",
   "user-visible text: not a {MODEL_FORMAT} file",
 ]
@@ -1357,7 +1361,7 @@
   "user-visible text: Unknown global '{name}'",
   "user-visible text: Variable '{}' is never used; prefix with '_' to silence",
 ]
-"crates/sentez-studio/src/script_editor/buffer.rs" = [
+"crates/sentez-studio/src/script_editor/buffer/editing.rs" = [
   "numeric literal: 3",
 ]
 "crates/sentez-studio/src/script_editor/completion.rs" = [
@@ -1380,19 +1384,27 @@
 "crates/sentez-studio/src/script_editor/members.rs" = [
   "user-visible text: (event) {class}.{}: RBXScriptSignal<{}>",
 ]
-"crates/sentez-studio/src/session.rs" = [
-  "numeric literal: 4.0",
+"crates/sentez-studio/src/session/editing.rs" = [
   "numeric literal: 600",
+  "user-visible text: Set {name}",
+]
+"crates/sentez-studio/src/session/mod.rs" = [
+  "numeric literal: 4.0",
+  "user-visible text: Untitled",
+]
+"crates/sentez-studio/src/session/persistence.rs" = [
   "user-visible text: Could not open {}: {e}",
+  "user-visible text: Save failed: {e}",
+  "user-visible text: Stop Play before saving",
+]
+"crates/sentez-studio/src/session/play.rs" = [
   "user-visible text: Could not start Luau: {e}",
-  "user-visible text: Duplicate",
   "user-visible text: Play started",
   "user-visible text: Play stopped",
   "user-visible text: Run started",
-  "user-visible text: Save failed: {e}",
-  "user-visible text: Set {name}",
-  "user-visible text: Stop Play before saving",
-  "user-visible text: Untitled",
+]
+"crates/sentez-studio/src/session/selection.rs" = [
+  "user-visible text: Duplicate",
 ]
 "crates/sentez-studio/src/session_flags.rs" = [
   "user-visible text: Toggle {prop}",
@@ -1514,12 +1526,14 @@
   "user-visible text: Recent projects",
   "user-visible text: Sentez",
 ]
-"crates/sentez-studio/src/tree_ops.rs" = [
+"crates/sentez-studio/src/tree_ops/insert.rs" = [
+  "user-visible text: Insert {class}",
+  "user-visible text: Unable to insert {class} into {parent_class}",
+]
+"crates/sentez-studio/src/tree_ops/structure.rs" = [
   "user-visible text: Could not save {}: {e}",
   "user-visible text: Group as {class}",
-  "user-visible text: Insert {class}",
   "user-visible text: Reparent",
-  "user-visible text: Unable to insert {class} into {parent_class}",
 ]
 "crates/sentez-studio/src/ui/fonts.rs" = [
   "numeric literal: 3",

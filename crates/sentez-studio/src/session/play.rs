@@ -1,0 +1,118 @@
+use super::*;
+
+impl EditorSession {
+    /// Default starter scripts the place lacks (older places saved before they were templated).
+    pub fn missing_defaults(&self) -> Vec<&'static str> {
+        let dm = self.dm.borrow();
+        [false, true]
+            .into_iter()
+            .filter_map(|c| sentez_dom::starters::container(&dm, c))
+            .flat_map(|p| sentez_dom::starters::missing(&dm, p))
+            .collect()
+    }
+
+    pub fn play(&mut self) {
+        self.start(RunMode::Play);
+    }
+
+    pub fn start(&mut self, mode: RunMode) {
+        if self.play.is_some() {
+            return;
+        }
+        let absent = self.missing_defaults();
+        let snapshot = self.dm.borrow().clone();
+        let built = match &self.play_budget {
+            Some(budget) => {
+                LuauRuntime::with_budget(self.dm.clone(), self.log.clone(), mode, budget.clone())
+            }
+            None => LuauRuntime::new(self.dm.clone(), self.log.clone(), mode),
+        };
+        match built {
+            Ok(runtime) => {
+                for (kind, line) in runtime.defaults_lines(&absent) {
+                    self.log.push(kind, line, 0.0);
+                }
+                self.info(if mode == RunMode::Server {
+                    "Run started"
+                } else {
+                    "Play started"
+                });
+                let report = runtime.run_scripts();
+                for (kind, line) in runtime.report_lines(&report) {
+                    self.log.push(kind, line, 0.0);
+                }
+                self.play = Some(PlayState {
+                    paused: false,
+                    snapshot,
+                    runtime,
+                    selection: self.selection.clone(),
+                    clipboard: self.clipboard.clone(),
+                    tab: self.tab,
+                    open_scripts: self.open_scripts.clone(),
+                    documents: self.documents.clone(),
+                    dirty: self.dirty,
+                    history: std::mem::take(&mut self.history),
+                });
+                self.discard_cut_vm();
+            }
+            Err(e) => {
+                *self.dm.borrow_mut() = snapshot;
+                self.error(format!("Could not start Luau: {e}"));
+            }
+        }
+    }
+
+    pub fn stop(&mut self) {
+        if let Some(PlayState {
+            snapshot,
+            runtime,
+            selection,
+            clipboard,
+            tab,
+            open_scripts,
+            documents,
+            dirty,
+            history,
+            ..
+        }) = self.play.take()
+        {
+            runtime.shutdown();
+            drop(runtime);
+            *self.dm.borrow_mut() = snapshot;
+            self.selection = selection;
+            self.clipboard = clipboard;
+            self.tab = tab;
+            self.open_scripts = open_scripts;
+            self.documents = documents;
+            self.dirty = dirty;
+            self.history = history;
+            self.goto_line = None;
+            self.last_edit = None;
+            self.request_save_model = false;
+            self.info("Play stopped");
+        }
+    }
+
+    pub fn tick(&mut self, dt: f64) {
+        self.discard_cut_vm();
+        if let Some(p) = &self.play {
+            if !p.paused {
+                p.runtime.step(dt);
+            }
+        }
+        self.discard_cut_vm();
+    }
+
+    /// A VM that hit its execution budget is not trusted again: Play ends and the next one builds a new VM.
+    pub(super) fn discard_cut_vm(&mut self) {
+        let Some(abort) = self.play.as_ref().and_then(|p| p.runtime.take_abort()) else {
+            return;
+        };
+        self.error(abort.message);
+        self.stop();
+    }
+
+    pub fn is_playing(&self) -> bool {
+        self.play.is_some()
+    }
+}

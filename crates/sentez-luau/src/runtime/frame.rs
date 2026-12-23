@@ -1,0 +1,75 @@
+use super::*;
+
+impl LuauRuntime {
+    pub(super) fn entered<T>(&self, f: impl FnOnce() -> T) -> T {
+        let _entry = self.shared.meter.enter();
+        f()
+    }
+
+    pub(super) fn entered_result<T>(&self, f: impl FnOnce() -> mlua::Result<T>) -> mlua::Result<T> {
+        let result = self.entered(f);
+        if let Err(e) = &result {
+            self.shared.meter.note(e);
+        }
+        result
+    }
+
+    /// One frame: RunService signals around the physics step, due tasks, then DOM-event signals.
+    pub fn step(&self, dt: f64) {
+        self.entered(|| self.step_entered(dt));
+    }
+
+    pub(super) fn step_entered(&self, dt: f64) {
+        let rs = self
+            .shared
+            .dm
+            .borrow()
+            .find_service(sentez_types::names::RunService);
+        let t = self.shared.time.get();
+        let fire = |name: &str, args: Vec<f64>| {
+            let Some(rs) = rs else { return };
+            if signals::has_listeners(&self.shared, rs, name) {
+                let args: MultiValue = args.into_iter().map(Value::Number).collect();
+                signals::fire(&self.lua, &self.shared, rs, name, args);
+            }
+        };
+        fire("Stepped", vec![t, dt]);
+        fire("PreSimulation", vec![dt]);
+        if self.shared.mode.get() != RunMode::Edit {
+            physics_step::advance(&self.lua, &self.shared, dt);
+        }
+        crate::api::animation::step(&self.lua, &self.shared, dt);
+        fire("Heartbeat", vec![dt]);
+        fire("PostSimulation", vec![dt]);
+        if self.mode() != RunMode::Server {
+            crate::api::render_step::run(&self.lua, &self.shared, dt);
+            fire("RenderStepped", vec![dt]);
+        }
+        scheduler::step(&self.lua, &self.shared, dt);
+        self.pump();
+    }
+
+    /// Makes `id` an `AnimationId` that resolves to `clip`, ahead of the shipped library.
+    pub fn register_animation(&self, id: &str, clip: sentez_anim::Clip) {
+        self.shared
+            .animation
+            .borrow_mut()
+            .clips
+            .insert(id.to_owned(), std::sync::Arc::new(clip));
+    }
+
+    /// Delivers pending DOM changes to script signals.
+    pub fn pump(&self) {
+        self.entered(|| signals::pump_dom_events(&self.lua, &self.shared));
+    }
+
+    /// Drops every pending task and connection. Call when Play stops.
+    pub fn shutdown(&self) {
+        self.entered(|| crate::gameplay::invoke(&self.lua, &self.shared, "leave"));
+        self.shared.scheduler.borrow_mut().clear();
+        self.shared.render_steps.borrow_mut().clear();
+        self.shared.signals.borrow_mut().clear();
+        self.shared.modules.borrow_mut().clear();
+        self.shared.animation.borrow_mut().states.clear();
+    }
+}

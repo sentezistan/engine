@@ -1,0 +1,102 @@
+use super::*;
+
+impl PhysicsWorld {
+    pub(super) fn drop_joint(&mut self, id: InstanceId) {
+        if let Some(j) = self.joints.remove(&id) {
+            self.impulse_joints.remove(j.handle, true);
+        }
+    }
+
+    pub(super) fn snap_weld(&mut self, dm: &mut DataModel, spec: &JointSpec) {
+        let (Some(t0), Some(t1)) = (self.parts.get(&spec.part0), self.parts.get(&spec.part1))
+        else {
+            return;
+        };
+        let (cf0, cf1) = (t0.written, t1.written);
+        let (anchored0, anchored1) = (t0.state.anchored, t1.state.anchored);
+        let (target, id) = if !anchored1 || anchored0 {
+            (
+                cf0.mul_cframe(spec.frame0)
+                    .mul_cframe(spec.frame1.inverse()),
+                spec.part1,
+            )
+        } else {
+            (
+                cf1.mul_cframe(spec.frame1)
+                    .mul_cframe(spec.frame0.inverse()),
+                spec.part0,
+            )
+        };
+        if dm
+            .set_property(id, sentez_types::names::CFrame, Variant::CFrame(target))
+            .is_ok()
+        {
+            if let Some(t) = self.parts.get_mut(&id) {
+                t.written = target;
+                t.state.cframe = target;
+                if let Some(b) = self.bodies.get_mut(t.body) {
+                    b.set_position(iso(target), true);
+                }
+            }
+        }
+    }
+
+    /// Returns true when a weld moved a part.
+    pub(super) fn sync_joints(
+        &mut self,
+        dm: &mut DataModel,
+        found: &[(InstanceId, JointKind)],
+    ) -> bool {
+        let mut snapped = false;
+        let live: HashSet<InstanceId> = found.iter().map(|(id, _)| *id).collect();
+        let stale: Vec<_> = self
+            .joints
+            .keys()
+            .filter(|id| !live.contains(id))
+            .copied()
+            .collect();
+        for id in stale {
+            self.drop_joint(id);
+        }
+        for (id, kind) in found {
+            let spec = joints::read_spec(dm, *id, *kind);
+            let bodies = spec.as_ref().and_then(|s| {
+                Some((
+                    self.parts.get(&s.part0)?.body,
+                    self.parts.get(&s.part1)?.body,
+                ))
+            });
+            let (Some(spec), Some(bodies)) = (spec, bodies) else {
+                self.drop_joint(*id);
+                continue;
+            };
+            if self
+                .joints
+                .get(id)
+                .is_some_and(|j| j.spec == spec && j.bodies == bodies)
+            {
+                continue;
+            }
+            self.drop_joint(*id);
+            if spec.kind == JointKind::Weld {
+                self.snap_weld(dm, &spec);
+                snapped = true;
+            }
+            let (cf0, cf1) = (
+                self.parts[&spec.part0].written,
+                self.parts[&spec.part1].written,
+            );
+            let joint = joints::build(&spec, cf0.inverse().mul_cframe(cf1));
+            let handle = self.impulse_joints.insert(bodies.0, bodies.1, joint, true);
+            self.joints.insert(
+                *id,
+                TrackedJoint {
+                    handle,
+                    spec,
+                    bodies,
+                },
+            );
+        }
+        snapped
+    }
+}

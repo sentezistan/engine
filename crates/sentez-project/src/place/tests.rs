@@ -1,0 +1,194 @@
+use super::write::{atomic_write, persist};
+use super::*;
+
+#[test]
+fn audit_model_roundtrip() {
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let ws = dm.get_service("Workspace").unwrap();
+    let root = dm.create("Model").unwrap();
+    let part = dm.create("Part").unwrap();
+    dm.set_parent(root, Some(ws)).unwrap();
+    dm.set_parent(part, Some(root)).unwrap();
+    for ids in [[root, part, root], [part, root, part]] {
+        let json = selection_to_json(&dm, &ids).unwrap();
+        let (created, warnings) = import_model(&mut dm, &json, ws).unwrap();
+        assert!(warnings.is_empty());
+        assert_eq!(created.len(), 1);
+        assert_eq!(dm.children(created[0]).len(), 1);
+    }
+}
+
+#[test]
+fn audit_model_duplicate_key() {
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let ws = dm.get_service("Workspace").unwrap();
+    let before = to_json(&dm).unwrap();
+    let json = r#"{"format":"sentez-engine-model","version":1,"api_version":"test","children":[{"class":"Model","key":7,"children":[{"class":"Part","key":7}]}]}"#;
+    assert!(import_model(&mut dm, json, ws).is_err());
+    assert_eq!(to_json(&dm).unwrap(), before);
+}
+
+#[test]
+fn unknown_parent_reports_recognized_descendants() {
+    let db = sentez_reflection::embedded();
+    let json = r#"{"format":"sentez-engine-place","version":1,"api_version":"test","children":[{"class":"FutureParent","children":[{"class":"Part"}]},{"class":"Folder"}]}"#;
+    let (dm, warnings) = from_json(db, json).unwrap();
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].contains("FutureParent") && warnings[0].contains("Part"));
+    assert_eq!(dm.children(dm.root()).len(), 1);
+    assert_eq!(dm.class(dm.children(dm.root())[0]), Some("Folder"));
+}
+
+#[test]
+fn partial_write_preserves_old_bytes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("game.snplace");
+    std::fs::write(&path, b"original").unwrap();
+    let result = atomic_write(
+        &path,
+        |f| {
+            f.write_all(b"half")?;
+            Err(io::ErrorKind::WriteZero.into())
+        },
+        persist,
+    );
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::WriteZero);
+    assert_eq!(std::fs::read(path).unwrap(), b"original");
+    assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+}
+
+#[test]
+fn failed_replace_preserves_old_bytes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("game.snplace");
+    std::fs::write(&path, b"original").unwrap();
+    let result = atomic_write(
+        &path,
+        |f| f.write_all(b"complete"),
+        |tmp, dest| {
+            assert_eq!(tmp.path().parent(), dest.parent());
+            assert_eq!(std::fs::read(tmp.path()).unwrap(), b"complete");
+            Err(io::ErrorKind::PermissionDenied.into())
+        },
+    );
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+    assert_eq!(std::fs::read(path).unwrap(), b"original");
+    assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+}
+
+#[test]
+fn replaced_place_reopens_and_model_uses_same_writer() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("game.snplace");
+    std::fs::write(&path, b"original").unwrap();
+    let db = sentez_reflection::embedded();
+    let mut dm = DataModel::new(db.clone());
+    let ws = dm.get_service("Workspace").unwrap();
+    save(&dm, &path).unwrap();
+    let (back, warnings) = load(db, &path).unwrap();
+    assert!(warnings.is_empty());
+    assert_eq!(to_json(&back).unwrap(), to_json(&dm).unwrap());
+    let model = dir.path().join("part.snmodel");
+    save_selection(&dm, &[ws], &model).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(model).unwrap(),
+        selection_to_json(&dm, &[ws]).unwrap()
+    );
+}
+
+#[test]
+fn roundtrip_preserves_tree_and_props() {
+    let db = sentez_reflection::embedded();
+    let mut dm = DataModel::new(db.clone());
+    let ws = dm.get_service("Workspace").unwrap();
+    let p = dm.create("Part").unwrap();
+    dm.set_property(p, "Anchored", Variant::Bool(true)).unwrap();
+    dm.set_property(p, "Name", crate::string("Floor")).unwrap();
+    dm.set_parent(p, Some(ws)).unwrap();
+    let json = to_json(&dm).unwrap();
+    let (dm2, warnings) = from_json(db, &json).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let ws2 = dm2.find_service("Workspace").unwrap();
+    let f = dm2.find_first_child(ws2, "Floor", false).unwrap();
+    assert_eq!(dm2.property(f, "Anchored"), Some(Variant::Bool(true)));
+    assert_eq!(to_json(&dm2).unwrap(), json);
+}
+
+#[test]
+fn metadata_survives_a_save_and_load() {
+    let db = sentez_reflection::embedded();
+    let mut dm = DataModel::new(db.clone());
+    dm.set_metadata("collision_groups", Some("x".into()));
+    let (back, _) = from_json(db, &to_json(&dm).unwrap()).unwrap();
+    assert_eq!(back.metadata("collision_groups"), Some("x"));
+}
+
+#[test]
+fn model_files_round_trip_a_subtree() {
+    let db = sentez_reflection::embedded();
+    let mut dm = DataModel::new(db);
+    let ws = dm.get_service("Workspace").unwrap();
+    let model = dm.create("Model").unwrap();
+    let part = dm.create("Part").unwrap();
+    dm.set_property(part, "Name", crate::string("Brick"))
+        .unwrap();
+    dm.set_parent(part, Some(model)).unwrap();
+    dm.set_parent(model, Some(ws)).unwrap();
+    let json = selection_to_json(&dm, &[model]).unwrap();
+    let (created, warnings) = import_model(&mut dm, &json, ws).unwrap();
+    assert!(warnings.is_empty());
+    assert_eq!(created.len(), 1);
+    assert_eq!(dm.class(created[0]), Some("Model"));
+    assert!(dm.find_first_child(created[0], "Brick", false).is_some());
+    let place_json = to_json(&dm).unwrap();
+    assert!(import_model(&mut dm, &place_json, ws).is_err());
+}
+
+#[test]
+fn remaps_forward_and_duplicate_named_targets() {
+    let db = sentez_reflection::embedded();
+    let mut dm = DataModel::new(db.clone());
+    let ws = dm.get_service("Workspace").unwrap();
+    let mut add = |class: &str, parent| {
+        let id = dm.create_unchecked(class).unwrap();
+        dm.set_parent(id, Some(parent)).unwrap();
+        id
+    };
+    let m = add("Model", ws);
+    let w = add("WeldConstraint", m);
+    let rope = add("RopeConstraint", m);
+    let a = add("Part", m);
+    let b = add("Part", m);
+    let x = add("Attachment", a);
+    let y = add("Attachment", b);
+    let cam = add("Camera", ws);
+    for (owner, name, target) in [
+        (ws, "CurrentCamera", cam),
+        (m, "PrimaryPart", b),
+        (w, "Part0", a),
+        (w, "Part1", b),
+        (rope, "Attachment0", x),
+        (rope, "Attachment1", y),
+    ] {
+        dm.set_property(owner, name, Variant::Ref(Some(target)))
+            .unwrap();
+    }
+    let json = to_json(&dm).unwrap();
+    let (back, warnings) = from_json(db, &json).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(json, to_json(&back).unwrap());
+    let model = selection_to_json(&dm, &[m]).unwrap();
+    let (ids, warnings) = import_model(&mut dm, &model, ws).unwrap();
+    assert!(warnings.is_empty());
+    let children = dm.children(ids[0]);
+    let [wc, rc, p, q] = children else { panic!() };
+    for (owner, name, target) in [
+        (ids[0], "PrimaryPart", *q),
+        (*wc, "Part0", *p),
+        (*wc, "Part1", *q),
+        (*rc, "Attachment0", dm.children(*p)[0]),
+        (*rc, "Attachment1", dm.children(*q)[0]),
+    ] {
+        assert_eq!(dm.property(owner, name), Some(Variant::Ref(Some(target))));
+    }
+}

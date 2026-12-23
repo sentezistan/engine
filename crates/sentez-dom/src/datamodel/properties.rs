@@ -1,0 +1,174 @@
+use super::*;
+
+impl DataModel {
+    pub fn class(&self, id: InstanceId) -> Option<&str> {
+        self.instances.get(&id).map(|i| i.class.as_str())
+    }
+
+    pub fn name(&self, id: InstanceId) -> &str {
+        self.instances.get(&id).map(Instance::name).unwrap_or("")
+    }
+
+    pub fn is_a(&self, id: InstanceId, class: &str) -> bool {
+        self.class(id).is_some_and(|c| self.db.is_a(c, class))
+    }
+
+    /// Reads a property: assigned value, else class default. Handles `ClassName` and `Parent`.
+    pub fn property(&self, id: InstanceId, name: &str) -> Option<Variant> {
+        let inst = self.instances.get(&id)?;
+        match name {
+            sentez_types::names::ClassName | "className" => {
+                return Some(Variant::String(inst.class.clone()))
+            }
+            sentez_types::names::Parent => return Some(Variant::Ref(inst.parent)),
+            _ => {}
+        }
+        if let Some(v) = crate::virtual_props::get(self, id, name) {
+            return Some(v);
+        }
+        if let Some(v) = inst.props.get(name) {
+            return Some(v.clone());
+        }
+        self.db.default_value(&inst.class, name)
+    }
+
+    /// Assigns a property after validating it against the reflection database.
+    pub fn set_property(&mut self, id: InstanceId, name: &str, value: Variant) -> Result<()> {
+        if name == sentez_types::names::Parent {
+            return match value {
+                Variant::Ref(p) => self.set_parent(id, p),
+                Variant::Nil => self.set_parent(id, None),
+                other => Err(DomError::TypeMismatch {
+                    prop: sentez_types::names::Parent.into(),
+                    expected: sentez_types::names::Instance.into(),
+                    got: other.type_name().into(),
+                }),
+            };
+        }
+        if let Some((real, v)) = crate::virtual_props::translate_set(self, id, name, &value) {
+            return self.set_property(id, real, v);
+        }
+        let old = self.property(id, name);
+        let assigned = self
+            .instances
+            .get(&id)
+            .and_then(|i| i.props.get(name))
+            .cloned();
+        self.set_property_raw(id, name, value.clone())?;
+        if let (Some(old), Some(rec)) = (old, &mut self.recording) {
+            let new = self
+                .instances
+                .get(&id)
+                .and_then(|i| i.props.get(name))
+                .cloned()
+                .unwrap_or(value);
+            if old != new {
+                rec.push(Op::SetProperty {
+                    id,
+                    name: name.to_owned(),
+                    old: assigned,
+                    new,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn set_property_raw(
+        &mut self,
+        id: InstanceId,
+        name: &str,
+        value: Variant,
+    ) -> Result<()> {
+        if name == sentez_types::names::Parent {
+            return match value {
+                Variant::Ref(p) => self.set_parent_raw(id, p),
+                _ => Ok(()),
+            };
+        }
+        self.write_value(id, name, value, false)
+    }
+
+    pub(crate) fn clear_property_raw(&mut self, id: InstanceId, name: &str) -> Result<()> {
+        let inst = self.instances.get_mut(&id).ok_or(DomError::Missing(id))?;
+        if inst.props.remove(name).is_some() {
+            self.push_event(DomEvent::PropertyChanged {
+                id,
+                name: name.to_owned(),
+            });
+        }
+        Ok(())
+    }
+
+    /// Writes computed properties without granting scripts write access.
+    pub fn set_runtime_property(
+        &mut self,
+        id: InstanceId,
+        name: &str,
+        value: Variant,
+    ) -> Result<()> {
+        self.write_value(id, name, value, true)
+    }
+
+    pub(super) fn write_value(
+        &mut self,
+        id: InstanceId,
+        name: &str,
+        value: Variant,
+        internal: bool,
+    ) -> Result<()> {
+        let class = self.class(id).ok_or(DomError::Missing(id))?.to_owned();
+        let (_, member) = self
+            .db
+            .find_member(&class, name)
+            .ok_or_else(|| DomError::UnknownMember(name.to_owned(), class.clone()))?;
+        let MemberKind::Property { ty, read_only, .. } = &member.kind else {
+            return Err(DomError::UnknownMember(name.to_owned(), class));
+        };
+        if *read_only && !internal {
+            return Err(DomError::ReadOnly(name.to_owned()));
+        }
+        let value = coerce(name, ty, value)?;
+        let inst = self.instances.get_mut(&id).expect("checked");
+        if inst.props.get(name) == Some(&value) {
+            return Ok(());
+        }
+        inst.props.insert(name.to_owned(), value);
+        self.push_event(DomEvent::PropertyChanged {
+            id,
+            name: name.to_owned(),
+        });
+        Ok(())
+    }
+
+    pub fn attribute(&self, id: InstanceId, name: &str) -> Option<&Variant> {
+        self.instances.get(&id)?.attributes.get(name)
+    }
+
+    pub fn set_attribute(&mut self, id: InstanceId, name: &str, value: Option<Variant>) {
+        let Some(inst) = self.instances.get_mut(&id) else {
+            return;
+        };
+        let old = inst.attributes.get(name).cloned();
+        if old == value {
+            return;
+        }
+        if let Some(rec) = &mut self.recording {
+            rec.push(Op::Attribute {
+                id,
+                name: name.into(),
+                old,
+                new: value.clone(),
+            });
+        }
+        if let Some(v) = value {
+            inst.attributes.insert(name.into(), v);
+        } else {
+            inst.attributes.remove(name);
+        }
+        self.push_event(DomEvent::AttributeChanged {
+            id,
+            name: name.into(),
+        });
+    }
+}

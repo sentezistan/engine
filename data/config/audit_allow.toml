@@ -24,7 +24,7 @@ kind = "name/key string"
 reason = "Luau type() result names, defined by the language"
 
 [[allow]]
-file = "crates/sentez-luau/src/runtime.rs"
+file = "crates/sentez-luau/src/runtime/loading.rs"
 value = "Requested module was required recursively"
 kind = "user-visible text"
 reason = "Roblox's exact error wording for circular require; scripts and users search for this string (AGENTS.md convention)"
