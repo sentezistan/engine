@@ -20,6 +20,7 @@ pub mod skin;
 mod sky_images;
 pub mod stats;
 mod targets;
+mod texture_codec;
 pub mod texture_pack;
 
 pub use adapter::{describe as describe_adapter, AdapterReport};
