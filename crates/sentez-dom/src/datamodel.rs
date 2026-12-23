@@ -17,6 +17,20 @@ fn next_revision() -> u64 {
     REVISION.fetch_add(1, Ordering::Relaxed)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Change {
+    Property(InstanceId),
+    Structure(InstanceId),
+    Other,
+}
+
+/// What happened to existing instances since a revision, both lists sorted and deduplicated.
+#[derive(Debug, PartialEq)]
+pub struct Changes {
+    pub properties: Vec<InstanceId>,
+    pub structure: Vec<InstanceId>,
+}
+
 type Result<T> = std::result::Result<T, DomError>;
 
 /// `game`. Cloning a DataModel is how Play mode gets its isolated copy of the place.
@@ -28,7 +42,7 @@ pub struct DataModel {
     root: InstanceId,
     events: Vec<DomEvent>,
     revision: u64,
-    journal: Vec<(u64, Option<InstanceId>)>,
+    journal: Vec<(u64, Change)>,
     journal_base: u64,
     journaling: bool,
     recording: Option<Vec<Op>>,
@@ -82,24 +96,44 @@ impl DataModel {
     /// is not a descendant of that revision's state or anything else (parenting, creation,
     /// destruction, attributes, tags, place metadata) happened since, so the caller must rescan.
     pub fn property_changes_since(&self, revision: u64) -> Option<Vec<InstanceId>> {
+        let changes = self.changes_since(revision)?;
+        changes.structure.is_empty().then_some(changes.properties)
+    }
+
+    /// Like [`Self::property_changes_since`], but also names the instances that were parented,
+    /// unparented or destroyed (their descendants are not listed). `None` when attributes, tags or
+    /// place metadata changed, or the journal no longer reaches `revision`.
+    pub fn changes_since(&self, revision: u64) -> Option<Changes> {
         if revision == self.revision {
-            return Some(Vec::new());
+            return Some(Changes {
+                properties: Vec::new(),
+                structure: Vec::new(),
+            });
         }
         let start = if revision == self.journal_base {
             0
         } else {
             self.journal.binary_search_by_key(&revision, |e| e.0).ok()? + 1
         };
-        let mut ids = self.journal[start..]
-            .iter()
-            .map(|(_, id)| *id)
-            .collect::<Option<Vec<_>>>()?;
-        ids.sort_unstable();
-        ids.dedup();
-        Some(ids)
+        let (mut properties, mut structure) = (Vec::new(), Vec::new());
+        for (_, change) in &self.journal[start..] {
+            match change {
+                Change::Property(id) => properties.push(*id),
+                Change::Structure(id) => structure.push(*id),
+                Change::Other => return None,
+            }
+        }
+        for ids in [&mut properties, &mut structure] {
+            ids.sort_unstable();
+            ids.dedup();
+        }
+        Some(Changes {
+            properties,
+            structure,
+        })
     }
 
-    fn record_change(&mut self, change: Option<InstanceId>) {
+    fn record_change(&mut self, change: Change) {
         self.revision = next_revision();
         if !self.journaling {
             return;
@@ -126,9 +160,14 @@ impl DataModel {
     fn push_event(&mut self, event: DomEvent) {
         let change = match &event {
             DomEvent::PropertyChanged { id, name } if name != sentez_types::names::Parent => {
-                Some(*id)
+                Change::Property(*id)
             }
-            _ => None,
+            DomEvent::PropertyChanged { id, .. }
+            | DomEvent::AncestryChanged { id, .. }
+            | DomEvent::Destroying { id }
+            | DomEvent::ChildAdded { child: id, .. }
+            | DomEvent::ChildRemoved { child: id, .. } => Change::Structure(*id),
+            _ => Change::Other,
         };
         self.record_change(change);
         self.events.push(event);
@@ -140,7 +179,7 @@ impl DataModel {
     }
 
     pub fn set_metadata(&mut self, key: &str, value: Option<String>) {
-        self.record_change(None);
+        self.record_change(Change::Other);
         match value {
             Some(v) => self.metadata.insert(key.to_owned(), v),
             None => self.metadata.remove(key),
@@ -930,6 +969,13 @@ mod tests {
         let later = dm.revision();
         dm.set_parent(a, None).unwrap();
         assert_eq!(dm.property_changes_since(later), None);
+        assert_eq!(
+            dm.changes_since(later),
+            Some(Changes {
+                properties: vec![],
+                structure: vec![a]
+            })
+        );
     }
 
     #[test]

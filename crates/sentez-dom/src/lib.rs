@@ -15,7 +15,7 @@ mod services;
 pub mod starters;
 mod virtual_props;
 
-pub use datamodel::DataModel;
+pub use datamodel::{Changes, DataModel};
 pub use error::DomError;
 pub use event::DomEvent;
 pub use history::{History, Op};

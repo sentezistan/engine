@@ -61,11 +61,7 @@ fn edits_stay_incremental(edit: impl Fn(&mut DataModel, &[InstanceId])) {
     let walks = world.full_walks();
     edit(&mut dm, &ids);
     agrees_with_fresh(&mut world, &mut dm);
-    assert_eq!(
-        world.full_walks(),
-        walks,
-        "a property edit walked the Workspace"
-    );
+    assert_eq!(world.full_walks(), walks, "an edit walked the Workspace");
 }
 
 fn edits_walk(edit: impl Fn(&mut DataModel, &[InstanceId])) {
@@ -131,20 +127,20 @@ fn changes_to_other_instances_and_loose_parts_do_not_force_a_walk() {
 }
 
 #[test]
-fn reparenting_out_of_the_workspace_walks() {
-    edits_walk(|dm, ids| {
+fn reparenting_out_of_the_workspace_stays_incremental() {
+    edits_stay_incremental(|dm, ids| {
         dm.set_parent(ids[0], None).unwrap();
     });
 }
 
 #[test]
-fn destroying_a_part_walks() {
-    edits_walk(|dm, ids| dm.destroy(ids[1]));
+fn destroying_a_part_stays_incremental() {
+    edits_stay_incremental(|dm, ids| dm.destroy(ids[1]));
 }
 
 #[test]
-fn adding_a_part_walks() {
-    edits_walk(|dm, _| {
+fn adding_a_part_stays_incremental() {
+    edits_stay_incremental(|dm, _| {
         let ws = dm.get_service("Workspace").unwrap();
         let p = dm.create("Part").unwrap();
         dm.set_property(p, "CFrame", at(-20.0)).unwrap();
@@ -153,12 +149,26 @@ fn adding_a_part_walks() {
 }
 
 #[test]
-fn moving_a_part_into_a_model_walks() {
-    edits_walk(|dm, ids| {
+fn moving_a_part_into_a_model_stays_incremental() {
+    edits_stay_incremental(|dm, ids| {
         let ws = dm.get_service("Workspace").unwrap();
         let m = dm.create("Model").unwrap();
         dm.set_parent(m, Some(ws)).unwrap();
         dm.set_parent(ids[2], Some(m)).unwrap();
+    });
+}
+
+#[test]
+fn a_model_with_parts_leaving_and_returning_stays_incremental() {
+    edits_stay_incremental(|dm, ids| {
+        let ws = dm.get_service("Workspace").unwrap();
+        let m = dm.create("Model").unwrap();
+        dm.set_parent(m, Some(ws)).unwrap();
+        dm.set_parent(ids[0], Some(m)).unwrap();
+        dm.set_parent(ids[1], Some(m)).unwrap();
+        dm.set_parent(m, None).unwrap();
+        dm.set_parent(ids[1], Some(ws)).unwrap();
+        dm.destroy(m);
     });
 }
 

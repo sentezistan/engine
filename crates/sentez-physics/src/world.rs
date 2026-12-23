@@ -48,6 +48,7 @@ pub struct PhysicsWorld {
     /// (DataModel revision, group table version) right after the last sync or write-back; equal means nothing outside moved.
     synced: Option<(u64, u64)>,
     walks: u64,
+    constraints_seen: bool,
     pipeline: PhysicsPipeline,
     params: IntegrationParameters,
     islands: IslandManager,
@@ -107,6 +108,7 @@ impl PhysicsWorld {
             accumulator: 0.0,
             synced: None,
             walks: 0,
+            constraints_seen: false,
             steps: 0,
             idle_frames: 0,
         }
@@ -377,6 +379,7 @@ impl PhysicsWorld {
         let mut found = Vec::new();
         let mut no_collide = HashSet::new();
         let mut dirty = false;
+        let mut constraints_seen = false;
         for id in dm.descendants(ws) {
             if dm.is_a(id, sentez_types::names::BasePart) {
                 if dm.class(id) == Some(self.cfg.terrain_class.as_str()) {
@@ -385,15 +388,20 @@ impl PhysicsWorld {
                 seen.insert(id);
                 dirty |= self.sync_part(dm, id);
             } else if let Some(kind) = joints::is_joint_class(dm, id, &self.cfg) {
+                constraints_seen = true;
                 found.push((id, kind));
             } else if dm
                 .class(id)
                 .is_some_and(|c| self.cfg.no_collision_classes.iter().any(|n| n == c))
-                && dm
+            {
+                constraints_seen = true;
+                if dm
                     .property(id, sentez_types::names::Enabled)
                     .and_then(|v| v.as_bool())
-                    != Some(false)
-            {
+                    == Some(false)
+                {
+                    continue;
+                }
                 if let (Some(a), Some(b)) = (
                     part_state::ref_prop(dm, id, sentez_types::names::Part0),
                     part_state::ref_prop(dm, id, sentez_types::names::Part1),
@@ -413,6 +421,7 @@ impl PhysicsWorld {
             self.remove_part(id);
         }
         self.no_collide = no_collide;
+        self.constraints_seen = constraints_seen;
         dirty |= self.sync_joints(dm, &found);
         self.apply_massless();
         if dirty {
@@ -430,39 +439,70 @@ impl PhysicsWorld {
         self.walks
     }
 
-    /// Re-reads only the Parts whose properties were set since the last sync. Declines (so the
-    /// caller walks the whole Workspace) when anything structural changed, the journal no longer
-    /// reaches the last sync, joints or no-collision pairs exist, or a changed instance is one
-    /// the walk would treat specially.
+    /// Re-reads only the Parts that were edited, added, removed or moved in the tree since the last
+    /// sync. Declines (so the caller walks the whole Workspace) when attributes or tags changed,
+    /// the journal no longer reaches the last sync, joints or no-collision pairs exist, or a changed
+    /// instance is one the walk would treat specially. It decides before it applies anything.
     fn sync_changed_parts(&mut self, dm: &mut DataModel, key: (u64, u64)) -> bool {
         let Some((from, group_version)) = self.synced else {
             return false;
         };
-        if group_version != key.1 || !self.joints.is_empty() || !self.no_collide.is_empty() {
+        if group_version != key.1 || self.constraints_seen {
             return false;
         }
-        let Some(changed) = dm.property_changes_since(from) else {
+        let Some(changes) = dm.changes_since(from) else {
             return false;
         };
         let Some(ws) = dm.find_service(sentez_types::names::Workspace) else {
             return false;
         };
         let mut tracked = Vec::new();
-        for id in changed {
+        for id in changes.properties {
+            if changes.structure.binary_search(&id).is_ok() {
+                continue;
+            }
             if self.parts.contains_key(&id) {
                 tracked.push(id);
             } else if dm.class(id) == Some(self.cfg.terrain_class.as_str()) {
                 continue;
-            } else if joints::is_joint_class(dm, id, &self.cfg).is_some()
-                || dm
-                    .class(id)
-                    .is_some_and(|c| self.cfg.no_collision_classes.iter().any(|n| n == c))
+            } else if self.is_special(dm, id)
                 || (dm.is_a(id, sentez_types::names::BasePart) && dm.is_descendant_of(id, ws))
             {
                 return false;
             }
         }
+        let mut gone = Vec::new();
+        for id in changes.structure {
+            if !dm.exists(id) {
+                gone.push(id);
+                continue;
+            }
+            let mut subtree = dm.descendants(id);
+            subtree.push(id);
+            for n in subtree {
+                if dm.class(n) == Some(self.cfg.terrain_class.as_str()) {
+                    continue;
+                }
+                if self.is_special(dm, n) {
+                    return false;
+                }
+                if !dm.is_a(n, sentez_types::names::BasePart) {
+                    continue;
+                }
+                if dm.is_descendant_of(n, ws) {
+                    tracked.push(n);
+                } else {
+                    gone.push(n);
+                }
+            }
+        }
+        tracked.sort_unstable();
+        tracked.dedup();
         let mut dirty = false;
+        for id in gone {
+            dirty |= self.parts.contains_key(&id);
+            self.remove_part(id);
+        }
         for id in tracked {
             dirty |= self.sync_part(dm, id);
         }
@@ -474,6 +514,13 @@ impl PhysicsWorld {
         }
         self.synced = Some((dm.revision(), self.groups.version()));
         true
+    }
+
+    fn is_special(&self, dm: &DataModel, id: InstanceId) -> bool {
+        joints::is_joint_class(dm, id, &self.cfg).is_some()
+            || dm
+                .class(id)
+                .is_some_and(|c| self.cfg.no_collision_classes.iter().any(|n| n == c))
     }
 
     fn gravity(dm: &DataModel) -> Vector<Real> {

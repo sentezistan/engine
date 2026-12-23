@@ -165,3 +165,88 @@ fn scale_explorer() {
     }
     println!("scale explorer_draw ms {:.3}", super::ms(t) / 20.0);
 }
+
+#[test]
+#[ignore = "manual spawn-per-frame timing"]
+fn scale_spawn_each_frame() {
+    let n = std::env::var("SENTEZ_SCALE_PARTS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5000);
+    let mut s = EditorSession::new();
+    s.play();
+    let ws =
+        s.dm.borrow()
+            .find_service(sentez_types::names::Workspace)
+            .unwrap();
+    s.play
+        .as_ref()
+        .unwrap()
+        .runtime
+        .run_source(
+            "game:GetService('RunService').Heartbeat:Connect(function() Instance.new('Part', workspace) end)",
+            "scale",
+            None,
+        )
+        .unwrap();
+    let count = |s: &EditorSession| s.dm.borrow().children(ws).len();
+    let burst = format!(
+        "local side = math.ceil(math.sqrt({n})) \
+         for i = 0, {n} - 1 do \
+           local p = Instance.new('Part') \
+           p.Anchored = true \
+           p.Position = Vector3.new((i % side) * 6, 10, math.floor(i / side) * 6) \
+           p.Parent = workspace \
+         end"
+    );
+    s.play
+        .as_ref()
+        .unwrap()
+        .runtime
+        .run_source(&burst, "burst", None)
+        .unwrap();
+    println!("scale burst_parts {}", count(&s));
+    let t = Instant::now();
+    while count(&s) < n {
+        s.tick(1.0 / 60.0);
+    }
+    println!(
+        "scale spawn_ramp_total_ms {:.1} parts {}",
+        super::ms(t),
+        count(&s)
+    );
+    let mut panels = Panels::default();
+    panels.explorer.expand(ws);
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut cache = crate::scene_update::SceneCache::default();
+    let (mut tick, mut scene, mut explorer) = (0.0, 0.0, 0.0);
+    let frames = 20;
+    for _ in 0..frames {
+        let t = Instant::now();
+        s.tick(1.0 / 60.0);
+        tick += super::ms(t);
+        let t = Instant::now();
+        cache.refresh(&s.dm.borrow());
+        scene += super::ms(t);
+        let t = Instant::now();
+        let _ = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(350., 650.),
+                )),
+                ..Default::default()
+            },
+            |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| panels.show("explorer", ui, &mut s));
+            },
+        );
+        explorer += super::ms(t);
+    }
+    println!("scale parts {}", count(&s));
+    let f = frames as f32;
+    println!("scale frame_tick_total ms {:.3}", tick / f);
+    println!("scale scene_extract_and_key ms {:.3}", scene / f);
+    println!("scale explorer_draw ms {:.3}", explorer / f);
+}
