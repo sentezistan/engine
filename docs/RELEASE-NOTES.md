@@ -36,6 +36,7 @@ Yalnız kullanıcının fark edeceği değişiklikler. Ayrıntı ve ölçümler:
 
 - Raycast ve diğer fizik sorguları, model değişmediyse sahneyi yeniden taramaz; sorgudan hemen önce taşınan Part sorguda doğru yerinde görünür.
 - Yalnız özellikleri değişen Part'lar yeniden okunur; ekleme, silme, taşıma (ebeveyn değişimi) ve eklemler tam taramaya döner. Bu sürümde artımlı eşitleme, tam taramayla rastgele işlem dizileriyle karşılaştırılarak sınandı.
+- Her karede Part üreten oyunda sahne çıkarma 15.15 ms → 4.47 ms (5 bin Part, 3 çalıştırma ortancası); fizik adımı ve Explorer değişmedi.
 - Ölçülen süreler (10 bin Part, GPU olmadan) `docs/PERF.md` içindedir.
 
 ## Bilinen eksikler

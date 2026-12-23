@@ -98,3 +98,15 @@ Same commands as the tables above (release, LTO off, one run each; the probe fil
 | Explorer draw | 3.67 | 3.19 |
 
 A second run of 47c2fe9 gave 10.07 / 15.75 / 4.25, so the two commits are the same within noise: the incremental sync does not help when a Part is created every frame (creation is structural and falls back to the full walk). The two most expensive stages are the scene refresh and the tick.
+
+### After: scene refresh keeps each Part's draw record (0c42390)
+
+`SceneCache::refresh` used to extract and hash the whole Workspace whenever the revision moved. `sentez_render::Extractor` now recomputes only the instances the DataModel journal names (skinned meshes are always redrawn, a journal gap means a full extract) and the scene key reuses per-Part hashes. Same probe, release, LTO off, three interleaved rounds on one machine, ms per frame:
+
+| Stage | 47c2fe9 (runs / median) | 0c42390 (runs / median) |
+|---|---:|---:|
+| `SceneCache::refresh` | 15.15 / 15.87 / 14.63, 15.15 | 4.47 / 4.56 / 4.29, 4.47 |
+| `EditorSession::tick` | 9.47 / 9.91 / 9.11, 9.47 | 9.30 / 9.06 / 8.30, 9.06 |
+| Explorer draw | 4.18 / 4.38 / 3.90, 4.18 | 3.82 / 4.07 / 3.50, 3.82 |
+
+Tick and Explorer are unchanged within noise. Temporary timers (not committed) split the remaining ~4.4 ms of the refresh as about 2.3 ms for the walk and clones of 5,000 records and 1.6 ms for the skinned character, plus about 0.3 ms for the key. A dense-array variant of the record store was measured (4.19 median against 4.47) and dropped as noise. Temporary timers on the tick (~7.3 ms inside `runtime.step` in this probe): `PhysicsWorld::step` 4.6 ms, of which the rapier pipeline is 4.3 ms (240 Hz, four sub-steps per 60 Hz frame); the spatial index rebuild 0.8 ms, once or twice a frame; animation 0.2 ms; Heartbeat 0.13 ms. Passing no query pipeline to the rapier step was tried and moved the pipeline from 4.3 to 3.8 ms, so it was not kept. The rapier step cost was not profiled further.
