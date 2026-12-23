@@ -290,3 +290,33 @@ Geçti: `check-names.sh`, `test-audit.py`, `audit-data.py --check`, `cargo fmt -
 - Düzeltme 0c42390: `sentez_render::Extractor` + `SceneCache` yalnız günlükte adı geçen Part'ları yeniden çıkarır ve anahtarını yeniden hesaplar. Sahne yenileme 15.15 → 4.47 ms (3 tur ortanca). Test: `scene::tests` (20 tohum, tam çıkarma ile karşılaştırır), `scene_update` anahtar testi.
 - TAMAMLANMADI: ikinci aşama (tick ~9 ms). Süre rapier adımında (240 Hz, karede 4 alt adım, ~4.3 ms) ve uzamsal dizin yeniden kurulumunda (~0.8 ms); rapier içi profil çıkarılmadı, kod değişmedi. Sahne yenilemenin kalan ~4.4 ms'si: kayıt kopyaları ~2.3 ms, görünür karakter ~1.6 ms.
 - Çalıştırılmadı: tam `cargo test --workspace`, GPU testleri. Yalnız `sentez-render` ve `sentez-studio` clippy `-D warnings`, `scene` testleri ve `character_object` testi çalıştı.
+
+## Cleanup turn: data extraction and file split
+
+TAMAMLANMADI: hard-coded value audit went from 1523 to 1253 violations (target 0). Remaining by area:
+sentez-studio 683, sentez-render 219, sentez-luau 161, sentez-physics 45, sentez-import 41, sentez-project 29,
+sentez-reflection 21, sentez-types 20, sentez-dom 15, sentez-cli 8, sentez-player 8, sentez-runtime 2, data 1.
+By kind: numeric 844, user-visible text 283, instance/animation/service name 69, path/asset name 53, name/key string 4.
+
+Done:
+* `script_editor/{popup,mod,view}.rs` metrics and strings -> `data/config/script_editor.toml`, `data/config/ui_text.toml`
+  (typed in `sentez-studio/src/config/{script_editor,ui_text}.rs`, loaded once through `embedded_toml!`).
+* `gpu/texture_pack.rs` size and neutral layer -> `data/config/textures.toml` (`TEXTURE_SIZE` const became `texture_size()`).
+* `gpu/globals.rs` sky model -> `[atmosphere]` in `data/config/render_quality.toml`.
+* `mesh.rs` block/wedge topology -> `data/config/unit_meshes.toml`.
+* Allowlist rules added with reasons: pixel codec (`texture_codec.rs`), channel counts, std140 uniform layout, RGB/RGBA arrays.
+* Split into modules (move only): datamodel, session, tree_ops, world, script_editor/buffer, runtime, place; texture codec out of texture_pack.
+
+Next, in this order:
+1. `sentez-studio`: `panels/properties/components.rs` (27; labels need a `&'static [&'static str]` -> data-backed return type),
+   `bench/scene.rs` (23), `snapshot/raster.rs` (22), `viewport/outline.rs` (21), `ui/widgets/snap.rs` (21),
+   `panels/assets/browser.rs` (21), `panels/assets/mod.rs` (19), `config/theme.rs` (19), `bench/mod.rs` (19),
+   `template_picker/home.rs` (17), `panels/properties/editors.rs` (17), then the rest of the user-visible text into `ui_text.toml`.
+2. `sentez-render`: `gpu/geometry.rs` (28), `gpu/sky_images.rs` (20), `gpu/instances.rs` (17), `gpu/resources.rs` (14), `gpu/renderer.rs` (13).
+3. `sentez-luau`: `datatypes/cframe.rs` (34) and `datatypes/physics.rs` (25) are Roblox member names; they should come from
+   generated `sentez_types::names` constants (see AGENTS.md) rather than data files. `api/http_service.rs` (19).
+4. `sentez-physics/src/joints.rs` (29), `sentez-import/src/obj_importer.rs` (15), `sentez-project/src/pack.rs` (14).
+
+Not verified: GPU tests (`--features gpu`, need an adapter) were only compiled and linted, not run; the full workspace test
+run is left to CI. Tests run locally: sentez-dom, sentez-physics, sentez-project, sentez-luau, sentez-studio (after the split),
+sentez-render default tests (after the data moves).
