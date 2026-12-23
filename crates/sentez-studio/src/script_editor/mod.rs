@@ -132,13 +132,13 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
     let c = &config::theme().colors;
     egui::Frame::none()
         .fill(rgb(c.panel_alt))
-        .inner_margin(4.0)
+        .inner_margin(config::script_editor().find.margin)
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 let r = ui.add(
                     TextEdit::singleline(&mut st.find.query)
-                        .hint_text("Find")
-                        .desired_width(220.0),
+                        .hint_text(config::ui_text().script_editor.find_hint.as_str())
+                        .desired_width(config::script_editor().find.field_width),
                 );
                 if st.find.focus {
                     r.request_focus();
@@ -146,7 +146,7 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                 }
                 let found = find::matches(&st.buf.chars, &st.find.query, st.find.case_sensitive);
                 ui.toggle_value(&mut st.find.case_sensitive, "Aa")
-                    .on_hover_text("Match case");
+                    .on_hover_text(config::ui_text().script_editor.match_case.as_str());
                 let step = |st: &mut EditorState, forward: bool| {
                     let found =
                         find::matches(&st.buf.chars, &st.find.query, st.find.case_sensitive);
@@ -161,12 +161,24 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                         st.reveal = true;
                     }
                 };
-                if widgets::icon_button(ui, "chevron-up", 22.0, "Previous match (Shift+Enter)")
-                    .clicked()
+                if widgets::icon_button(
+                    ui,
+                    "chevron-up",
+                    config::script_editor().find.button_size,
+                    config::ui_text().script_editor.previous_match.as_str(),
+                )
+                .clicked()
                 {
                     step(st, false);
                 }
-                if widgets::icon_button(ui, "chevron-down", 22.0, "Next match (Enter)").clicked() {
+                if widgets::icon_button(
+                    ui,
+                    "chevron-down",
+                    config::script_editor().find.button_size,
+                    config::ui_text().script_editor.next_match.as_str(),
+                )
+                .clicked()
+                {
                     step(st, true);
                 }
                 if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -175,12 +187,18 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                     r.request_focus();
                 }
                 ui.label(if found.is_empty() {
-                    "No results".to_owned()
+                    config::ui_text().script_editor.no_results.clone()
                 } else {
                     format!("{} matches", found.len())
                 });
                 ui.toggle_value(&mut st.find.replace, "Replace").clicked();
-                if widgets::icon_button(ui, "x", 22.0, "Close (Esc)").clicked()
+                if widgets::icon_button(
+                    ui,
+                    "x",
+                    config::script_editor().find.button_size,
+                    config::ui_text().script_editor.close.as_str(),
+                )
+                .clicked()
                     || (r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)))
                 {
                     st.find.open = false;
@@ -190,8 +208,8 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                 ui.horizontal(|ui| {
                     ui.add(
                         TextEdit::singleline(&mut st.find.with)
-                            .hint_text("Replace with")
-                            .desired_width(220.0),
+                            .hint_text(config::ui_text().script_editor.replace_hint.as_str())
+                            .desired_width(config::script_editor().find.field_width),
                     );
                     if ui.button("Replace").clicked() {
                         let found =
@@ -202,7 +220,10 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                             st.buf.replace_range(m.0, m.1, &with);
                         }
                     }
-                    if ui.button("Replace All").clicked() {
+                    if ui
+                        .button(config::ui_text().script_editor.replace_all.as_str())
+                        .clicked()
+                    {
                         let found =
                             find::matches(&st.buf.chars, &st.find.query, st.find.case_sensitive);
                         let text = find::replace_all(&st.buf.chars, &found, &st.find.with);
@@ -225,7 +246,7 @@ fn code_area(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut Editor
     let t = config::theme();
     let syn = &config::syntax().colors;
     let font = FontId::monospace(t.metrics.code_font_size);
-    let line_h = ui.fonts(|f| f.row_height(&font)) + 3.0;
+    let line_h = ui.fonts(|f| f.row_height(&font)) + config::script_editor().layout.line_extra;
     let char_w = ui.fonts(|f| f.glyph_width(&font, '0'));
     let focused = ui.memory(|m| m.has_focus(key));
     let page = ((ui.available_height() / line_h) as usize).max(1);
@@ -347,7 +368,7 @@ fn code_area(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut Editor
         font: font.clone(),
         line_h,
         char_w,
-        gutter_w: digits as f32 * char_w + 40.0,
+        gutter_w: digits as f32 * char_w + config::script_editor().layout.gutter_pad,
     };
     let max_len = starts
         .iter()
@@ -361,8 +382,11 @@ fn code_area(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut Editor
         Vec::new()
     };
     let avail = ui.available_rect_before_wrap();
-    let content_w = (m.gutter_w + max_len as f32 * char_w + 80.0).max(avail.width());
-    let content_h = visible.len() as f32 * line_h + 40.0;
+    let content_w =
+        (m.gutter_w + max_len as f32 * char_w + config::script_editor().layout.content_width_pad)
+            .max(avail.width());
+    let content_h =
+        visible.len() as f32 * line_h + config::script_editor().layout.content_height_pad;
     let time = ui.input(|i| i.time);
     let mut caret_screen: Option<Pos2> = None;
     let mut picked: Option<usize> = None;
@@ -413,7 +437,8 @@ fn code_area(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut Editor
             if reveal {
                 if let Some(p) = caret_screen {
                     ui.scroll_to_rect(
-                        Rect::from_min_size(p, vec2(char_w, line_h)).expand2(vec2(60.0, line_h)),
+                        Rect::from_min_size(p, vec2(char_w, line_h))
+                            .expand2(vec2(config::script_editor().layout.scroll_margin_x, line_h)),
                         None,
                     );
                 }
@@ -437,7 +462,11 @@ fn code_area(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut Editor
                 let line_hit = index_at(ui, pos);
                 if resp.drag_started() || resp.clicked() {
                     resp.request_focus();
-                    if gutter && pos.x > rect.min.x + m.gutter_w - 20.0 {
+                    if gutter
+                        && pos.x
+                            > rect.min.x + m.gutter_w
+                                - config::script_editor().layout.gutter_hit_inset
+                    {
                         if let Some((idx, _)) = line_hit {
                             acts.push(Act::Fold(idx));
                         }
@@ -480,7 +509,9 @@ fn code_area(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut Editor
     scroll_markers(ui, st, avail, total, &found, syn);
     if focused {
         ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(500));
+            .request_repaint_after(std::time::Duration::from_millis(
+                config::script_editor().layout.caret_repaint_ms,
+            ));
         if let Some(p) = caret_screen {
             if let Some(c) = st.completion.as_mut() {
                 picked = popup::show_completion(ui.ctx(), p + vec2(0.0, line_h), c, &font)
@@ -550,13 +581,17 @@ fn accept(
             .count();
     st.buf.replace_range(c.completion.start, end, &item.label);
     st.text = st.buf.text();
-    if let Err(e) = s.edit("Accept completion", None, |dm| {
-        dm.set_property(
-            id,
-            sentez_types::names::Source,
-            Variant::String(st.text.clone()),
-        )
-    }) {
+    if let Err(e) = s.edit(
+        config::ui_text().script_editor.accept_completion.as_str(),
+        None,
+        |dm| {
+            dm.set_property(
+                id,
+                sentez_types::names::Source,
+                Variant::String(st.text.clone()),
+            )
+        },
+    ) {
         s.error(e.to_string());
     }
     st.reanalyze();
@@ -573,9 +608,17 @@ fn scroll_markers(
 ) {
     let painter = ui.painter();
     let mark = |line: usize, color: egui::Color32, x: f32| {
-        let y = avail.min.y + (line as f32 + 0.5) / total.max(1) as f32 * avail.height();
+        let y = avail.min.y
+            + (line as f32 + config::script_editor().marks.center) / total.max(1) as f32
+                * avail.height();
         painter.rect_filled(
-            Rect::from_center_size(pos2(avail.max.x - x, y), vec2(4.0, 3.0)),
+            Rect::from_center_size(
+                pos2(avail.max.x - x, y),
+                vec2(
+                    config::script_editor().marks.size[0],
+                    config::script_editor().marks.size[1],
+                ),
+            ),
             0.0,
             color,
         );
@@ -583,12 +626,16 @@ fn scroll_markers(
     for (a, _) in found {
         mark(
             st.buf.line_of(*a),
-            egui::Color32::from_rgb(200, 160, 60),
-            11.0,
+            rgb(config::script_editor().marks.match_color),
+            config::script_editor().marks.match_x,
         );
     }
     for c in &st.buf.cursors {
-        mark(st.buf.line_of(c.head), egui::Color32::from_gray(200), 7.0);
+        mark(
+            st.buf.line_of(c.head),
+            egui::Color32::from_gray(config::script_editor().marks.cursor_gray),
+            config::script_editor().marks.cursor_x,
+        );
     }
     for d in &st.analysis.diagnostics {
         mark(
@@ -598,7 +645,7 @@ fn scroll_markers(
             } else {
                 syn.warning
             }),
-            3.0,
+            config::script_editor().marks.diagnostic_x,
         );
     }
 }

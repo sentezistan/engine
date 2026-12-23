@@ -45,7 +45,7 @@ fn line_job(a: &Analysis, ls: usize, le: usize, font: &FontId) -> LayoutJob {
     let syn = config::syntax();
     let col = &syn.colors;
     let mut job = LayoutJob::default();
-    let fmt = |c: [u8; 3]| TextFormat {
+    let fmt = |c: config::Rgb| TextFormat {
         font_id: font.clone(),
         color: rgb(c),
         ..Default::default()
@@ -149,7 +149,14 @@ fn wavy(painter: &Painter, x0: f32, x1: f32, y: f32, color: Color32) {
     let mut x = x0;
     let mut up = false;
     while x < x1 {
-        pts.push(Pos2::new(x, if up { y - 1.5 } else { y }));
+        pts.push(Pos2::new(
+            x,
+            if up {
+                y - config::script_editor().view.squiggle_rise
+            } else {
+                y
+            },
+        ));
         x += 2.0;
         up = !up;
     }
@@ -256,12 +263,10 @@ impl Frame<'_> {
                 );
             };
             for (a, b) in self.found {
-                span(
-                    painter,
-                    *a,
-                    *b,
-                    Color32::from_rgba_unmultiplied(220, 170, 60, 70),
-                );
+                span(painter, *a, *b, {
+                    let [r, g, b, a] = config::script_editor().view.selection_color;
+                    Color32::from_rgba_unmultiplied(r, g, b, a)
+                });
             }
             for c in &self.buf.cursors {
                 let (a, b) = c.range();
@@ -282,14 +287,23 @@ impl Frame<'_> {
                 Color32::WHITE,
             );
             if self.folded.contains(&line) {
-                let x = text_x + galley.size().x + 6.0;
+                let x = text_x + galley.size().x + config::script_editor().view.fold_pad_x;
                 painter.rect_stroke(
-                    Rect::from_min_size(Pos2::new(x, y + 3.0), Vec2::new(22.0, m.line_h - 6.0)),
-                    3.0,
+                    Rect::from_min_size(
+                        Pos2::new(x, y + config::script_editor().view.fold_pad_y),
+                        Vec2::new(
+                            config::script_editor().view.fold_width,
+                            m.line_h - config::script_editor().view.fold_height_trim,
+                        ),
+                    ),
+                    config::script_editor().view.fold_rounding,
                     Stroke::new(1.0_f32, rgb(col.gutter)),
                 );
                 painter.text(
-                    Pos2::new(x + 11.0, y + m.line_h / 2.0),
+                    Pos2::new(
+                        x + config::script_editor().view.fold_text_x,
+                        y + m.line_h / 2.0,
+                    ),
                     Align2::CENTER_CENTER,
                     "...",
                     m.font.clone(),
@@ -311,8 +325,11 @@ impl Frame<'_> {
                     color,
                 );
                 painter.circle_filled(
-                    Pos2::new(self.origin.x + 6.0, y + m.line_h / 2.0),
-                    3.0,
+                    Pos2::new(
+                        self.origin.x + config::script_editor().view.marker_x,
+                        y + m.line_h / 2.0,
+                    ),
+                    config::script_editor().view.marker_radius,
                     color,
                 );
             }
@@ -326,13 +343,16 @@ impl Frame<'_> {
                     let x = text_x + x_of(c.head);
                     painter.line_segment(
                         [Pos2::new(x, y + 1.0), Pos2::new(x, y + m.line_h - 1.0)],
-                        Stroke::new(1.5_f32, Color32::WHITE),
+                        Stroke::new(config::script_editor().view.caret_width, Color32::WHITE),
                     );
                 }
             }
             let active = caret_lines.contains(&line);
             painter.text(
-                Pos2::new(self.origin.x + m.gutter_w - 24.0, y + m.line_h / 2.0),
+                Pos2::new(
+                    self.origin.x + m.gutter_w - config::script_editor().view.line_number_right,
+                    y + m.line_h / 2.0,
+                ),
                 Align2::RIGHT_CENTER,
                 (line + 1).to_string(),
                 m.font.clone(),
@@ -352,8 +372,12 @@ impl Frame<'_> {
                 icons::paint(
                     painter,
                     Rect::from_center_size(
-                        Pos2::new(self.origin.x + m.gutter_w - 10.0, y + m.line_h / 2.0),
-                        Vec2::splat(11.0),
+                        Pos2::new(
+                            self.origin.x + m.gutter_w
+                                - config::script_editor().view.fold_icon_right,
+                            y + m.line_h / 2.0,
+                        ),
+                        Vec2::splat(config::script_editor().view.fold_icon_size),
                     ),
                     glyph,
                     rgb(col.gutter),

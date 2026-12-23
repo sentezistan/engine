@@ -21,11 +21,13 @@ mod menus;
 mod properties;
 mod property_editors;
 mod ribbon;
+mod script_editor;
 mod script_types;
 mod settings;
 mod shortcuts;
 mod syntax;
 mod theme;
+mod ui_text;
 #[cfg(test)]
 mod validate;
 
@@ -39,11 +41,13 @@ pub use menus::{menus, MenuItem};
 pub use properties::properties_layout;
 pub use property_editors::property_editors;
 pub use ribbon::ribbon;
+pub use script_editor::{script_editor, Rgb};
 pub use script_types::script_types;
 pub use settings::settings_labels;
 pub use shortcuts::extra_shortcuts;
 pub use syntax::{syntax, SyntaxColors};
 pub use theme::theme;
+pub use ui_text::ui_text;
 
 #[cfg(test)]
 pub use class_icons::all_icon_names;

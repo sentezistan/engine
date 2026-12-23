@@ -1,0 +1,12 @@
+# Every user-visible Studio string that Rust draws. One section per surface.
+
+[script_editor]
+find_hint = "Find"
+match_case = "Match case"
+previous_match = "Previous match (Shift+Enter)"
+next_match = "Next match (Enter)"
+no_results = "No results"
+close = "Close (Esc)"
+replace_hint = "Replace with"
+replace_all = "Replace All"
+accept_completion = "Accept completion"

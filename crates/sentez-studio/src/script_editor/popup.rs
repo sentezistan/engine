@@ -13,17 +13,19 @@ pub struct CompletionState {
     pub selected: usize,
 }
 
-fn glyph(kind: ItemKind) -> (&'static str, [u8; 3]) {
-    match kind {
-        ItemKind::Local => ("v", [120, 190, 255]),
-        ItemKind::Function | ItemKind::Method => ("f", [220, 220, 170]),
-        ItemKind::Property => ("p", [156, 220, 254]),
-        ItemKind::Event => ("e", [255, 180, 80]),
-        ItemKind::Enum | ItemKind::EnumItem => ("E", [180, 140, 255]),
-        ItemKind::Service | ItemKind::Class => (sentez_types::names::C, [90, 200, 160]),
-        ItemKind::Global => ("g", [86, 182, 255]),
-        ItemKind::Keyword => ("k", [197, 134, 220]),
-    }
+fn glyph(kind: ItemKind) -> (&'static str, config::Rgb) {
+    let g = &config::script_editor().popup.glyph;
+    let spec = match kind {
+        ItemKind::Local => &g.local,
+        ItemKind::Function | ItemKind::Method => &g.function,
+        ItemKind::Property => &g.property,
+        ItemKind::Event => &g.event,
+        ItemKind::Enum | ItemKind::EnumItem => &g.enumeration,
+        ItemKind::Service | ItemKind::Class => return (sentez_types::names::C, g.class_color),
+        ItemKind::Global => &g.global,
+        ItemKind::Keyword => &g.keyword,
+    };
+    (spec.letter.as_str(), spec.color)
 }
 
 /// Returns the item chosen with the mouse, if any.
@@ -35,7 +37,11 @@ pub fn show_completion(
 ) -> Option<Item> {
     let c = &config::theme().colors;
     let mut picked = None;
-    let rows = state.completion.items.len().min(9);
+    let rows = state
+        .completion
+        .items
+        .len()
+        .min(config::script_editor().popup.max_rows);
     let first = state
         .selected
         .saturating_sub(rows.saturating_sub(1))
@@ -53,7 +59,7 @@ pub fn show_completion(
                 .fill(rgb(c.panel))
                 .inner_margin(2.0)
                 .show(ui, |ui| {
-                    ui.set_width(340.0);
+                    ui.set_width(config::script_editor().popup.width);
                     ui.spacing_mut().item_spacing.y = 0.0;
                     for (i, item) in state
                         .completion
@@ -64,7 +70,10 @@ pub fn show_completion(
                         .take(rows)
                     {
                         let (rect, resp) = ui.allocate_exact_size(
-                            Vec2::new(ui.available_width(), font.size + 6.0),
+                            Vec2::new(
+                                ui.available_width(),
+                                font.size + config::script_editor().popup.row_padding,
+                            ),
                             Sense::click(),
                         );
                         if i == state.selected {
@@ -74,22 +83,29 @@ pub fn show_completion(
                         }
                         let (g, col) = glyph(item.kind);
                         ui.painter().text(
-                            rect.left_center() + Vec2::new(8.0, 0.0),
+                            rect.left_center()
+                                + Vec2::new(config::script_editor().popup.glyph_x, 0.0),
                             Align2::CENTER_CENTER,
                             g,
                             font.clone(),
                             rgb(col),
                         );
                         ui.painter().text(
-                            rect.left_center() + Vec2::new(20.0, 0.0),
+                            rect.left_center()
+                                + Vec2::new(config::script_editor().popup.label_x, 0.0),
                             Align2::LEFT_CENTER,
                             &item.label,
                             font.clone(),
                             rgb(c.text),
                         );
-                        let detail: String = item.detail.chars().take(34).collect();
+                        let detail: String = item
+                            .detail
+                            .chars()
+                            .take(config::script_editor().popup.detail_max_chars)
+                            .collect();
                         ui.painter().text(
-                            rect.right_center() - Vec2::new(6.0, 0.0),
+                            rect.right_center()
+                                - Vec2::new(config::script_editor().popup.detail_right, 0.0),
                             Align2::RIGHT_CENTER,
                             detail,
                             FontId::proportional(font.size - 2.0),
@@ -148,7 +164,7 @@ pub fn show_signature(ctx: &egui::Context, above: Pos2, sig: &Signature, font: &
         .show(ctx, |ui| {
             Frame::popup(ui.style())
                 .fill(rgb(c.panel))
-                .inner_margin(4.0)
+                .inner_margin(config::script_editor().popup.tooltip_margin)
                 .show(ui, |ui| {
                     ui.label(job);
                 });

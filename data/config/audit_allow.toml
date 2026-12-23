@@ -40,3 +40,9 @@ file = "crates/sentez-anim/src/**"
 value = '1e-(6|12)'
 kind = "numeric literal"
 reason = "floating point comparison tolerances, not tunable content"
+
+[[allow]]
+file = "crates/sentez-studio/src/config/script_editor.rs"
+value = '[34]'
+kind = "numeric literal"
+reason = "channel count of the RGB (3) and RGBA (4) arrays that TOML colours deserialise into; a layout fact"

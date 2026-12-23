@@ -1,0 +1,60 @@
+# Script editor metrics and colours that are not part of the syntax theme (data/theme/luau_syntax.toml).
+
+[popup]
+max_rows = 9
+width = 340.0
+row_padding = 6.0
+glyph_x = 8.0
+label_x = 20.0
+detail_right = 6.0
+detail_max_chars = 34
+tooltip_margin = 4.0
+
+[popup.glyph]
+class_color = [90, 200, 160]
+local = { letter = "v", color = [120, 190, 255] }
+function = { letter = "f", color = [220, 220, 170] }
+property = { letter = "p", color = [156, 220, 254] }
+event = { letter = "e", color = [255, 180, 80] }
+enumeration = { letter = "E", color = [180, 140, 255] }
+global = { letter = "g", color = [86, 182, 255] }
+keyword = { letter = "k", color = [197, 134, 220] }
+
+[find]
+margin = 4.0
+field_width = 220.0
+button_size = 22.0
+
+[layout]
+line_extra = 3.0
+gutter_pad = 40.0
+content_width_pad = 80.0
+content_height_pad = 40.0
+scroll_margin_x = 60.0
+gutter_hit_inset = 20.0
+caret_repaint_ms = 500
+
+[marks]
+size = [4.0, 3.0]
+center = 0.5
+match_color = [200, 160, 60]
+match_x = 11.0
+cursor_gray = 200
+cursor_x = 7.0
+diagnostic_x = 3.0
+
+[view]
+squiggle_rise = 1.5
+selection_color = [220, 170, 60, 70]
+fold_pad_x = 6.0
+fold_pad_y = 3.0
+fold_width = 22.0
+fold_height_trim = 6.0
+fold_rounding = 3.0
+fold_text_x = 11.0
+marker_x = 6.0
+marker_radius = 3.0
+caret_width = 1.5
+line_number_right = 24.0
+fold_icon_right = 10.0
+fold_icon_size = 11.0
