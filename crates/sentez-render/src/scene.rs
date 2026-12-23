@@ -132,6 +132,94 @@ pub fn extract(dm: &DataModel) -> Scene {
             parts.extend(draw_part(dm, id));
         }
     }
+    finish(dm, parts, proxies, skinned)
+}
+
+enum Slot {
+    Skip,
+    Part(DrawPart),
+    Skinned,
+}
+
+/// [`extract`] that remembers each Part's draw record between calls and recomputes only the
+/// instances the DataModel journal names. Skinned meshes depend on other instances, so they are
+/// drawn again on every call. Output is identical to [`extract`].
+#[derive(Default)]
+pub struct Extractor {
+    revision: Option<u64>,
+    slots: std::collections::HashMap<InstanceId, Slot>,
+    recomputed: Vec<InstanceId>,
+    all: bool,
+}
+
+impl Extractor {
+    /// Instances whose record was recomputed by the last [`Self::extract`] (skinned meshes always
+    /// are); `None` when every record was.
+    pub fn recomputed(&self) -> Option<&[InstanceId]> {
+        (!self.all).then_some(self.recomputed.as_slice())
+    }
+
+    pub fn extract(&mut self, dm: &DataModel) -> Scene {
+        let known = self.revision.and_then(|r| dm.changes_since(r));
+        self.recomputed.clear();
+        match &known {
+            Some(changes) => {
+                for id in changes.properties.iter().chain(&changes.structure) {
+                    self.slots.remove(id);
+                    self.recomputed.push(*id);
+                }
+            }
+            None => self.slots.clear(),
+        }
+        self.all = known.is_none();
+        let mut parts = Vec::new();
+        let mut skinned_ids = Vec::new();
+        let ws = dm.find_service(sentez_types::names::Workspace);
+        let ids = ws.map(|ws| dm.descendants(ws)).unwrap_or_default();
+        for &id in &ids {
+            let slot = self.slots.entry(id).or_insert_with(|| {
+                if !dm.is_a(id, sentez_types::names::BasePart)
+                    || dm.is_a(id, sentez_types::names::Terrain)
+                {
+                    Slot::Skip
+                } else if sentez_dom::character::skinned_mesh(dm, id) {
+                    Slot::Skinned
+                } else {
+                    draw_part(dm, id).map_or(Slot::Skip, Slot::Part)
+                }
+            });
+            match slot {
+                Slot::Part(part) => parts.push(part.clone()),
+                Slot::Skinned => skinned_ids.push(id),
+                Slot::Skip => {}
+            }
+        }
+        let (mut proxies, mut skinned) = (Vec::new(), Vec::new());
+        for &id in &skinned_ids {
+            self.recomputed.push(id);
+            if let Some(draw) = crate::character::extract(dm, id) {
+                if let Some(mut proxy) = draw_part(dm, id) {
+                    proxy.transparency = 1.0 - draw.opacity;
+                    proxies.push(proxy);
+                }
+                skinned.push(draw);
+            }
+        }
+        if self.slots.len() > ids.len().saturating_mul(2) {
+            let alive: std::collections::HashSet<_> = ids.into_iter().collect();
+            self.slots.retain(|id, _| alive.contains(id));
+        }
+        self.revision = Some(dm.revision());
+        finish(dm, parts, proxies, skinned)
+    }
+}
+
+fn finish(
+    dm: &DataModel,
+    parts: Vec<DrawPart>,
+    proxies: Vec<DrawPart>,
+    skinned: Vec<crate::skinned::SkinnedDraw>,
+) -> Scene {
     let clock = dm
         .find_service(sentez_types::names::Lighting)
         .and_then(|l| dm.property(l, sentez_types::names::ClockTime))
@@ -153,5 +241,73 @@ pub fn extract(dm: &DataModel) -> Scene {
         sky_settings,
         light_dir: -to_sun,
         daylight: angle.sin().clamp(0.0, 1.0),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sentez_types::Variant;
+
+    fn same(extractor: &mut Extractor, dm: &DataModel) -> bool {
+        let fresh = extract(dm);
+        let cached = extractor.extract(dm);
+        assert_eq!(format!("{:?}", fresh.parts), format!("{:?}", cached.parts));
+        assert_eq!(fresh.proxies.len(), cached.proxies.len());
+        extractor.recomputed().is_some()
+    }
+
+    #[test]
+    fn the_cached_extract_matches_a_full_extract_through_random_edits() {
+        for seed in 0..20u64 {
+            let mut dm = DataModel::new(sentez_reflection::embedded());
+            let ws = dm.find_service(sentez_types::names::Workspace).unwrap();
+            let folder = dm.create("Folder").unwrap();
+            dm.set_parent(folder, Some(ws)).unwrap();
+            let mut extractor = Extractor::default();
+            let mut incremental = 0;
+            let mut ids: Vec<InstanceId> = Vec::new();
+            let mut state = seed + 1;
+            let mut next = |n: usize| {
+                state = state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                (state >> 33) as usize % n
+            };
+            for step in 0..120 {
+                match next(6) {
+                    0 | 1 => {
+                        let part = dm.create("Part").unwrap();
+                        dm.set_parent(part, Some(ws)).unwrap();
+                        ids.push(part);
+                    }
+                    2 if !ids.is_empty() => {
+                        let id = ids[next(ids.len())];
+                        let v = Vector3::new(next(50) as f32, 1.0, 2.0);
+                        dm.set_property(id, "Position", Variant::Vector3(v)).ok();
+                    }
+                    3 if !ids.is_empty() => {
+                        let id = ids[next(ids.len())];
+                        let t = if next(2) == 0 { 1.0 } else { 0.0 };
+                        dm.set_property(id, "Transparency", Variant::Float(t)).ok();
+                    }
+                    4 if !ids.is_empty() => {
+                        let id = ids[next(ids.len())];
+                        let to = [Some(folder), Some(ws), None][next(3)];
+                        dm.set_parent(id, to).ok();
+                    }
+                    5 if !ids.is_empty() => {
+                        let id = ids.swap_remove(next(ids.len()));
+                        dm.destroy(id);
+                    }
+                    _ => {}
+                }
+                if step % 3 == 0 {
+                    incremental += usize::from(same(&mut extractor, &dm));
+                }
+            }
+            assert!(incremental > 20);
+            same(&mut extractor, &dm);
+        }
     }
 }

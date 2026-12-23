@@ -4,7 +4,7 @@
 use crate::scene_update::SceneView;
 use egui::{Color32, ColorImage, Painter, Rect, TextureHandle, TextureOptions};
 use sentez_render::depth::{render, Quality};
-use sentez_render::{style, Camera, Scene};
+use sentez_render::{style, Camera, DrawPart, Scene};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -15,7 +15,31 @@ pub struct SceneTexture {
     drawn_key: Option<(u64, u64, bool)>,
 }
 
+pub(crate) fn part_hash(p: &DrawPart) -> u64 {
+    let mut h = DefaultHasher::new();
+    p.id.0.hash(&mut h);
+    let c = &p.cframe;
+    for v in [c.position.x, c.position.y, c.position.z]
+        .into_iter()
+        .chain(c.rotation.to_cols_array())
+        .chain([
+            p.size.x, p.size.y, p.size.z, p.color.r, p.color.g, p.color.b,
+        ])
+        .chain([p.transparency, p.reflectance])
+    {
+        v.to_bits().hash(&mut h);
+    }
+    (p.shape as u8).hash(&mut h);
+    p.material.hash(&mut h);
+    h.finish()
+}
+
+#[cfg(test)]
 pub(crate) fn scene_key(scene: &Scene) -> u64 {
+    scene_key_with(scene, part_hash)
+}
+
+pub(crate) fn scene_key_with(scene: &Scene, mut part: impl FnMut(&DrawPart) -> u64) -> u64 {
     let mut h = DefaultHasher::new();
     for d in &scene.skinned {
         d.id.0.hash(&mut h);
@@ -26,20 +50,7 @@ pub(crate) fn scene_key(scene: &Scene) -> u64 {
         }
     }
     for p in scene.cpu_parts() {
-        p.id.0.hash(&mut h);
-        let c = &p.cframe;
-        for v in [c.position.x, c.position.y, c.position.z]
-            .into_iter()
-            .chain(c.rotation.to_cols_array())
-            .chain([
-                p.size.x, p.size.y, p.size.z, p.color.r, p.color.g, p.color.b,
-            ])
-            .chain([p.transparency, p.reflectance])
-        {
-            v.to_bits().hash(&mut h);
-        }
-        (p.shape as u8).hash(&mut h);
-        p.material.hash(&mut h);
+        part(p).hash(&mut h);
     }
     scene.global_shadows.hash(&mut h);
     scene.light_dir.to_array().map(f32::to_bits).hash(&mut h);

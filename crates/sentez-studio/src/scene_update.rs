@@ -1,8 +1,8 @@
 //! Keeps the extracted render scene in step with the DataModel without re-walking it every frame.
 
-use crate::scene_texture::scene_key;
+use crate::scene_texture::{part_hash, scene_key_with};
 use sentez_dom::DataModel;
-use sentez_render::Scene;
+use sentez_render::{Extractor, Scene};
 use std::time::Instant;
 
 /// A scene plus its content key, borrowed for one paint call.
@@ -20,6 +20,8 @@ pub struct SceneCache {
     assets: Option<std::path::PathBuf>,
     scene: Scene,
     key: u64,
+    extractor: Extractor,
+    hashes: std::collections::HashMap<sentez_types::InstanceId, u64>,
 }
 
 impl SceneCache {
@@ -36,9 +38,23 @@ impl SceneCache {
         if self.revision == Some(dm.revision()) {
             return false;
         }
-        self.scene = sentez_render::extract(dm);
+        self.scene = self.extractor.extract(dm);
         self.scene.sky_settings.assets.clone_from(&self.assets);
-        self.key = scene_key(&self.scene);
+        match self.extractor.recomputed() {
+            Some(ids) => ids.iter().for_each(|id| {
+                self.hashes.remove(id);
+            }),
+            None => self.hashes.clear(),
+        }
+        let hashes = &mut self.hashes;
+        self.key = scene_key_with(&self.scene, |p| {
+            *hashes.entry(p.id).or_insert_with(|| part_hash(p))
+        });
+        if hashes.len() > self.scene.parts.len().saturating_mul(2) {
+            let alive: std::collections::HashSet<_> =
+                self.scene.cpu_parts().map(|p| p.id).collect();
+            hashes.retain(|id, _| alive.contains(id));
+        }
         self.revision = Some(dm.revision());
         true
     }
@@ -106,6 +122,29 @@ mod tests {
         dm.set_property(part, "Color", color).unwrap();
         assert!(cache.refresh(&dm));
         assert_ne!(cache.view().key, key);
+    }
+
+    #[test]
+    fn the_incremental_key_equals_the_key_of_the_whole_scene() {
+        let (mut dm, part) = place();
+        let ws = dm.find_service("Workspace").unwrap();
+        let mut cache = SceneCache::default();
+        cache.refresh(&dm);
+        for i in 0..6 {
+            let extra = dm.create("Part").unwrap();
+            dm.set_parent(extra, Some(ws)).unwrap();
+            dm.set_property(
+                part,
+                "Position",
+                Variant::Vector3(sentez_types::Vector3::new(i as f32, 0.0, 0.0)),
+            )
+            .unwrap();
+            cache.refresh(&dm);
+            assert_eq!(
+                cache.view().key,
+                crate::scene_texture::scene_key(cache.scene())
+            );
+        }
     }
 
     #[test]
