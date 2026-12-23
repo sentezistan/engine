@@ -4,6 +4,7 @@
 use crate::scene::Shape;
 use crate::style::style;
 use sentez_types::glam::Vec3;
+use serde::Deserialize;
 use std::f32::consts::TAU;
 use std::sync::OnceLock;
 
@@ -12,59 +13,52 @@ pub struct Mesh {
     pub faces: Vec<Vec<usize>>,
 }
 
-fn block() -> Mesh {
-    let v = |x: f32, y: f32, z: f32| Vec3::new(x, y, z) * 0.5;
+#[derive(Deserialize)]
+struct Spec {
+    verts: Vec<[f32; 3]>,
+    faces: Vec<Vec<usize>>,
+}
+
+#[derive(Deserialize)]
+struct UnitMeshes {
+    extent: f32,
+    block: Spec,
+    wedge: Spec,
+}
+
+fn unit_meshes() -> &'static UnitMeshes {
+    static C: OnceLock<UnitMeshes> = OnceLock::new();
+    C.get_or_init(|| {
+        toml::from_str(include_str!("../../../data/config/unit_meshes.toml"))
+            .expect("unit_meshes.toml is valid")
+    })
+}
+
+fn polyhedron(spec: &Spec) -> Mesh {
+    let extent = unit_meshes().extent;
     Mesh {
-        verts: vec![
-            v(-1., -1., -1.),
-            v(1., -1., -1.),
-            v(1., 1., -1.),
-            v(-1., 1., -1.),
-            v(-1., -1., 1.),
-            v(1., -1., 1.),
-            v(1., 1., 1.),
-            v(-1., 1., 1.),
-        ],
-        faces: vec![
-            vec![0, 1, 2, 3],
-            vec![4, 5, 6, 7],
-            vec![0, 1, 5, 4],
-            vec![3, 2, 6, 7],
-            vec![0, 3, 7, 4],
-            vec![1, 2, 6, 5],
-        ],
+        verts: spec.verts.iter().map(|&v| Vec3::from(v) * extent).collect(),
+        faces: spec.faces.clone(),
     }
 }
 
+fn block() -> Mesh {
+    polyhedron(&unit_meshes().block)
+}
+
 fn wedge() -> Mesh {
-    let v = |x: f32, y: f32, z: f32| Vec3::new(x, y, z) * 0.5;
-    Mesh {
-        verts: vec![
-            v(-1., -1., -1.),
-            v(1., -1., -1.),
-            v(1., -1., 1.),
-            v(-1., -1., 1.),
-            v(-1., 1., 1.),
-            v(1., 1., 1.),
-        ],
-        faces: vec![
-            vec![0, 1, 2, 3],
-            vec![3, 2, 5, 4],
-            vec![0, 1, 5, 4],
-            vec![0, 3, 4],
-            vec![1, 2, 5],
-        ],
-    }
+    polyhedron(&unit_meshes().wedge)
 }
 
 /// Roblox cylinders run along the X axis.
 fn cylinder(n: usize) -> Mesh {
+    let e = unit_meshes().extent;
     let mut verts = Vec::new();
     for i in 0..n {
         let a = i as f32 / n as f32 * TAU;
         let (s, c) = a.sin_cos();
-        verts.push(Vec3::new(-0.5, c * 0.5, s * 0.5));
-        verts.push(Vec3::new(0.5, c * 0.5, s * 0.5));
+        verts.push(Vec3::new(-e, c * e, s * e));
+        verts.push(Vec3::new(e, c * e, s * e));
     }
     let mut faces = vec![
         (0..n).map(|i| i * 2).collect(),
@@ -78,15 +72,16 @@ fn cylinder(n: usize) -> Mesh {
 }
 
 fn sphere(rings: usize, segs: usize) -> Mesh {
-    let mut verts = vec![Vec3::new(0.0, 0.5, 0.0)];
+    let e = unit_meshes().extent;
+    let mut verts = vec![Vec3::new(0.0, e, 0.0)];
     for r in 1..rings {
         let phi = r as f32 / rings as f32 * TAU / 2.0;
         for s in 0..segs {
             let th = s as f32 / segs as f32 * TAU;
-            verts.push(Vec3::new(phi.sin() * th.cos(), phi.cos(), phi.sin() * th.sin()) * 0.5);
+            verts.push(Vec3::new(phi.sin() * th.cos(), phi.cos(), phi.sin() * th.sin()) * e);
         }
     }
-    verts.push(Vec3::new(0.0, -0.5, 0.0));
+    verts.push(Vec3::new(0.0, -e, 0.0));
     let bottom = verts.len() - 1;
     let ring = |r: usize, s: usize| 1 + (r - 1) * segs + s % segs;
     let mut faces = Vec::new();
@@ -108,20 +103,26 @@ fn sphere(rings: usize, segs: usize) -> Mesh {
 }
 
 pub fn unit_mesh(shape: Shape) -> &'static Mesh {
-    static MESHES: OnceLock<[Mesh; 4]> = OnceLock::new();
+    struct Meshes {
+        block: Mesh,
+        ball: Mesh,
+        cylinder: Mesh,
+        wedge: Mesh,
+    }
+    static MESHES: OnceLock<Meshes> = OnceLock::new();
     let m = MESHES.get_or_init(|| {
         let s = &style().mesh;
-        [
-            block(),
-            sphere(s.sphere_rings, s.sphere_segments),
-            cylinder(s.cylinder_segments),
-            wedge(),
-        ]
+        Meshes {
+            block: block(),
+            ball: sphere(s.sphere_rings, s.sphere_segments),
+            cylinder: cylinder(s.cylinder_segments),
+            wedge: wedge(),
+        }
     });
     match shape {
-        Shape::Block => &m[0],
-        Shape::Ball => &m[1],
-        Shape::Cylinder => &m[2],
-        Shape::Wedge => &m[3],
+        Shape::Block => &m.block,
+        Shape::Ball => &m.ball,
+        Shape::Cylinder => &m.cylinder,
+        Shape::Wedge => &m.wedge,
     }
 }

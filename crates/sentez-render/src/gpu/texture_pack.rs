@@ -1,13 +1,31 @@
 //! Embedded material textures as two 512x512 GPU texture arrays (albedo + roughness, normal).
 
 pub use super::texture_codec::downsample;
-use super::texture_codec::{decode_sntx, srgb_lut, upsample_to_target};
+use super::texture_codec::{decode_sntx, downsample_kind, srgb_lut, upsample_to_target};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 include!(concat!(env!("OUT_DIR"), "/embedded_textures.rs"));
 
-pub const TEXTURE_SIZE: u32 = 512;
+#[derive(serde::Deserialize)]
+struct TextureConfig {
+    size: u32,
+    neutral_albedo: [u8; 4],
+    neutral_normal: [u8; 2],
+}
+
+fn config() -> &'static TextureConfig {
+    static C: OnceLock<TextureConfig> = OnceLock::new();
+    C.get_or_init(|| {
+        toml::from_str(include_str!("../../../../data/config/textures.toml"))
+            .expect("textures.toml is valid")
+    })
+}
+
+/// Edge length in texels of every layer in the albedo and normal arrays.
+pub fn texture_size() -> u32 {
+    config().size
+}
 
 pub fn embedded_names() -> impl Iterator<Item = &'static str> {
     EMBEDDED.iter().map(|(n, _)| *n)
@@ -22,17 +40,18 @@ pub struct Layers {
 }
 
 pub fn decode_layers() -> Layers {
-    let n = (TEXTURE_SIZE * TEXTURE_SIZE) as usize;
+    let n = (texture_size() * texture_size()) as usize;
     let lut = srgb_lut();
     let mut layers = Layers {
         names: vec![String::new()],
-        albedo: vec![[255u8, 255, 255, 200].repeat(n)],
-        normal: vec![[128u8, 128].repeat(n)],
+        albedo: vec![config().neutral_albedo.repeat(n)],
+        normal: vec![config().neutral_normal.repeat(n)],
         average: vec![[1.0; 3]],
     };
     for &(name, blob) in EMBEDDED {
         let (w, h, rgba, norm) = decode_sntx(blob);
-        let (color, normal) = upsample_to_target(&rgba, &norm, w, h, TEXTURE_SIZE, TEXTURE_SIZE);
+        let (color, normal) =
+            upsample_to_target(&rgba, &norm, w, h, texture_size(), texture_size());
         let mut sum = [0.0f64; 3];
         for px in color.as_chunks::<4>().0 {
             for c in 0..3 {
@@ -108,12 +127,12 @@ fn upload(
     channels: usize,
     srgb_rgb: bool,
 ) -> wgpu::TextureView {
-    let mips = TEXTURE_SIZE.ilog2() + 1;
+    let mips = texture_size().ilog2() + 1;
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some(label),
         size: wgpu::Extent3d {
-            width: TEXTURE_SIZE,
-            height: TEXTURE_SIZE,
+            width: texture_size(),
+            height: texture_size(),
             depth_or_array_layers: layers.len() as u32,
         },
         mip_level_count: mips,
@@ -125,7 +144,7 @@ fn upload(
     });
     for (layer, base) in layers.iter().enumerate() {
         let mut data = base.clone();
-        let mut size = TEXTURE_SIZE;
+        let mut size = texture_size();
         for mip in 0..mips {
             queue.write_texture(
                 wgpu::ImageCopyTexture {
@@ -183,7 +202,7 @@ mod tests {
                 );
             }
             // Roughness channel must be populated (not constant dummy 200 across all pixels unless constant).
-            assert_eq!(rgba.len(), (TEXTURE_SIZE * TEXTURE_SIZE * 4) as usize);
+            assert_eq!(rgba.len(), (texture_size() * texture_size() * 4) as usize);
         }
     }
 

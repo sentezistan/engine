@@ -39,6 +39,14 @@ pub struct Atmosphere {
     pub shadow_distance: f32,
     pub normal_bias_texels: f32,
     pub depth_bias: f32,
+    pub gamma: f32,
+    pub day_start: f32,
+    pub day_end: f32,
+    pub night_horizon_gain: f32,
+    pub twilight_center: f32,
+    pub twilight_width: f32,
+    pub twilight_strength: f32,
+    pub ground_dim: f32,
 }
 
 #[derive(Deserialize, Clone, Debug)]

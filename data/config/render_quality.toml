@@ -58,3 +58,13 @@ sun_disc_cos = 0.99995
 shadow_distance = 120.0
 normal_bias_texels = 1.6
 depth_bias = 0.0006
+# Sky colour model (gpu/globals.rs): sun elevation ramps between day_start and day_end;
+# twilight peaks at twilight_center and fades over twilight_width.
+gamma = 2.2
+day_start = -0.12
+day_end = 0.25
+night_horizon_gain = 1.6
+twilight_center = 0.04
+twilight_width = 0.3
+twilight_strength = 0.75
+ground_dim = 0.35

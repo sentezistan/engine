@@ -1,0 +1,6 @@
+# Embedded material texture arrays.
+# Every packed layer is resampled to `size` x `size` texels.
+size = 512
+# Layer 0 is a neutral dummy: RGBA albedo/roughness (roughness in alpha) and the two normal-map channels.
+neutral_albedo = [255, 255, 255, 200]
+neutral_normal = [128, 128]

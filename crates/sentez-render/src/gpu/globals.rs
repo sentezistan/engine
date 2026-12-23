@@ -32,7 +32,8 @@ pub struct Globals {
 }
 
 fn linear(c: [u8; 3]) -> Vec3 {
-    Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32).map(|v| (v / 255.0).powf(2.2))
+    Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32)
+        .map(|v| (v / 255.0).powf(config().atmosphere.gamma))
 }
 
 fn smooth(e0: f32, e1: f32, x: f32) -> f32 {
@@ -51,16 +52,24 @@ pub fn sky_colors(to_sun: Vec3) -> SkyColors {
     let st = style();
     let atm = &config().atmosphere;
     let elevation = to_sun.y;
-    let day = smooth(-0.12, 0.25, elevation);
+    let day = smooth(
+        config().atmosphere.day_start,
+        config().atmosphere.day_end,
+        elevation,
+    );
     let night = Vec3::from(st.render.night_sky);
     let zenith = night.lerp(linear(st.sky.top), day);
-    let mut horizon = (night * 1.6).lerp(linear(st.sky.bottom), day);
-    let twilight = 1.0 - ((elevation - 0.04).abs() / 0.3).clamp(0.0, 1.0);
-    horizon = horizon.lerp(Vec3::from(atm.sunset_horizon), twilight * 0.75);
+    let mut horizon = (night * atm.night_horizon_gain).lerp(linear(st.sky.bottom), day);
+    let twilight =
+        1.0 - ((elevation - atm.twilight_center).abs() / atm.twilight_width).clamp(0.0, 1.0);
+    horizon = horizon.lerp(
+        Vec3::from(atm.sunset_horizon),
+        twilight * atm.twilight_strength,
+    );
     SkyColors {
         zenith,
         horizon,
-        ground: horizon * 0.35,
+        ground: horizon * atm.ground_dim,
     }
 }
 
@@ -136,7 +145,7 @@ pub fn build(f: &FrameInputs) -> Globals {
         celestial: f.scene.sky_settings.celestial,
         sel_color: match f.outline {
             Some(c) => {
-                let k = |v: f32| v.clamp(0.0, 1.0).powf(2.2);
+                let k = |v: f32| v.clamp(0.0, 1.0).powf(config().atmosphere.gamma);
                 [k(c[0]), k(c[1]), k(c[2]), crate::style().selection.fill]
             }
             None => [0.0; 4],
