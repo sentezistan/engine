@@ -86,3 +86,15 @@ A Play frame (106-137 ms) is far above the standalone physics step (12.75 ms). A
 | Play tick, one Part moved by a script each frame, ms | 106.15 | 23.10 |
 
 After runs: moved queries 177.72 / 174.12 / 166.27; idle tick 23.21 / 21.87 / 21.94; script tick 23.10 / 23.32 / 22.65. Unchanged within noise: physics first sync 58.68 → 67.06 (runs 58.62 / 82.97 / 67.06, full walk is still used for the first sync), physics step alone 12.75 → 13.88, Play start 130.96 → 140.59 (runs 140.59 / 132.65 / 147.82), Play stop 15.47 → 14.55. The first-sync and Play-start spread (up to 83 ms) means no claim in either direction. The remaining ~22 ms per Play frame was not profiled further; the spatial index is still rebuilt after any moved Part (`QueryPipeline::update`).
+
+## Spawn each frame (`scale_spawn_each_frame`, 5,005 Parts, `Heartbeat` runs `Instance.new('Part', workspace)`)
+
+Same commands as the tables above (release, LTO off, one run each; the probe file of 47c2fe9 was copied into the fafe3b4 worktree because that commit does not have it). Mean ms per frame over 20 frames, GPU not involved.
+
+| Stage | fafe3b4 | 47c2fe9 |
+|---|---:|---:|
+| `EditorSession::tick` | 8.94 | 8.70 |
+| `SceneCache::refresh` (scene extract and key) | 14.47 | 13.48 |
+| Explorer draw | 3.67 | 3.19 |
+
+A second run of 47c2fe9 gave 10.07 / 15.75 / 4.25, so the two commits are the same within noise: the incremental sync does not help when a Part is created every frame (creation is structural and falls back to the full walk). The two most expensive stages are the scene refresh and the tick.
