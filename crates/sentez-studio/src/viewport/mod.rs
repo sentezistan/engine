@@ -74,9 +74,9 @@ impl Viewport {
         }
         let scene = self.scene_cache.scene();
         let motion = self.controls.pointer(ui, &resp, s, client.is_some());
-        if let Some(play) = client.filter(|p| !p.paused) {
-            sentez_runtime::play::input::update(ui, &resp, &play.runtime, motion.0);
-        }
+        let screen = client
+            .filter(|p| !p.paused)
+            .map(|play| sentez_runtime::play::input::update(ui, &resp, &play.runtime, motion.0));
         let game_view = client.is_some();
         if game_view {
             if let Some(cam) = sentez_runtime::play::camera::game_camera(&s.dm.borrow()) {
@@ -150,10 +150,15 @@ impl Viewport {
 
         self.marquee.paint(&painter);
         // Edit shows `StarterGui`, a Play client its own `PlayerGui`; a server run has no screen.
-        if game_view || !playing {
+        if let Some(screen) = &screen {
+            sentez_render::gui::paint_elements(&painter, rect, &s.dm.borrow(), &screen.elements);
+        } else if game_view || !playing {
             sentez_render::gui::paint(&painter, rect, &s.dm.borrow(), playing);
         }
-        if resp.clicked_by(egui::PointerButton::Primary) && !over_gizmo {
+        if resp.clicked_by(egui::PointerButton::Primary)
+            && !over_gizmo
+            && !screen.is_some_and(|s| s.consumed)
+        {
             if let Some(p) = resp.interact_pointer_pos() {
                 let size = Vec2::new(rect.width().max(1.0), rect.height().max(1.0));
                 let local = p - rect.min;

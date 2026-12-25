@@ -388,3 +388,56 @@ fn losing_focus_releases_a_lock_and_a_drag_in_both_clients() {
         dragged[BLUR_IN_DRAG].cursor
     );
 }
+
+#[test]
+fn counter_is_painted_and_clicked_in_both_clients_and_resets_on_stop() {
+    const JSON: &str = include_str!("../../../../examples/button-counter/game.snplace");
+    fn raw(press: Option<bool>) -> RawInput {
+        let pos = egui::pos2(40., 30.);
+        let mut events = vec![Event::PointerMoved(pos)];
+        if let Some(pressed) = press {
+            events.push(Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            });
+        }
+        RawInput {
+            events,
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN.into())),
+            ..Default::default()
+        }
+    }
+    fn painted(output: egui::FullOutput, expected: &str) {
+        assert!(output.shapes.iter().any(|s|matches!(&s.shape,egui::Shape::Text(t) if t.galley.text()==expected && t.pos.x<180. && t.pos.y<60.)),"missing counter {expected}");
+    }
+    let game = Game::from_json(JSON).unwrap();
+    game.start();
+    let mut player = Player::new(game);
+    let ctx = egui::Context::default();
+    for (press, value) in [(None, "0"), (Some(true), "0"), (Some(false), "1")] {
+        painted(ctx.run(raw(press), |ctx| player.frame(ctx)), value);
+    }
+    let dm = place::from_json(sentez_reflection::embedded(), JSON)
+        .unwrap()
+        .0;
+    let mut session = EditorSession::with_model(dm, None);
+    let mut viewport = Viewport::default();
+    let ctx = egui::Context::default();
+    let mut draw = |s: &mut EditorSession, press| {
+        ctx.run(raw(press), |ctx| {
+            s.tick(1. / 60.);
+            egui::CentralPanel::default().show(ctx, |ui| viewport.show(ui, s));
+        })
+    };
+    painted(draw(&mut session, None), "0");
+    session.play();
+    painted(draw(&mut session, Some(true)), "0");
+    session.stop();
+    painted(draw(&mut session, None), "0");
+    session.play();
+    painted(draw(&mut session, Some(false)), "0");
+    painted(draw(&mut session, Some(true)), "0");
+    painted(draw(&mut session, Some(false)), "1");
+}

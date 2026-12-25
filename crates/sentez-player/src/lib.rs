@@ -50,6 +50,7 @@ impl Player {
             .show(ctx, |ui| {
                 let (resp, painter) =
                     ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+                let mut screen = None;
                 if self.ended.is_some() {
                     self.cursor.release(ctx);
                 } else {
@@ -58,7 +59,7 @@ impl Player {
                         .cursor
                         .pointer(ui, &resp, mode.as_deref(), true)
                         .map_or(egui::Vec2::ZERO, |drag| drag.delta);
-                    input::update(ui, &resp, &self.game.runtime, look);
+                    screen = Some(input::update(ui, &resp, &self.game.runtime, look));
                     self.end_if_cut(ctx);
                 }
                 if let Some(camera) = game_camera(&self.game.dm.borrow()) {
@@ -69,7 +70,16 @@ impl Player {
                 }
                 let scene = sentez_render::extract(&self.game.dm.borrow());
                 sentez_render::egui_paint::paint(&painter, resp.rect, &scene, &self.camera);
-                sentez_render::gui::paint(&painter, resp.rect, &self.game.dm.borrow(), true);
+                if let Some(screen) = screen {
+                    sentez_render::gui::paint_elements(
+                        &painter,
+                        resp.rect,
+                        &self.game.dm.borrow(),
+                        &screen.elements,
+                    );
+                } else {
+                    sentez_render::gui::paint(&painter, resp.rect, &self.game.dm.borrow(), true);
+                }
                 if self.console {
                     let text = self.game.log.with_lines(|lines| {
                         lines
