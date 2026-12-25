@@ -25,7 +25,11 @@ pub fn drop_marker(ui: &mut Ui, rect: Rect, zone: Zone) {
     let accent = rgb(config::theme().colors.accent);
     let painter = ui.painter();
     match zone {
-        Zone::Into => painter.rect_stroke(rect.shrink(0.5), 2.0, Stroke::new(1.5_f32, accent)),
+        Zone::Into => painter.rect_stroke(
+            rect.shrink(crate::config::widget_metrics().drop_inset),
+            2.0,
+            Stroke::new(crate::config::widget_metrics().drop_stroke, accent),
+        ),
         Zone::Above => painter.hline(rect.x_range(), rect.min.y, Stroke::new(2.0_f32, accent)),
         Zone::Below => painter.hline(rect.x_range(), rect.max.y, Stroke::new(2.0_f32, accent)),
     };
@@ -35,7 +39,11 @@ pub fn drag_label(ui: &Ui, position: egui::Pos2, label: &str, valid: bool) {
     let c = &config::theme().colors;
     let layer = LayerId::new(Order::Tooltip, Id::new("explorer_drag_label"));
     ui.ctx().layer_painter(layer).text(
-        position + egui::vec2(14.0, 10.0),
+        position
+            + egui::vec2(
+                crate::config::widget_metrics().drag_offset_x,
+                crate::config::widget_metrics().drag_offset_y,
+            ),
         Align2::LEFT_TOP,
         label,
         FontId::proportional(config::theme().metrics.explorer_font_size),

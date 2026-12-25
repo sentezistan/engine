@@ -22,9 +22,14 @@ pub fn brick_color_editor(
     } else {
         selected.map_or_else(|| current.to_string(), |i| names[i].clone())
     };
-    let side = rect.height().min(14.0);
+    let side = rect
+        .height()
+        .min(crate::config::widget_metrics().color_side);
     let swatch = Rect::from_min_size(
-        egui::pos2(rect.min.x + 4.0, rect.center().y - side / 2.0),
+        egui::pos2(
+            rect.min.x + crate::config::widget_metrics().color_inset,
+            rect.center().y - side / 2.0,
+        ),
         Vec2::splat(side),
     );
     let color = selected.map_or(rgb(config::theme().colors.panel_alt), |i| {
@@ -36,7 +41,10 @@ pub fn brick_color_editor(
         1.0,
         Stroke::new(1.0_f32, rgb(config::theme().colors.divider)),
     );
-    let field = Rect::from_min_max(rect.min + egui::vec2(23.0, 0.0), rect.max);
+    let field = Rect::from_min_max(
+        rect.min + egui::vec2(crate::config::widget_metrics().color_field_x, 0.0),
+        rect.max,
+    );
     dropdown(
         ui,
         id,

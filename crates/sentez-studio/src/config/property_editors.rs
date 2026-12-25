@@ -10,7 +10,7 @@ pub struct FontChoice {
 pub struct BrickColorChoice {
     pub name: String,
     pub number: i64,
-    pub rgb: [u8; 3],
+    pub rgb: crate::config::Rgb,
 }
 
 #[derive(Deserialize)]

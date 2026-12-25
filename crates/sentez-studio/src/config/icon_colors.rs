@@ -2,13 +2,13 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 struct Group {
-    color: [u8; 3],
+    color: crate::config::Rgb,
     icons: Vec<String>,
 }
 
 #[derive(Deserialize)]
 pub struct IconColors {
-    default: [u8; 3],
+    default: crate::config::Rgb,
     group: Vec<Group>,
 }
 
@@ -18,7 +18,7 @@ embedded_toml!(
     "../../../../data/theme/icon_colors.toml"
 );
 
-pub fn ribbon_icon_color(icon: &str) -> [u8; 3] {
+pub fn ribbon_icon_color(icon: &str) -> crate::config::Rgb {
     let cfg = icon_colors();
     cfg.group
         .iter()

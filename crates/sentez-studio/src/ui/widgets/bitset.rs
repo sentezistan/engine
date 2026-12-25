@@ -55,7 +55,7 @@ pub fn bitset_editor(
         &response,
         PopupCloseBehavior::CloseOnClickOutside,
         |ui| {
-            ui.set_min_width(170.0);
+            ui.set_min_width(crate::config::widget_metrics().bitset_min_width);
             for (index, name) in names.iter().enumerate() {
                 let mut on = next & (1 << index) != 0;
                 if ui.checkbox(&mut on, *name).changed() {

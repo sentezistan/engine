@@ -6,6 +6,18 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-studio/src/ui/widgets/status_bar.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Camera position has three spatial coordinates."
+
+[[allow]]
+file = "crates/sentez-studio/src/ui/widgets/swatch.rs"
+kind = "numeric literal"
+value = '3'
+reason = "RGB editor input and output have three channels."
+
+[[allow]]
 file = "crates/*/src/**"
 value = '(\.\./)+data/.*'
 kind = "path/asset name"

@@ -20,7 +20,7 @@ pub enum DockTabAction {
 }
 
 pub fn dock_tab_context(ui: &mut Ui, floating: bool, closeable: bool) -> Option<DockTabAction> {
-    ui.set_min_width(160.0);
+    ui.set_min_width(crate::config::widget_metrics().context_min_width);
     let mut action = None;
     if floating {
         if context_menu_entry(

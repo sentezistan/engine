@@ -19,8 +19,11 @@ pub fn section_header(ui: &mut Ui, label: &str, open: bool) -> bool {
     icons::paint(
         ui.painter(),
         egui::Rect::from_center_size(
-            egui::pos2(rect.min.x + 10.0, rect.center().y),
-            Vec2::splat(12.0),
+            egui::pos2(
+                rect.min.x + crate::config::widget_metrics().section_arrow_x,
+                rect.center().y,
+            ),
+            Vec2::splat(crate::config::widget_metrics().section_arrow_side),
         ),
         if open {
             "chevron-down"
@@ -30,7 +33,10 @@ pub fn section_header(ui: &mut Ui, label: &str, open: bool) -> bool {
         rgb(c.text_dim),
     );
     ui.painter().text(
-        egui::pos2(rect.min.x + 22.0, rect.center().y),
+        egui::pos2(
+            rect.min.x + crate::config::widget_metrics().section_text_x,
+            rect.center().y,
+        ),
         Align2::LEFT_CENTER,
         label,
         FontId::proportional(m.properties_font_size),

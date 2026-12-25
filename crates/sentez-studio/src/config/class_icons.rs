@@ -5,20 +5,20 @@ use serde::Deserialize;
 struct IconRule {
     class: String,
     icon: String,
-    color: [u8; 3],
+    color: crate::config::Rgb,
 }
 
 #[derive(Deserialize)]
 struct FamilyRule {
     base: String,
     icon: String,
-    color: [u8; 3],
+    color: crate::config::Rgb,
 }
 
 #[derive(Deserialize)]
 struct Fallback {
     icon: String,
-    color: [u8; 3],
+    color: crate::config::Rgb,
 }
 
 #[derive(Deserialize)]
@@ -36,7 +36,7 @@ embedded_toml!(
 );
 
 /// Icon name and colour for a class: its own entry, else its family, else the service/default glyph.
-pub fn class_icon(db: &ClassDb, class: &str) -> (&'static str, [u8; 3]) {
+pub fn class_icon(db: &ClassDb, class: &str) -> (&'static str, crate::config::Rgb) {
     let cfg = class_icons();
     if let Some(r) = cfg.icon.iter().find(|r| r.class == class) {
         return (&r.icon, r.color);

@@ -13,9 +13,9 @@ pub enum CheckState {
 /// A box with a tick; `Mixed` shows a dash. Drawn in `rect`, left aligned and centred vertically.
 pub fn checkbox(ui: &mut Ui, rect: Rect, state: CheckState, enabled: bool) -> Response {
     let c = &config::theme().colors;
-    let side = 14.0;
+    let side = crate::config::widget_metrics().check_side;
     let boxed = Rect::from_min_size(
-        egui::pos2(rect.min.x, rect.center().y - side * 0.5),
+        egui::pos2(rect.min.x, rect.center().y - side / 2.0),
         Vec2::splat(side),
     );
     let sense = if enabled {
@@ -46,17 +46,29 @@ pub fn checkbox(ui: &mut Ui, rect: Rect, state: CheckState, enabled: bool) -> Re
     match state {
         CheckState::On => {
             let pts = [
-                m + Vec2::new(-4.0, 0.0),
-                m + Vec2::new(-1.0, 3.0),
-                m + Vec2::new(4.5, -3.5),
+                m + Vec2::new(-crate::config::widget_metrics().check_half_width, 0.0),
+                m + Vec2::new(-1.0, crate::config::widget_metrics().check_low_y),
+                m + Vec2::new(
+                    crate::config::widget_metrics().check_tip_x,
+                    -crate::config::widget_metrics().check_tip_y,
+                ),
             ];
-            p.line_segment([pts[0], pts[1]], Stroke::new(1.8_f32, ink));
-            p.line_segment([pts[1], pts[2]], Stroke::new(1.8_f32, ink));
+            p.line_segment(
+                [pts[0], pts[1]],
+                Stroke::new(crate::config::widget_metrics().check_stroke, ink),
+            );
+            p.line_segment(
+                [pts[1], pts[2]],
+                Stroke::new(crate::config::widget_metrics().check_stroke, ink),
+            );
         }
         CheckState::Mixed => {
             p.line_segment(
-                [m + Vec2::new(-4.0, 0.0), m + Vec2::new(4.0, 0.0)],
-                Stroke::new(1.8_f32, ink),
+                [
+                    m + Vec2::new(-crate::config::widget_metrics().check_half_width, 0.0),
+                    m + Vec2::new(crate::config::widget_metrics().check_half_width, 0.0),
+                ],
+                Stroke::new(crate::config::widget_metrics().check_stroke, ink),
             );
         }
         CheckState::Off => {}

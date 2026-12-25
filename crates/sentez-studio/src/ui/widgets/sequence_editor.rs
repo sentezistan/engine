@@ -6,7 +6,7 @@ use sentez_types::{ColorSequence, ColorSequenceKeypoint, NumberSequence, NumberS
 
 fn largest_gap(times: impl Iterator<Item = f32>) -> (usize, f32) {
     let times: Vec<f32> = times.collect();
-    let mut best = (0, 0.5);
+    let mut best = (0, 1.0 / 2.0);
     let mut width = -1.0;
     for pair in times.windows(2) {
         if pair[1] - pair[0] > width {
@@ -68,12 +68,12 @@ pub fn number_sequence_editor(
         &response,
         PopupCloseBehavior::CloseOnClickOutside,
         |ui| {
-            ui.set_min_width(390.0);
+            ui.set_min_width(crate::config::widget_metrics().number_sequence_width);
             ui.label(sentez_types::text::get(
                 "studio_sequence_editor.time_value_envelope",
             ));
             egui::ScrollArea::vertical()
-                .max_height(260.0)
+                .max_height(crate::config::widget_metrics().sequence_height)
                 .show(ui, |ui| {
                     for index in 0..edited.keypoints.len() {
                         ui.horizontal(|ui| {
@@ -86,18 +86,22 @@ pub fn number_sequence_editor(
                                 .add_enabled(
                                     interior,
                                     DragValue::new(&mut point.time)
-                                        .speed(0.005)
+                                        .speed(crate::config::widget_metrics().time_speed)
                                         .range(0.0..=1.0)
                                         .prefix("t "),
                                 )
                                 .changed();
                             changed |= ui
-                                .add(DragValue::new(&mut point.value).speed(0.01).prefix("v "))
+                                .add(
+                                    DragValue::new(&mut point.value)
+                                        .speed(crate::config::widget_metrics().value_speed)
+                                        .prefix("v "),
+                                )
                                 .changed();
                             changed |= ui
                                 .add(
                                     DragValue::new(&mut point.envelope)
-                                        .speed(0.01)
+                                        .speed(crate::config::widget_metrics().value_speed)
                                         .range(0.0..=f32::MAX)
                                         .prefix("e "),
                                 )
@@ -108,7 +112,7 @@ pub fn number_sequence_editor(
                         });
                     }
                 });
-            if edited.keypoints.len() < 20
+            if edited.keypoints.len() < crate::config::widget_metrics().max_keypoints
                 && ui
                     .button(sentez_types::text::get(
                         "studio_sequence_editor.add_keypoint_at_largest",
@@ -170,9 +174,9 @@ pub fn color_sequence_editor(
         &response,
         PopupCloseBehavior::CloseOnClickOutside,
         |ui| {
-            ui.set_min_width(310.0);
+            ui.set_min_width(crate::config::widget_metrics().color_sequence_width);
             egui::ScrollArea::vertical()
-                .max_height(260.0)
+                .max_height(crate::config::widget_metrics().sequence_height)
                 .show(ui, |ui| {
                     for index in 0..edited.keypoints.len() {
                         ui.horizontal(|ui| {
@@ -185,12 +189,17 @@ pub fn color_sequence_editor(
                                 .add_enabled(
                                     interior,
                                     DragValue::new(&mut point.time)
-                                        .speed(0.005)
+                                        .speed(crate::config::widget_metrics().time_speed)
                                         .range(0.0..=1.0),
                                 )
                                 .changed();
-                            let swatch =
-                                Rect::from_min_size(ui.cursor().min, egui::vec2(170.0, 20.0));
+                            let swatch = Rect::from_min_size(
+                                ui.cursor().min,
+                                egui::vec2(
+                                    crate::config::widget_metrics().gradient_width,
+                                    crate::config::widget_metrics().gradient_height,
+                                ),
+                            );
                             ui.allocate_rect(swatch, Sense::hover());
                             if let Some(color) = swatch_picker(
                                 ui,
@@ -209,7 +218,7 @@ pub fn color_sequence_editor(
                         });
                     }
                 });
-            if edited.keypoints.len() < 20
+            if edited.keypoints.len() < crate::config::widget_metrics().max_keypoints
                 && ui
                     .button(sentez_types::text::get(
                         "studio_sequence_editor.add_keypoint_at_largest",

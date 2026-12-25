@@ -6,11 +6,11 @@ use egui::{Sense, Ui, Vec2};
 
 fn divider(ui: &mut Ui) {
     let m = &config::theme().metrics;
-    ui.add_space(4.0);
+    ui.add_space(crate::config::widget_metrics().ribbon_gap);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(1.0, m.ribbon_divider_height), Sense::hover());
     ui.painter()
         .rect_filled(rect, 0.0, rgb(config::theme().colors.divider));
-    ui.add_space(4.0);
+    ui.add_space(crate::config::widget_metrics().ribbon_gap);
 }
 
 pub fn ribbon(

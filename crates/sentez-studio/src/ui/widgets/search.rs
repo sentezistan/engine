@@ -6,10 +6,10 @@ pub fn search_clear(ui: &mut Ui, text_response: &Response, id: Id) -> bool {
     let c = &config::theme().colors;
     let rect = Rect::from_center_size(
         egui::pos2(
-            text_response.rect.max.x - 10.0,
+            text_response.rect.max.x - crate::config::widget_metrics().search_clear_inset,
             text_response.rect.center().y,
         ),
-        Vec2::splat(14.0),
+        Vec2::splat(crate::config::widget_metrics().search_clear_side),
     );
     let click = ui.interact(rect, id, Sense::click());
     icons::paint(
