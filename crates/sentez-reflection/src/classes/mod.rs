@@ -4,6 +4,7 @@ mod characters;
 mod core;
 pub mod datatypes;
 mod effects;
+mod gui;
 mod joints;
 mod parts;
 mod scripting;
@@ -14,6 +15,7 @@ pub(crate) static GROUPS: &[&[ClassDef]] = &[
     core::CLASSES,
     parts::CLASSES,
     joints::CLASSES,
+    gui::CLASSES,
     effects::CLASSES,
     characters::CLASSES,
     scripting::CLASSES,
