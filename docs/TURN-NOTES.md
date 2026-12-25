@@ -356,3 +356,15 @@ Başlangıçta ve son durumda Linux'ta `bash scripts/check.sh` geçti. Son koşu
 - Mavi çizgi yönlendirilmiş kutunun dış sınırını izler. Obby Start üzerinde aynı kamera ve 1100×720 başsız görüntülerde gizmo konturu karşılaştırıldı. Donanımda dinamik çözünürlük hareket oranı %85, durulma süresi 150 ms oldu. Yazılımsal sürücü oranı değişmedi.
 - G3 tek öğeyle sınırlı. Sayaç örneğinin başsız görüntüsünde seçim, Explorer ve Properties eşleşti. Taşıma, köşeden boyutlandırma, iptal, Undo ve Redo egui olaylarıyla sınandı.
 - TAMAMLANMADI: Bu değişikliklerin Windows CI sonucu, gerçek pencere ve fiziksel GPU'da giriş hissi, panel eşleşmesi ile FPS doğrulaması açık. A1 görsel çözümleme, D1 parkur kabul senaryosu ve G4 sonraki işler.
+
+## cd94026 sonrası — gizmo, görüntüleme ve karakter
+
+Başlangıçta Linux üzerinde `bash scripts/check.sh` geçti. 663 test geçti, 8 test atlandı. Rustudio 560adf00 sürümünün masaüstü varsayılanları referans alındı. Görünüş ve davranış Sentez içinde bağımsız uygulandı.
+
+- Move okları pivotun 34 piksel uzağından başlıyor. Çizgi 6 piksel, uç 24 piksel, koyu kontur kaldırıldı. Çakışan tutamaçlarda doğrudan isabet edilen öndeki tutamaç öncelikli. Obby Start, 1100×720, aynı kamera ile [önce](../shots/move-handles-before.png) ve [sonra](../shots/move-handles.png).
+- Gökyüzü dönüşü testinde değişen zemin pikseli sayısı başlangıçta sıfırdı. [Yeni görüntüde](../shots/sky-reflection.png) yansıma gökyüzünü izliyor. Yerel nesne yansıması kapsam dışında. Player wgpu varsa Studio ile aynı 3B çiziciyi kullanıyor. Pencere boyutu değişince doku kimliğini koruyor.
+- Özel bir ModuleScript hem StarterPlayerScripts hem PlayerScripts içinde iki özel tablo alıyordu. Yeni testte ikisi de sıfır argüman alıyor. Yalnızca gömülü başlatıcı özel tablolara erişiyor. Önceki varsayılan modüller çalıştırılırken ad, uzunluk ve CRC32 ile tanınıyor. Özel olarak değiştirilmiş eski betikler elle uyarlama gerektirebilir.
+- Yeni Animate, Animator üzerinden ağırlıklı klipleri oynatıyor. Oyun sırasında AnimationId değişimi, oturma ve bekleme klibinin değiştirilmesi ve varsayılana dönüş test edildi. Kayıtlı Animate betiği kendiliğinden değişmez.
+- TAMAMLANMADI: Windows CI sonucu, fiziksel GPU ve gerçek pencere açık. Move oklarını farklı açılarda sürükle. Studio ve Player'da aynı sahneyi açıp gölgeyi, metal yüzeyi ve pencere boyutunu karşılaştır. Play, Stop ve tekrar Play ile yürüme, atlama, kamera ve yeniden doğmayı dene. Rustudio ile birebir görsel eşleşme, araç animasyonları ve PlayEmote doğrulanmadı.
+
+Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLINE=true SENTEZ_REQUIRE_GPU=1 bash scripts/check.sh` çıkış 0 verdi. 669 test geçti, 8 atlandı, 0 başarısız. Veri denetimi 412/412. [Windows CI](https://github.com/sentezistan/engine/actions/runs/51865231508) arka planda başlatıldı.

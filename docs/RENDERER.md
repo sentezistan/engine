@@ -4,7 +4,7 @@ Two backends consume the same contract (`sentez_render::Scene` + `sentez_render:
 
 * `sentez_render::depth` — CPU reference renderer. Deterministic, used for headless editor screenshots and as the
   comparison baseline in tests.
-* `sentez_render::gpu` (feature `gpu`) — the wgpu renderer used by the Studio viewport.
+* `sentez_render::gpu` (feature `gpu`) — the wgpu renderer used by the Studio viewport and the native Player.
 
 ## Module map (`crates/sentez-render/src/gpu/`)
 
@@ -61,8 +61,7 @@ From `rustudio-render`: the viewport is an offscreen MSAA texture shown inside e
 opaque -> sky -> transparent, and post effects last; materials come from a texture-pack table indexed per instance with colour /
 normal / roughness maps in texture arrays; glass samples what is behind it and Neon relies on bloom; the quality profile is a
 table of levels that switch MSAA, shadow tile size and post effects; the vendored egui-wgpu asks for Mailbox and falls back to Fifo.
-Our design differs: one HDR target and a single post pass instead of multiple effect crates, analytic sky and environment
-(no cubemap probe), our own WGSL and module layout. Not taken: clouds, water, light grid, HSR, occlusion culling, Roblox asset download.
+Sentez uses one HDR target, a single post pass, a sky environment with no local geometry probe and its own WGSL modules.
 Present mode is wgpu's `AutoVsync` (Fifo-class): the editor repaints on demand, so there is nothing to gain from Mailbox.
 
 ## GPU verification
@@ -102,3 +101,9 @@ Reference v0.10.4 uses six oriented faces, fixed to direction rather than positi
 ## Sky image inputs
 
 Reference lighting.rs uses back, down, front, left, right, up order, 3000 stars and a shared celestial visibility switch. `data/skies/fields.toml` maps these API keys. Default IDs in the override table select the offline panorama; `builtin://sky/clear` selects the analytic gradient. Six independent `project://` PNG/JPEG faces and two body images are resampled into GPU layers. A missing face falls back to the gradient. Only the GPU path implements image layers. Project switching invalidates the Studio scene cache even for identical DOM revision numbers.
+
+### Sky reflections
+
+GPU parts, skinned meshes and glass sample the same rotated cloud panorama and sky faces as the background. Roughness selects progressively coarser mip levels and blends toward diffuse ambient light. The reflection excludes local geometry and separate celestial sprites. The CPU preview still uses the analytic atmosphere. The GPU test `polished_surface_reflects_the_rotated_sky` compares floor pixels after a quarter turn of the sky.
+
+[Polished floor with the rotated sky](../shots/sky-reflection.png)
