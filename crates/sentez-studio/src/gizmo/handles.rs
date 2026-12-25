@@ -97,6 +97,17 @@ fn segment_distance(p: Pos2, a: Pos2, b: Pos2) -> f32 {
 fn distance(shape: &HandleShape, p: Pos2) -> f32 {
     let pts = &shape.points;
     match shape.handle.tool {
+        Tool::Move => {
+            let dir = pts[1] - pts[0];
+            if dir.length() < config::gizmo().move_tool.line_width {
+                return f32::INFINITY;
+            }
+            segment_distance(
+                p,
+                pts[0],
+                pts[1] + dir.normalized() * config::gizmo().move_tool.head_length,
+            )
+        }
         Tool::Scale => (pts[1] - p).length() - config::gizmo().scale.ball_hit_slack,
         _ => pts
             .windows(2)
@@ -158,6 +169,21 @@ mod tests {
         let all = build(&[part()], Pivot::World, Tool::Transform, &v);
         assert_eq!(all.len(), 6 + 6 + 3);
         assert!(build(&[part()], Pivot::World, Tool::Select, &v).is_empty());
+    }
+
+    #[test]
+    fn hit_includes_tip_but_not_end_on_axis() {
+        let mut cam = camera();
+        cam.fov_degrees = 35.;
+        let v = view(&cam);
+        let shapes = build(&[part()], Pivot::World, Tool::Move, &v);
+        let arrow = &shapes[0];
+        let dir = arrow.points[1] - arrow.points[0];
+        let expected = config::gizmo().move_tool.arrow_px * config::viewport_metrics().arrow_scale;
+        assert!((dir.length() - expected).abs() < 0.01);
+        let tip = arrow.points[1] + dir.normalized() * config::gizmo().move_tool.head_length;
+        assert_eq!(handle_at(&shapes, tip), Some(arrow.handle));
+        assert!(handle_at(&shapes, v.rect.center()).is_none());
     }
 
     #[test]

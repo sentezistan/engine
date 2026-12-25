@@ -13,6 +13,9 @@ fn color(handle: &Handle, active: bool) -> Color32 {
 
 fn arrow(painter: &Painter, pts: &[Pos2], c: Color32) {
     let g = &config::gizmo().move_tool;
+    if pts[0].distance(pts[1]) < g.line_width {
+        return;
+    }
     painter.line_segment([pts[0], pts[1]], Stroke::new(g.line_width, c));
     let d = (pts[1] - pts[0]).normalized();
     let n = Vec2::new(-d.y, d.x);

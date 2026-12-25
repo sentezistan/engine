@@ -1,6 +1,6 @@
 use egui::{Pos2, Rect};
 use sentez_render::camera::{Camera, Ray};
-use sentez_render::style;
+
 use sentez_types::glam::{Vec2, Vec3};
 
 /// The camera plus the screen rectangle it renders into; the gizmo's only window onto the 3D view.
@@ -31,7 +31,7 @@ impl View<'_> {
         let depth = (p - self.camera.eye)
             .dot(self.camera.forward())
             .max(crate::config::viewport_metrics().min_projection_depth);
-        let fov = style().camera.fov_degrees.to_radians();
+        let fov = self.camera.fov_degrees.to_radians();
         2.0 * depth * (fov / 2.0).tan() / self.size().y
     }
 }
