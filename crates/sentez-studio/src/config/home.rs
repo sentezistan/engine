@@ -41,6 +41,8 @@ pub struct Home {
     pub card: f32,
     pub card_limit: f32,
     pub radius: f32,
+    pub selected_stroke: f32,
+    pub card_stroke: f32,
     pub thumb_radius: f32,
     pub aspect: f32,
     pub footer: f32,

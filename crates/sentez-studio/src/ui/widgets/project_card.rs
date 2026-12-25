@@ -52,7 +52,14 @@ pub fn project_card(
     painter.rect_stroke(
         rect,
         h.radius,
-        Stroke::new(if selected { 2. } else { 1. }, rgb(edge)),
+        Stroke::new(
+            if selected {
+                h.selected_stroke
+            } else {
+                h.card_stroke
+            },
+            rgb(edge),
+        ),
     );
     if selected {
         let center = rect.right_top() + vec2(-h.gap, h.gap) + vec2(-h.small, h.small);
