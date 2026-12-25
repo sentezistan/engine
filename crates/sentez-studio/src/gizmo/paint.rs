@@ -30,7 +30,11 @@ fn arrow(painter: &Painter, pts: &[Pos2], c: Color32) {
 fn readout(painter: &Painter, tip: Pos2, amount: f32) {
     let r = &config::gizmo().readout;
     let c = &config::gizmo().colors;
-    let text = format!("{}", (amount * 1000.0).round() / 1000.0);
+    let text = format!(
+        "{}",
+        (amount * crate::config::viewport_metrics().readout_precision).round()
+            / crate::config::viewport_metrics().readout_precision
+    );
     let galley = painter.layout_no_wrap(text, FontId::proportional(r.font_px), rgb(c.readout_text));
     let center = tip + Vec2::new(r.offset[0], r.offset[1]);
     let rect = Rect::from_center_size(
@@ -44,7 +48,7 @@ fn readout(painter: &Painter, tip: Pos2, amount: f32) {
         Stroke::new(1.0_f32, rgb(c.readout_stroke)),
     );
     painter.galley(
-        rect.center() - galley.size() * 0.5,
+        rect.center() - galley.size() / 2.0,
         galley,
         rgb(c.readout_text),
     );
@@ -65,8 +69,8 @@ pub fn paint(
     if let Some(d) = moving {
         let axis = d.frame.axes.col(d.handle.axis);
         if let (Some(a), Some(b)) = (
-            view.project(d.frame.origin - axis * 1000.0),
-            view.project(d.frame.origin + axis * 1000.0),
+            view.project(d.frame.origin - axis * crate::config::viewport_metrics().guide_length),
+            view.project(d.frame.origin + axis * crate::config::viewport_metrics().guide_length),
         ) {
             painter.line_segment([a, b], Stroke::new(1.0_f32, rgb(g.colors.guide)));
         }

@@ -28,8 +28,10 @@ impl View<'_> {
 
     /// World units covered by one screen pixel at the depth of `p`.
     pub fn world_per_px(&self, p: Vec3) -> f32 {
-        let depth = (p - self.camera.eye).dot(self.camera.forward()).max(0.05);
+        let depth = (p - self.camera.eye)
+            .dot(self.camera.forward())
+            .max(crate::config::viewport_metrics().min_projection_depth);
         let fov = style().camera.fov_degrees.to_radians();
-        2.0 * depth * (fov * 0.5).tan() / self.size().y
+        2.0 * depth * (fov / 2.0).tan() / self.size().y
     }
 }

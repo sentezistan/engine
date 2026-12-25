@@ -49,7 +49,8 @@ fn axis_param(ray_origin: Vec3, ray_dir: Vec3, origin: Vec3, dir: Vec3) -> Optio
     let d = ray_dir.dot(w0);
     let e = dir.dot(w0);
     let denom = 1.0 - b * b;
-    (denom.abs() > 1e-5).then_some((e - b * d) / denom)
+    (denom.abs() > crate::config::viewport_metrics().parallel_epsilon)
+        .then_some((e - b * d) / denom)
 }
 
 fn screen_angle(from: Pos2, to: Pos2) -> f32 {
@@ -136,7 +137,8 @@ impl Drag {
         };
         let axis = self.handle.axis;
         let dir = self.frame.axes.col(axis);
-        let extent = (self.frame.half[axis] * 2.0).max(1e-4);
+        let extent =
+            (self.frame.half[axis] * 2.0).max(crate::config::viewport_metrics().min_extent);
         let grow = snap.scaling((t - self.start_param) * self.handle.sign);
         let grow = grow.max(config::gizmo().scale.min_size - extent);
         self.amount = grow;
@@ -146,7 +148,7 @@ impl Drag {
         } else {
             (extent + grow) / extent
         }
-        .max(1e-3);
+        .max(crate::config::viewport_metrics().min_scale);
         let anchor = if mods.ctrl {
             self.frame.origin
         } else {

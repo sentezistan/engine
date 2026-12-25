@@ -4,28 +4,41 @@ use crate::perf::Perf;
 use egui::{Color32, FontId, Painter, Rect, Vec2};
 
 pub fn paint(painter: &Painter, rect: Rect, perf: &Perf) {
-    let font = FontId::monospace(11.0);
+    let font = FontId::monospace(crate::config::viewport_metrics().stats_font);
     let lines = perf.lines();
-    let max_width = (rect.width() - 32.).max(1.);
+    let max_width = (rect.width() - crate::config::viewport_metrics().stats_reserved_width).max(1.);
     let galleys: Vec<_> = lines
         .iter()
         .map(|l| {
             let color = if l.warn {
-                Color32::from_rgb(255, 120, 100)
+                crate::ui::rgb(crate::config::viewport_metrics().warning_rgb)
             } else {
-                Color32::from_gray(230)
+                Color32::from_gray(crate::config::viewport_metrics().stats_gray)
             };
             painter.layout(l.text.clone(), font.clone(), color, max_width)
         })
         .collect();
-    let width = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max) + 16.0;
-    let height = galleys.iter().map(|g| g.size().y).sum::<f32>() + 12.0;
+    let width = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max)
+        + crate::config::viewport_metrics().stats_padding_width;
+    let height = galleys.iter().map(|g| g.size().y).sum::<f32>()
+        + crate::config::viewport_metrics().stats_padding_height;
     let panel = Rect::from_min_size(
-        egui::pos2(rect.right() - width - 8.0, rect.top() + 8.0),
+        egui::pos2(
+            rect.right() - width - crate::config::viewport_metrics().stats_margin,
+            rect.top() + crate::config::viewport_metrics().stats_margin,
+        ),
         Vec2::new(width, height),
     );
-    painter.rect_filled(panel, 4.0, Color32::from_black_alpha(170));
-    let mut pos = panel.left_top() + Vec2::new(8., 6.);
+    painter.rect_filled(
+        panel,
+        crate::config::viewport_metrics().stats_radius,
+        Color32::from_black_alpha(crate::config::viewport_metrics().stats_alpha),
+    );
+    let mut pos = panel.left_top()
+        + Vec2::new(
+            crate::config::viewport_metrics().stats_text_x,
+            crate::config::viewport_metrics().stats_text_y,
+        );
     for galley in galleys {
         let h = galley.size().y;
         painter.galley(pos, galley, Color32::WHITE);

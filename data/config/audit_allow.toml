@@ -6,6 +6,36 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-studio/src/gizmo/handles.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Modulo three cycles the orthogonal axes of a 3D frame."
+
+[[allow]]
+file = "crates/sentez-studio/src/gizmo/part_drag.rs"
+kind = "numeric literal"
+value = '3'
+reason = "An oriented box has three local axes."
+
+[[allow]]
+file = "crates/sentez-studio/src/gizmo/settings.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Array length matches the three variants of Pivot."
+
+[[allow]]
+file = "crates/sentez-studio/src/viewport/mod.rs"
+kind = "numeric literal"
+value = '1000\.0'
+reason = "Seconds to milliseconds conversion for extraction timing."
+
+[[allow]]
+file = "crates/sentez-studio/src/viewport/outline.rs"
+kind = "numeric literal"
+value = '[3-8]|12'
+reason = "Box topology uses eight corner indices, twelve edges and the Z bit mask."
+
+[[allow]]
 file = "crates/sentez-studio/src/panels/assets/browser.rs"
 kind = "numeric literal"
 value = '3|4'

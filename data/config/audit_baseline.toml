@@ -602,46 +602,6 @@
 "crates/sentez-studio/src/dock/persist.rs" = [
   "path/asset name: layout.json",
 ]
-"crates/sentez-studio/src/gizmo/drag.rs" = [
-  "numeric literal: 1e-3",
-  "numeric literal: 1e-4",
-  "numeric literal: 1e-5",
-]
-"crates/sentez-studio/src/gizmo/frame.rs" = [
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-]
-"crates/sentez-studio/src/gizmo/handles.rs" = [
-  "numeric literal: 0.55",
-  "numeric literal: 3",
-  "numeric literal: 3",
-]
-"crates/sentez-studio/src/gizmo/paint.rs" = [
-  "numeric literal: 0.5",
-  "numeric literal: 1000.0",
-  "numeric literal: 1000.0",
-  "numeric literal: 1000.0",
-  "numeric literal: 1000.0",
-]
-"crates/sentez-studio/src/gizmo/part_drag.rs" = [
-  "numeric literal: 0.5",
-  "numeric literal: 1.5",
-  "numeric literal: 1e-5",
-  "numeric literal: 1e-5",
-  "numeric literal: 1e-5",
-  "numeric literal: 1e-6",
-  "numeric literal: 3",
-]
-"crates/sentez-studio/src/gizmo/settings.rs" = [
-  "numeric literal: 3",
-]
-"crates/sentez-studio/src/gizmo/view.rs" = [
-  "numeric literal: 0.05",
-  "numeric literal: 0.5",
-]
 "crates/sentez-studio/src/main.rs" = [
   "user-visible text: Sentez Engine Studio",
 ]
@@ -734,66 +694,6 @@
 ]
 "crates/sentez-studio/src/ui/icons.rs" = [
   "numeric literal: 16",
-]
-"crates/sentez-studio/src/viewport/camera_input.rs" = [
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-]
-"crates/sentez-studio/src/viewport/camera_sync.rs" = [
-  "numeric literal: 1.5",
-]
-"crates/sentez-studio/src/viewport/frame_graph.rs" = [
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 3.",
-]
-"crates/sentez-studio/src/viewport/mod.rs" = [
-  "numeric literal: 1000.0",
-]
-"crates/sentez-studio/src/viewport/outline.rs" = [
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 12",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 4",
-  "numeric literal: 4",
-  "numeric literal: 4",
-  "numeric literal: 4",
-  "numeric literal: 5",
-  "numeric literal: 5",
-  "numeric literal: 5",
-  "numeric literal: 6",
-  "numeric literal: 6",
-  "numeric literal: 6",
-  "numeric literal: 7",
-  "numeric literal: 7",
-  "numeric literal: 7",
-  "numeric literal: 8",
-]
-"crates/sentez-studio/src/viewport/stats_overlay.rs" = [
-  "numeric literal: 100",
-  "numeric literal: 11.0",
-  "numeric literal: 12.0",
-  "numeric literal: 120",
-  "numeric literal: 16.0",
-  "numeric literal: 170",
-  "numeric literal: 230",
-  "numeric literal: 255",
-  "numeric literal: 32.",
-  "numeric literal: 4.0",
-  "numeric literal: 6.",
-  "numeric literal: 8.",
-  "numeric literal: 8.0",
-  "numeric literal: 8.0",
-]
-"crates/sentez-studio/src/viewport/transform_tool.rs" = [
-  "numeric literal: 6.",
-  "numeric literal: 6.",
 ]
 "crates/sentez-types/src/color3.rs" = [
   "numeric literal: 255.0",

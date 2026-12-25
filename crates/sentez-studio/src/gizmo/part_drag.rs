@@ -8,7 +8,7 @@ use sentez_render::{camera::Ray, pick::pick, scene::Scene};
 use sentez_types::glam::Vec3;
 
 fn radius(b: PartXf, n: Vec3) -> f32 {
-    (b.rotation.transpose() * n).abs().dot(b.size) * 0.5
+    (b.rotation.transpose() * n).abs().dot(b.size) / 2.0
 }
 fn axes(b: PartXf) -> [Vec3; 3] {
     [b.rotation.x_axis, b.rotation.y_axis, b.rotation.z_axis]
@@ -33,8 +33,8 @@ fn contact(a: PartXf, end: PartXf, b: PartXf) -> f32 {
         for sign in [-1., 1.] {
             let gap = sign * n.dot(b.position - a.position) - r;
             let speed = sign * n.dot(end.position - a.position) + grow;
-            if speed.abs() < 1e-6 {
-                if gap >= -1e-5 {
+            if speed.abs() < crate::config::viewport_metrics().speed_epsilon {
+                if gap >= -crate::config::viewport_metrics().contact_epsilon {
                     return 1.;
                 }
             } else if speed > 0. {
@@ -47,7 +47,7 @@ fn contact(a: PartXf, end: PartXf, b: PartXf) -> f32 {
             return 1.;
         }
     }
-    if lo < -1e-5 || hi <= 0. {
+    if lo < -crate::config::viewport_metrics().contact_epsilon || hi <= 0. {
         1.
     } else {
         lo.clamp(0., 1.)
@@ -111,13 +111,16 @@ impl Neighbours {
                     for sign in [-1., 1.] {
                         let travel = (end.position - a.position).dot(n)
                             + sign * (radius(end, n) - radius(a, n));
-                        if travel.abs() < 1e-5 {
+                        if travel.abs() < crate::config::viewport_metrics().contact_epsilon {
                             continue;
                         }
                         let gap = (b.position - end.position).dot(n)
                             - sign * (radius(b, n) + radius(end, n));
                         let t = 1. + gap / travel;
-                        if gap.abs() < best && (0.0..=1.5).contains(&t) {
+                        if gap.abs() < best
+                            && (0.0..=crate::config::viewport_metrics().snap_travel_limit)
+                                .contains(&t)
+                        {
                             best = gap.abs();
                             factor = t;
                         }
