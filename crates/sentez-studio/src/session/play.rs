@@ -43,6 +43,8 @@ impl EditorSession {
                 }
                 self.play = Some(PlayState {
                     paused: false,
+                    tool: self.tool,
+                    insert_point: self.insert_point,
                     snapshot,
                     runtime,
                     selection: self.selection.clone(),
@@ -53,6 +55,8 @@ impl EditorSession {
                     dirty: self.dirty,
                     history: std::mem::take(&mut self.history),
                 });
+                self.documents.focus = Some(Tab::Viewport);
+                self.documents.keyboard = None;
                 self.discard_cut_vm();
             }
             Err(e) => {
@@ -67,6 +71,8 @@ impl EditorSession {
 
     pub fn stop(&mut self) {
         if let Some(PlayState {
+            tool,
+            insert_point,
             snapshot,
             runtime,
             selection,
@@ -85,8 +91,11 @@ impl EditorSession {
             self.selection = selection;
             self.clipboard = clipboard;
             self.tab = tab;
+            self.tool = tool;
+            self.insert_point = insert_point;
             self.open_scripts = open_scripts;
             self.documents = documents;
+            self.documents.focus.get_or_insert(tab);
             self.dirty = dirty;
             self.history = history;
             self.goto_line = None;

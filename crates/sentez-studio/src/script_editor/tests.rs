@@ -44,6 +44,45 @@ fn typing_reaches_the_instance_and_is_undoable() {
 }
 
 #[test]
+fn play_sees_the_last_keystroke_and_stop_restores_the_document() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut s = EditorSession::new();
+    let id = script(&mut s, "rint('last-edit')");
+    s.open_script(id);
+    s.goto_line = Some((id, 1));
+    frame(&ctx, &mut s, id, vec![]);
+    frame(&ctx, &mut s, id, vec![Event::Text("p".into())]);
+    let selection = s.selection.clone();
+    let tab = s.tab;
+    let tool = s.tool;
+    let point = s.insert_point;
+    for count in 1..=2 {
+        s.play();
+        assert!(s.is_playing());
+        s.tick(0.016);
+        assert_eq!(
+            s.log
+                .lines()
+                .iter()
+                .filter(|l| l.text == "last-edit")
+                .count(),
+            count
+        );
+        s.tool = crate::session::Tool::Move;
+        s.insert_point = sentez_types::glam::Vec3::ONE;
+        s.documents.focus = None;
+        s.stop();
+        assert_eq!(s.documents.focus, Some(tab));
+        assert_eq!(s.selection, selection);
+        assert_eq!(s.tool, tool);
+        assert_eq!(s.insert_point, point);
+        assert!(s.dirty);
+        assert_eq!(source_of(&s, id), "print('last-edit')");
+    }
+}
+
+#[test]
 fn external_changes_replace_the_buffer() {
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);

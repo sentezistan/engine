@@ -29,6 +29,8 @@ pub enum Tab {
 
 pub struct PlayState {
     pub paused: bool,
+    tool: Tool,
+    insert_point: Vec3,
     snapshot: DataModel,
     selection: Vec<InstanceId>,
     clipboard: Vec<(InstanceId, Option<InstanceId>)>,
