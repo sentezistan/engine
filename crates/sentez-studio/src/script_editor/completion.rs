@@ -221,7 +221,9 @@ fn score(label: &str, prefix: &str) -> Option<u8> {
         Some(2)
     } else {
         let mut it = l.chars();
-        p.chars().all(|c| it.any(|x| x == c)).then_some(3)
+        p.chars()
+            .all(|c| it.any(|x| x == c))
+            .then_some(crate::config::editor_defaults().subsequence_rank)
     }
 }
 
@@ -260,7 +262,7 @@ pub fn complete(a: &Analysis, caret: usize, db: &ClassDb, forced: bool) -> Optio
         | ItemKind::Service
         | ItemKind::Class => 1,
         ItemKind::Global => 2,
-        ItemKind::Keyword => 3,
+        ItemKind::Keyword => crate::config::editor_defaults().keyword_rank,
     };
     let mut scored: Vec<(u8, u8, Item)> = items
         .drain(..)
@@ -268,7 +270,11 @@ pub fn complete(a: &Analysis, caret: usize, db: &ClassDb, forced: bool) -> Optio
         .collect();
     scored.sort_by(|x, y| (x.0, x.1, &x.2.label).cmp(&(y.0, y.1, &y.2.label)));
     scored.dedup_by(|x, y| x.2.label == y.2.label);
-    let items: Vec<Item> = scored.into_iter().map(|(_, _, i)| i).take(5000).collect();
+    let items: Vec<Item> = scored
+        .into_iter()
+        .map(|(_, _, i)| i)
+        .take(crate::config::editor_defaults().completion_limit)
+        .collect();
     if items.is_empty() || (items.len() == 1 && items[0].label == prefix) {
         return None;
     }

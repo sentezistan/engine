@@ -59,7 +59,7 @@ fn value_to_ty(db: &ClassDb, cat: ValueCategory, name: &str) -> Ty {
 
 /// Type of the expression `text`, read at token index `at` of the analysed document.
 pub fn eval(text: &str, at: usize, a: &Analysis, db: &ClassDb, depth: usize) -> Ty {
-    if depth > 4 {
+    if depth > crate::config::editor_defaults().inference_depth {
         return Ty::Unknown;
     }
     let chars: Vec<char> = text.chars().collect();

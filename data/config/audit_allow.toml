@@ -6,6 +6,66 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-studio/src/actions/dispatch.rs"
+kind = "path/asset name"
+value = 'file\.(obj|gltf)'
+reason = "Export command identifiers matched by the dispatcher, not asset paths."
+
+[[allow]]
+file = "crates/sentez-studio/src/actions/geometry.rs"
+kind = "numeric literal"
+value = '3|34962|5126'
+reason = "Triangle vertex count and glTF ARRAY_BUFFER and FLOAT enumeration codes."
+
+[[allow]]
+file = "crates/sentez-studio/src/actions/shortcuts.rs"
+kind = "user-visible text"
+value = 'Del|Cmd|Ctrl|Shift|Alt'
+reason = "Shortcut grammar tokens consumed by the parser, not display labels."
+
+[[allow]]
+file = "crates/sentez-studio/src/app.rs"
+kind = "path/asset name"
+value = 'file\.(obj|gltf)'
+reason = "Export command identifiers matched by the event handler, not asset paths."
+
+[[allow]]
+file = "crates/sentez-studio/src/app.rs"
+kind = "numeric literal"
+value = '1000\.0?'
+reason = "Seconds to milliseconds conversion for performance samples."
+
+[[allow]]
+file = "crates/sentez-studio/src/script_editor/analysis.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Parameter list follows the local, function and name tokens."
+
+[[allow]]
+file = "crates/sentez-studio/src/script_editor/lexer.rs"
+kind = "numeric literal"
+value = '17|3'
+reason = "Fixed two-character operator table length and three-character Luau token width."
+
+[[allow]]
+file = "crates/sentez-studio/src/settings.rs"
+kind = "numeric literal"
+value = '1_000_000_000'
+reason = "Nanoseconds per second in the frame interval conversion."
+
+[[allow]]
+file = "crates/sentez-studio/src/ui/fonts.rs"
+kind = "numeric literal"
+value = '3'
+reason = "The embedded font array contains the text, outline and filled faces."
+
+[[allow]]
+file = "crates/sentez-studio/src/ui/icons.rs"
+kind = "numeric literal"
+value = '16'
+reason = "Hexadecimal radix for Unicode glyph code points."
+
+[[allow]]
 file = "crates/sentez-studio/src/bench/mod.rs"
 kind = "numeric literal"
 value = '1000\.0'

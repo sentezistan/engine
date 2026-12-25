@@ -12,6 +12,7 @@ macro_rules! embedded_toml {
 }
 
 mod class_icons;
+mod editor_defaults;
 mod explorer;
 mod gizmo;
 mod icon_colors;
@@ -36,6 +37,7 @@ mod viewport_metrics;
 mod widget_metrics;
 
 pub use class_icons::class_icon;
+pub use editor_defaults::editor_defaults;
 pub use explorer::explorer;
 pub use gizmo::gizmo;
 pub use icon_colors::ribbon_icon_color;

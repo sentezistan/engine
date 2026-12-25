@@ -76,16 +76,17 @@ impl RenderSettings {
     ) -> sentez_render::gpu::QualityLevel {
         let mut level = base.clone();
         level.name = self.level_name(software).to_string();
-        match self.shadow_map.as_str() {
-            "512" => level.shadow_map = 512,
-            "1024" => level.shadow_map = 1024,
-            "2048" => level.shadow_map = 2048,
-            "4096" => level.shadow_map = 4096,
-            _ => {}
+        let labels = crate::config::settings_labels();
+        if labels.shadow_map.choices.contains(&self.shadow_map) {
+            level.shadow_map = self.shadow_map.parse().unwrap_or(level.shadow_map);
         }
         match self.msaa.as_str() {
             "Off" | "1" => level.msaa = 1,
-            "4x" => level.msaa = 4,
+            choice if labels.msaa.choices.contains(&self.msaa) => {
+                if let Some(samples) = choice.strip_suffix('x') {
+                    level.msaa = samples.parse().unwrap_or(level.msaa);
+                }
+            }
             _ => {}
         }
         level

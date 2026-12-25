@@ -110,7 +110,7 @@ impl EditorSession {
             tab: Tab::Viewport,
             documents: Default::default(),
             open_scripts: Vec::new(),
-            insert_point: Vec3::new(0.0, 4.0, 0.0),
+            insert_point: Vec3::new(0.0, crate::config::editor_defaults().insert_height, 0.0),
             snap: Snap::default(),
             pivot: Pivot::parse(&config::gizmo().defaults.pivot),
             focus_request: false,

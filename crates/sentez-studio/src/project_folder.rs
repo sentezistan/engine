@@ -4,8 +4,6 @@ use std::{
     path::{Path, PathBuf},
 };
 const META: &str = "project.sentez";
-const PLACE: &str = "game.snplace";
-const DIRS: [&str; 3] = ["assets", "scripts", ".sentez"];
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Manifest {
     version: u32,
@@ -18,12 +16,13 @@ pub fn resolve(root: &Path) -> io::Result<PathBuf> {
     let meta: Manifest = serde_json::from_slice(
         &fs::read(root.join(META)).map_err(|e| io::Error::other(format!("{META}: {e}")))?,
     )?;
-    let place = root.join(PLACE);
+    let place = root.join(&crate::config::editor_defaults().place_file);
     if meta.version != 1
         || meta.name.trim().is_empty()
         || !place.is_file()
         || place.is_symlink()
-        || DIRS
+        || crate::config::editor_defaults()
+            .project_dirs
             .iter()
             .any(|d| !root.join(d).is_dir() || root.join(d).is_symlink())
     {
@@ -74,7 +73,11 @@ pub fn create(
         .filter(|p| resolve(p).ok().as_deref() == source);
     if let Some(p) = from {
         let base = p.canonicalize()?;
-        if DIRS.iter().any(|d| root.starts_with(base.join(d))) {
+        if crate::config::editor_defaults()
+            .project_dirs
+            .iter()
+            .any(|d| root.starts_with(base.join(d)))
+        {
             return Err(io::Error::other(sentez_types::text::get(
                 "studio_project_folder.choose_a_location_outside",
             )));
@@ -82,7 +85,7 @@ pub fn create(
     }
     fs::create_dir(&root)?;
     let result = (|| {
-        for d in DIRS {
+        for d in &crate::config::editor_defaults().project_dirs {
             fs::create_dir(root.join(d))?;
             if let Some(p) = from {
                 if d != ".sentez" {
@@ -90,7 +93,7 @@ pub fn create(
                 }
             }
         }
-        sentez_project::place::save(dm, &root.join(PLACE))
+        sentez_project::place::save(dm, &root.join(&crate::config::editor_defaults().place_file))
             .map_err(|e| io::Error::other(e.to_string()))?;
         fs::write(
             root.join(META),
@@ -116,7 +119,7 @@ pub fn remember(file: &Path, path: PathBuf) -> io::Result<()> {
     let mut list = recent(file);
     list.retain(|v| *v != path);
     list.insert(0, path);
-    list.truncate(15);
+    list.truncate(crate::config::editor_defaults().recent_limit);
     if let Some(p) = file.parent() {
         fs::create_dir_all(p)?;
     }
