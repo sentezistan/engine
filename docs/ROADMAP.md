@@ -1,135 +1,43 @@
-# Roadmap
+# Studio iş sırası
 
-Legend: ✅ done and tested · 🟡 partial · ⬜ planned. Measured with `sentez parity` and `scripts/check.sh`.
+[Ürün hedefi](PLAN.md) · [Mevcut yetenekler](GAPS.md) · [Rustudio davranış örnekleri](REFERENCE.md) · [Eski kilometre taşları](archive/ROADMAP.md)
 
-| M | Milestone | Status | Notes |
-|---|---|---|---|
-| M0 | Foundations: types, reflection, DOM, undo, Luau core, project format, templates, exe packing, editor skeleton, player, CLI | ✅ | 37/3186 reflected functions implemented (`sentez parity`, unchanged since M0) |
-| UI | Editor chrome ported from the reference layout: menu bar, top row + tabs, ribbon, egui_dock panels (Explorer / Properties / Output), Tabler icons, Studio-dark palette, headless screenshots | 🟡 | see docs/UI-PARITY.md |
-| UI-A | Viewport and script navigation, open document layout, caret and scroll | ✅ | keyboard, layout and headless shared-leaf tests; live drag unverified |
-| UI-G | Floating bounds, dialog dismissal, title and dock appearance | 🟡 | native separate-window Pop Out differs |
-| UI-B | Ribbon and panel alignment, property filters and status metrics | 🟡 | reference capture requires pkg-config and ALSA; see UI-PARITY for gaps |
-| M1 | wgpu renderer (depth buffer, PBR materials with CC0 pack, shadows, sky/atmosphere, MSAA, transparency, Neon/Glass), egui_wgpu viewport | ✅ | `sentez_render::gpu`, see docs/RENDERER.md. Verified on lavapipe (headless + real window); not on a hardware GPU. Not in scope yet: clouds, water, light grid, HSR, occlusion |
-| M2 | `.rbxl/.rbxm/.rbxlx` import, Rojo-style project folders, path-based Instance refs in `.snplace` | ⬜ | file formats only, no network |
-| M3 | Physics (rapier3d): anchoring, collisions, `Touched`, joints/constraints, `Raycast`, spatial queries, collision groups | ✅ | `crates/sentez-physics`, checklist below |
-| M4 | Players, Character, Humanoid (own controller), Camera, UserInputService/ContextActionService, Animator/Motor6D, own R15/R6 default avatar | 🟡 | Players, avatar, Humanoid, camera, input, default controls and obby done (GAPS §C, CHARACTER.md); Animator/AnimationTrack/Animate still open |
-| M5 | Client/Server VMs, RemoteEvent/RemoteFunction, replication filtering; then UDP networking for dedicated servers | ⬜ | |
-| M6 | GUI: ScreenGui/Frame/TextLabel/ImageLabel/Buttons, UILayouts, Billboard/SurfaceGui | ⬜ | |
-| M7 | TweenService, audio (Sound/SoundService), local DataStores, HttpService, ParticleEmitter, Terrain, Lighting effects | ⬜ | |
-| M8 | Editor parity: Move/Scale/Rotate gizmos (🟡 implemented and unit-tested, see UI-PARITY), egui_dock layout, Toolbox (local library), terrain editor, plugin API, luau-lsp | 🟡 | Explorer, Properties, Output, script editor, Move tool exist |
-| M9 | Distribution: `.snpak` assets, Windows/Linux/macOS targets, Steamworks feature + `SteamService`, icons/metadata | 🟡 | single-file exe packing works |
-| M10 | Fidelity tooling: screenshot diffs vs references, `MECHANICS.md`-style tables, benchmarks | ⬜ | |
+**Sıradaki iş S1.** Aşağıdaki kutular kabul senaryolarının durumunu gösterir. Bazı alt davranışlar zaten mevcut. Her işe karşılık gelen testleri bulup eksik senaryoyu ekleyerek başla. Geçen davranışı yeniden yazma.
 
-| S | Own schema (`data/schema`), no Roblox dump | ✅ | `docs/SCHEMA.md`; `crates/sentez-reflection/tests/schema.rs` |
-| I | `sentez-import`: glTF 2.0 / OBJ, skins, clips, validation | 🟡 | importer layer tested on UAL1 (65 joints, 43 clips); Studio import command, MeshPart instances, collision, instancing, GPU skinning not done (`docs/ASSETS.md`) |
-| C | Default character: UAL1 mannequin asset + retarget table, feel presets | 🟡 | assets and `rig.toml` in `data/characters/default`, `character_feel.toml` with tests; skinned avatar, Animator/AnimationTrack, new animations, tuning panel, module split not done |
+## 1 · Düzenleme ve Play güvenilirliği
 
-## Known limitations today
-* The Studio viewport uses the wgpu renderer (CPU reference renderer for headless shots): one directional light, no clouds/water, no point lights. Parts are Block/Ball/Cylinder/Wedge only (MeshPart/Union draw as blocks).
-* Physics runs only in Play (the editor never simulates; Stop restores the snapshot). No Character/Humanoid. No GUI objects.
-* `require` cannot yield at module top level. Server/client are one VM.
-* Instance-reference properties (`Ref`) are not saved yet.
-* Undo of Play-mode edits is not implemented. Docking is persistent with floating windows (UI-PARITY phase 1); the Explorer and script editor were rebuilt (phases 2 and 3). UI phase 4 and the wgpu renderer (phase 5) are still open. Milestones M1 (wgpu) onwards have not been started in this session.
+- [ ] **S1 · Play öncesi son değişikliği koru.** Bir betik sekmesinde son satırı değiştirip odağı başka yere taşımadan Play'e bas. Yeni satır ilk çalıştırmada etkili olsun. Stop sonrasında son düzenleme, kaydedilmemiş durum ve seçim geri gelsin. İkinci Play'de olay bağlantıları çoğalmasın. Normal Stop, başlangıç hatası ve süre bütçesi aşımını ayrı sınayarak başla. İlgili yerler [belgeler](../crates/sentez-studio/src/dock/documents.rs), [oturum](../crates/sentez-studio/src/session/play.rs) ve [oturum testleri](../crates/sentez-studio/src/session/tests.rs).
+- [ ] **S2 · Giriş sahipliği.** S1 sonrasında sağ tuşla kamerayı döndürürken sekme değiştir, pencere odağını kaybet ve Stop'a bas. Her durumda imleç serbest kalsın. Betik yazarken Delete sahne nesnesini silmesin. Explorer'da F2 tüm adı seçsin, Escape değişikliği iptal etsin. Edit ve Play için aynı olay dizisini sınayarak iki kez işlenen girişi yakala.
+- [ ] **S3 · Kaydetme ve kurtarma.** Desteklenmeyen alt ağaç, özellik ve bunlara giden referanslarla bir dosya oluştur. Bilinen bir özelliği değiştir, kaydet ve yeniden aç. Kayıpsız durumda uyarı sürsün. Kaybolacak veri veya başarısız yazma varsa orijinal dosyanın baytları değişmesin. Ardından ayrı kurtarma kopyası, zaman damgası ve açık kullanıcı seçimiyle geri yükleme ekle. [Proje biçimi](PROJECT.md) ve [kaydetme kodu](../crates/sentez-studio/src/session/persistence.rs).
 
-## Phase A (feedback)
+**Geçiş koşulu** · Aynı oturumda düzenle → Play → Stop → geri al → yinele → kaydet → yeniden aç zinciri ikinci kez de aynı sonucu verir. Gerçek pencere odak testi ayrıca kaydedilir.
 
-| Item | Status |
-|---|---|
-| Feedback list | The "GERİ BİLDİRİM" section of the task was still the placeholder `<BURAYA yazacağım...>`; there were no items to fix. Nothing was invented. |
+## 2 · İlk çalışan oyun arayüzü
 
-## Phase C checklist: Physics (M3)
-
-| Item | Status |
-|---|---|
-| rapier3d world mirrored from Workspace (`PhysicsWorld::sync/step`), fixed 240 Hz steps, accumulator capped by `max_substeps_per_frame` | done (unit + Luau tests) |
-| Anchored / unanchored bodies, gravity from `Workspace.Gravity` + `GravityDirection`, `FallenPartsDestroyHeight` | done (tests: fall + rest on floor, zero gravity, anchored stays) |
-| Shapes: Block, Ball, Cylinder (X axis), Wedge (convex hull), MeshPart/Union as blocks (renderer does the same) | done |
-| Collision: `CanCollide` (false = sensor, still touches), `CanTouch`, `CanQuery`, `Massless` flag read | done (`Massless` is read but does not change mass yet) |
-| `Touched` / `TouchEnded` fired in Luau, `GetTouchingParts` | done (`physics_raycast_touched_and_gravity`) |
-| Welds: `Weld`, `ManualWeld`, `Motor6D`, `Motor`, `Snap` (fixed joint at `C0`/`C1`, Part1 snapped on start), `WeldConstraint` | done (weld test); Motor6D `Transform` animation is Phase D |
-| Constraints: `HingeConstraint` (limits, motor, servo), `BallSocketConstraint` (twist limits), `PrismaticConstraint`/`CylindricalConstraint` (limits, motor, servo), `SpringConstraint`, `RopeConstraint`, `RodConstraint`, `NoCollisionConstraint` | done (hinge swing + no-collision tested; the others are built through the same path, **not individually simulated in tests**; `Ball` cone `UpperAngle` limit is not applied) |
-| `Workspace:Raycast` / `Blockcast` / `Spherecast` / `Shapecast` / `GetPartBoundsInBox` / `GetPartBoundsInRadius` / `GetPartsInPart` / `ArePartsTouchingOthers` / `BulkMoveTo` / `StepPhysics` | done (Rust + Luau tests) |
-| `RaycastParams`, `OverlapParams`, `RaycastResult`, `PhysicalProperties` datatypes (filter lists with descendants, Include/Exclude, `CollisionGroup`, `RespectCanCollide`, `MaxParts`) | done; `IgnoreWater` is stored, water does not exist yet |
-| Collision groups: `PhysicsService` / `WorldRoot` Register/Unregister/Rename/SetCollidable/AreCollidable/IsRegistered/GetRegistered/GetMax, 32-group limit | done (tests); groups are runtime-only, not saved in the place yet |
-| `AssemblyLinearVelocity` / `AssemblyAngularVelocity` read and write, `CFrame` writes teleport | done (test) |
-| `CustomPhysicalProperties` + material density/friction/elasticity table (`data/config/physics.toml`) | done |
-| `BasePart`: `GetMass`, `ApplyImpulse`, `ApplyImpulseAtPosition`, `ApplyAngularImpulse`, `GetConnectedParts`, `GetJoints`, `GetNoCollisionConstraints`, `CanCollideWith`, `GetVelocityAtPosition`, `IsGrounded`, network-ownership methods (bookkeeping only), `Resize`, `GetClosestPointOnSurface`; `PVInstance:GetPivot/PivotTo` | done (Luau tests for several; `Resize`, `GetClosestPointOnSurface`, `GetJoints` are not covered by a test) |
-| `Workspace:CalculateJump*`, `GetNumAwakeParts`, `GetServerTimeNow` | done |
-| Sleeping + determinism | done: rapier sleeping, `enhanced-determinism`, fixed-step test compares two runs bit-for-bit |
-| Play simulates, editor does not, Stop restores | done (`play_simulates_physics_and_stop_restores_the_scene`) |
-| Frame time | not measured in a real window; 6 bodies at 240 Hz step in well under 1 ms in tests (no benchmark harness yet) |
-
-## Phase I (API parity) so far
-
-`sentez parity` now reports the percentage (`Roblox API functions implemented: N/3186 (x%)`). Added in this round, each with a Luau test:
-`Instance` (FindFirstDescendant, GetDebugId, GetActor, IsPropertyModified, ResetPropertyToDefault), `Model` (GetBoundingBox, GetExtentsSize, MoveTo, TranslateBy), `HttpService` (JSONEncode/Decode (+Async), UrlEncode, GenerateGUID, GetHttpEnabled; requests fail with Roblox's "Http requests are not enabled" or `HttpError: ConnectFail`, never touching a network), `RunService` (BindToRenderStep, UnbindFromRenderStep, GetPhysicsStepId, IsResimulating, IsRunMode, IsTeamTest), and the physics members listed under Phase C.
-
-| Item | Status |
-|---|---|
-| Parity percentage in the report | done |
-| Each implemented member has a Luau test | done for the groups above |
-| Parity toward 100 % (3186 reflected functions) | **not done**: well under 5 %; the remaining long tail (Players, Humanoid, UserInputService, TweenService, Terrain, ...) is open |
-| Errors reaching scripts carry mlua's `runtime error:` prefix and a traceback inside `pcall` | **open** (known fidelity gap; Roblox shows the bare message) |
-| `Vector3` / `CFrame` components print with f32 noise (`0.10000000149`) where Roblox prints `0.1` | **open** |
-
-## Phase status
-
-Next: physics and render behaviour checks, then side-by-side editor captures and M4 character/Humanoid/input. M1 now uses a 2 MiB offline Sky panorama alongside analytic atmosphere (RENDERER.md).
-
-| Phase | Status |
-|---|---|
-| B UI 4.1–4.4 | implemented; desktop comparison pending |
-| D  Players / Humanoid / Camera / input / Animator / default avatar | not started |
-| E  GUI classes and rendering | not started |
-| F  Toolbox, terrain editor, plugin API, type analysis | not started |
-| G  rbxl/rbxm/rbxlx import, Rojo folders, saved Ref properties, TweenService, Sound, DataStore, particles, Lighting effects | not started |
-| H  Client/Server VMs, UDP networking, `.snpak`, Steamworks, screenshot diffs, benchmarks | not started |
-
-## Phase 0 checklist (scan and debts)
-
-| Item | Status |
-|---|---|
-| 0a Reference scan written to `docs/GAPS.md` (Roblox-bound items separated) | done as a module-level survey, not a line-by-line read of 559k lines; GAPS.md says so |
-| 0a Every non-Roblox gap implemented | **not done**: only the items marked done in GAPS.md (this session ran out of its tool budget; the rest is listed as open there) |
-| 0b `Workspace.Camera` in Explorer / Properties, `workspace.CurrentCamera` returns it | done (unit-tested) |
-| 0b Edit mode: editor camera <-> Camera CFrame/Focus both ways; Play: viewport follows the Camera instance | done (unit-tested; Play viewport not looked at in a real window) |
-| 0b `FieldOfView` drives the editor view | not done (editor camera uses the style constant 70 = Studio default) |
-| 0b Templates Baseplate / Classic Baseplate / Flat Terrain / Empty with Camera, Terrain, Lighting children as Studio | done (tested). Flat Terrain has no voxels (no terrain yet); Roblox-hosted textures omitted |
-| 0b File > New template picker | done; tested with all four built-ins |
-| 0c Simulation tests for BallSocket, Prismatic, Cylindrical, Spring, Rope, Rod | done |
-| 0c `Massless` affects mass | done (tested) |
-| 0c Collision groups saved/loaded in `.snplace` | done (tested, incl. Luau `PhysicsService` after load) |
-| 0c Physics benchmark | done, below |
-| 0d Roblox error text incl. `pcall` / `xpcall` | done (tested); stack block not emitted |
-| 0d `%g` output of Vector3 / Vector2 / CFrame / Color3 / UDim | done (tested) |
-
-### Physics benchmark (`cargo run --release -p sentez-physics --example bench`)
-
-2 vCPU sandbox, boxes of 2 studs dropped as a grid on a floor, 300 frames of 1/60 s (four 240 Hz sub-steps per frame):
-
-| boxes | mean ms | p95 ms | max ms |
-|---|---|---|---|
-| 100 | 1.14 | 2.00 | 2.23 |
-| 500 | 9.71 | 13.73 | 15.39 |
-| 1000 | 22.03 | 28.15 | 38.31 |
-| 2000 | 45.81 | 56.33 | 64.51 |
-
-Up to about 500 simultaneously awake dynamic parts the step fits a 60 fps frame on this machine; 1000 does not. Nothing has been optimised yet (no island-level sleeping tuning, no stepping-rate scaling).
-
-## Phase 1 (UI), Phase 2 (M4 player/character/camera) and Phase 3
-
-UI 4.1–4.4 implemented; live input feel and the reference screenshot sweep remain unverified. See `UI-PARITY.md` for the tested scope and `GAPS.md` C–E for future work. M4 status: see GAPS §C.
-
-## Local editor quality pass after build-12
-
-| Area | Verified implementation | Verification boundary |
+| Sıra | Beklenen çıktı | Kabul testi |
 |---|---|---|
-| Projects | Home, native dialogs, templates, local folders, recent files, validation and legacy conversion | Folder round trips and unsaved guard tested; native desktop dialogs need interactive verification |
-| Character | Forkable default sources, placement, Play isolation and camera tracking | Headless Play, obby, tilted pad, override and Stop tests; physical input feel unverified |
-| Sky | Data-defined IDs and GPU layers | Reflected rows and Mesa pixel comparison; CPU path differs |
-| Assets | Local catalog, preview, usage, copy/import and picker | Round trip tested for images; mesh/audio inventory is not playback |
-| Data audit | Generated identifiers and CI check | Limited to documented scanner scope |
-| Editor | Server Run, Pause, cloned GUI and pack, command pruning | Single VM, not complete Studio parity |
-| Performance | Cached rows and merged properties | See PERF.md; no hardware GPU measurement |
+| G1 · S1 sonrası | ScreenGui, Frame ve TextLabel için ebeveyne göre konum, boyut, AnchorPoint, görünürlük, kırpma ve katman sırası | İki pencere boyutunda beklenen dikdörtgenleri sayısal karşılaştır. İç içe kırpılan öğe sınırın dışında çizilmesin. |
+| G2 · G1 + S2 | TextButton, Luau tıklama olayı ve giriş yönlendirme | Üstteki etkin düğme bir kez tetiklensin. Arkadaki dünya aynı basışı almasın. Odağı kaybetmek veya düğmeyi gizlemek basılı durumu temizlesin. |
+| G3 · G2 | Studio içinde GUI seçme, taşıma, boyutlandırma | Sabit kenar kaymasın. Escape başlangıç değerini geri getirsin. Bir sürükleme tek Undo adımı olsun. Properties, Explorer ve çizim eşleşsin. |
+| G4 · G2 | UIListLayout, UIPadding ve ScrollingFrame | Listedeki düğme üzerinden başlayan kaydırma tıklama üretmesin. Bir öğeyi iki kök arasında taşımak eski ve yeni görünümü güncellesin. |
 
-Next milestones remain original animation, GUI, service coverage and code editor parity. Do not infer a published release from this document; verify the workflow's actual artifacts.
+İlk uygulamada yerleşim için basit, önbelleksiz bir yol tut. [GUI tanımlarını](../crates/sentez-reflection/src/classes/gui.rs) ve [PlayerGui oluşturma akışını](../crates/sentez-luau/src/gameplay/players.rs) kullan. Yerleşim sonuçları çizim ve isabet testinin ortak girdisi olsun. DOM içine egui veya Luau bağımlılığı ekleme. Olayları mevcut sinyal sistemi üzerinden ilet.
+
+## 3 · Yerel içerik ve örnek oyun
+
+- [ ] **A1 · Proje içeriği.** S3 sonrası Asset Manager ve runtime için ortak yerel çözümleme oluştur. İlk kapsam PNG/JPEG ve ImageLabel. Aynı görseli iki nesnede kullan, değiştir, geri al, proje klasörünü taşı ve yeniden aç. Eksik dosya açıklayıcı tanı üretsin. Kök dışına çıkan yollar ve sembolik bağlantılar reddedilsin. [Mevcut dosya kuralları](../crates/sentez-studio/src/panels/assets/files.rs).
+- [ ] **D1 · Kontrol noktalı parkur.** S1–S3, G1–G3 ve A1 sonrasında [Obby](../examples/obby) tabanlı ayrı örnek oluştur. Sayaç, yeniden doğma, sıfırlama ve görsel simgeyi [kabul senaryosuna](PLAN.md) göre doğrula. G4 uzun liste gereken oyunlar için ayrı kalabilir.
+- [ ] **D2 · Kalite kontrolü.** Aynı sahnede ilk açılış, hareketsiz kare, kamera hareketi, Play başlangıcı ve Stop sürelerini ayrı kaydet. Çözünürlük, sahne boyutu, donanım ve arka ucu belirt. Önceki ölçümle aynı koşullarda medyan ve p95 karşılaştır. [Performans notları](PERF.md).
+
+## 4 · Parkurdan sonraki sıra
+
+1. TweenService ile iptal edilebilir düğme ve kapı geçişleri. Aynı özelliğe ikinci geçiş başlayınca ilkinin sonlanma olayını sına.
+2. Yerel ses, ses düzeyi, döngü ve Stop temizliği. Tekrar Play önceki sesi taşımamalı.
+3. Yakınlık etkileşimi, NPC hareketi ve yerel ilerleme kaydıyla ikinci örnek oyun. Oyuncu kaydını düzenlenen proje dosyasından ayır.
+
+## Her değişiklikte
+
+- Regresyon testi, kapsam sınırı ve ilgili belge birlikte güncellenir. CI sonuçları ile elle yapılan kontroller ayrı yazılır.
+- Görsel değişikliklerde aynı kamera ve ölçüde önce/sonra görüntüsü kullan. Giriş sorunları için olay sırasını da kaydet.
+- Gömülü değer bütçesini yükseltme. Kalan borcu ilgili modül üzerinde çalışırken düşür. Kaynak [audit_baseline.toml](../data/config/audit_baseline.toml).
+- API kapsamını işlev bazında takip et. Yeni yansıma kaydının testini çalışan Luau çağrısından ayrı tut.

@@ -1,5 +1,7 @@
 # Editor UI parity
 
+These are historical, area-specific observations. For current tasks use the [Studio roadmap](ROADMAP.md) and [reference review](REFERENCE.md).
+
 Reference: github.com/rustudio-org/rustudio (`src/studio_ui.rs`, `studio_ribbon.rs`, `panels.rs`, `theme.rs`,
 `class_icons.rs`). Roblox-bound parts (account, Toolbox, cloud, Team Create, publishing) are not ported.
 Check with `scripts/shots.sh` and compare `shots/*.png` against the reference screenshot.

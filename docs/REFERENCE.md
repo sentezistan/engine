@@ -1,67 +1,43 @@
-# Reference tracking (rustudio)
+# Rustudio davranış incelemesi
 
-The reference project is <https://github.com/rustudio-org/rustudio>. We do not copy its code
-(GPL-3.0): we read its behaviour, its data tables and its measurements, then write our own code.
-Numeric constants and colour values are facts, not code — those may be taken.
+[İş sırası](ROADMAP.md) · [Sentez durum incelemesi](GAPS.md) · [Eski tarama ve izleme notları](archive/REFERENCE.md)
 
-Roblox's own behaviour is the higher authority: where the reference is wrong, Sentez follows Roblox.
+## İnceleme kapsamı
 
-## Pin
+İncelenen kaynak [rustudio-org/rustudio @ 560adf00](https://github.com/rustudio-org/rustudio/commit/560adf0084159505a94939c752dbe4f9b1ed5bae). [Workspace](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/Cargo.toml#L5) sürümü 0.11.4, lisans tanımı `GPL-3.0-only`. Sentez'in [workspace tanımı](../Cargo.toml) `MIT OR Apache-2.0`. Bu çalışmada kaynak kod, varlık ve bağımlılık taşınmadı.
 
-| Field | Value |
+Bu tarama seçili kaynak dosyalarına ve regresyon testlerine dayanıyor. Rustudio çalıştırılmadı. Aşağıdaki senaryolar Sentez için öneridir. Bir referans testinin varlığı Sentez'in o davranışı desteklediği anlamına gelmez.
+
+## İlk uygulanacak davranışlar
+
+| Sentez işi | Rustudio'daki kanıt | Sentez'e uyarlama |
+|---|---|---|
+| S1 | [Play hemen öncesi düzenleme](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-player/src/play_worker.rs#L5752) ve [bozuk betikle çıkış](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-player/src/play_worker.rs#L5791) | Son düzenlemeyi belge tamponundan al, oyun denemesinin başlangıç durumunu bundan sonra yakala. Stop ve hata dönüşünü aynı durumla karşılaştır. |
+| S2 | [Delete tuşunun sahibi](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/src/play_tools.rs#L1198) ve [aracın geri gelmesi](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/src/play_tools.rs#L798) | Metin, oyun ve sahne seçimi aynı tuşu birlikte tüketmesin. Son aktif düzenleme aracını Stop sonrası doğrula. |
+| S2 | [F2 ile ad seçimi](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/src/explorer.rs#L2301) ve [imleç ve yineleme geçmişi](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/src/script_editor.rs#L6572) | F2 sonrası ilk tuş adı değiştirsin. Sadece imleci hareket ettirmek Undo kaydı üretmesin veya Redo geçmişini silmesin. |
+| G1 | [isabet alanı](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui.rs#L3958) ve [döndürülmüş kırpma](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui_walk.rs#L11340) | Çizim sırasını, görünür bölgeyi ve öğe kimliğini birlikte üret. Önce eksen hizalı örnekleri geçir. Döndürülmüş öğeleri ayrı test et. |
+| G2 | [dünya üzerinde başlayan basış](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-player/src/play_game.rs#L6241) ve [GUI üzerinde başlayan basış](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-player/src/play_game.rs#L6290) | Basışı alan hedefi düğme bazında sakla. İmleç panelden çıksa da bırakma veya iptal doğru hedefe gitsin. Dünyada fazladan tıklama oluşmasın. |
+| G2 | [odak ve metin girişi](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui_input.rs#L11080) ve [hover temizliği](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui_input.rs#L10569) | Pencere odağı veya görünürlük kaybında basılı ve üzerine gelinmiş durumları temizle. TextBox eklenirken metin girişini de kapat. |
+| G3 | [sürükleme iptali](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/src/gui_gizmo.rs#L1254) ve [AnchorPoint ile boyutlandırma](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/src/gui_gizmo.rs#L2561) | Sürükleme başındaki değerleri sakla. Hareketi başlangıçtan hesapla. İptalde geri yükle, bitişte geçmişe tek işlem ekle. |
+| G4 | [düğme üstünde kaydırma](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui_input.rs#L11228) ve [iki kök arasında taşıma](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui_walk.rs#L11431) | Kaydırma başladığında aday tıklamayı iptal et. Taşıma işleminde eski ve yeni kökün yerleşimlerini yeniden hesapla. |
+| A1 | [aynı kaynağa birden çok referans](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-core/src/local_assets.rs#L997) | Yerel görselin tüm kullanımlarını bul. Değiştirmeyi tek işlem olarak geri al ve yeniden açarak doğrula. Bulut yükleme akışını dışarıda bırak. |
+| D2 | [viewport boyut değişimi](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-player/src/game_view.rs#L9376) ve [önbellek karşılaştırması](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui_perf_bench.rs#L751) | Panel sınırı sürüklenirken hedef oluşturma sayısını ölç. Önbellek açıldığında konum, boyut, kırpma ve seçilen hedefin aynı kaldığını doğrula. |
+
+## Mimari kararlar
+
+**Play.** Rustudio'nun işçi ve istemci yönetimi daha geniş bir problem çözüyor. Sentez'de önce [mevcut oturumun](../crates/sentez-studio/src/session/play.rs) kopyala ve geri yükle davranışını sınayacağız. Luau tek iş parçacığında kalacak. Ayrı sunucu veya ağ katmanı bu işin önkoşulu değil.
+
+**GUI.** İlk denemede her karede yerleşimi hesapla. Aynı konumda çakışan iki düğme, dışarı taşan çocuk ve gizlenen ebeveyn içeren küçük bir sahneyi doğruluk ölçütü olarak tut. Maliyet ortaya çıktığında [kaydırma](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui_perf_bench.rs#L381) ve [üzerine gelme](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-engine/src/gui_perf_bench.rs#L416) örneklerindeki gibi ayrı iş yükleri kullan. Önbelleği ancak eşdeğerlik testiyle ekle.
+
+**Varlıklar.** [Rustudio varlık işleme kuyruğu](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-core/src/asset_work.rs#L1) ayrıştırma maliyetini çizimden ayırıyor. Sentez'de önce yerel yol, dosya türü ve eksik içerik davranışını tek yerde tanımla. Büyük dosyada takılma ölçülürse yalnız dosya okuma ve çözümlemeyi arka plana taşı. DOM değişikliklerini ve Luau olaylarını ana akışta uygula.
+
+## Referans takibi
+
+Aşağıdaki değerler [ref-diff.sh](../scripts/ref-diff.sh) için son genel tarama başlangıcıdır. Üstteki seçili inceleme tüm ara değişiklikleri kapsamadığından izleme başlangıcı korunmuştur.
+
+| Alan | Değer |
 |---|---|
 | Reference version tag | **v0.10.4** |
-| Reference commit | **`a57bc23aa2986722035f63904c1fd911c470c554`** (the commit `v0.10.4` points at; release published 2026-12-10T02:57Z) |
-| Reference `main` at the same moment | `a57bc23aa2986722035f63904c1fd911c470c554` (tag commit; prior hash `3a245105` was replaced in upstream history recovery) |
-| Scanned on | 2026-12-10 |
-| `docs/GAPS.md` baseline | latest scan is the pin above; the earlier `GAPS.md` survey did **not** record a reference commit, so which commit it was based on is **indeterminate** (it is known to predate v0.8.2) |
-| Workspace checkout | full clone at `../ref/rustudio` (never shallow), `git pull` before every session |
+| Reference commit | **`a57bc23aa2986722035f63904c1fd911c470c554`** |
 
-Earlier releases for context: v0.10.0 (2026-12-06), v0.10.2 (2026-12-08), v0.10.3 (2026-12-09),
-v0.10.4 (2026-12-10). The project ships several releases per week.
-
-## Sync method
-
-```sh
-git -C ../ref/rustudio pull --ff-only          # or clone it once, fully, from the repository root
-scripts/ref-diff.sh                             # commits since the pinned hash, grouped, Markdown
-```
-
-`scripts/ref-diff.sh` reads the pin from the table above, lists every commit between it and
-`origin/main` (message, date, changed paths), groups them by area (ui / gizmo / properties /
-explorer / script editor / render / physics / engine / other) and writes Markdown to stdout
-(`OUT=file.md` writes it to a file). It exits non-zero when it cannot resolve the pin, so a broken
-pin is noticed.
-
-`.github/workflows/reference-watch.yml` runs the script weekly and on demand. If the reference
-moved, it opens or updates a single open issue labelled `reference-sync`, with one section per
-release tag (the commits between tags, summarised).
-
-## Sync session (in this order)
-
-1. `git -C ../ref/rustudio pull --ff-only` and `scripts/ref-diff.sh`.
-2. Classify every commit: **feature** / **bug fix** / **Roblox-bound, skip** (account, cloud,
-   Team Create, marketplace, mobile store, Roblox asset download — the skip list in `GAPS.md` §A).
-3. Add what the engine side needs to `docs/GAPS.md`, with the commit that motivated it.
-4. Implement, one item per commit, each with a test; `scripts/check.sh` green before the push.
-5. Move the pin in the table above to the commit that was actually scanned, with its tag read from
-   the API (`releases/tags`), never typed from the release notes.
-
-## Out of scope (kept out of the engine on purpose)
-
-Roblox account sign-in and avatar, Open/Save/Publish to Roblox, Team Create, Toolbox cloud
-catalogue, plugin marketplace, Roblox-hosted AI assistant, `rbxassetid://` resolution, cloud MCP,
-Roblox asset downloads, mobile platform bridges (Android/iOS/web shells). Sentez never contacts
-Roblox at runtime; the same list is `docs/GAPS.md` §A.
-
-## Schema
-
-The class/property schema is owned by this repository (`crates/sentez-reflection/src/classes/`, see `docs/SCHEMA.md`). No Roblox dump is read by any build, test or runtime path.
-
-## Reference strengths used as input (no code copied)
-
-`docs/ENGINE-GAPS.md` (measured gap telemetry over a fidelity corpus), `docs/MECHANICS.md`
-(measured Roblox behaviour per feature), `docs/PROFILING.md` (frame budget practice),
-`docs/UI-PARITY.md` (Studio side-by-side scans), `docs/STUDIO-PANELS.md` (panel inventory).
-Their measurements save us the time of measuring the same behaviour again; their code and their
-file layout are not used.
+Genel taramada değişiklikleri editör, oyun çalıştırma, grafik ve kapsam dışı servisler olarak ayır. Her aday için kaynak commit'i, gözlenebilir sonucu, Sentez testini ve kalan farkı kaydet. Sadece tüm aralık değerlendirildikten sonra tablodaki izleme başlangıcını ilerlet.

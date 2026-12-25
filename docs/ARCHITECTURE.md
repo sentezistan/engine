@@ -1,5 +1,7 @@
 # Architecture
 
+Current work follows the [Studio roadmap](ROADMAP.md). See [capabilities](GAPS.md) for verified scope and remaining checks.
+
 ## Crates
 
 ```
@@ -7,8 +9,10 @@ sentez-types        Vector3, CFrame, Color3, UDim2, EnumValue, InstanceId, Varia
 sentez-reflection   ClassDb from the class definitions in src/classes/ (docs/CLASS-SYSTEM.md): members, enums, defaults
 sentez-import       glTF 2.0 / OBJ importers -> ImportedModel (nodes, meshes, skins, clips); data/config/import_formats.toml (no deps on the DOM yet)
 sentez-dom          DataModel: Instance tree, services, change events (DomEvent), undo History, virtual props
+sentez-physics      Rapier world, joints, collision groups and spatial queries
+sentez-anim         Animation sampling and blending
 sentez-luau         Real Luau VM (mlua): Instance userdata, signals, task scheduler, datatypes, Enum, API registry
-sentez-render       Scene extraction, Studio-style camera, picking, reference software renderer, egui painter
+sentez-render       Scene extraction, Studio-style camera, picking, CPU and wgpu renderers, egui painter
 sentez-project      .snplace format, templates (TOML), text property parser, exe packing (.exe export)
 sentez-runtime      Game = DataModel + Luau in Play mode, headless; used by player, CLI, tests
 sentez-studio       The editor (egui): session, panels, viewport, script editor, data-driven menus
@@ -42,23 +46,25 @@ Dependency direction is strictly downward (see AGENTS.md rule 3).
 (property / event / unimplemented function) → (4) child named `Key` → error with Roblox's wording.
 Writes go through `DataModel::set_property`, which type-checks against reflection.
 
-## Networking (planned, M5)
-Single-process Play simulates server+client in one VM today (`RunService:IsServer()` is true and
-`IsClient()` is true). M5 splits them into two VMs with RemoteEvent/RemoteFunction over an in-process
-channel, then the same protocol over UDP (own protocol; no Roblox servers) for dedicated servers.
+## Play and networking
 
-## Rendering (M1 in progress)
-`sentez-render::Scene` + `Camera` are the contract. Backends:
-* `sentez-render::depth` (done): CPU reference renderer with a depth buffer, sun shadow map (PCF), sky, 2x2
-  supersampling. Headless and deterministic; the editor viewport and `sentez-studio --screenshot` use it.
-* `sentez-render::raster` + `egui_paint` (legacy): painter's-algorithm polygons, still used by `sentez-player`.
-* wgpu backend (planned): PBR materials with our own CC0 texture pack, hardware MSAA, atmosphere, egui_wgpu
-  viewport. It will be compared against the `depth` images (M10).
+Studio runs a local session. [Play lifecycle](../crates/sentez-studio/src/session/play.rs)
+owns the edit snapshot and restores it on Stop. Separate networked clients and dedicated
+servers are deferred. Input handling must release capture when focus or the viewport is lost.
 
-## Distribution
-`sentez build` / File ▸ Export appends the place to `sentez-player` as
-`[exe][payload][len][SNPACK01]`. Steam: see `docs/PLAN.md` §9 (Steamworks as an optional crate feature
-exposed to Luau as a Sentez Engine-specific `SteamService`).
+## Rendering
+
+`sentez-render::Scene` and `Camera` form the rendering contract.
+Studio can attach the [wgpu viewport](../crates/sentez-studio/src/gpu_viewport.rs).
+The software path supports headless rendering. The standalone [Player](../crates/sentez-player/src/lib.rs)
+currently extracts its own scene and uses `egui_paint`. Check each backend independently.
+See [renderer](RENDERER.md) and [measurement notes](PERF.md).
+
+## Distribution (deferred)
+
+The CLI appends the place bytes to an existing player executable using
+[pack.rs](../crates/sentez-project/src/pack.rs). This does not collect external project files.
+The current [plan](PLAN.md) focuses on developing and testing games inside Studio.
 
 ## Editor UI (`sentez-studio`)
 ```
