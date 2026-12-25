@@ -41,3 +41,13 @@ zero value of its type. Names that are not Rust identifiers are written as strin
 
 Classes outside the registry cannot be created (`Instance.new` raises an error). A loader keeps the unknown
 classes and properties of a file and writes them back on save.
+
+## Measured cost
+
+Release build, Linux, 2 cores; `96a96a0` (JSON schema) against `f1f4221` (code definitions).
+
+| | before | after |
+|---|---|---|
+| building `ClassDb` (median of 5) | 14.5 ms | 1.15 ms |
+| `sentez` binary | 11 289 544 B | 9 693 864 B |
+| classes / enums | 955 / 664 | 299 / 271 |

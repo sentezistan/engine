@@ -320,3 +320,18 @@ Next, in this order:
 Not verified: GPU tests (`--features gpu`, need an adapter) were only compiled and linted, not run; the full workspace test
 run is left to CI. Tests run locally: sentez-dom, sentez-physics, sentez-project, sentez-luau, sentez-studio (after the split),
 sentez-render default tests (after the data moves).
+
+# Sınıf sistemi ve gömülü değer oturumu (başlangıç 96a96a0)
+
+- Sınıf sistemi bitti: 299 sınıf / 3242 üye / 271 enum kodda (`sentez-reflection/src/classes/`), JSON şema ve dönüştürücü silindi. Taşınacak sınıf kalmadı. Her grup silinmeden önce geçici testle eski JSON ile (tip, varsayılan, etiket, güvenlik, kaydedilme) karşılaştırıldı.
+- Desteklenmeyen sınıf/özellik `Instance::preserved` ile korunup geri yazılır (`sentez-project/tests/unsupported.rs`). Studio böyle bir dosyada kurtarma uyarısı verir ve kaynağın üstüne yazmaz; kayıpsız içerik için bunun gevşetilip gevşetilmeyeceği açık bir karar.
+- TAMAMLANMADI: gömülü değer denetimi 1253 -> 886 (hedef 0). Kalanlar:
+
+```
+violations: 886  allowlist rules: 11  allowed hits: 3333  files: 361
+by category: {'numeric literal': 849, 'path/asset name': 24, 'user-visible text': 8, 'name/key string': 4, 'instance/animation/service name': 1}
+by area: {'sentez-studio': 470, 'sentez-render': 209, 'sentez-luau': 74, 'sentez-physics': 43, 'sentez-import': 33, 'sentez-project': 24, 'sentez-types': 15, 'sentez-player': 6, 'sentez-cli': 5, 'sentez-reflection': 5, 'sentez-runtime': 1, 'data': 1}
+```
+
+- Kalan sayısal değerler anlamlı alanlarla `data/**`e taşınmalı; sıra: studio, render, luau. Kalan dizeler çoğunlukla `const` dizileri (shaders.rs, sky_images.rs, shortcuts.rs) ve desen eşleşmeleri.
+- Doğrulanmadı: GPU testleri (çalıştırılmadı), pencereli arayüz elle denenmedi, gerçek kullanıcıların eski dosyaları (yalnız testler ve `examples/`).
