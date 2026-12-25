@@ -1,6 +1,7 @@
 # Default Animate script: which clip plays in which Humanoid state and how locomotion blends.
 # Units: studs/s, seconds. Clip names are files in data/animations/.
 priority = "Core"
+weight_name = "Weight"
 speed_smoothing = 14.0        # how fast the measured ground speed follows the real one (1/s)
 weight_fade = 0.12            # fade used when a locomotion weight changes
 state_fade = 0.2              # fade between locomotion and a state animation
@@ -14,26 +15,32 @@ climb_reference = 8.0         # vertical speed at which the climb pose plays at 
 # Locomotion bands, ordered by reference speed. Two neighbouring bands cross-fade continuously,
 # so no speed threshold exists where the animation could flicker.
 [[standing]]
+slot = "idle"
 clip = "Idle_Loop"
 speed = 0.0
 
 [[standing]]
+slot = "walk"
 clip = "Walk_Loop"
 speed = 6.0
 
 [[standing]]
+slot = "run"
 clip = "Jog_Fwd_Loop"
 speed = 16.0
 
 [[standing]]
+slot = "sprint"
 clip = "Sprint_Loop"
 speed = 20.0
 
 [[crouching]]
+slot = "crouchidle"
 clip = "Crouch_Idle_Loop"
 speed = 0.0
 
 [[crouching]]
+slot = "crouchwalk"
 clip = "Crouch_Fwd_Loop"
 speed = 5.0
 
@@ -44,24 +51,30 @@ speed = 5.0
 # hold    = the clip stays on its last pose
 # climb   = playback speed follows the vertical speed instead of staying constant
 [states.Jumping]
+slot = "jump"
 clip = "Jump_Start"
 next = "Freefall"
 
 [states.Freefall]
+slot = "fall"
 clip = "Jump_Loop"
 delay = 0.12
 
 [states.Landed]
+slot = "land"
 clip = "Jump_Land"
 release = true
 
 [states.Seated]
+slot = "sit"
 clip = "Sitting_Idle_Loop"
 
 [states.Dead]
+slot = "death"
 clip = "Death01"
 hold = true
 
 [states.Climbing]
+slot = "climb"
 clip = "Jump_Loop"
 climb = true

@@ -126,3 +126,9 @@ objects were found.
 ### Movement bindings (P3)
 
 `data/characters/default/movement.toml` is the single movement profile. `third_person` and `roblox` are aliases for `tps_shoulder` and `roblox_classic`. Speeds scale with Humanoid.WalkSpeed relative to `reference_walk_speed`. Default TPS walk/jog/sprint/crouch: 6/16/20/5 studs per second. `data/config/player.toml` binds walk to LeftShift, sprint to X and crouch to C. Crouch shortens the movement collision probe, not the visual rig. `Aiming` or `Strafing` on the Humanoid aligns yaw with the camera if AutoRotate is on. Otherwise rotation follows displacement with exponential `rotation_rate`. Ground friction is an additional braking acceleration. Disable unbinds the action and clears movement. Physical keyboard feel has not been verified.
+
+## Live animation overrides
+
+On a new character, add a StringValue named `idle` under `Animate` and parent an Animation with AnimationId `sentez://anim/Dance_Loop` to that value. Each Animation may contain a NumberValue named `Weight`. Missing weights count as one. Entries with zero or negative weight are excluded. Changing AnimationId or removing the slot updates playback on the next heartbeat with the configured fade. The default clip returns when the slot has no eligible choices.
+
+Use `StarterCharacterScripts.Animate` to keep overrides across spawns. See the slot fields in `data/config/animate.toml` for the other names. Existing places with the old Animate source keep their own script.

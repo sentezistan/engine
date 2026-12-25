@@ -232,3 +232,55 @@ fn module_scripts_in_starter_character_scripts_can_be_required_by_character_scri
     frames(&g, 5);
     assert!(g.log.lines().iter().any(|l| l.text.trim() == "42"));
 }
+
+#[test]
+fn animation_slots_follow_live_edits_and_fall_back_after_removal() {
+    let g = game(&baseplate());
+    frames(&g, 60);
+    lua(
+        &g,
+        r#"
+        local slot = Instance.new('StringValue')
+        slot.Name = 'idle'
+        local disabled = Instance.new('Animation',slot)
+        disabled.AnimationId = 'sentez://anim/Jump_Loop'
+        local weight = Instance.new('NumberValue',disabled)
+        weight.Name = 'Weight'
+        weight.Value = 0
+        local clip = Instance.new('Animation',slot)
+        clip.AnimationId = 'sentez://anim/Dance_Loop'
+        _G.override = clip
+        slot.Parent = c.Animate
+    "#,
+    );
+    frames(&g, 40);
+    assert_eq!(ask(&g, "_G.show()"), "Dance_Loop");
+    lua(&g, "_G.override.AnimationId='sentez://anim/Driving_Loop'");
+    frames(&g, 40);
+    assert_eq!(ask(&g, "_G.show()"), "Driving_Loop");
+    lua(&g, "c.Animate.idle:Destroy()");
+    frames(&g, 40);
+    assert_eq!(ask(&g, "_G.show()"), "Idle_Loop");
+}
+
+#[test]
+fn active_seated_animation_reloads_when_the_slot_changes() {
+    let g = game(&baseplate());
+    frames(&g, 30);
+    lua(&g, "humanoid.Sit = true");
+    frames(&g, 40);
+    lua(
+        &g,
+        r#"
+        local slot = Instance.new('StringValue', c.Animate)
+        slot.Name = 'sit'
+        local clip = Instance.new('Animation', slot)
+        clip.AnimationId = 'sentez://anim/Driving_Loop'
+    "#,
+    );
+    frames(&g, 40);
+    assert_eq!(ask(&g, "_G.show()"), "Driving_Loop");
+    lua(&g, "c.Animate.sit.Animation.Parent = nil");
+    frames(&g, 40);
+    assert_eq!(ask(&g, "_G.show()"), "Sitting_Idle_Loop");
+}

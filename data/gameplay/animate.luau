@@ -12,16 +12,73 @@ local cfg, prefix = Config.animate, Config.animation.library.id_prefix
 local tracks, loco, active, pending = {}, {}, nil, nil
 local set, speed, vertical = nil, 0, 0
 
-local function track(clip)
-    local t = tracks[clip]
-    if not t then
-        local a = Instance.new('Animation')
-        a.AnimationId = prefix .. clip
-        t = animator:LoadAnimation(a)
-        t.Priority = Enum.AnimationPriority[cfg.priority]
-        tracks[clip] = t
+local slots, watchers, dirty = {}, {}, true
+local function changed() dirty = true end
+local function watch(signal)
+    table.insert(watchers, signal:Connect(changed))
+end
+local function disconnect()
+    for _, connection in watchers do connection:Disconnect() end
+    table.clear(watchers)
+end
+
+local function refresh()
+    dirty = false
+    disconnect()
+    table.clear(slots)
+    watch(script.ChildAdded)
+    watch(script.ChildRemoved)
+    for _, slot in script:GetChildren() do
+        if not slot:IsA('StringValue') then continue end
+        watch(slot:GetPropertyChangedSignal('Name'))
+        watch(slot.ChildAdded)
+        watch(slot.ChildRemoved)
+        local choices = {}
+        for _, clip in slot:GetChildren() do
+            if not clip:IsA('Animation') then continue end
+            watch(clip:GetPropertyChangedSignal('AnimationId'))
+            watch(clip.ChildAdded)
+            watch(clip.ChildRemoved)
+            local weight = clip:FindFirstChild(cfg.weight_name)
+            local amount = 1
+            if weight and weight:IsA('NumberValue') then
+                watch(weight:GetPropertyChangedSignal('Value'))
+                amount = weight.Value
+            end
+            if amount > 0 and clip.AnimationId ~= '' then
+                table.insert(choices, {id=clip.AnimationId, weight=amount})
+            end
+        end
+        slots[slot.Name] = choices
     end
-    return t
+end
+
+local function choose(entry)
+    local choices = slots[entry.slot]
+    if choices and #choices > 0 then
+        local total = 0
+        for _, item in choices do total += item.weight end
+        local pick = math.random() * total
+        for _, item in choices do
+            pick -= item.weight
+            if pick < 0 then return item.id end
+        end
+    end
+    return prefix .. entry.clip
+end
+
+local function track(entry)
+    local id = choose(entry)
+    local cache = tracks[entry] or {}
+    tracks[entry] = cache
+    if not cache[id] then
+        local a = Instance.new('Animation')
+        a.AnimationId = id
+        local t = animator:LoadAnimation(a)
+        t.Priority = Enum.AnimationPriority[cfg.priority]
+        cache[id] = t
+    end
+    return cache[id]
 end
 
 local function stopLocomotion(fade)
@@ -40,7 +97,7 @@ local function locomotion()
         stopLocomotion(cfg.state_fade)
         set = want
         for i, band in want do
-            loco[i] = track(band.clip)
+            loco[i] = track(band)
             loco[i]:Play(cfg.state_fade, 0)
         end
     end
@@ -67,11 +124,11 @@ local function locomotion()
 end
 
 local playAction
-function playAction(entry, state)
+function playAction(entry, state, selected)
     pending = nil
     clearAction(cfg.state_fade)
     stopLocomotion(cfg.state_fade)
-    local t = track(entry.clip)
+    local t = selected or track(entry)
     t:Play(cfg.state_fade)
     active = { track = t, entry = entry, state = state }
     if entry.next then
@@ -99,6 +156,7 @@ local function apply(state)
     end
 end
 
+refresh()
 humanoid.StateChanged:Connect(function(_, state) apply(state) end)
 apply(humanoid:GetState())
 
@@ -107,6 +165,23 @@ local previous = root and root.Position
 local connection
 connection = RunService.Heartbeat:Connect(function(dt)
     if not root or dt <= 0 then return end
+    if dirty then
+        refresh()
+        if active then
+            local entry, state = active.entry, active.state
+            local selected = track(entry)
+            if selected ~= active.track then playAction(entry, state, selected) end
+        elseif set then
+            for i, band in set do
+                local nextTrack = track(band)
+                if nextTrack ~= loco[i] then
+                    loco[i]:Stop(cfg.state_fade)
+                    loco[i] = nextTrack
+                    nextTrack:Play(cfg.state_fade, 0)
+                end
+            end
+        end
+    end
     local position = root.Position
     local delta = position - previous
     previous = position
@@ -129,4 +204,7 @@ connection = RunService.Heartbeat:Connect(function(dt)
     end
     if not active and not pending then locomotion() end
 end)
-character.Destroying:Connect(function() connection:Disconnect() end)
+character.Destroying:Connect(function()
+    disconnect()
+    connection:Disconnect()
+end)
