@@ -2,7 +2,7 @@
 
 [Ürün hedefi](PLAN.md) · [Mevcut yetenekler](GAPS.md) · [Rustudio davranış örnekleri](REFERENCE.md) · [Eski kilometre taşları](archive/ROADMAP.md)
 
-**S1–S3, G1 ve G2 doğrulama aşamasında.** G2 için gerçek pencere kontrolü açık. Kutular tüm kabul senaryosu doğrulandığında kapatılır. Geçen davranışı yeniden yazma.
+**S1–S3, G1–G3 doğrulama aşamasında.** G2 ve G3 için gerçek pencere kontrolü açık. Kutular tüm kabul senaryosu doğrulandığında kapatılır. Geçen davranışı yeniden yazma.
 
 ## 1 · Düzenleme ve Play güvenilirliği
 
@@ -24,7 +24,7 @@
 |---|---|---|
 | G1 · S1 sonrası | ScreenGui, Frame ve TextLabel için ebeveyne göre konum, boyut, AnchorPoint, görünürlük, kırpma ve katman sırası | İki pencere boyutunda beklenen dikdörtgenleri sayısal karşılaştır. İç içe kırpılan öğe sınırın dışında çizilmesin. Testler: [yerleşim ve isabet](../crates/sentez-dom/src/gui.rs), [kırpılmış çizim](../crates/sentez-render/src/gui.rs), [Play'de PlayerGui](../crates/sentez-runtime/tests/gui.rs). Ortam: CI, Windows, başsız. Açık: gerçek pencerede gözle kontrol; `Rotation`, `SizeConstraint`, `AutomaticSize`, `TextScaled`, `RichText`, yazı tipi seçimi, kenarlık ve üst çubuk boşluğu uygulanmadı. |
 | G2 · G1 + S2 | TextButton, Luau tıklama olayı ve giriş yönlendirme | Üstteki etkin düğme bir kez tetiklensin. Arkadaki dünya aynı basışı almasın. Odağı kaybetmek veya düğmeyi gizlemek basılı durumu temizlesin. Linux başsız [giriş testleri](../crates/sentez-runtime/src/play/input/tests.rs) ve [iki istemcide sayaç](../crates/sentez-studio/src/viewport/parity_tests.rs) geçti. Windows CI ve gerçek pencerede Play → Stop → Play açık. |
-| G3 · G2 | Studio içinde GUI seçme, taşıma, boyutlandırma | Sabit kenar kaymasın. Escape başlangıç değerini geri getirsin. Bir sürükleme tek Undo adımı olsun. Properties, Explorer ve çizim eşleşsin. |
+| G3 · G2 | Studio içinde GUI seçme, taşıma, boyutlandırma | Sabit kenar kaymasın. Escape başlangıç değerini geri getirsin. Bir sürükleme tek Undo adımı olsun. Properties, Explorer ve çizim eşleşsin. [Seçim ve sürükleme testleri](../crates/sentez-studio/src/viewport/gui_edit.rs) tek öğeyi kapsıyor. Windows ve gerçek pencerede panel eşleşmesi açık. |
 | G4 · G2 | UIListLayout, UIPadding ve ScrollingFrame | Listedeki düğme üzerinden başlayan kaydırma tıklama üretmesin. Bir öğeyi iki kök arasında taşımak eski ve yeni görünümü güncellesin. |
 
 İlk uygulamada yerleşim için basit, önbelleksiz bir yol tut. [GUI tanımlarını](../crates/sentez-reflection/src/classes/gui.rs) ve [PlayerGui oluşturma akışını](../crates/sentez-luau/src/gameplay/players.rs) kullan. Yerleşim sonuçları çizim ve isabet testinin ortak girdisi olsun. DOM içine egui veya Luau bağımlılığı ekleme. Olayları mevcut sinyal sistemi üzerinden ilet.

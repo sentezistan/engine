@@ -347,3 +347,12 @@ Git geçmişi ve farkında Studio ayarlarının veriye taşınması, Play dönü
 - G2 varsayımı birincil fare düğmesiyle sınırlı. Active ve Interactable olan en üst TextButton basışı alır. Studio ve Player sayaç testi, Luau olayları, kırpma, iptal, kamera ve dünya yönlendirme testleri geçti.
 - Linux x86_64, Rust 1.101.0, Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLINE=true SENTEZ_REQUIRE_GPU=1 bash scripts/check.sh` çıkış 0. 655 geçti, 8 atlandı. Veri denetimi 412/412. Mesa 25 üzerinde beş grafik testi başarısız oldu. MSAA ve saydamlık hataları 59dc44c üzerinde de tekrarlandı.
 - TAMAMLANMADI: Windows CI ve gerçek pencere/fiziksel GPU açık. Home'da her şablonu oluştur, kaydet, kitaplıktan ve Dosya menüsünden aç. Varlık önizlemesi açıkken proje değiştir. Studio ve Player'da examples/button-counter/game.snplace ile tek tıklama, dışarı bırakma, odak kaybı ve ikinci Play'i dene.
+
+## 2063c8f sonrası — viewport ve G3
+
+Başlangıçta ve son durumda Linux'ta `bash scripts/check.sh` geçti. Son koşuda 663 geçti, 8 atlandı, veri denetimi 412/412. Mesa 26.1.6 Lavapipe kullanıldı. Önceki 2063c8f Windows CI koşusu geçti.
+
+- F, Explorer'dan seçilen parçaların ve alt parçaların köşelerini kadraja alır. Sağ tuş bakış, orta tuş kaydırma, Shift hızlandırmadır. Tekerlek, imlecin altındaki yakın yüzeye yaklaşırken hareketi sınırlar.
+- Mavi çizgi yönlendirilmiş kutunun dış sınırını izler. Obby Start üzerinde aynı kamera ve 1100×720 başsız görüntülerde gizmo konturu karşılaştırıldı. Donanımda dinamik çözünürlük hareket oranı %85, durulma süresi 150 ms oldu. Yazılımsal sürücü oranı değişmedi.
+- G3 tek öğeyle sınırlı. Sayaç örneğinin başsız görüntüsünde seçim, Explorer ve Properties eşleşti. Taşıma, köşeden boyutlandırma, iptal, Undo ve Redo egui olaylarıyla sınandı.
+- TAMAMLANMADI: Bu değişikliklerin Windows CI sonucu, gerçek pencere ve fiziksel GPU'da giriş hissi, panel eşleşmesi ile FPS doğrulaması açık. A1 görsel çözümleme, D1 parkur kabul senaryosu ve G4 sonraki işler.

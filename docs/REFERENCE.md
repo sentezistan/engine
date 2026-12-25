@@ -41,3 +41,8 @@ Aşağıdaki değerler [ref-diff.sh](../scripts/ref-diff.sh) için son genel tar
 | Reference commit | **`a57bc23aa2986722035f63904c1fd911c470c554`** |
 
 Genel taramada değişiklikleri editör, oyun çalıştırma, grafik ve kapsam dışı servisler olarak ayır. Her aday için kaynak commit'i, gözlenebilir sonucu, Sentez testini ve kalan farkı kaydet. Sadece tüm aralık değerlendirildikten sonra tablodaki izleme başlangıcını ilerlet.
+
+
+## Viewport ve G3
+
+Aynı sürümde [kamera](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/crates/rustudio-render/src/camera.rs#L389) kaydırmayı odak mesafesine göre ölçekliyor. [Viewport](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/src/viewport.rs#L2538) tekerlek ışınını imleçten geçiriyor ve orta tuşla kaydırıyor. [GUI tutamaçları](https://github.com/rustudio-org/rustudio/blob/560adf0084159505a94939c752dbe4f9b1ed5bae/src/gui_gizmo.rs#L597) boyut değişiminde bağlantı noktasını hesaba katıyor. Sentez'de bu davranışlar kendi kamera, yerleşim ve işlem geçmişiyle uygulandı. Rustudio çalıştırılmadı.
