@@ -8,6 +8,49 @@ fn run(explorer: &mut Explorer, s: &mut EditorSession, ctx: &egui::Context) {
 }
 
 #[test]
+fn f2_selects_the_name_and_escape_cancels_replacement() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut s = EditorSession::new();
+    s.insert("Part");
+    let id = s.primary().unwrap();
+    let original = s.dm.borrow().name(id).to_owned();
+    let mut explorer = Explorer::default();
+    explorer.expand(s.dm.borrow().find_service("Workspace").unwrap());
+    run(&mut explorer, &mut s, &ctx);
+    explorer.focused = true;
+    let press = |key| egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let frame = |explorer: &mut Explorer, s: &mut EditorSession, events| {
+        let _ = ctx.run(
+            egui::RawInput {
+                events,
+                ..Default::default()
+            },
+            |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| explorer.show(ui, s));
+            },
+        );
+    };
+    frame(&mut explorer, &mut s, vec![press(egui::Key::F2)]);
+    run(&mut explorer, &mut s, &ctx);
+    frame(
+        &mut explorer,
+        &mut s,
+        vec![egui::Event::Text("Replacement".into())],
+    );
+    assert_eq!(explorer.renaming.as_ref().unwrap().text, "Replacement");
+    frame(&mut explorer, &mut s, vec![press(egui::Key::Escape)]);
+    assert!(explorer.renaming.is_none());
+    assert_eq!(s.dm.borrow().name(id), original);
+}
+
+#[test]
 fn panel_draws_with_expanded_workspace_and_a_selection() {
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);

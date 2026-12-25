@@ -10,10 +10,17 @@ pub struct Controls {
     remaining: Vec3,
     gate: sentez_runtime::play::key_gate::KeyGate<egui::Key>,
     pub seen: bool,
+    game_input: Option<egui::Id>,
 }
 impl Controls {
-    pub fn release(&mut self, ctx: &Context) {
+    pub fn release(&mut self, ctx: &Context, s: &EditorSession) {
         self.cursor.release(ctx);
+        self.velocity = Vec3::ZERO;
+        self.remaining = Vec3::ZERO;
+        self.gate.reset();
+        if let Some(id) = self.game_input.take() {
+            sentez_runtime::play::input::deactivate(ctx, id, s.play.as_ref().map(|p| &p.runtime));
+        }
     }
     pub fn pointer(
         &mut self,
@@ -23,6 +30,11 @@ impl Controls {
         game: bool,
     ) -> (egui::Vec2, bool) {
         self.seen = true;
+        if game && s.play.as_ref().is_some_and(|p| !p.paused) {
+            self.game_input = ui.input(|i| i.focused).then_some(resp.id);
+        } else if self.game_input.is_some() {
+            self.release(ui.ctx(), s);
+        }
         let mode = s
             .play
             .as_ref()
@@ -100,7 +112,7 @@ impl Controls {
                     _ => None,
                 })
                 .collect();
-            if i.focused {
+            if i.focused && active {
                 self.gate.step(&i.keys_down, &pressed, blocked);
             } else {
                 self.gate.reset();
@@ -160,6 +172,26 @@ impl Controls {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hiding_viewport_cancels_capture_motion_and_held_keys() {
+        let ctx = Context::default();
+        let mut ctl = Controls {
+            velocity: Vec3::X,
+            remaining: Vec3::Y,
+            ..Default::default()
+        };
+        let held = [egui::Key::W].into_iter().collect();
+        ctl.gate.step(&held, &held, false);
+        let pos = egui::Pos2::ZERO;
+        ctl.cursor
+            .capture(&ctx, true, Some((pos, pos, Some(B::Secondary))), Some(pos));
+        assert!(ctl.cursor.is_grabbed());
+        ctl.release(&ctx, &EditorSession::new());
+        assert!(!ctl.cursor.is_grabbed());
+        assert_eq!((ctl.velocity, ctl.remaining), (Vec3::ZERO, Vec3::ZERO));
+        ctl.gate.step(&held, &Default::default(), false);
+        assert!(ctl.gate.effective().is_empty());
+    }
     #[test]
     fn integration() {
         fn run(times: &[f32]) -> Camera {

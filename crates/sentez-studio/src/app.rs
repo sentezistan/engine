@@ -133,6 +133,18 @@ impl StudioApp {
 
     /// One editor frame: chrome, docked panels, dialogs, then the actions they requested.
     pub fn ui(&mut self, ctx: &egui::Context) {
+        let playing = self.session.is_playing();
+        self.viewport.controls.seen = false;
+        self.editor_frame(ctx);
+        if !self.viewport.controls.seen
+            || playing != self.session.is_playing()
+            || !ctx.input(|i| i.focused)
+        {
+            self.viewport.controls.release(ctx, &self.session);
+        }
+    }
+
+    fn editor_frame(&mut self, ctx: &egui::Context) {
         self.close_guard(ctx);
         if self.picker.home {
             self.picker.show(ctx, &mut self.session);
@@ -372,10 +384,6 @@ impl StudioApp {
 
 impl eframe::App for StudioApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.viewport.controls.seen = false;
         self.ui(ctx);
-        if !self.viewport.controls.seen {
-            self.viewport.controls.release(ctx);
-        }
     }
 }

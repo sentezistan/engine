@@ -5,6 +5,24 @@ use std::collections::HashSet;
 
 const SHIFT_KEY: &str = "LeftShift";
 
+/// End held inputs when a viewport disappears before receiving key-up events.
+pub fn deactivate(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>) {
+    release(ctx, id, runtime, egui::Vec2::ZERO);
+}
+
+fn release(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>, pt: egui::Vec2) {
+    let released = ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<KeyGate<String>>(id.with("key_gate"))
+            .reset()
+    });
+    if let Some(rt) = runtime {
+        for (key, _) in released {
+            let _ = rt.input("Keyboard", &key, "End", pt.x, pt.y, 0.);
+        }
+        let _ = rt.input(sentez_types::names::Blur, "", "End", pt.x, pt.y, 0.);
+    }
+}
+
 pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
     let rect = resp.rect;
     let blocked = ui.memory(|m| m.focused().is_some_and(|id| id != resp.id));
@@ -21,15 +39,7 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
         let _ = rt.input(kind, key, state, pt.x, pt.y, z);
     };
     if blocked || !focus {
-        let gate_id = resp.id.with("key_gate");
-        let released = ui.data_mut(|d| {
-            d.get_temp_mut_or_default::<KeyGate<String>>(gate_id)
-                .reset()
-        });
-        for (key, _) in released {
-            send("Keyboard", &key, "End", 0.);
-        }
-        send(sentez_types::names::Blur, "", "End", 0.);
+        release(ui.ctx(), resp.id, Some(rt), pt);
         return;
     }
     let _ = rt.viewport(
