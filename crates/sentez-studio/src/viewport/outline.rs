@@ -37,6 +37,13 @@ impl Bounds {
             half: p.size.to_glam() / 2.0,
         }
     }
+    pub(super) fn from_transform(xf: crate::gizmo::frame::PartXf) -> Self {
+        Self {
+            center: xf.position,
+            axes: xf.rotation,
+            half: xf.size / 2.,
+        }
+    }
     fn union(parts: &[Self]) -> Self {
         let mut lo = Vec3::splat(f32::INFINITY);
         let mut hi = -lo;
@@ -53,30 +60,57 @@ impl Bounds {
             axes: Mat3::IDENTITY,
         }
     }
-    pub(super) fn corners(self, view: &View) -> [Option<egui::Pos2>; 8] {
-        let sign = |i: usize, bit: usize| if i & bit == 0 { -1. } else { 1. };
+    pub(super) fn vertices(self) -> [Vec3; 8] {
         std::array::from_fn(|i| {
-            view.project(
-                self.center
-                    + self.axes * (Vec3::new(sign(i, 1), sign(i, 2), sign(i, 4)) * self.half),
-            )
+            let sign = |bit: usize| if i & bit == 0 { -1. } else { 1. };
+            self.center + self.axes * (Vec3::new(sign(1), sign(2), sign(4)) * self.half)
+        })
+    }
+    pub(super) fn corners(self, view: &View) -> [Option<egui::Pos2>; 8] {
+        self.vertices().map(|v| view.project(v))
+    }
+    fn silhouette(self, view: &View) -> impl Iterator<Item = [egui::Pos2; 2]> {
+        let camera = view.camera;
+        let eye = self.axes.transpose() * (camera.eye - self.center);
+        let vertices = self.vertices().map(|v| camera.view().transform_point3(v));
+        let near = -style().camera.near;
+        let size = sentez_types::glam::Vec2::new(view.rect.width(), view.rect.height());
+        let origin = view.rect.min;
+        let camera = camera.clone();
+        EDGES.into_iter().filter_map(move |(a, b)| {
+            let front = (0..3)
+                .filter(|axis| {
+                    let bit = 1 << axis;
+                    let sign = if a & bit == 0 { -1. } else { 1. };
+                    a ^ b != bit && eye[*axis] * sign > self.half[*axis]
+                })
+                .count();
+            if front != 1 {
+                return None;
+            }
+            let (mut from, mut to) = (vertices[a], vertices[b]);
+            if from.z > near && to.z > near {
+                return None;
+            }
+            if from.z > near || to.z > near {
+                let cut = from.lerp(to, (near - from.z) / (to.z - from.z));
+                if from.z > near {
+                    from = cut
+                } else {
+                    to = cut
+                }
+            }
+            Some([from, to].map(|v| {
+                let p = camera.to_screen(v, size);
+                origin + egui::vec2(p.x, p.y)
+            }))
         })
     }
     fn draw(self, painter: &Painter, view: &View, alpha: f32) {
         let st = &style().selection;
-        let eye = self.axes.transpose() * (view.camera.eye - self.center);
-        let sign = |i: usize, bit: usize| if i & bit == 0 { -1. } else { 1. };
-        let corners = self.corners(view);
-        for (a, b) in EDGES {
-            if let (Some(pa), Some(pb)) = (corners[a], corners[b]) {
-                let front = (0..3).any(|axis| {
-                    let bit = 1 << axis;
-                    (a ^ b) != bit && eye[axis] * sign(a, bit) > self.half[axis]
-                });
-                let color =
-                    rgb(st.outline).gamma_multiply(alpha * if front { 1. } else { st.rear });
-                painter.line_segment([pa, pb], Stroke::new(st.outline_width, color));
-            }
+        let stroke = Stroke::new(st.outline_width, rgb(st.outline).gamma_multiply(alpha));
+        for segment in self.silhouette(view) {
+            painter.line_segment(segment, stroke);
         }
     }
 }
@@ -165,4 +199,26 @@ fn model_and_parts() {
     let parts = Plan::new(&dm, &scene, &ids);
     assert_eq!(parts.boxes.len(), 2);
     assert!(parts.total.is_some());
+}
+
+#[test]
+fn silhouette_omits_rear_and_interior_edges() {
+    let b = Bounds {
+        center: Vec3::ZERO,
+        axes: Mat3::IDENTITY,
+        half: Vec3::ONE,
+    };
+    for (eye, count) in [(Vec3::Z * 6., 4), (Vec3::splat(6.), 6)] {
+        let camera = sentez_render::Camera {
+            eye,
+            yaw: 0.,
+            pitch: 0.,
+            ..Default::default()
+        };
+        let view = View {
+            camera: &camera,
+            rect: egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800., 600.)),
+        };
+        assert_eq!(b.silhouette(&view).count(), count);
+    }
 }

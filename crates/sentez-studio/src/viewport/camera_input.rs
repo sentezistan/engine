@@ -8,6 +8,7 @@ pub struct Controls {
     cursor: sentez_runtime::play::cursor::Cursor,
     velocity: Vec3,
     remaining: Vec3,
+    depth: Option<f32>,
     gate: sentez_runtime::play::key_gate::KeyGate<egui::Key>,
     pub seen: bool,
     game_input: Option<egui::Id>,
@@ -41,11 +42,15 @@ impl Controls {
             .filter(|p| game && !p.paused)
             .and_then(|p| p.runtime.cursor().ok())
             .map(|(_, mode)| mode);
-        let shift = ui.input(|i| i.modifiers.shift);
+        let captured = self.cursor.is_grabbed();
         match self.cursor.pointer(ui, resp, mode.as_deref(), game) {
             Some(drag) => (
-                drag.delta,
-                !game && (shift || drag.button == Some(B::Middle)),
+                if game || captured {
+                    drag.delta
+                } else {
+                    egui::Vec2::ZERO
+                },
+                !game && drag.button == Some(B::Middle),
             ),
             None => Default::default(),
         }
@@ -88,14 +93,17 @@ impl Controls {
         if d != egui::Vec2::ZERO {
             self.remaining = Vec3::ZERO;
             if pan {
-                cam.eye +=
-                    (cam.right().cross(cam.forward()) * d.y - cam.right() * d.x) * c.pan_speed;
+                let depth = self.depth.unwrap_or(c.insert_distance);
+                let scale = depth * (cam.fov_degrees.to_radians() / 2.).tan() * 2. / size.y;
+                cam.eye += (cam.right().cross(cam.forward()) * d.y - cam.right() * d.x)
+                    * scale
+                    * c.pan_speed;
             } else {
                 cam.look(d.x, d.y);
             }
         }
-        let active =
-            (resp.hovered() || self.cursor.is_grabbed()) && !ui.ctx().wants_keyboard_input();
+        let keyboard = !ui.ctx().wants_keyboard_input() && !ui.memory(|m| m.any_popup_open());
+        let active = (resp.hovered() || self.cursor.is_grabbed()) && keyboard;
         let (target, dt, focus) = ui.input(|i| {
             use egui::Key::*;
             let blocked = sentez_runtime::play::key_gate::blocks_movement(&i.modifiers);
@@ -128,40 +136,40 @@ impl Controls {
                     v *= c.fast_multiplier;
                 }
             }
-            if resp.hovered() && i.raw_scroll_delta.y != 0. {
+            if i.focused && resp.hovered() && i.raw_scroll_delta.y != 0. {
                 let p = i.pointer.hover_pos().unwrap_or(resp.rect.center()) - resp.rect.min;
-                self.remaining += cam.ray(Vec2::new(p.x, p.y), size).dir
-                    * i.raw_scroll_delta.y
-                    * c.scroll_zoom
-                    * c.zoom_scale;
+                let ray = cam.ray(Vec2::new(p.x, p.y), size);
+                let mut step = i.raw_scroll_delta.y * c.scroll_zoom * c.zoom_scale;
+                if let Some((_, distance)) =
+                    sentez_render::pick::pick(scene, ray).filter(|(_, d)| *d > c.near)
+                {
+                    let pending = self.remaining.dot(ray.dir);
+                    let room = (distance - pending - c.near).max(0.);
+                    step = step.min(room / c.margin);
+                    self.depth = Some(
+                        ((distance - step - pending) * ray.dir.dot(cam.forward())).max(c.near),
+                    );
+                }
+                self.remaining += ray.dir * step;
             }
-            (v, i.unstable_dt, active && !blocked && i.key_pressed(F))
+            (
+                v,
+                i.unstable_dt,
+                keyboard && i.focused && !blocked && pressed.contains(&F),
+            )
         });
         if std::mem::take(&mut s.focus_request) || focus {
-            let dm = s.dm.borrow();
-            let mut lo = Vec3::splat(f32::INFINITY);
-            let mut hi = -lo;
-            for p in scene.cpu_parts().filter(|p| {
-                p.transparency < 1.
-                    && s.selection
-                        .iter()
-                        .any(|id| p.id == *id || dm.is_descendant_of(p.id, *id))
-            }) {
-                let r = p.cframe.rotation;
-                let h = p.size.to_glam() / 2.0;
-                let ext = r.x_axis.abs() * h.x + r.y_axis.abs() * h.y + r.z_axis.abs() * h.z;
-                let center = p.cframe.position.to_glam();
-                lo = lo.min(center - ext);
-                hi = hi.max(center + ext);
-            }
-            if lo.is_finite() {
-                let angle =
-                    ((cam.fov_degrees.to_radians() / 2.0).tan() * (size.x / size.y).min(1.)).atan();
+            let parts = crate::gizmo::apply::selected_starts(s);
+            let points = parts
+                .iter()
+                .flat_map(|p| super::outline::Bounds::from_transform(p.xf).vertices());
+            if let Some((eye, depth)) = frame_selection(cam, size, points) {
+                self.depth = Some(depth);
                 self.velocity = Vec3::ZERO;
-                self.remaining = (lo + hi) / 2.0
-                    - cam.forward() * ((hi - lo).length() / 2.0 * c.margin / angle.sin() + c.near)
-                    - cam.eye;
+                self.remaining = eye - cam.eye;
             }
+        } else if target != Vec3::ZERO {
+            self.remaining = Vec3::ZERO;
         }
         if self.integrate(cam, target, dt) {
             ui.ctx().request_repaint();
@@ -169,6 +177,35 @@ impl Controls {
         s.insert_point = cam.eye + cam.forward() * c.insert_distance;
     }
 }
+fn frame_selection(
+    cam: &Camera,
+    size: Vec2,
+    points: impl Iterator<Item = Vec3> + Clone,
+) -> Option<(Vec3, f32)> {
+    let (lo, hi) = points.clone().fold(
+        (Vec3::splat(f32::INFINITY), Vec3::splat(f32::NEG_INFINITY)),
+        |(lo, hi), p| (lo.min(p), hi.max(p)),
+    );
+    if !lo.is_finite() || !hi.is_finite() {
+        return None;
+    }
+    let center = (lo + hi) / 2.;
+    let c = &style().camera;
+    let slope = (cam.fov_degrees.to_radians() / 2.).tan();
+    let forward = cam.forward();
+    let right = cam.right();
+    let up = right.cross(forward);
+    let depth = points
+        .map(|p| {
+            let v = p - center;
+            let span = (v.dot(right).abs() * size.y / size.x).max(v.dot(up).abs());
+            (span * c.margin / slope).max(c.near) - v.dot(forward)
+        })
+        .fold(crate::config::viewport_metrics().focus_distance, f32::max)
+        + c.near;
+    Some((center - forward * depth, depth))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -210,5 +247,98 @@ mod tests {
         let b = run(&[0.01, 0.03].repeat(5));
         assert!(a.eye.distance(b.eye) < 0.0001 && (a.yaw - b.yaw).abs() < 0.0001);
         assert_eq!(run(&[10.]).eye, run(&[style().camera.max_dt]).eye);
+    }
+}
+
+#[test]
+fn focus_fits_rotated_parts_across_aspects() {
+    use crate::gizmo::frame::PartXf;
+    let points = super::outline::Bounds::from_transform(PartXf {
+        position: Vec3::X * 24.,
+        rotation: sentez_types::glam::Mat3::from_rotation_y(0.6),
+        size: Vec3::new(30., 2., 4.),
+    })
+    .vertices();
+    for size in [Vec2::new(320., 900.), Vec2::new(1200., 500.)] {
+        let mut cam = Camera::default();
+        cam.eye = frame_selection(&cam, size, points.into_iter()).unwrap().0;
+        for p in points {
+            let px = cam.world_to_screen(p, size).unwrap();
+            assert!(px.cmpge(Vec2::ZERO).all() && px.cmple(size).all());
+        }
+        assert!(
+            cam.world_to_screen(Vec3::X * 24., size)
+                .unwrap()
+                .distance(size / 2.)
+                < 0.01
+        );
+    }
+}
+
+#[test]
+fn focus_shortcut_from_explorer_without_viewport_hover() {
+    use sentez_types::names;
+    let mut s = EditorSession::new();
+    let mut dm = s.dm.borrow_mut();
+    let p = dm.create(names::Part).unwrap();
+    let ws = dm.get_service(names::Workspace).unwrap();
+    dm.set_parent(p, Some(ws)).unwrap();
+    let scene = sentez_render::extract(&dm);
+    drop(dm);
+    s.select(p, false);
+    let ctx = Context::default();
+    let mut ctl = Controls::default();
+    let mut cam = Camera::default();
+    let mut raw = egui::RawInput::default();
+    raw.events.push(egui::Event::Key {
+        key: egui::Key::F,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Default::default(),
+    });
+    let _ = ctx.run(raw, |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let resp = ui.allocate_response(egui::vec2(800., 600.), egui::Sense::click());
+            assert!(!resp.hovered());
+            ctl.update(ui, &resp, &mut cam, &mut s, &scene, Default::default());
+        });
+    });
+    assert!(ctl.depth.is_some());
+}
+
+#[test]
+fn shift_look_never_pans_or_jumps_on_press() {
+    use egui::{pos2, Event, RawInput};
+    let s = EditorSession::new();
+    let ctx = Context::default();
+    let mut ctl = Controls::default();
+    for i in 0..3 {
+        let pos = pos2(40. + i as f32 * 10., 50.);
+        let mut raw = RawInput::default();
+        raw.modifiers.shift = true;
+        raw.events.push(Event::PointerMoved(pos));
+        if i == 1 {
+            raw.events.push(Event::PointerButton {
+                pos,
+                button: B::Secondary,
+                pressed: true,
+                modifiers: raw.modifiers,
+            });
+        }
+        let _ = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let resp =
+                    ui.allocate_response(egui::vec2(300., 200.), egui::Sense::click_and_drag());
+                let (d, pan) = ctl.pointer(ui, &resp, &s, false);
+                assert!(!pan);
+                if i == 1 {
+                    assert_eq!(d, egui::Vec2::ZERO);
+                }
+                if i == 2 {
+                    assert_ne!(d, egui::Vec2::ZERO);
+                }
+            });
+        });
     }
 }
