@@ -1,13 +1,6 @@
 --[[ CameraProjection: Camera:WorldToViewportPoint and ViewportPointToRay, needed in Run and Play. Requires: Config. ]]
-local engine, methods = ...
-local module = {}
 local Config = require(script.Parent.Config)
-
-function module.install()
-    if engine.installed[script.Name] then return end
-    engine.installed[script.Name] = true
-local api={}
-methods.Camera=api
+local api = {}
 local V=Vector3.new
 local limits=Config.camera.play
 local function lens(cam)
@@ -28,5 +21,4 @@ function api.ViewportPointToRay(cam,u,v,depth)
     return Ray.new(cam.CFrame.Position+dir*(depth or 0),dir)
 end
 api.ScreenPointToRay=api.ViewportPointToRay
-end
-return module
+return api

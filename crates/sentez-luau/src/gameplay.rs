@@ -94,7 +94,6 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
     }
     engine.set("client", shared.mode.get() == crate::RunMode::Play)?;
     lua.set_named_registry_value("gameplay", engine.clone())?;
-    lua.set_named_registry_value("gameplay_methods", methods.clone())?;
     if shared.mode.get() != crate::RunMode::Edit {
         let run = crate::runtime::compile(
             lua,
@@ -111,20 +110,6 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
     Ok(())
 }
 
-/// Engine bridge handed to the chunk of default player-script modules so they can install themselves.
-pub(crate) fn engine_arguments(
-    lua: &Lua,
-    shared: &Shared,
-    module: sentez_types::InstanceId,
-) -> Option<(Table, Table)> {
-    if !starters::is_player_script(&shared.dm.borrow(), module) {
-        return None;
-    }
-    Some((
-        lua.named_registry_value("gameplay").ok()?,
-        lua.named_registry_value("gameplay_methods").ok()?,
-    ))
-}
 pub fn invoke(lua: &Lua, shared: &Shared, name: &str) {
     let result = lua
         .named_registry_value::<Table>("gameplay")

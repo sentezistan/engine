@@ -19,6 +19,7 @@ pub struct Defaults {
 struct ModuleDef {
     name: String,
     file: String,
+    legacy: Option<(usize, u32)>,
     #[serde(skip)]
     source: &'static str,
 }
@@ -86,17 +87,19 @@ const SOURCES: &[(&str, &str)] = &[
     ("camera_projection", source!("camera_projection")),
     ("config", source!("config")),
 ];
-/// True for ModuleScripts that live under the player-scripts containers and may receive the engine bridge.
-pub fn is_player_script(dm: &DataModel, id: InstanceId) -> bool {
-    let mut at = dm.parent(id);
-    while let Some(p) = at {
-        if matches!(dm.class(p), Some(c) if c == CONFIG.container || c == names::PlayerScripts) {
-            return true;
-        }
-        at = dm.parent(p);
+/// Resolve saved pre-bridge-removal defaults at load time without changing the place.
+pub fn current_module(dm: &DataModel, id: InstanceId, source: &str) -> Option<&'static str> {
+    let parent = dm.parent(id)?;
+    if !matches!(dm.class(parent), Some(c) if c == CONFIG.container || c == names::PlayerScripts) {
+        return None;
     }
-    false
+    let module = CONFIG.modules.iter().find(|m| m.name == dm.name(id))?;
+    let (len, checksum) = module.legacy?;
+    let normalized = source.replace("\r\n", "\n");
+    (normalized.len() == len && crc32fast::hash(normalized.as_bytes()) == checksum)
+        .then_some(module.source)
 }
+
 pub fn container(dm: &DataModel, character: bool) -> Option<InstanceId> {
     dm.find_first_child_of_class(
         dm.find_service(&CONFIG.service)?,

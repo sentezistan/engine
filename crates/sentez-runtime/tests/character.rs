@@ -640,3 +640,42 @@ fn stop_discards_the_appearance_state_and_the_next_play_starts_clean() {
         );
     }
 }
+
+#[test]
+fn player_modules_receive_no_private_arguments() {
+    let mut dm = baseplate();
+    let parent = player_scripts(&dm);
+    let id = dm.create("ModuleScript").unwrap();
+    dm.set_property(
+        id,
+        "Source",
+        sentez_types::Variant::String("return select('#', ...)".into()),
+    )
+    .unwrap();
+    dm.set_parent(id, Some(parent)).unwrap();
+    let g = start(&dm);
+    lua(&g, "print(require(game.StarterPlayer.StarterPlayerScripts.ModuleScript), require(game.Players.LocalPlayer.PlayerScripts.ModuleScript))");
+    assert_eq!(last_line(&g), "0 0");
+}
+
+#[test]
+fn saved_default_config_runs_without_rewriting_edited_sources() {
+    let mut dm = baseplate();
+    let parent = player_scripts(&dm);
+    let id = sentez_dom::starters::existing(&dm, parent, "Config").unwrap();
+    let old = r#"--[[ Config: every tunable of the default player scripts. Fed from data/config/player.toml and
+data/characters/primitive/rig.toml by the engine; edit the data files, not this module. ]]
+local engine = ...
+return engine.config
+"#;
+    let saved = old.replace('\n', "\r\n");
+    dm.set_property(id, "Source", sentez_types::Variant::String(saved.clone()))
+        .unwrap();
+    assert!(walk_distance(&start(&dm)) > 1.);
+    assert_eq!(
+        dm.property(id, "Source").unwrap().as_str(),
+        Some(saved.as_str())
+    );
+    let edited = old.replacen("every", "other", 1);
+    assert!(sentez_dom::starters::current_module(&dm, id, &edited).is_none());
+}

@@ -7,6 +7,7 @@ local humanoid = character:FindFirstChildOfClass('Humanoid')
 local ok, Config = pcall(function() return require(Players.LocalPlayer.PlayerScripts.Config) end)
 if not humanoid then return end
 if not ok then error(script:GetFullName() .. ': ' .. tostring(Config), 0) end
+local animator = humanoid:FindFirstChildOfClass('Animator') or Instance.new('Animator', humanoid)
 local cfg, prefix = Config.animate, Config.animation.library.id_prefix
 local tracks, loco, active, pending = {}, {}, nil, nil
 local set, speed, vertical = nil, 0, 0
@@ -16,7 +17,7 @@ local function track(clip)
     if not t then
         local a = Instance.new('Animation')
         a.AnimationId = prefix .. clip
-        t = humanoid:LoadAnimation(a)
+        t = animator:LoadAnimation(a)
         t.Priority = Enum.AnimationPriority[cfg.priority]
         tracks[clip] = t
     end

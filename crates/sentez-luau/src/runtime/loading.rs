@@ -47,13 +47,9 @@ pub fn run_module(lua: &Lua, shared: &Rc<Shared>, id: InstanceId) -> mlua::Resul
             "Requested module was required recursively",
         ));
     }
-    let f = compile(lua, shared, &src, &name, Some(id));
-    let returned: mlua::Result<MultiValue> = f.and_then(
-        |f| match crate::gameplay::engine_arguments(lua, shared, id) {
-            Some(args) => f.call(args),
-            None => f.call(()),
-        },
-    );
+    let current = sentez_dom::starters::current_module(&shared.dm.borrow(), id, &src);
+    let f = compile(lua, shared, current.unwrap_or(&src), &name, Some(id));
+    let returned: mlua::Result<MultiValue> = f.and_then(|f| f.call(()));
     shared.loading.borrow_mut().remove(&id);
     let mut returned = returned?;
     let v = match (returned.pop_front(), returned.is_empty()) {

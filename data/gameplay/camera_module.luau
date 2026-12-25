@@ -1,36 +1,19 @@
---[[ CameraModule: default player-script module. Requires: Config, CameraProjection.
-install() first installs what it requires, so the load order is the require graph. ]]
-local engine, methods = ...
 local module = {}
 local Config = require(script.Parent.Config)
-local CameraProjection = require(script.Parent.CameraProjection)
-
-function module.install()
-    if engine.installed[script.Name] then return end
-    engine.installed[script.Name] = true
-    CameraProjection.install()
-
-    local V=Vector3.new
+local V = Vector3.new
 local cfg=Config.camera.play
 local function mix(a,b,t) return a+(b-a)*t end
 local function rate(k,dt) return 1-math.exp(-k*dt) end
 local uis=game:GetService('UserInputService')
 local sensitivity=1
 local yaw,pitch,zoom=0,cfg.initial_pitch,cfg.initial_zoom
-local width,height=cfg.viewport_width,cfg.viewport_height
-function engine.view(w,h,dx,dy,wheel)
-    width,height=math.max(w,1),math.max(h,1)
+function module.view(dx,dy,wheel)
     yaw-=dx*cfg.yaw_sensitivity*sensitivity
     pitch=math.clamp(pitch+dy*cfg.pitch_sensitivity*sensitivity,cfg.pitch_min,cfg.pitch_max)
     zoom=math.clamp(zoom*math.exp(-wheel*cfg.wheel_sensitivity),cfg.zoom_min,cfg.zoom_max)
-    local cam=workspace.CurrentCamera
-    if cam then engine.set(cam,'ViewportSize',Vector2.new(width,height)) end
 end
-function engine.camera(c,h)
+function module.start(c,h)
     local cam=workspace.CurrentCamera
-    if not cam then cam=Instance.new('Camera',workspace);workspace.CurrentCamera=cam end
-    engine.view(width,height,0,0,0)
-    if not engine.assigned(cam,'CameraType') then cam.CameraType=Enum.CameraType.Custom end
     cam.CameraSubject=h
     local params=RaycastParams.new()
     params.FilterDescendantsInstances={c}
@@ -42,9 +25,9 @@ function engine.camera(c,h)
     local aiming=false
     local function aim(value)
         aiming=value
-        h:SetAttribute(engine.feel.aim_attribute,value)
+        h:SetAttribute(Config.feel.aim_attribute,value)
     end
-    engine.blurCamera=function() aim(false) end
+    module.blur=function() aim(false) end
     local begin=uis.InputBegan:Connect(function(item,used)
         if used or not shoulder then return end
         if item.KeyCode==Enum.KeyCode[cfg.shoulder_key] then side=-side end
@@ -73,7 +56,7 @@ function engine.camera(c,h)
         ads=math.clamp(ads+(aiming and dt or -dt)/cfg.ads_seconds,0,1)
         local t=ads*ads*(cfg.smooth_coefficient-2*ads)
         sensitivity=mix(1,cfg.ads_sensitivity,t)
-        sprint=mix(sprint,h:GetAttribute(engine.feel.sprint_attribute) and 1 or 0,rate(cfg.shoulder_rate,dt))
+        sprint=mix(sprint,h:GetAttribute(Config.feel.sprint_attribute) and 1 or 0,rate(cfg.shoulder_rate,dt))
         current.FieldOfView=mix(mix(cfg.fov,cfg.sprint_fov,sprint),cfg.ads_fov,t)
         offset=mix(offset,side*mix(cfg.shoulder_offset,cfg.ads_offset,t),rate(cfg.shoulder_rate,dt))
         local back=V(math.sin(yaw)*math.cos(pitch),math.sin(pitch),math.cos(yaw)*math.cos(pitch))
@@ -119,8 +102,7 @@ function engine.camera(c,h)
     end
     update(0)
     local conn=game:GetService('RunService').RenderStepped:Connect(update)
-    return function() conn:Disconnect();begin:Disconnect();finish:Disconnect();capture(false);engine.blurCamera=nil end
+    return function() conn:Disconnect();begin:Disconnect();finish:Disconnect();capture(false);module.blur=nil end
 end
 
-end
 return module

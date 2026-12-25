@@ -1,31 +1,24 @@
---[[ ControlModule: keyboard movement for the local player. Requires: Config.
-Public: Enable(), Disable(), GetMoveVector(). The state lives in engine.controlState so every copy of this module shares it. ]]
-local engine, methods = ...
+if script.Parent:IsA('PlayerScripts') then
+    return require(game:GetService('StarterPlayer').StarterPlayerScripts.ControlModule)
+end
 local module = {}
 local Config = require(script.Parent.Config)
+local state = {enabled=true, moveVector=Vector3.new()}
 function module.Enable()
-    local state=engine.controlState
     if not state.enabled and state.bind then state.bind() end
     state.enabled=true
 end
 function module.Disable()
-    local state=engine.controlState
     state.enabled=false
     if state.unbind then state.unbind() end
 end
-function module.GetMoveVector() return engine.controlState.moveVector end
-function module.install()
-    if engine.installed[script.Name] then return end
-    engine.installed[script.Name] = true
-    engine.controlState = {enabled=true, moveVector=Vector3.new()}
-end
+function module.GetMoveVector() return state.moveVector end
 function module.start(p,scripts)
     local settings=Config.player
     local names,input,keys=settings.names,settings.input,settings.input.keys
     if scripts:FindFirstChild(names.control_script) or scripts:FindFirstChild(names.loader_script) then return end
     local cas=game:GetService('ContextActionService')
     local held={}
-    local state=engine.controlState
     local active=false
     local function handle(_,state,inputObject)
         local key=inputObject.KeyCode.Name
@@ -34,13 +27,13 @@ function module.start(p,scripts)
         return Enum.ContextActionResult.Pass
     end
     local K=Enum.KeyCode
-    local f=engine.feel
+    local f=Config.feel
     local function gait(h,walking,sprinting,crouching)
-        engine.setGait(h,crouching and f.max_crouch or walking and f.max_walk or sprinting and f.max_sprint or f.max_jog)
         local function flag(name,value)
             if h:GetAttribute(name)~=value then h:SetAttribute(name,value) end
         end
         flag(Config.animate.crouch_attribute,crouching)
+        flag(f.walk_attribute,walking and not crouching)
         flag(f.sprint_attribute,sprinting and not crouching and not walking)
     end
     state.bind=function()

@@ -20,7 +20,6 @@ pub(super) struct Goal {
 pub(super) struct Record {
     pub state: String,
     pub disabled: HashSet<String>,
-    pub gait: Option<f32>,
     pub goal: Option<Goal>,
     hp: f64,
 }
@@ -34,7 +33,6 @@ pub(super) fn record(lua: &Lua, h: &U) -> Result<Handle> {
     let r = Rc::new(RefCell::new(Record {
         state: "Running".into(),
         disabled: HashSet::new(),
-        gait: None,
         goal: None,
         hp: h.get("Health")?,
     }));
@@ -237,13 +235,6 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
         })?,
     )?;
     native.set("Humanoid", api)?;
-    e.set(
-        "setGait",
-        lua.create_function(|lua, (h, g): (U, f32)| {
-            record(lua, &h)?.borrow_mut().gait = Some(g);
-            Ok(())
-        })?,
-    )?;
     e.set("watch", lua.create_function(watch)?)?;
     e.set("motion", lua.create_function(super::motion::start)?)
 }

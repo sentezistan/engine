@@ -9,5 +9,6 @@ license.workspace = true
 sentez-types.workspace = true
 sentez-reflection.workspace = true
 serde.workspace = true
+crc32fast.workspace = true
 toml.workspace = true
 thiserror.workspace = true

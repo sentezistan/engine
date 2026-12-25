@@ -33,6 +33,8 @@ struct Body {
     f: Table,
     q: QueryParams,
     crouch: String,
+    walk: String,
+    sprint: String,
 }
 impl Body {
     fn advance(&self, lua: &Lua, m: &mut Motion, dt: f64) -> Result<()> {
@@ -86,13 +88,18 @@ impl Body {
         };
         let attr = |key: &str| h.call_method::<bool>("GetAttribute", key);
         let full = a("capsule_height")?;
-        let capsule = if attr(&self.crouch)? {
-            a("crouch_height")?
-        } else {
-            full
-        };
+        let crouching = attr(&self.crouch)?;
+        let capsule = if crouching { a("crouch_height")? } else { full };
         let lower = (full - capsule) / 2.;
-        let gait = record.borrow().gait.unwrap_or(a("max_jog")?);
+        let gait = if crouching {
+            a("max_crouch")?
+        } else if attr(&self.walk)? {
+            a("max_walk")?
+        } else if attr(&self.sprint)? {
+            a("max_sprint")?
+        } else {
+            a("max_jog")?
+        };
         let want = vec(h, "MoveDirection")? * speed as f32 * (gait / a("reference_walk_speed")?);
         let rate = match (m.grounded, want.magnitude() > 0.) {
             (true, true) => n("ground_accel")?,
@@ -280,6 +287,8 @@ pub(super) fn start(lua: &Lua, (h, c): (U, U)) -> Result<Function> {
         ws: lua.globals().get("workspace")?,
         q,
         crouch,
+        walk: f.get("walk_attribute")?,
+        sprint: f.get("sprint_attribute")?,
         f: f.clone(),
     };
     let mut m = Motion {
