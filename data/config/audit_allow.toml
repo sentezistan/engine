@@ -63,3 +63,7 @@ file = "crates/sentez-render/src/gpu/globals.rs"
 value = '[34]|255\.0'
 kind = "numeric literal"
 reason = "vec4/mat4 (4) and vec3 (3) uniform layout mirroring the WGSL Globals struct, the Hermite smoothstep coefficient, and the u8 channel maximum"
+
+[[allow]]
+file = "crates/sentez-reflection/src/classes/*.rs"
+reason = "class and enum definitions are code (docs/CLASS-SYSTEM.md): member defaults, parameter defaults, enum values, Properties group names; scripts/test-audit.py rejects any logic in these files"

@@ -25,4 +25,5 @@ pub static DATATYPES: &[(&str, &[&str])] = &[
     datatype!(SharedString:),
     datatype!(Content:),
     datatype!(Blur:),
+    datatype!(ReadOnly:),
 ];

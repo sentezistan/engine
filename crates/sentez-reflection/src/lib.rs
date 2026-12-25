@@ -8,6 +8,12 @@ mod db;
 mod defaults;
 mod model;
 mod raw;
+#[macro_use]
+pub mod schema;
+pub mod classes;
+
+#[cfg(test)]
+mod migration_tests;
 
 pub use db::{ClassDb, ReflectionError, SchemaSources};
 pub use model::{
@@ -28,7 +34,9 @@ pub fn embedded() -> Arc<ClassDb> {
                 defaults: include_str!("../../../data/schema/defaults.json"),
                 overrides: include_str!("../../../data/schema/default-overrides.json"),
             };
-            Arc::new(ClassDb::from_schema(&sources).expect("embedded schema is valid"))
+            let mut db = ClassDb::from_schema(&sources).expect("embedded schema is valid");
+            db.apply(classes::GROUPS);
+            Arc::new(db)
         })
         .clone()
 }

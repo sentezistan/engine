@@ -1,6 +1,7 @@
 use crate::defaults;
 use crate::model::*;
 use crate::raw::*;
+use crate::schema::{ClassDef, ParamDef, Security};
 use sentez_types::Variant;
 use std::collections::HashMap;
 
@@ -87,6 +88,86 @@ fn member(raw: RawMember) -> Option<MemberInfo> {
         kind,
         tags: raw.tags,
     })
+}
+
+fn owned(tags: &[&str]) -> Vec<String> {
+    tags.iter().map(|t| (*t).to_owned()).collect()
+}
+
+fn typed(category: ValueCategory, name: &str) -> ValueType {
+    ValueType {
+        category,
+        name: name.to_owned(),
+    }
+}
+
+fn param_infos(defs: &[ParamDef]) -> Vec<ParamInfo> {
+    defs.iter()
+        .map(|p| ParamInfo {
+            name: p.name.to_owned(),
+            ty: typed(p.category, p.ty),
+            default: p.default.map(str::to_owned),
+        })
+        .collect()
+}
+
+fn member_info(name: &str, tags: &[&str], kind: MemberKind) -> MemberInfo {
+    MemberInfo {
+        name: name.to_owned(),
+        kind,
+        tags: owned(tags),
+    }
+}
+
+fn from_def(def: &ClassDef) -> (ClassInfo, HashMap<String, Variant>) {
+    let properties = def.properties.iter().map(|p| {
+        let kind = MemberKind::Property {
+            ty: typed(p.category, p.ty),
+            read_only: p.tags.contains(&sentez_types::names::ReadOnly),
+            studio_readable: matches!(p.read, Security::None | Security::PluginSecurity),
+            can_save: p.save,
+            category: p.group.to_owned(),
+        };
+        member_info(p.name, p.tags, kind)
+    });
+    let functions = def.functions.iter().map(|f| {
+        let kind = MemberKind::Function {
+            params: param_infos(f.params),
+            returns: typed(f.returns.0, f.returns.1),
+        };
+        member_info(f.name, f.tags, kind)
+    });
+    let events = def.events.iter().map(|e| {
+        let kind = MemberKind::Event {
+            params: param_infos(e.params),
+        };
+        member_info(e.name, e.tags, kind)
+    });
+    let callbacks = def.callbacks.iter().map(|f| {
+        let kind = MemberKind::Callback {
+            params: param_infos(f.params),
+            returns: typed(f.returns.0, f.returns.1),
+        };
+        member_info(f.name, f.tags, kind)
+    });
+    let info = ClassInfo {
+        name: def.name.to_owned(),
+        superclass: def.superclass.map(str::to_owned),
+        tags: owned(def.tags),
+        members: properties
+            .chain(functions)
+            .chain(events)
+            .chain(callbacks)
+            .collect(),
+    };
+    let defaults = def
+        .properties
+        .iter()
+        .filter_map(|p| Some((p.name, p.default?)))
+        .chain(def.defaults.iter().copied())
+        .map(|(name, make)| (name.to_owned(), make()))
+        .collect();
+    (info, defaults)
 }
 
 impl ClassDb {
@@ -186,6 +267,15 @@ impl ClassDb {
         }
         self.defaults = table;
         Ok(())
+    }
+
+    /// Replaces the classes that are defined in code.
+    pub(crate) fn apply(&mut self, groups: &[&[ClassDef]]) {
+        for def in groups.iter().flat_map(|group| group.iter()) {
+            let (info, defaults) = from_def(def);
+            self.defaults.insert(info.name.clone(), defaults);
+            self.classes.insert(info.name.clone(), info);
+        }
     }
 
     pub fn class(&self, name: &str) -> Option<&ClassInfo> {

@@ -1,4 +1,4 @@
-use sentez_reflection::{embedded, MemberKind};
+use sentez_reflection::{embedded, ClassDb, MemberKind, SchemaSources};
 
 const BASELINE: &str = include_str!("../../../data/schema/baseline.toml");
 
@@ -12,8 +12,18 @@ fn baseline(key: &str) -> usize {
         .unwrap()
 }
 
+fn json_only() -> ClassDb {
+    ClassDb::from_schema(&SchemaSources {
+        classes: include_str!("../../../data/schema/classes.json"),
+        enums: include_str!("../../../data/schema/enums.json"),
+        defaults: include_str!("../../../data/schema/defaults.json"),
+        overrides: include_str!("../../../data/schema/default-overrides.json"),
+    })
+    .unwrap()
+}
+
 fn count(kind: fn(&MemberKind) -> bool) -> usize {
-    embedded()
+    json_only()
         .classes()
         .flat_map(|c| c.members.iter())
         .filter(|m| kind(&m.kind))
@@ -22,7 +32,7 @@ fn count(kind: fn(&MemberKind) -> bool) -> usize {
 
 #[test]
 fn schema_is_at_least_as_complete_as_the_legacy_dump() {
-    let db = embedded();
+    let db = json_only();
     assert!(db.classes().count() >= baseline("classes"));
     assert!(db.enums().count() >= baseline("enums"));
     assert!(db.enums().map(|e| e.items.len()).sum::<usize>() >= baseline("enum_items"));

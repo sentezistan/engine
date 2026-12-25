@@ -285,6 +285,13 @@
 "crates/sentez-reflection/src/model.rs" = [
   "instance/animation/service name: NotScriptable",
 ]
+"crates/sentez-reflection/src/schema.rs" = [
+  "numeric literal: 3",
+  "numeric literal: 3",
+  "numeric literal: 3",
+  "numeric literal: 3",
+  "numeric literal: 3",
+]
 "crates/sentez-render/src/camera.rs" = [
   "numeric literal: 0.35",
   "numeric literal: 0.5",

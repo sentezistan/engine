@@ -69,4 +69,8 @@ doc_paths = re.findall(r'`((?:data|crates|docs|tools|scripts)/[^`\s<>*]+)`', (ro
 assert 'crates/sentez-luau/src/gameplay/motion.rs' in doc_paths and 'data/characters/default/movement.toml' in doc_paths, doc_paths
 missing = [d for d in doc_paths if not (root / d).exists()]
 assert not missing, f'AGENTS.md names paths that do not exist: {missing}'
+# The class-definition exemption covers declarations only: no functions, impls, consts or control flow.
+for definitions in (root / 'crates/sentez-reflection/src/classes').glob('*.rs'):
+    logic = re.findall(r'^\s*(?:pub(?:\([a-z]+\))?\s+)?(?:const|impl|struct|let|if|match|for|while)\b.*|^\s*(?:pub(?:\([a-z]+\))?\s+)?fn\s+\w+\s*(?:<[^>]*>)?\([^)]*\)\s*(?:->[^\[;]*)?\{', definitions.read_text(encoding='utf8'), re.M)
+    assert not logic, f'{definitions.name} holds more than definitions: {logic[:3]}'
 print('audit tokenizer tests passed')
