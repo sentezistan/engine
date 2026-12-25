@@ -76,7 +76,7 @@ fn text(painter: &Painter, dm: &DataModel, id: InstanceId, bounds: Rect) {
 }
 
 fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
-    let label = dm.is_a(e.id, names::TextLabel);
+    let label = dm.is_a(e.id, names::TextLabel) || dm.is_a(e.id, names::TextButton);
     if !label && !dm.is_a(e.id, names::Frame) {
         return;
     }
@@ -104,11 +104,14 @@ fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
     }
 }
 
-/// Lays the screen GUI out over `rect` and paints `Frame` and `TextLabel` back to front.
+/// Lays the screen GUI out over `rect` and paints frames, labels and buttons back to front.
 pub fn paint(painter: &Painter, rect: Rect, dm: &DataModel, playing: bool) {
     let size = Vector2::new(rect.width(), rect.height());
-    for e in layout(dm, &screens(dm, playing), size) {
-        element(painter, rect.min.to_vec2(), dm, &e);
+    paint_elements(painter, rect, dm, &layout(dm, &screens(dm, playing), size));
+}
+pub fn paint_elements(painter: &Painter, rect: Rect, dm: &DataModel, elements: &[Element]) {
+    for e in elements {
+        element(painter, rect.min.to_vec2(), dm, e);
     }
 }
 

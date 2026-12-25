@@ -155,6 +155,29 @@ fn pointer(lua: &Lua, mouse: &U, kind: &str, phase: &str, pos: V) -> Result<()> 
     };
     fire(lua, mouse, &event, ())
 }
+pub(crate) fn input_item(
+    lua: &Lua,
+    kind: &str,
+    name: &str,
+    phase: &str,
+    pos: V,
+) -> Result<(Table, U)> {
+    let enums = lua.globals().get::<U>("Enum")?;
+    let keys = enums.get::<U>("KeyCode")?;
+    let code = keys.get::<U>(name).or_else(|_| keys.get::<U>("None"))?;
+    let item = lua.create_table()?;
+    item.set("KeyCode", &code)?;
+    item.set(
+        "UserInputType",
+        enums.get::<U>("UserInputType")?.get::<U>(kind)?,
+    )?;
+    item.set(
+        "UserInputState",
+        enums.get::<U>("UserInputState")?.get::<U>(phase)?,
+    )?;
+    item.set("Position", LVector3(pos))?;
+    Ok((item, code))
+}
 fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
     let Some(mouse) = lua.app_data_ref::<Input>().unwrap().mouse.clone() else {
         return Ok(());
@@ -173,20 +196,7 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
         }
         return Ok(());
     }
-    let enums = lua.globals().get::<U>("Enum")?;
-    let keys = enums.get::<U>("KeyCode")?;
-    let code = keys.get::<U>(name).or_else(|_| keys.get::<U>("None"))?;
-    let item = lua.create_table()?;
-    item.set("KeyCode", &code)?;
-    item.set(
-        "UserInputType",
-        enums.get::<U>("UserInputType")?.get::<U>(kind)?,
-    )?;
-    item.set(
-        "UserInputState",
-        enums.get::<U>("UserInputState")?.get::<U>(phase)?,
-    )?;
-    item.set("Position", LVector3(pos))?;
+    let (item, code) = input_item(lua, kind, name, phase, pos)?;
     let prev = {
         let mut state = lua.app_data_mut::<Input>().unwrap();
         if kind == "Keyboard" {

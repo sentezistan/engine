@@ -1,8 +1,13 @@
 use super::key_gate::KeyGate;
 use egui::{Event, PointerButton, Response, Ui};
+use sentez_dom::gui::{self, Element};
 use sentez_luau::LuauRuntime;
+use sentez_types::{names, InstanceId, Vector2};
 use std::collections::HashSet;
 
+const PRIMARY: &str = "MouseButton1";
+const UNKNOWN: &str = "Unknown";
+const END: &str = "End";
 const SHIFT_KEY: &str = "LeftShift";
 
 /// End held inputs when a viewport disappears before receiving key-up events.
@@ -12,21 +17,56 @@ pub fn deactivate(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntim
 
 fn release(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>, pt: egui::Vec2) {
     let released = ctx.data_mut(|d| {
+        d.remove::<Capture>(id);
         d.get_temp_mut_or_default::<KeyGate<String>>(id.with("key_gate"))
             .reset()
     });
     if let Some(rt) = runtime {
         for (key, _) in released {
-            let _ = rt.input("Keyboard", &key, "End", pt.x, pt.y, 0.);
+            let _ = rt.input("Keyboard", &key, END, pt.x, pt.y, 0.);
         }
-        let _ = rt.input(sentez_types::names::Blur, "", "End", pt.x, pt.y, 0.);
+        let _ = rt.input(sentez_types::names::Blur, "", END, pt.x, pt.y, 0.);
     }
 }
 
-pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
+#[derive(Clone, Default)]
+struct Capture {
+    held: bool,
+    target: Option<InstanceId>,
+}
+#[derive(Default)]
+pub struct Screen {
+    pub elements: Vec<Element>,
+    pub consumed: bool,
+}
+
+pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) -> Screen {
     let rect = resp.rect;
+    let dm = rt.data_model().borrow();
+    let elements = gui::layout(
+        &dm,
+        &gui::screens(&dm, true),
+        Vector2::new(rect.width(), rect.height()),
+    );
+    let buttons: Vec<_> = elements
+        .iter()
+        .copied()
+        .filter(|e| {
+            dm.is_a(e.id, names::TextButton)
+                && [names::Active, names::Interactable].iter().all(|key| {
+                    dm.property(e.id, key)
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or_default()
+                })
+        })
+        .collect();
+    drop(dm);
+    let mut screen = Screen {
+        elements,
+        consumed: false,
+    };
     let blocked = ui.memory(|m| m.focused().is_some_and(|id| id != resp.id));
-    let (events, delta, wheel, focus, pt) = ui.input(|i| {
+    let (mut events, delta, wheel, focus, pt) = ui.input(|i| {
         (
             i.events.clone(),
             i.pointer.motion().unwrap_or_else(|| i.pointer.delta()),
@@ -40,8 +80,56 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
     };
     if blocked || !focus {
         release(ui.ctx(), resp.id, Some(rt), pt);
-        return;
+        return screen;
     }
+    let mut capture = ui
+        .data(|d| d.get_temp::<Capture>(resp.id))
+        .unwrap_or_default();
+    capture.target = capture
+        .target
+        .filter(|id| buttons.iter().any(|b| b.id == *id));
+    screen.consumed = capture.held;
+    events.retain(|event| {
+        let Event::PointerButton {
+            button: PointerButton::Primary,
+            pos,
+            pressed,
+            ..
+        } = event
+        else {
+            return true;
+        };
+        let local = *pos - rect.min;
+        let point = Vector2::new(local.x, local.y);
+        let hit = gui::hit(&buttons, point);
+        if *pressed {
+            capture.target = hit.filter(|_| {
+                ui.rect_contains_pointer(rect) || resp.is_pointer_button_down_on() || resp.clicked()
+            });
+            capture.held = capture.target.is_some();
+            screen.consumed |= capture.held;
+            !capture.held
+        } else if capture.held {
+            if let Some(id) = capture.target.filter(|id| Some(*id) == hit) {
+                rt.button_click(id, PRIMARY, UNKNOWN, END, point);
+            }
+            capture = Capture::default();
+            false
+        } else {
+            true
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(resp.id, capture));
+    let look = if screen.consumed {
+        egui::Vec2::ZERO
+    } else {
+        look
+    };
+    let wheel = if screen.consumed {
+        f32::default()
+    } else {
+        wheel
+    };
     let _ = rt.viewport(
         rect.width(),
         rect.height(),
@@ -49,7 +137,7 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
         look.y,
         if resp.hovered() { wheel } else { 0. },
     );
-    let phase = |down| if down { "Begin" } else { "End" };
+    let phase = |down| if down { "Begin" } else { END };
     let (down, pressed, blocked) = ui.input(|i| {
         let mut down: HashSet<String> = i.keys_down.iter().map(|k| format!("{k:?}")).collect();
         if i.modifiers.shift {
@@ -92,24 +180,28 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
                 button, pressed, ..
             } if resp.hovered() || !pressed => {
                 let kind = match button {
-                    PointerButton::Primary => "MouseButton1",
+                    PointerButton::Primary => PRIMARY,
                     PointerButton::Secondary => "MouseButton2",
                     _ => continue,
                 };
-                send(kind, "Unknown", phase(pressed), 0.);
+                send(kind, UNKNOWN, phase(pressed), 0.);
             }
             _ => {}
         }
     }
-    if resp.hovered() {
+    if resp.hovered() && !screen.consumed {
         if delta != egui::Vec2::ZERO {
-            send("MouseMovement", "Unknown", "Change", 0.);
+            send("MouseMovement", UNKNOWN, "Change", 0.);
         }
         if wheel != 0. {
-            send("MouseWheel", "Unknown", "Change", wheel);
+            send("MouseWheel", UNKNOWN, "Change", wheel);
         }
         if matches!(rt.cursor(), Ok((false, _))) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::None);
         }
     }
+    screen
 }
+
+#[cfg(test)]
+mod tests;

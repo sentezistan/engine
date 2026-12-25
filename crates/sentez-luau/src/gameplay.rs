@@ -1,7 +1,7 @@
 //! Private bindings shared only with embedded gameplay modules.
 mod avatar;
 pub(crate) mod humanoid;
-mod input;
+pub(crate) mod input;
 mod motion;
 mod players;
 use crate::{

@@ -1,0 +1,185 @@
+use super::*;
+use crate::Game;
+use egui::{pos2, Context, RawInput};
+fn game() -> Game {
+    let game = Game::from_json(include_str!(
+        "../../../../../examples/button-counter/game.snplace"
+    ))
+    .unwrap();
+    game.start();
+    game.tick(0.016);
+    game.runtime.run_source(r#"
+        local b=game.Players.LocalPlayer.PlayerGui.ScreenGui.Counter
+        b.MouseButton1Click:Connect(function() print("click") end)
+        b.Activated:Connect(function(input,n) if input.UserInputType==Enum.UserInputType.MouseButton1 and n==1 then print("activate") end end)
+        game:GetService("UserInputService").InputBegan:Connect(function() print("world") end)
+    "#,"probe",None).unwrap();
+    game
+}
+fn frame(ctx: &Context, g: &Game, x: f32, press: Option<bool>, focused: bool) -> bool {
+    let pos = pos2(x, 20.);
+    let mut raw = RawInput {
+        focused,
+        ..Default::default()
+    };
+    raw.events.push(Event::PointerMoved(pos));
+    if let Some(pressed) = press {
+        raw.events.push(Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        });
+    }
+    let mut consumed = false;
+    let _ = ctx.run(raw, |ctx| {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::none())
+            .show(ctx, |ui| {
+                let (resp, painter) =
+                    ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+                let screen = update(
+                    ui,
+                    &resp,
+                    &g.runtime,
+                    if press == Some(true) {
+                        egui::vec2(40., 0.)
+                    } else {
+                        egui::Vec2::ZERO
+                    },
+                );
+                consumed = screen.consumed;
+                sentez_render::gui::paint_elements(
+                    &painter,
+                    resp.rect,
+                    &g.dm.borrow(),
+                    &screen.elements,
+                );
+            });
+    });
+    consumed
+}
+fn logs(game: &Game) -> Vec<String> {
+    game.log.lines().into_iter().map(|l| l.text).collect()
+}
+fn count(g: &Game) -> String {
+    let dm = g.dm.borrow();
+    let root = gui::screens(&dm, true)[0];
+    let id = dm
+        .find_first_child_of_class(root, names::TextButton)
+        .unwrap();
+    dm.property(id, names::Text)
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+#[test]
+fn counter_once_per_play() {
+    let ctx = Context::default();
+    for _ in 0..2 {
+        let g = game();
+        frame(&ctx, &g, 20., None, true);
+        assert!(frame(&ctx, &g, 20., Some(true), true), "{:?}", logs(&g));
+        assert!(frame(&ctx, &g, 20., Some(false), true));
+        assert_eq!(logs(&g), ["click", "activate"]);
+        assert_eq!(count(&g), "1");
+    }
+}
+
+fn script(g: &Game, body: &str) {
+    g.runtime
+        .run_source(
+            &format!("local b=game.Players.LocalPlayer.PlayerGui.ScreenGui.Counter\n{body}"),
+            "setup",
+            None,
+        )
+        .unwrap();
+}
+#[test]
+fn cancel_held_button() {
+    for action in ["hide", "destroy", "blur", "outside"] {
+        let ctx = Context::default();
+        let g = game();
+        frame(&ctx, &g, 20., None, true);
+        assert!(frame(&ctx, &g, 20., Some(true), true));
+        match action {
+            "hide" => script(&g, "b.Visible=false"),
+            "destroy" => script(&g, "b:Destroy()"),
+            _ => {}
+        }
+        frame(&ctx, &g, 20., None, action != "blur");
+        if action == "hide" {
+            script(&g, "b.Visible=true");
+        }
+        frame(
+            &ctx,
+            &g,
+            if action == "outside" { 240. } else { 20. },
+            Some(false),
+            true,
+        );
+        assert!(logs(&g).is_empty(), "{action}: {:?}", logs(&g));
+    }
+}
+#[test]
+fn overlap_only_top_active_button() {
+    let ctx = Context::default();
+    let g = game();
+    script(
+        &g,
+        r#"local top=Instance.new("TextButton")
+ top.Name="Top"
+ top.Size=b.Size
+ top.ZIndex=10
+ top.Parent=b.Parent
+ top.Activated:Connect(function() print("top") end)"#,
+    );
+    frame(&ctx, &g, 20., None, true);
+    for i in 0..2 {
+        if i == 1 {
+            script(&g, "b.Parent.Top.Active=false");
+        }
+        assert!(frame(&ctx, &g, 20., Some(true), true));
+        assert!(frame(&ctx, &g, 20., Some(false), true));
+    }
+    assert_eq!(logs(&g), ["top", "click", "activate"]);
+    assert_eq!(count(&g), "1");
+}
+#[test]
+fn clipped_or_hidden_press_reaches_world() {
+    for body in [
+        "b.Visible=false",
+        r#"local f=Instance.new("Frame")
+ f.ClipsDescendants=true
+ f.Size=UDim2.fromOffset(10,60)
+ f.Parent=b.Parent
+ b.Parent=f"#,
+    ] {
+        let g = game();
+        script(&g, body);
+        let ctx = Context::default();
+        frame(&ctx, &g, 20., None, true);
+        assert!(!frame(&ctx, &g, 20., Some(true), true));
+        frame(&ctx, &g, 20., Some(false), true);
+        assert_eq!(logs(&g), ["world"]);
+    }
+}
+
+#[test]
+fn captured_press_blocks_camera_motion() {
+    let yaw = |x| {
+        let g = game();
+        let ctx = Context::default();
+        frame(&ctx, &g, 20., None, true);
+        if let Some(x) = x {
+            frame(&ctx, &g, x, Some(true), true);
+        }
+        g.tick(1. / 60.);
+        let camera = crate::play::camera::game_camera(&g.dm.borrow()).unwrap();
+        camera.yaw
+    };
+    let baseline = yaw(None);
+    assert_eq!(yaw(Some(20.)), baseline);
+    assert_ne!(yaw(Some(240.)), baseline);
+}

@@ -31,6 +31,42 @@ impl LuauRuntime {
         result
     }
 
+    pub fn button_click(
+        &self,
+        id: InstanceId,
+        kind: &str,
+        key: &str,
+        state: &str,
+        point: sentez_types::Vector2,
+    ) {
+        use sentez_types::{names, Vector3};
+        let result = self.entered_result(|| {
+            let (item, _) = crate::gameplay::input::input_item(
+                &self.lua,
+                kind,
+                key,
+                state,
+                Vector3::new(point.x, point.y, Default::default()),
+            )?;
+            signals::fire(
+                &self.lua,
+                &self.shared,
+                id,
+                names::MouseButton1Click,
+                MultiValue::new(),
+            );
+            let args = [Value::Table(item), Value::Integer(1)]
+                .into_iter()
+                .collect();
+            signals::fire(&self.lua, &self.shared, id, names::Activated, args);
+            Ok(())
+        });
+        if let Err(e) = result {
+            self.shared
+                .report_bridge(Bridge::Input, names::Activated, &e);
+        }
+    }
+
     pub fn cursor(&self) -> mlua::Result<(bool, String)> {
         let result = self.entered_result(|| {
             self.lua

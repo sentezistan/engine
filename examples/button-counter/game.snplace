@@ -1,0 +1,80 @@
+{
+  "format": "sentez-engine-place",
+  "version": 1,
+  "api_version": "1",
+  "children": [
+    {
+      "class": "Workspace"
+    },
+    {
+      "class": "Players"
+    },
+    {
+      "class": "Lighting"
+    },
+    {
+      "class": "ReplicatedFirst"
+    },
+    {
+      "class": "ReplicatedStorage"
+    },
+    {
+      "class": "ServerStorage"
+    },
+    {
+      "class": "StarterGui",
+      "children": [
+        {
+          "class": "ScreenGui",
+          "children": [
+            {
+              "class": "TextButton",
+              "props": {
+                "Name": {
+                  "String": "Counter"
+                },
+                "Text": {
+                  "String": "0"
+                },
+                "Size": {
+                  "UDim2": {
+                    "x": {
+                      "scale": 0,
+                      "offset": 180
+                    },
+                    "y": {
+                      "scale": 0,
+                      "offset": 60
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "class": "LocalScript",
+                  "props": {
+                    "Source": {
+                      "String": "local button = script.Parent\nlocal count = 0\nbutton.Activated:Connect(function()\n    count += 1\n    button.Text = tostring(count)\nend)"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "class": "StarterPack"
+    },
+    {
+      "class": "StarterPlayer"
+    },
+    {
+      "class": "Teams"
+    },
+    {
+      "class": "SoundService"
+    }
+  ]
+}

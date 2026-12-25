@@ -18,7 +18,10 @@ fn main() {
                 names.extend(words(rest));
             } else if let Some(rest) = line.strip_prefix("class!(") {
                 names.extend(words(rest).into_iter().take(1));
-            } else if let Some(rest) = line.strip_prefix("prop ") {
+            } else if let Some(rest) = line
+                .strip_prefix("prop ")
+                .or_else(|| line.strip_prefix("event "))
+            {
                 // Quoted names are not identifiers and get no constant.
                 if !rest.starts_with('"') {
                     names.extend(words(rest).into_iter().take(1));
