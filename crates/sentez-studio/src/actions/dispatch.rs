@@ -74,13 +74,17 @@ impl StudioApp {
                 Some(p) => {
                     let _ = s.save_to(p);
                 }
-                None => self.dialog = Some(Dialog::save_as("MyGame.snplace".into())),
+                None => {
+                    self.dialog = Some(Dialog::save_as(
+                        sentez_types::text::get("studio_dispatch.mygame_snplace").into(),
+                    ))
+                }
             },
             "file.save_as" => {
                 let current = s.path.as_ref().map(|p| p.display().to_string());
-                self.dialog = Some(Dialog::save_as(
-                    current.unwrap_or_else(|| "MyGame.snplace".into()),
-                ));
+                self.dialog = Some(Dialog::save_as(current.unwrap_or_else(|| {
+                    sentez_types::text::get("studio_dispatch.mygame_snplace").into()
+                })));
             }
             "file.export" => self.export(),
             "file.exit" if s.dirty => self.picker.begin(id, s),
@@ -107,7 +111,14 @@ impl StudioApp {
                     play.paused = !play.paused;
                     let paused = play.paused;
                     if paused && play.runtime.mode() == sentez_luau::RunMode::Play {
-                        let _ = play.runtime.input("Blur", "", "End", 0., 0., 0.);
+                        let _ = play.runtime.input(
+                            sentez_types::text::get("studio_dispatch.blur"),
+                            "",
+                            "End",
+                            0.,
+                            0.,
+                            0.,
+                        );
                     }
                     s.info(if paused { "Paused" } else { "Resumed" });
                 }
@@ -125,15 +136,20 @@ impl StudioApp {
                 Some(text) => match dock::persist::save(&text) {
                     Ok(()) => {
                         self.layout_saver.remember(&self.dock, s);
-                        s.info("Layout saved");
+                        s.info(sentez_types::text::get("studio_dispatch.layout_saved"));
                     }
-                    Err(e) => s.error(format!("Could not save the layout: {e}")),
+                    Err(e) => s.error(sentez_types::text::fill(
+                        "studio_dispatch.could_not_save_the_2",
+                        &[&e],
+                    )),
                 },
-                None => s.error("Could not save the layout"),
+                None => s.error(sentez_types::text::get(
+                    "studio_dispatch.could_not_save_the",
+                )),
             },
             "window.restore_layout" => match dock::documents::load(s) {
                 Some(state) => self.dock = state,
-                None => s.error("There is no saved layout to restore"),
+                None => s.error(sentez_types::text::get("studio_dispatch.there_is_no_saved")),
             },
             other => {
                 if let Some(class) = other.strip_prefix("insert.") {
@@ -144,7 +160,10 @@ impl StudioApp {
                 {
                     dock::toggle_panel(&mut self.dock, panel);
                 } else {
-                    s.error(format!("Unknown action: {other}"));
+                    s.error(sentez_types::text::fill(
+                        "studio_dispatch.unknown_action",
+                        &[&other],
+                    ));
                 }
             }
         }

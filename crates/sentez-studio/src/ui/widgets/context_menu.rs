@@ -23,7 +23,12 @@ pub fn dock_tab_context(ui: &mut Ui, floating: bool, closeable: bool) -> Option<
     ui.set_min_width(160.0);
     let mut action = None;
     if floating {
-        if context_menu_entry(ui, "Dock", "", true) {
+        if context_menu_entry(
+            ui,
+            sentez_types::text::get("studio_context_menu.dock"),
+            "",
+            true,
+        ) {
             action = Some(DockTabAction::Dock);
         }
     } else if closeable && context_menu_entry(ui, "Float", "", true) {

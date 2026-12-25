@@ -28,8 +28,15 @@ fn parity(class: Option<&str>) -> Result<(), String> {
     }
     let pct = 100.0 * r.implemented_functions as f64 / r.total_functions as f64;
     println!(
-        "Roblox API functions implemented: {}/{} ({pct:.1}%)",
-        r.implemented_functions, r.total_functions
+        "{}",
+        sentez_types::text::fill(
+            "cli_cli.roblox_api_functions_implemented",
+            &[
+                &r.implemented_functions,
+                &r.total_functions,
+                &format_args!("{:.1}", pct)
+            ]
+        )
     );
     let mut rows: Vec<_> = r
         .by_class
@@ -49,7 +56,9 @@ fn parity(class: Option<&str>) -> Result<(), String> {
 
 fn new_place(out: &str, template: Option<&str>) -> Result<(), String> {
     let all = sentez_project::templates::builtin();
-    let want = template.unwrap_or("Baseplate").to_lowercase();
+    let want = template
+        .unwrap_or(sentez_types::text::get("cli_cli.baseplate"))
+        .to_lowercase();
     let t = all
         .iter()
         .find(|t| t.name.to_lowercase() == want)
@@ -114,7 +123,7 @@ fn main() -> ExitCode {
             Some(out) => build(p, player, out),
             None => Err("usage: sentez build <place> <player-exe> <out>".into()),
         },
-        _ => Err("usage: sentez <parity [Class] | new <out> [template] | run <place> [seconds] | stats <place> | build <place> <player> <out>>".into()),
+        _ => Err(sentez_types::text::get("cli_cli.usage_sentez_parity_class").into()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

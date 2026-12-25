@@ -42,9 +42,9 @@ impl StudioApp {
         let mut close = false;
         let mut submit: Option<(DialogKind, String)> = None;
         let title = match d.kind {
-            DialogKind::SaveAs => "Save place as",
-            DialogKind::SaveModel => "Save selection as",
-            DialogKind::About => "About Sentez Engine",
+            DialogKind::SaveAs => sentez_types::text::get("studio_dialogs.save_place_as"),
+            DialogKind::SaveModel => sentez_types::text::get("studio_dialogs.save_selection_as"),
+            DialogKind::About => sentez_types::text::get("studio_dialogs.about_sentez_engine"),
         };
         egui::Window::new(title)
             .open(&mut visible)
@@ -54,16 +54,20 @@ impl StudioApp {
             .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
                 if d.kind == DialogKind::About {
-                    ui.label("Sentez Engine Studio: an open, Roblox-API-compatible game engine.");
-                    ui.label("No Roblox servers. Games ship as standalone executables.");
-                    ui.label(
-                        "API dump: Roblox public API. Icons: Tabler (MIT). Font: Inter (OFL).",
-                    );
+                    ui.label(sentez_types::text::get(
+                        "studio_dialogs.sentez_engine_studio_an",
+                    ));
+                    ui.label(sentez_types::text::get(
+                        "studio_dialogs.no_roblox_servers_games",
+                    ));
+                    ui.label(sentez_types::text::get(
+                        "studio_dialogs.api_dump_roblox_public",
+                    ));
                 } else {
                     ui.label(if d.kind == DialogKind::SaveModel {
-                        "Path of the .snmodel file:"
+                        sentez_types::text::get("studio_dialogs.path_of_the_snmodel")
                     } else {
-                        "Path to a .snplace file:"
+                        sentez_types::text::get("studio_dialogs.path_to_a_snplace")
                     });
                     let r = ui.add(egui::TextEdit::singleline(&mut d.path).desired_width(360.0));
                     r.request_focus();

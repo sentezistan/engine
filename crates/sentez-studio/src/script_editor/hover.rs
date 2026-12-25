@@ -46,13 +46,12 @@ fn describe(
             Ty::Class(c) => db
                 .find_member(&c, name)
                 .map(|(owner, m)| members::describe(&owner.name, m)),
-            Ty::Enum(e) => db
-                .enum_info(&e)?
-                .by_name(name)
-                .map(|i| format!("(enum item) Enum.{e}.{name} = {}", i.value)),
-            Ty::EnumRoot => db
-                .enum_info(name)
-                .map(|e| format!("(enum) Enum.{name}  ({} items)", e.items.len())),
+            Ty::Enum(e) => db.enum_info(&e)?.by_name(name).map(|i| {
+                sentez_types::text::fill("studio_hover.enum_item_enum", &[&e, &name, &i.value])
+            }),
+            Ty::EnumRoot => db.enum_info(name).map(|e| {
+                sentez_types::text::fill("studio_hover.enum_enum_items", &[&name, &e.items.len()])
+            }),
             Ty::Lib(l) => config::script_types()
                 .lib
                 .get(&l)?

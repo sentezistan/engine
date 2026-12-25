@@ -37,10 +37,10 @@ pub fn backend_name(backend: wgpu::Backend) -> &'static str {
 
 fn kind_name(kind: wgpu::DeviceType) -> &'static str {
     match kind {
-        wgpu::DeviceType::DiscreteGpu => "Discrete",
-        wgpu::DeviceType::IntegratedGpu => "Integrated",
-        wgpu::DeviceType::VirtualGpu => "Virtual",
-        wgpu::DeviceType::Cpu => "Software",
+        wgpu::DeviceType::DiscreteGpu => sentez_types::text::get("render_adapter.discrete"),
+        wgpu::DeviceType::IntegratedGpu => sentez_types::text::get("render_adapter.integrated"),
+        wgpu::DeviceType::VirtualGpu => sentez_types::text::get("render_adapter.virtual"),
+        wgpu::DeviceType::Cpu => sentez_types::text::get("render_adapter.software"),
         wgpu::DeviceType::Other => "Other",
     }
 }
@@ -56,7 +56,7 @@ pub fn describe(info: &wgpu::AdapterInfo) -> AdapterReport {
         name: info.name.clone(),
         backend: backend_name(info.backend),
         kind: if software {
-            "Software"
+            sentez_types::text::get("render_adapter.software")
         } else {
             kind_name(info.device_type)
         },
@@ -70,12 +70,8 @@ impl AdapterReport {
     }
 
     pub fn warning(&self) -> Option<String> {
-        self.software.then(|| {
-            format!(
-                "Rendering runs on a software adapter ({}): the viewport will be slow. Install or enable a GPU driver.",
-                self.name
-            )
-        })
+        self.software
+            .then(|| sentez_types::text::fill("render_adapter.rendering_runs_on_a", &[&self.name]))
     }
 }
 

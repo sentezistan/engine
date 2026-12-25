@@ -9,7 +9,11 @@ pub struct CommandBar {
 }
 fn run(s: &mut EditorSession, text: &str) {
     if let Some(p) = &s.play {
-        let _ = p.runtime.run_source(text, "Command Bar", None);
+        let _ = p.runtime.run_source(
+            text,
+            sentez_types::text::get("studio_command_bar.command_bar"),
+            None,
+        );
         return;
     }
     let rt = match LuauRuntime::new(s.dm.clone(), s.log.clone(), RunMode::Edit) {
@@ -20,11 +24,18 @@ fn run(s: &mut EditorSession, text: &str) {
         }
     };
     s.dm.borrow_mut().begin_recording();
-    let _ = rt.run_source(text, "Command Bar", None);
+    let _ = rt.run_source(
+        text,
+        sentez_types::text::get("studio_command_bar.command_bar"),
+        None,
+    );
     rt.shutdown();
     let ops = s.dm.borrow_mut().end_recording();
     if !ops.is_empty() {
-        s.history.commit("Command Bar", ops);
+        s.history.commit(
+            sentez_types::text::get("studio_command_bar.command_bar"),
+            ops,
+        );
         s.dirty = true;
         s.prune()
     }
@@ -39,7 +50,16 @@ impl CommandBar {
             .default_height(crate::config::theme().metrics.command_height)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    for (title, entries) in [("History", &self.history), ("Saved", &self.saved)] {
+                    for (title, entries) in [
+                        (
+                            sentez_types::text::get("studio_command_bar.history"),
+                            &self.history,
+                        ),
+                        (
+                            sentez_types::text::get("studio_command_bar.saved"),
+                            &self.saved,
+                        ),
+                    ] {
                         ui.menu_button(title, |ui| {
                             if entries.is_empty() {
                                 ui.weak("Empty");
@@ -60,7 +80,7 @@ impl CommandBar {
                         egui::TextEdit::multiline(&mut self.text)
                             .code_editor()
                             .desired_rows(1)
-                            .hint_text("Run Luau")
+                            .hint_text(sentez_types::text::get("studio_command_bar.run_luau"))
                             .return_key(Some(egui::KeyboardShortcut::new(
                                 egui::Modifiers::SHIFT,
                                 egui::Key::Enter,
@@ -82,7 +102,7 @@ impl CommandBar {
                     }
                     if ui
                         .button(if self.saved.contains(&cmd) {
-                            "Unsave"
+                            sentez_types::text::get("studio_command_bar.unsave")
                         } else {
                             "Save"
                         })

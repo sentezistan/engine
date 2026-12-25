@@ -28,15 +28,15 @@ impl StudioApp {
         match s.save() {
             Ok(()) => {
                 if s != self.applied_settings {
-                    self.session.info(
-                        "Render settings saved; quality applies on the next viewport frame, \
-                         backend on restart",
-                    );
+                    self.session.info(sentez_types::text::get(
+                        "studio_settings_ui.render_settings_saved_quality",
+                    ));
                 }
             }
-            Err(e) => self
-                .session
-                .error(format!("Could not save render settings: {e}")),
+            Err(e) => self.session.error(sentez_types::text::fill(
+                "studio_settings_ui.could_not_save_render",
+                &[&e],
+            )),
         }
         self.applied_settings = s.clone();
         self.viewport.apply_render_settings(&s);
@@ -49,90 +49,99 @@ impl StudioApp {
         let labels = config::settings_labels();
         let mut visible = true;
         let mut close = false;
-        egui::Window::new("Studio Settings")
-            .open(&mut visible)
-            .constrain_to(ctx.screen_rect())
-            .collapsible(false)
-            .resizable(true)
-            .vscroll(true)
-            .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
-            .show(ctx, |ui| {
-                if self.prefs.show(ui) {
-                    ui.heading("Rendering");
-                    ui.add_space(4.0);
-                    let mut changed = false;
-                    ui.horizontal(|ui| {
-                        ui.label(&labels.quality.label);
-                        changed |= combo(ui, "quality", &mut s.quality, &labels.quality.choices);
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(&labels.msaa.label);
-                        changed |= combo(ui, "msaa", &mut s.msaa, &labels.msaa.choices);
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(&labels.shadow_map.label);
-                        changed |=
-                            combo(ui, "shadow", &mut s.shadow_map, &labels.shadow_map.choices);
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(&labels.render_scale.label);
-                        let step = labels.render_scale.step;
-                        changed |= ui
-                            .add(
-                                egui::Slider::new(
-                                    &mut s.render_scale,
-                                    labels.render_scale.min..=labels.render_scale.max,
-                                )
-                                .step_by(step as f64)
-                                .show_value(true),
-                            )
-                            .changed();
-                    });
-                    changed |= ui
-                        .checkbox(&mut s.dynamic_resolution, &labels.dynamic_resolution.label)
-                        .changed();
-                    changed |= ui.checkbox(&mut s.vsync, &labels.vsync.label).changed();
-                    ui.horizontal(|ui| {
-                        ui.label(&labels.max_fps.label);
-                        let current = s.max_fps.to_string();
-                        let choices: Vec<String> = labels
-                            .max_fps
-                            .choices
-                            .iter()
-                            .map(|v| v.to_string())
-                            .collect();
-                        let mut picked = current.clone();
-                        if combo(ui, "fps", &mut picked, &choices) {
-                            s.max_fps = picked.parse().unwrap_or(0);
-                            changed = true;
-                        }
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(&labels.backend.label);
-                        changed |= combo(ui, "backend", &mut s.backend, &labels.backend.choices);
-                    });
-                    ui.add_space(6.0);
-                    if let Some(a) = &self.viewport.perf.adapter {
-                        ui.label(format!("Adapter: {}", a.summary()));
-                    }
-                    if changed {
-                        self.settings = Some(s.clone());
-                    }
-                }
-                ui.add_space(8.0);
-                if ui.button("Reset all settings").clicked() {
-                    self.prefs = Default::default();
-                    self.settings = Some(Default::default());
-                }
+        egui::Window::new(sentez_types::text::get(
+            "studio_settings_ui.studio_settings",
+        ))
+        .open(&mut visible)
+        .constrain_to(ctx.screen_rect())
+        .collapsible(false)
+        .resizable(true)
+        .vscroll(true)
+        .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+        .show(ctx, |ui| {
+            if self.prefs.show(ui) {
+                ui.heading(sentez_types::text::get("studio_settings_ui.rendering"));
+                ui.add_space(4.0);
+                let mut changed = false;
                 ui.horizontal(|ui| {
-                    if ui.button("Apply").clicked() {
-                        close = true;
-                    }
-                    if ui.button("Cancel").clicked() {
-                        self.settings = None;
+                    ui.label(&labels.quality.label);
+                    changed |= combo(ui, "quality", &mut s.quality, &labels.quality.choices);
+                });
+                ui.horizontal(|ui| {
+                    ui.label(&labels.msaa.label);
+                    changed |= combo(ui, "msaa", &mut s.msaa, &labels.msaa.choices);
+                });
+                ui.horizontal(|ui| {
+                    ui.label(&labels.shadow_map.label);
+                    changed |= combo(ui, "shadow", &mut s.shadow_map, &labels.shadow_map.choices);
+                });
+                ui.horizontal(|ui| {
+                    ui.label(&labels.render_scale.label);
+                    let step = labels.render_scale.step;
+                    changed |= ui
+                        .add(
+                            egui::Slider::new(
+                                &mut s.render_scale,
+                                labels.render_scale.min..=labels.render_scale.max,
+                            )
+                            .step_by(step as f64)
+                            .show_value(true),
+                        )
+                        .changed();
+                });
+                changed |= ui
+                    .checkbox(&mut s.dynamic_resolution, &labels.dynamic_resolution.label)
+                    .changed();
+                changed |= ui.checkbox(&mut s.vsync, &labels.vsync.label).changed();
+                ui.horizontal(|ui| {
+                    ui.label(&labels.max_fps.label);
+                    let current = s.max_fps.to_string();
+                    let choices: Vec<String> = labels
+                        .max_fps
+                        .choices
+                        .iter()
+                        .map(|v| v.to_string())
+                        .collect();
+                    let mut picked = current.clone();
+                    if combo(ui, "fps", &mut picked, &choices) {
+                        s.max_fps = picked.parse().unwrap_or(0);
+                        changed = true;
                     }
                 });
+                ui.horizontal(|ui| {
+                    ui.label(&labels.backend.label);
+                    changed |= combo(ui, "backend", &mut s.backend, &labels.backend.choices);
+                });
+                ui.add_space(6.0);
+                if let Some(a) = &self.viewport.perf.adapter {
+                    ui.label(format!("Adapter: {}", a.summary()));
+                }
+                if changed {
+                    self.settings = Some(s.clone());
+                }
+            }
+            ui.add_space(8.0);
+            if ui
+                .button(sentez_types::text::get(
+                    "studio_settings_ui.reset_all_settings",
+                ))
+                .clicked()
+            {
+                self.prefs = Default::default();
+                self.settings = Some(Default::default());
+            }
+            ui.horizontal(|ui| {
+                if ui
+                    .button(sentez_types::text::get("studio_settings_ui.apply"))
+                    .clicked()
+                {
+                    close = true;
+                }
+                if ui.button("Cancel").clicked() {
+                    self.settings = None;
+                }
             });
+        });
         if !visible {
             self.settings = None;
         } else if close {

@@ -2,19 +2,17 @@
 //! Failures name the file and the key so a broken data edit is obvious.
 
 use sentez_reflection::ClassDb;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Keys whose string value (or array of strings) is a class name, per file.
-const CLASS_KEYS: &[(&str, &[&str])] = &[
-    ("default_services.toml", &["class", "children"]),
-    ("script_containers.toml", &["script_class", "containers"]),
-    ("insertables.toml", &["class", "parent"]),
-    ("class_icons.toml", &["class"]),
-    (
-        "physics.toml",
-        &["terrain_class", "wedge_classes", "no_collision_classes"],
-    ),
-];
+fn class_keys() -> &'static HashMap<String, Vec<String>> {
+    static KEYS: std::sync::OnceLock<HashMap<String, Vec<String>>> = std::sync::OnceLock::new();
+    KEYS.get_or_init(|| {
+        let text = include_str!("../../../../data/config/class_refs.toml");
+        toml::from_str(text).unwrap_or_else(|e| panic!("{e}"))
+    })
+}
 
 fn toml_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -31,11 +29,11 @@ fn toml_files(dir: &Path, out: &mut Vec<PathBuf>) {
     out.sort();
 }
 
-fn class_names<'a>(value: &'a toml::Value, keys: &[&str], out: &mut Vec<(String, &'a str)>) {
+fn class_names<'a>(value: &'a toml::Value, keys: &[String], out: &mut Vec<(String, &'a str)>) {
     match value {
         toml::Value::Table(t) => {
             for (k, v) in t {
-                if keys.contains(&k.as_str()) {
+                if keys.contains(k) {
                     match v {
                         toml::Value::String(s) => out.push((k.clone(), s)),
                         toml::Value::Array(a) => {
@@ -56,7 +54,7 @@ fn class_names<'a>(value: &'a toml::Value, keys: &[&str], out: &mut Vec<(String,
 pub fn validate_text(name: &str, text: &str, db: &ClassDb) -> Result<(), String> {
     let value: toml::Value = toml::from_str(text).map_err(|e| format!("{name}: {e}"))?;
     let file = Path::new(name).file_name().and_then(|f| f.to_str());
-    let Some((_, keys)) = CLASS_KEYS.iter().find(|(f, _)| Some(*f) == file) else {
+    let Some(keys) = file.and_then(|f| class_keys().get(f)) else {
         return Ok(());
     };
     let mut names = Vec::new();

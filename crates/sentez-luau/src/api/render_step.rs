@@ -14,14 +14,15 @@ fn bind(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let name = string(&args, 0, "BindToRenderStep")?;
     let priority = number(&args, 1, "BindToRenderStep")? as i32;
     let Some(Value::Function(f)) = args.get(2) else {
-        return Err(mlua::Error::runtime(
-            "invalid argument #3 to 'BindToRenderStep' (function expected)",
-        ));
+        return Err(mlua::Error::runtime(sentez_types::text::get(
+            "luau_render_step.invalid_argument_to_bindtorenderstep",
+        )));
     };
     let mut steps = this.shared.render_steps.borrow_mut();
     if steps.iter().any(|(n, _, _)| *n == name) {
-        return Err(mlua::Error::runtime(format!(
-            "{name} is already bound to RenderStep"
+        return Err(mlua::Error::runtime(sentez_types::text::fill(
+            "luau_render_step.is_already_bound_to",
+            &[&name],
         )));
     }
     steps.push((name, priority, f.clone()));

@@ -24,7 +24,10 @@ impl EditorSession {
                 self.info(format!("Opened {}", path.display()));
                 self.report_load(path, warnings);
             }
-            Err(e) => self.error(format!("Could not open {}: {e}", path.display())),
+            Err(e) => self.error(sentez_types::text::fill(
+                "studio_persistence.could_not_open",
+                &[&path.display(), &e],
+            )),
         }
     }
 
@@ -64,7 +67,9 @@ impl EditorSession {
             return Err(SaveError::Protected);
         }
         if self.is_playing() {
-            self.error("Stop Play before saving");
+            self.error(sentez_types::text::get(
+                "studio_persistence.stop_play_before_saving",
+            ));
             return Err(SaveError::Playing);
         }
         match sentez_project::place::save(&self.dm.borrow(), &path) {
@@ -81,7 +86,10 @@ impl EditorSession {
                 Ok(())
             }
             Err(e) => {
-                self.error(format!("Save failed: {e}"));
+                self.error(sentez_types::text::fill(
+                    "studio_persistence.save_failed",
+                    &[&e],
+                ));
                 Err(SaveError::Write)
             }
         }

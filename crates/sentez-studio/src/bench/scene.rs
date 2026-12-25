@@ -18,7 +18,12 @@ pub fn build(parts: usize) -> DataModel {
     let mut dm = DataModel::new(sentez_reflection::embedded());
     let ws = dm
         .get_service(sentez_types::names::Workspace)
-        .expect("Workspace exists");
+        .unwrap_or_else(|_| {
+            panic!(
+                "{}",
+                sentez_types::text::get("studio_scene.workspace_exists")
+            )
+        });
     let side = grid_side(parts);
     let half = side as f32 * SPACING * 0.5;
     let neon = enum_item(&dm, sentez_types::names::Material, "Neon");

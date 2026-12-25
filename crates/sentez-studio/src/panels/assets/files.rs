@@ -32,9 +32,9 @@ fn scan(root: &Path, dir: &Path, ids: &mut Vec<String>) {
                 scan(root, &p, ids);
             } else if p.is_file() {
                 if let Ok(rel) = p.strip_prefix(root) {
-                    ids.push(format!(
-                        "project://{}",
-                        rel.to_string_lossy().replace('\\', "/")
+                    ids.push(sentez_types::text::fill(
+                        "studio_files.project_2",
+                        &[&rel.to_string_lossy().replace('\\', "/")],
                     ));
                 }
             }
@@ -42,7 +42,7 @@ fn scan(root: &Path, dir: &Path, ids: &mut Vec<String>) {
     }
 }
 pub fn path(root: &Path, id: &str) -> Option<PathBuf> {
-    let rel = id.strip_prefix("project://")?;
+    let rel = id.strip_prefix(sentez_types::text::get("studio_files.project"))?;
     let mut p = root.to_owned();
     for part in rel.split('/') {
         if !valid_name(part) {
@@ -62,7 +62,7 @@ fn validate(name: &str, b: &[u8]) -> bool {
     let lower = name.to_ascii_lowercase();
     match lower.rsplit('.').next() {
         Some("png" | "jpg" | "jpeg") => {
-            let fmt = if lower.ends_with(".png") {
+            let fmt = if lower.ends_with(sentez_types::text::get("studio_files.png")) {
                 image::ImageFormat::Png
             } else {
                 image::ImageFormat::Jpeg
@@ -120,9 +120,9 @@ fn validate(name: &str, b: &[u8]) -> bool {
 }
 pub fn import(dir: &Path, name: &str, b: &[u8]) -> io::Result<()> {
     if !valid_name(name) || !validate(name, b) {
-        return Err(io::Error::other(
-            "Invalid asset: expected PNG, JPEG, WAV or OBJ",
-        ));
+        return Err(io::Error::other(sentez_types::text::get(
+            "studio_files.invalid_asset_expected_png",
+        )));
     }
     let target = dir.join(name);
     let mut f = fs::OpenOptions::new()

@@ -136,7 +136,7 @@ impl EditorSession {
             .as_ref()
             .and_then(|p| p.file_name())
             .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Untitled".into());
+            .unwrap_or_else(|| sentez_types::text::get("studio_session.untitled").into());
         format!("{name}{}", if self.dirty { " *" } else { "" })
     }
 

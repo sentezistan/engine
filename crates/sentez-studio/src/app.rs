@@ -56,7 +56,9 @@ impl StudioApp {
         if let Some(p) = open {
             session.open(p);
         }
-        session.info("Sentez Engine Studio ready");
+        session.info(sentez_types::text::get(
+            "studio_app.sentez_engine_studio_ready",
+        ));
         let mut prefs = crate::studio_settings::Preferences::load(&session);
         let applied_settings = RenderSettings::load_report(&session);
         let fps_limit = applied_settings.frame_interval();
@@ -94,8 +96,10 @@ impl StudioApp {
     pub fn attach_gpu(&mut self, state: egui_wgpu::RenderState) {
         self.viewport.attach_gpu(state);
         if let Some(a) = &self.viewport.perf.adapter {
-            self.session
-                .info(format!("Graphics adapter: {}", a.summary()));
+            self.session.info(sentez_types::text::fill(
+                "studio_app.graphics_adapter",
+                &[&a.summary()],
+            ));
             if let Some(w) = a.warning() {
                 self.session.log.push(sentez_luau::LogKind::Warning, w, 0.0);
             }

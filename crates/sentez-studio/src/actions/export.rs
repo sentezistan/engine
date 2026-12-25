@@ -14,7 +14,9 @@ fn export_with(
     pack: impl FnOnce(&EditorSession, PathBuf),
 ) {
     let Some(place) = s.path.clone() else {
-        s.error("Save the place before exporting.");
+        s.error(sentez_types::text::get(
+            "studio_export.save_the_place_before",
+        ));
         return;
     };
     if save(s, place.clone()).is_ok() {
@@ -23,7 +25,9 @@ fn export_with(
 }
 fn package(s: &EditorSession, place: PathBuf) {
     let Some(player) = std::env::current_exe().ok() else {
-        s.error("Cannot locate the running executable.");
+        s.error(sentez_types::text::get(
+            "studio_export.cannot_locate_the_running",
+        ));
         return;
     };
     let out_dir = place
@@ -47,8 +51,14 @@ fn package(s: &EditorSession, place: PathBuf) {
                 .map_err(|e| e.to_string())
         });
     match result {
-        Ok(()) => s.info(format!("Exported standalone game: {}", out.display())),
-        Err(e) => s.error(format!("Export failed: {e}")),
+        Ok(()) => s.info(sentez_types::text::fill(
+            "studio_export.exported_standalone_game",
+            &[&out.display()],
+        )),
+        Err(e) => s.error(sentez_types::text::fill(
+            "studio_export.export_failed",
+            &[&e],
+        )),
     }
 }
 

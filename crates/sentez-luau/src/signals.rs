@@ -91,15 +91,20 @@ impl UserData for LSignal {
     }
 
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        for alias in ["Connect", "ConnectParallel"] {
+        for alias in [
+            sentez_types::names::Connect,
+            sentez_types::names::ConnectParallel,
+        ] {
             methods.add_method(alias, |lua, this, f: Function| connect(lua, this, f, false));
         }
-        methods.add_method("Once", |lua, this, f: Function| connect(lua, this, f, true));
+        methods.add_method(sentez_types::names::Once, |lua, this, f: Function| {
+            connect(lua, this, f, true)
+        });
         // `Wait` yields, so it lives in Luau; see `luau/prelude.luau` (`signal_wait`).
         methods.add_meta_method(
             MetaMethod::Index,
             |lua, _this, key: String| -> mlua::Result<Value> {
-                if key == "Wait" {
+                if key == sentez_types::names::Wait {
                     let prelude: mlua::Table = lua.named_registry_value("sentez.prelude")?;
                     return Ok(Value::Function(prelude.get("signal_wait")?));
                 }

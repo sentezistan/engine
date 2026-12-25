@@ -61,7 +61,7 @@ fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
     targets.dedup();
     let key = format!("{targets:?}.{name}");
     let error = s.edit(
-        &format!("Set {name}"),
+        &sentez_types::text::fill("studio_properties.set", &[&name]),
         Some(key),
         |live| -> Result<(), sentez_dom::DomError> {
             let mut dm = live.clone();
@@ -92,7 +92,7 @@ fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
 impl Properties {
     pub fn title(&self, s: &EditorSession) -> String {
         match s.selection.len() {
-            0 => "Properties".into(),
+            0 => sentez_types::text::get("studio_properties.properties").into(),
             1 => {
                 let id = s.selection[0];
                 let dm = s.dm.borrow();
@@ -102,7 +102,7 @@ impl Properties {
                     dm.name(id)
                 )
             }
-            n => format!("Properties - {n} selected"),
+            n => sentez_types::text::fill("studio_properties.properties_selected", &[&n]),
         }
     }
 
@@ -112,7 +112,9 @@ impl Properties {
             let width = ui.available_width() - if clear { 26.0 } else { 0.0 };
             let filter = ui.add(
                 egui::TextEdit::singleline(&mut self.filter)
-                    .hint_text("Filter Properties (Ctrl+Shift+P)")
+                    .hint_text(sentez_types::text::get(
+                        "studio_properties.filter_properties_ctrl_shift",
+                    ))
                     .desired_width(width),
             );
             if ui.input_mut(|i| {
@@ -120,7 +122,15 @@ impl Properties {
             }) {
                 filter.request_focus();
             }
-            if clear && icon_button(ui, "x", 22.0, "Clear filter").clicked() {
+            if clear
+                && icon_button(
+                    ui,
+                    "x",
+                    22.0,
+                    sentez_types::text::get("studio_properties.clear_filter"),
+                )
+                .clicked()
+            {
                 self.filter.clear();
             }
         });
@@ -237,7 +247,7 @@ impl Properties {
             }
         }
         if open {
-            let labels = components::labels(row.first()).unwrap_or(&[]);
+            let labels = components::labels(row.first()).unwrap_or_default();
             for (i, label) in labels.iter().enumerate() {
                 let key = format!("{}.{label}", row.name);
                 if let Some((r, _)) = self.row_frame(ui, &key, 1, None, row.read_only, label) {

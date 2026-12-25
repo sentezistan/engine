@@ -16,10 +16,10 @@ pub struct Row {
 }
 
 pub fn table(adapter: &str, rows: &[Row]) -> String {
-    let mut out = format!("Adapter: {adapter}\n\n");
-    out.push_str(
-        "| Parts | Extract | Idle update | Frame mean | Frame p95 | GPU | Draws | Instances | Triangles | Physics sync | Physics step |\n",
-    );
+    let mut out = sentez_types::text::fill("studio_report.adapter", &[&adapter]);
+    out.push_str(sentez_types::text::get(
+        "studio_report.parts_extract_idle_update",
+    ));
     out.push_str("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n");
     for r in rows {
         let gpu = r.gpu_ms.map_or("n/a".to_string(), |g| format!("{g:.2} ms"));

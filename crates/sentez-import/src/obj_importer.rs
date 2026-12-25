@@ -71,8 +71,12 @@ impl ModelImporter for ObjImporter {
     }
 
     fn import(&self, bytes: &[u8], ctx: &ImportContext) -> Result<ImportedModel, ImportError> {
-        let text =
-            std::str::from_utf8(bytes).map_err(|_| malformed(FORMAT, "file is not UTF-8 text"))?;
+        let text = std::str::from_utf8(bytes).map_err(|_| {
+            malformed(
+                FORMAT,
+                sentez_types::text::get("import_obj_importer.file_is_not_utf"),
+            )
+        })?;
         let mut model = ImportedModel::default();
         let mut pos: Vec<[f32; 3]> = Vec::new();
         let mut uv: Vec<[f32; 2]> = Vec::new();
@@ -283,10 +287,13 @@ fn parse_mtl(
             "map_Kd" if !rest.is_empty() => {
                 let file = rest.last().copied().unwrap_or("");
                 if let (Some(m), Some(bytes)) = (current, ctx.resolver.and_then(|r| r(file))) {
-                    let mime = if file.to_ascii_lowercase().ends_with(".png") {
-                        "image/png"
+                    let mime = if file
+                        .to_ascii_lowercase()
+                        .ends_with(sentez_types::text::get("import_obj_importer.png"))
+                    {
+                        sentez_types::text::get("import_obj_importer.image_png")
                     } else {
-                        "image/jpeg"
+                        sentez_types::text::get("import_obj_importer.image_jpeg")
                     };
                     model.textures.push(Texture {
                         name: file.to_string(),

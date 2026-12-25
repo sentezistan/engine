@@ -106,9 +106,9 @@ impl CollisionGroups {
                 self.names.len() - 1
             }
             None => {
-                return Err(format!(
-                    "You can only have {} collision groups. {name} was not registered.",
-                    self.limit
+                return Err(sentez_types::text::fill(
+                    "physics_groups.you_can_only_have",
+                    &[&self.limit, &name],
                 ))
             }
         };
@@ -122,7 +122,9 @@ impl CollisionGroups {
             .id_of(name)
             .ok_or_else(|| format!("{name} is not a valid collision group name."))?;
         if id == 0 {
-            return Err("Cannot unregister the default collision group.".into());
+            return Err(
+                sentez_types::text::get("physics_groups.cannot_unregister_the_default").into(),
+            );
         }
         self.names[id as usize] = None;
         self.non_collidable.retain(|(a, b)| *a != id && *b != id);

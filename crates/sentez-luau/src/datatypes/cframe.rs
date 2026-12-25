@@ -24,15 +24,17 @@ fn construct(args: MultiValue) -> mlua::Result<LCFrame> {
     let n: Vec<f64> = a.iter().filter_map(num).collect();
     let cf = match (a.len(), n.len()) {
         (0, _) => CFrame::IDENTITY,
-        (1, _) => CFrame::from_position(
-            vec3_of(&a[0]).ok_or_else(|| mlua::Error::runtime("CFrame.new: Vector3 expected"))?,
-        ),
+        (1, _) => CFrame::from_position(vec3_of(&a[0]).ok_or_else(|| {
+            mlua::Error::runtime(sentez_types::text::get(
+                "luau_cframe.cframe_new_vector_expected",
+            ))
+        })?),
         (2, _) => match (vec3_of(&a[0]), vec3_of(&a[1])) {
             (Some(at), Some(look)) => CFrame::look_at(at, look, Vector3::Y_AXIS),
             _ => {
-                return Err(mlua::Error::runtime(
-                    "CFrame.new: (Vector3, Vector3) expected",
-                ))
+                return Err(mlua::Error::runtime(sentez_types::text::get(
+                    "luau_cframe.cframe_new_vector_vector",
+                )))
             }
         },
         (3, 3) => CFrame::from_position(Vector3::new(n[0] as f32, n[1] as f32, n[2] as f32)),
@@ -54,7 +56,11 @@ fn construct(args: MultiValue) -> mlua::Result<LCFrame> {
                 ),
             }
         }
-        _ => return Err(mlua::Error::runtime("CFrame.new: invalid argument count")),
+        _ => {
+            return Err(mlua::Error::runtime(sentez_types::text::get(
+                "luau_cframe.cframe_new_invalid_argument",
+            )))
+        }
     };
     Ok(LCFrame(cf))
 }
@@ -68,9 +74,15 @@ impl UserData for LCFrame {
         fields.add_field_method_get(sentez_types::names::X, |_, t| Ok(t.0.position.x));
         fields.add_field_method_get(sentez_types::names::Y, |_, t| Ok(t.0.position.y));
         fields.add_field_method_get("Z", |_, t| Ok(t.0.position.z));
-        fields.add_field_method_get("LookVector", |_, t| Ok(LVector3(t.0.look_vector())));
-        fields.add_field_method_get("RightVector", |_, t| Ok(LVector3(t.0.right_vector())));
-        fields.add_field_method_get("UpVector", |_, t| Ok(LVector3(t.0.up_vector())));
+        fields.add_field_method_get(sentez_types::names::LookVector, |_, t| {
+            Ok(LVector3(t.0.look_vector()))
+        });
+        fields.add_field_method_get(sentez_types::names::RightVector, |_, t| {
+            Ok(LVector3(t.0.right_vector()))
+        });
+        fields.add_field_method_get(sentez_types::names::UpVector, |_, t| {
+            Ok(LVector3(t.0.up_vector()))
+        });
         fields.add_field_method_get(sentez_types::names::Rotation, |_, t| {
             Ok(LCFrame(CFrame {
                 position: Vector3::ZERO,
@@ -81,28 +93,35 @@ impl UserData for LCFrame {
 
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("Inverse", |_, t, ()| Ok(LCFrame(t.0.inverse())));
-        methods.add_method("ToWorldSpace", |_, t, o: UserDataRef<LCFrame>| {
-            Ok(LCFrame(t.0.mul_cframe(o.0)))
-        });
-        methods.add_method("ToObjectSpace", |_, t, o: UserDataRef<LCFrame>| {
-            Ok(LCFrame(t.0.inverse().mul_cframe(o.0)))
-        });
-        methods.add_method("PointToWorldSpace", |_, t, v: UserDataRef<LVector3>| {
-            Ok(LVector3(t.0.point_to_world(v.0)))
-        });
-        methods.add_method("PointToObjectSpace", |_, t, v: UserDataRef<LVector3>| {
-            Ok(LVector3(t.0.point_to_object(v.0)))
-        });
-        methods.add_method("VectorToWorldSpace", |_, t, v: UserDataRef<LVector3>| {
-            Ok(LVector3(t.0.vector_to_world(v.0)))
-        });
-        methods.add_method("VectorToObjectSpace", |_, t, v: UserDataRef<LVector3>| {
-            Ok(LVector3(t.0.inverse().vector_to_world(v.0)))
-        });
+        methods.add_method(
+            sentez_types::names::ToWorldSpace,
+            |_, t, o: UserDataRef<LCFrame>| Ok(LCFrame(t.0.mul_cframe(o.0))),
+        );
+        methods.add_method(
+            sentez_types::names::ToObjectSpace,
+            |_, t, o: UserDataRef<LCFrame>| Ok(LCFrame(t.0.inverse().mul_cframe(o.0))),
+        );
+        methods.add_method(
+            sentez_types::names::PointToWorldSpace,
+            |_, t, v: UserDataRef<LVector3>| Ok(LVector3(t.0.point_to_world(v.0))),
+        );
+        methods.add_method(
+            sentez_types::names::PointToObjectSpace,
+            |_, t, v: UserDataRef<LVector3>| Ok(LVector3(t.0.point_to_object(v.0))),
+        );
+        methods.add_method(
+            sentez_types::names::VectorToWorldSpace,
+            |_, t, v: UserDataRef<LVector3>| Ok(LVector3(t.0.vector_to_world(v.0))),
+        );
+        methods.add_method(
+            sentez_types::names::VectorToObjectSpace,
+            |_, t, v: UserDataRef<LVector3>| Ok(LVector3(t.0.inverse().vector_to_world(v.0))),
+        );
         methods.add_method("ToEulerAnglesXYZ", |_, t, ()| Ok(t.0.to_euler_angles_xyz()));
-        methods.add_method("Lerp", |_, t, (g, a): (UserDataRef<LCFrame>, f32)| {
-            Ok(t.lerp(&g, a))
-        });
+        methods.add_method(
+            sentez_types::names::Lerp,
+            |_, t, (g, a): (UserDataRef<LCFrame>, f32)| Ok(t.lerp(&g, a)),
+        );
 
         methods.add_meta_function(
             MetaMethod::Mul,
@@ -117,9 +136,9 @@ impl UserData for LCFrame {
                         lua.create_userdata(LVector3(a.0.point_to_world(v)))?,
                     ));
                 }
-                Err(mlua::Error::runtime(
-                    "attempt to multiply CFrame by an unsupported value",
-                ))
+                Err(mlua::Error::runtime(sentez_types::text::get(
+                    "luau_cframe.attempt_to_multiply_cframe",
+                )))
             },
         );
         methods.add_meta_function(
@@ -165,7 +184,7 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
             z.unwrap_or(0.0),
         )))
     })?;
-    t.set("Angles", angles.clone())?;
+    t.set(sentez_types::names::Angles, angles.clone())?;
     t.set("fromEulerAnglesXYZ", angles)?;
     t.set(
         "lookAt",

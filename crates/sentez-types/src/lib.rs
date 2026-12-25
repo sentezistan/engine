@@ -14,6 +14,7 @@ pub mod instance_id;
 pub mod physical_properties;
 pub mod sequences;
 pub mod spatial;
+pub mod text;
 pub mod udim;
 pub mod variant;
 pub mod vector;

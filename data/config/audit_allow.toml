@@ -13,7 +13,7 @@ reason = "include_str!/include_bytes! build-time embedding of a data file; the p
 
 [[allow]]
 file = "crates/*/src/**"
-value = '\.(luau|toml)'
+value = '\.(luau|toml|png)'
 kind = "path/asset name"
 reason = "file extension appended to a data directory in concat! for include_str!; build-time embedding"
 

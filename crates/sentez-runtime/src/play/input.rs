@@ -29,7 +29,7 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) {
         for (key, _) in released {
             send("Keyboard", &key, "End", 0.);
         }
-        send("Blur", "", "End", 0.);
+        send(sentez_types::names::Blur, "", "End", 0.);
         return;
     }
     let _ = rt.viewport(

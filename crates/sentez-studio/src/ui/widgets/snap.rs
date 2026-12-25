@@ -29,7 +29,7 @@ fn pivot_button(ui: &mut Ui, pivot: &mut Pivot) {
             dropdown: true,
         },
     )
-    .on_hover_text("Pivot: which axes and origin the gizmo uses");
+    .on_hover_text(sentez_types::text::get("studio_snap.pivot_which_axes_and"));
     let popup = ui.id().with("pivot_popup");
     if resp.clicked() {
         ui.memory_mut(|m| m.toggle_popup(popup));

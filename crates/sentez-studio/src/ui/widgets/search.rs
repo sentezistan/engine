@@ -18,5 +18,7 @@ pub fn search_clear(ui: &mut Ui, text_response: &Response, id: Id) -> bool {
         "x",
         rgb(if click.hovered() { c.text } else { c.text_dim }),
     );
-    click.on_hover_text("Clear search").clicked()
+    click
+        .on_hover_text(sentez_types::text::get("studio_search.clear_search"))
+        .clicked()
 }

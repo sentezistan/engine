@@ -136,7 +136,12 @@ fn read_primitive<'s>(
     let reader = prim.reader(data);
     let positions: Vec<[f32; 3]> = reader
         .read_positions()
-        .ok_or_else(|| malformed(FORMAT, "a mesh primitive has no readable POSITION data"))?
+        .ok_or_else(|| {
+            malformed(
+                FORMAT,
+                sentez_types::text::get("import_gltf_importer.a_mesh_primitive_has"),
+            )
+        })?
         .collect();
     let raw: Vec<u32> = match reader.read_indices() {
         Some(i) => i.into_u32().collect(),
@@ -252,7 +257,10 @@ fn external(uri: &str, ctx: &ImportContext) -> Result<Vec<u8>, ImportError> {
         return Ok(bytes);
     }
     if uri.starts_with("data:") {
-        return Err(malformed(FORMAT, "unsupported data URI"));
+        return Err(malformed(
+            FORMAT,
+            sentez_types::text::get("import_gltf_importer.unsupported_data_uri"),
+        ));
     }
     let name = uri.replace("%20", " ");
     ctx.resolver
@@ -268,9 +276,12 @@ fn load_buffers(
     doc.buffers()
         .map(|b| {
             let bytes = match b.source() {
-                gltf::buffer::Source::Bin => blob
-                    .map(<[u8]>::to_vec)
-                    .ok_or_else(|| malformed(FORMAT, "missing GLB binary chunk"))?,
+                gltf::buffer::Source::Bin => blob.map(<[u8]>::to_vec).ok_or_else(|| {
+                    malformed(
+                        FORMAT,
+                        sentez_types::text::get("import_gltf_importer.missing_glb_binary_chunk"),
+                    )
+                })?,
                 gltf::buffer::Source::Uri(uri) => external(uri, ctx)?,
             };
             if bytes.len() < b.length() {
@@ -299,10 +310,10 @@ fn load_texture(
         gltf::image::Source::Uri { uri, mime_type } => {
             let mime = mime_type.map_or_else(
                 || {
-                    if uri.ends_with(".png") {
-                        "image/png"
+                    if uri.ends_with(sentez_types::text::get("import_gltf_importer.png")) {
+                        sentez_types::text::get("import_gltf_importer.image_png")
                     } else {
-                        "image/jpeg"
+                        sentez_types::text::get("import_gltf_importer.image_jpeg")
                     }
                     .to_string()
                 },

@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+toml.workspace = true
 serde.workspace = true
 glam.workspace = true
 

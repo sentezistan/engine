@@ -38,10 +38,10 @@ impl LEnumItem {
 
 impl UserData for LEnumItem {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
-        fields.add_meta_field(MetaMethod::Type, "EnumItem");
+        fields.add_meta_field(MetaMethod::Type, sentez_types::names::EnumItem);
         fields.add_field_method_get(sentez_types::names::Name, |_, t| Ok(t.name.clone()));
         fields.add_field_method_get(sentez_types::names::Value, |_, t| Ok(t.value));
-        fields.add_field_method_get("EnumType", |_, t| {
+        fields.add_field_method_get(sentez_types::names::EnumType, |_, t| {
             Ok(LEnumTable {
                 name: t.enum_name.clone(),
                 db: t.db.clone(),
@@ -66,7 +66,7 @@ impl UserData for LEnumTable {
         fields.add_meta_field(MetaMethod::Type, "Enum");
     }
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("GetEnumItems", |_, t, ()| {
+        methods.add_method(sentez_types::names::GetEnumItems, |_, t, ()| {
             let info =
                 t.db.enum_info(&t.name)
                     .ok_or_else(|| mlua::Error::runtime("unknown enum"))?;
@@ -76,13 +76,13 @@ impl UserData for LEnumTable {
                 .map(|i| LEnumItem::lookup(&t.db, &t.name, i.value))
                 .collect::<Vec<_>>())
         });
-        methods.add_method("FromValue", |_, t, v: i32| {
+        methods.add_method(sentez_types::names::FromValue, |_, t, v: i32| {
             Ok(t.db
                 .enum_info(&t.name)
                 .and_then(|e| e.by_value(v))
                 .map(|_| LEnumItem::lookup(&t.db, &t.name, v)))
         });
-        methods.add_method("FromName", |_, t, n: String| {
+        methods.add_method(sentez_types::names::FromName, |_, t, n: String| {
             Ok(t.db
                 .enum_info(&t.name)
                 .and_then(|e| e.by_name(&n))
@@ -93,9 +93,9 @@ impl UserData for LEnumTable {
                 .and_then(|e| e.by_name(&key))
                 .map(|i| LEnumItem::lookup(&t.db, &t.name, i.value))
                 .ok_or_else(|| {
-                    mlua::Error::runtime(format!(
-                        "{key} is not a valid EnumItem of Enum.{}",
-                        t.name
+                    mlua::Error::runtime(sentez_types::text::fill(
+                        "luau_enums.is_not_a_valid_2",
+                        &[&key, &t.name],
                     ))
                 })
         });
@@ -105,10 +105,10 @@ impl UserData for LEnumTable {
 
 impl UserData for LEnums {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
-        fields.add_meta_field(MetaMethod::Type, "Enums");
+        fields.add_meta_field(MetaMethod::Type, sentez_types::names::Enums);
     }
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("GetEnums", |_, t, ()| {
+        methods.add_method(sentez_types::names::GetEnums, |_, t, ()| {
             Ok(t.0
                 .enums()
                 .map(|e| LEnumTable {
@@ -124,10 +124,15 @@ impl UserData for LEnums {
                     db: t.0.clone(),
                 })
                 .ok_or_else(|| {
-                    mlua::Error::runtime(format!("{key} is not a valid member of Enums"))
+                    mlua::Error::runtime(sentez_types::text::fill(
+                        "luau_enums.is_not_a_valid",
+                        &[&key],
+                    ))
                 })
         });
-        methods.add_meta_method(MetaMethod::ToString, |_, _, ()| Ok("Enums".to_owned()));
+        methods.add_meta_method(MetaMethod::ToString, |_, _, ()| {
+            Ok(sentez_types::names::Enums.to_owned())
+        });
     }
 }
 

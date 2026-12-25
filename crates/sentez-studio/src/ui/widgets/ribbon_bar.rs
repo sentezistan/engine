@@ -46,7 +46,10 @@ pub fn ribbon(
                         },
                     );
                     if !enabled {
-                        resp.on_hover_text(format!("{label}: not in Sentez Engine yet"));
+                        resp.on_hover_text(sentez_types::text::fill(
+                            "studio_ribbon_bar.not_in_sentez_engine",
+                            &[&label],
+                        ));
                     } else if resp.clicked() {
                         clicked = Some(action.clone());
                     }

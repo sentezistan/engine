@@ -3191,6 +3191,7 @@ dependencies = [
  "sentez-project",
  "sentez-reflection",
  "sentez-runtime",
+ "sentez-types",
 ]
 
 [[package]]
@@ -3211,6 +3212,7 @@ dependencies = [
  "base64",
  "glam",
  "gltf",
+ "sentez-types",
  "serde",
  "thiserror 1.0.69",
  "toml",
@@ -3354,6 +3356,7 @@ dependencies = [
  "glam",
  "serde",
  "serde_json",
+ "toml",
 ]
 
 [[package]]

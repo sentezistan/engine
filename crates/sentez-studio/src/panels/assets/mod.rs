@@ -34,13 +34,18 @@ fn bytes(s: &EditorSession, id: &str) -> Option<Vec<u8>> {
 impl Assets {
     pub(super) fn import_file(&mut self, s: &mut EditorSession) {
         if root(s).is_none() {
-            s.error("Save as Project Folder before importing");
+            s.error(sentez_types::text::get(
+                "studio_assets.save_as_project_folder_2",
+            ));
             return;
         }
         if let (Some(dir), Some(p)) = (
             root(s),
             rfd::FileDialog::new()
-                .add_filter("Assets", &["png", "jpg", "jpeg", "obj", "wav"])
+                .add_filter(
+                    sentez_types::text::get("studio_assets.assets"),
+                    &["png", "jpg", "jpeg", "obj", "wav"],
+                )
                 .pick_file(),
         ) {
             let result = fs::read(&p).and_then(|b| {
@@ -53,7 +58,7 @@ impl Assets {
             if let Err(e) = &result {
                 s.error(e.to_string());
             } else {
-                s.info("Asset imported");
+                s.info(sentez_types::text::get("studio_assets.asset_imported"));
             }
             self.apply(s, result);
         }
@@ -70,7 +75,7 @@ impl Assets {
     fn apply(&mut self, s: &mut EditorSession, result: io::Result<()>) {
         match result {
             Ok(()) => {
-                self.status = "Asset updated".into();
+                self.status = sentez_types::text::get("studio_assets.asset_updated").into();
                 self.refresh(s);
             }
             Err(e) => self.status = e.to_string(),
@@ -86,7 +91,7 @@ impl Assets {
         ui.horizontal_wrapped(|ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut self.query)
-                    .hint_text("Search assets")
+                    .hint_text(sentez_types::text::get("studio_assets.search_assets"))
                     .desired_width(135.),
             );
             egui::ComboBox::from_id_salt("asset_kind")
@@ -96,7 +101,11 @@ impl Assets {
                         ui.selectable_value(&mut self.filter, i, t);
                     }
                 });
-            ui.selectable_value(&mut self.rows, false, "Grid");
+            ui.selectable_value(
+                &mut self.rows,
+                false,
+                sentez_types::text::get("studio_assets.grid"),
+            );
             ui.selectable_value(&mut self.rows, true, "List");
             ui.add(
                 egui::Slider::new(&mut self.zoom, L.min..=L.max)
@@ -117,7 +126,9 @@ impl Assets {
             }
         });
         if root(s).is_none() {
-            ui.label("Save as Project Folder to manage local files.");
+            ui.label(sentez_types::text::get(
+                "studio_assets.save_as_project_folder",
+            ));
         }
         if !self.status.is_empty() {
             ui.label(&self.status);
@@ -128,7 +139,7 @@ impl Assets {
     fn details(&mut self, ui: &mut egui::Ui, s: &mut EditorSession) {
         let id = self.selected.clone();
         if id.is_empty() {
-            ui.label("Select an asset");
+            ui.label(sentez_types::text::get("studio_assets.select_an_asset"));
             return;
         }
         if let Some(t) = &self.preview {
@@ -136,9 +147,12 @@ impl Assets {
         }
         ui.label(&id);
         if let Some(size) = self.size {
-            ui.weak(format!(
-                "{} · {size} bytes",
-                id.rsplit('.').next().unwrap_or_default().to_uppercase()
+            ui.weak(sentez_types::text::fill(
+                "studio_assets.bytes",
+                &[
+                    &id.rsplit('.').next().unwrap_or_default().to_uppercase(),
+                    &size,
+                ],
             ));
         }
         for (obj, k) in &self.usages {
@@ -147,10 +161,16 @@ impl Assets {
                 s.select(*obj, false);
             }
         }
-        if ui.button("Copy ID").clicked() {
+        if ui
+            .button(sentez_types::text::get("studio_assets.copy_id"))
+            .clicked()
+        {
             ui.ctx().copy_text(id.clone());
         }
-        if ui.button("Find uses").clicked() {
+        if ui
+            .button(sentez_types::text::get("studio_assets.find_uses"))
+            .clicked()
+        {
             self.find(s);
         }
         let Some(dir) = root(s) else {
@@ -160,13 +180,16 @@ impl Assets {
             return;
         }
         if let Some((_, name, b)) = sentez_render::BUILTINS.iter().find(|x| x.0 == id) {
-            if ui.button("Copy to project").clicked() {
+            if ui
+                .button(sentez_types::text::get("studio_assets.copy_to_project"))
+                .clicked()
+            {
                 self.apply(s, import(&dir, name, b));
             }
             return;
         }
         let Some(p) = path(&dir, &id) else {
-            ui.label("File missing");
+            ui.label(sentez_types::text::get("studio_assets.file_missing"));
             return;
         };
         let response = ui.text_edit_singleline(&mut self.rename);
@@ -174,7 +197,10 @@ impl Assets {
             response.request_focus();
             response.scroll_to_me(None);
         }
-        if ui.button("Rename").clicked() {
+        if ui
+            .button(sentez_types::text::get("studio_assets.rename"))
+            .clicked()
+        {
             let new = self.rename.clone();
             let result = fs::read(&p)
                 .and_then(|b| import(p.parent().unwrap(), &new, &b))
@@ -182,25 +208,31 @@ impl Assets {
             if result.is_ok() {
                 let target = format!("{}/{new}", id.rsplit_once('/').unwrap().0);
                 let refs = uses(s, &id);
-                s.edit("Rename asset", None, |dm| {
-                    for (obj, key) in refs {
-                        let _ = dm.set_property(obj, &key, Variant::Content(target.clone()));
-                    }
-                });
+                s.edit(
+                    sentez_types::text::get("studio_assets.rename_asset"),
+                    None,
+                    |dm| {
+                        for (obj, key) in refs {
+                            let _ = dm.set_property(obj, &key, Variant::Content(target.clone()));
+                        }
+                    },
+                );
             }
             self.apply(s, result);
             return;
         }
         if ui
             .button(if self.confirm {
-                "Confirm delete"
+                sentez_types::text::get("studio_assets.confirm_delete")
             } else {
                 "Delete"
             })
             .clicked()
         {
             if !uses(s, &id).is_empty() {
-                self.status = "Remove references before deleting".into();
+                self.status =
+                    sentez_types::text::get("studio_assets.remove_references_before_deleting")
+                        .into();
             } else if self.confirm {
                 self.apply(s, fs::remove_file(p));
             } else {

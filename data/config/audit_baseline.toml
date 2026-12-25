@@ -6,17 +6,10 @@
   "numeric literal: 5.0",
   "numeric literal: 60.0",
   "numeric literal: 60.0",
-  "user-visible text: Baseplate",
-  "user-visible text: Roblox API functions implemented: {}/{} ({pct:.1}%)",
-  "user-visible text: usage: sentez <parity [Class] | new <out> [template] | run <place> [seconds] | stats <place> | build <place> <player> <out>>",
 ]
 "crates/sentez-dom/src/coerce.rs" = [
   "instance/animation/service name: ColorSequence",
-  "instance/animation/service name: ColorSequence",
   "instance/animation/service name: NumberSequence",
-  "instance/animation/service name: NumberSequence",
-  "instance/animation/service name: PhysicalProperties",
-  "instance/animation/service name: PhysicalProperties",
   "instance/animation/service name: ProtectedString",
   "instance/animation/service name: ProtectedString",
   "instance/animation/service name: SharedString",
@@ -24,10 +17,6 @@
   "user-visible text: Content",
   "user-visible text: Content",
   "user-visible text: Ray",
-  "user-visible text: Ray",
-]
-"crates/sentez-dom/src/datamodel/mod.rs" = [
-  "user-visible text: service class exists in API dump",
 ]
 "crates/sentez-import/src/gltf_importer.rs" = [
   "numeric literal: 1e-4",
@@ -35,12 +24,7 @@
   "numeric literal: 3",
   "numeric literal: 4",
   "numeric literal: 4",
-  "path/asset name: .png",
-  "path/asset name: image/jpeg",
-  "path/asset name: image/png",
-  "user-visible text: a mesh primitive has no readable POSITION data",
-  "user-visible text: missing GLB binary chunk",
-  "user-visible text: unsupported data URI",
+  "path/asset name: import_gltf_importer.png",
 ]
 "crates/sentez-import/src/model.rs" = [
   "numeric literal: 3",
@@ -71,17 +55,11 @@
   "numeric literal: 3",
   "numeric literal: 3",
   "numeric literal: 4",
-  "path/asset name: .png",
-  "path/asset name: image/jpeg",
-  "path/asset name: image/png",
-  "user-visible text: file is not UTF-8 text",
+  "path/asset name: import_obj_importer.png",
 ]
 "crates/sentez-import/src/validate.rs" = [
   "numeric literal: 3",
   "numeric literal: 3",
-]
-"crates/sentez-luau/src/api/datamodel.rs" = [
-  "user-visible text: '{name}' is not a valid Service name",
 ]
 "crates/sentez-luau/src/api/http_service.rs" = [
   "numeric literal: 0x0F",
@@ -100,12 +78,6 @@
   "numeric literal: 8",
   "numeric literal: 8",
   "user-visible text: Can't convert to JSON",
-  "user-visible text: Can't parse JSON",
-  "user-visible text: Http requests are not enabled. Enable via game settings",
-  "user-visible text: HttpError: ConnectFail",
-]
-"crates/sentez-luau/src/api/instance_extra.rs" = [
-  "user-visible text: The Instance has been destroyed",
 ]
 "crates/sentez-luau/src/api/model.rs" = [
   "numeric literal: 0.5",
@@ -121,39 +93,17 @@
   "numeric literal: 0.5",
   "numeric literal: 0.5",
   "numeric literal: 3",
-  "user-visible text: Network Ownership API cannot be called on Anchored parts or parts welded to Anchored parts.",
-  "user-visible text: invalid argument #1 to 'Resize' (NormalId expected)",
-  "user-visible text: invalid argument #1 to 'Resize' (NormalId expected)",
-  "user-visible text: invalid argument #1 to 'Resize' (NormalId expected, got {})",
 ]
 "crates/sentez-luau/src/api/physics_world.rs" = [
   "numeric literal: 0.1",
   "numeric literal: 196.2",
   "numeric literal: 3",
   "numeric literal: 3",
-  "user-visible text: BulkMoveTo: the part list and the CFrame list must have the same length",
-  "user-visible text: invalid argument #2 to 'BulkMoveTo' (table expected)",
-]
-"crates/sentez-luau/src/api/pivot.rs" = [
-  "user-visible text: PivotTo requires a finite rigid transform",
-]
-"crates/sentez-luau/src/api/render_step.rs" = [
-  "user-visible text: invalid argument #3 to 'BindToRenderStep' (function expected)",
-  "user-visible text: {name} is already bound to RenderStep",
 ]
 "crates/sentez-luau/src/convert.rs" = [
   "instance/animation/service name: PhysicalProperties",
 ]
 "crates/sentez-luau/src/datatypes/cframe.rs" = [
-  "instance/animation/service name: LookVector",
-  "instance/animation/service name: PointToObjectSpace",
-  "instance/animation/service name: PointToWorldSpace",
-  "instance/animation/service name: RightVector",
-  "instance/animation/service name: ToObjectSpace",
-  "instance/animation/service name: ToWorldSpace",
-  "instance/animation/service name: UpVector",
-  "instance/animation/service name: VectorToObjectSpace",
-  "instance/animation/service name: VectorToWorldSpace",
   "numeric literal: 10",
   "numeric literal: 11",
   "numeric literal: 12",
@@ -173,15 +123,8 @@
   "numeric literal: 7",
   "numeric literal: 8",
   "numeric literal: 9",
-  "user-visible text: Angles",
-  "user-visible text: CFrame.new: (Vector3, Vector3) expected",
-  "user-visible text: CFrame.new: Vector3 expected",
-  "user-visible text: CFrame.new: invalid argument count",
-  "user-visible text: Lerp",
-  "user-visible text: attempt to multiply CFrame by an unsupported value",
 ]
 "crates/sentez-luau/src/datatypes/color3.rs" = [
-  "instance/animation/service name: ToHex",
   "numeric literal: 16",
   "numeric literal: 16",
   "numeric literal: 255.0",
@@ -189,71 +132,16 @@
   "numeric literal: 6.0",
   "numeric literal: 6.0",
   "numeric literal: 8",
-  "user-visible text: Color3.fromHex: invalid hex",
-  "user-visible text: Lerp",
-]
-"crates/sentez-luau/src/datatypes/enums.rs" = [
-  "instance/animation/service name: EnumItem",
-  "instance/animation/service name: EnumType",
-  "instance/animation/service name: FromName",
-  "instance/animation/service name: FromValue",
-  "instance/animation/service name: GetEnumItems",
-  "instance/animation/service name: GetEnums",
-  "user-visible text: Enums",
-  "user-visible text: Enums",
-  "user-visible text: {key} is not a valid EnumItem of Enum.{}",
-  "user-visible text: {key} is not a valid member of Enums",
 ]
 "crates/sentez-luau/src/datatypes/physics.rs" = [
-  "instance/animation/service name: AddToFilter",
-  "instance/animation/service name: BruteForceAllSlow",
-  "instance/animation/service name: BruteForceAllSlow",
-  "instance/animation/service name: ElasticityWeight",
-  "instance/animation/service name: FilterDescendantsInstances",
-  "instance/animation/service name: FilterDescendantsInstances",
-  "instance/animation/service name: IgnoreWater",
-  "instance/animation/service name: IgnoreWater",
-  "instance/animation/service name: MaxParts",
-  "instance/animation/service name: MaxParts",
-  "instance/animation/service name: OverlapParams",
-  "instance/animation/service name: OverlapParams",
-  "instance/animation/service name: PhysicalProperties",
-  "instance/animation/service name: PhysicalProperties",
-  "instance/animation/service name: RaycastParams",
-  "instance/animation/service name: RaycastParams",
-  "instance/animation/service name: RaycastResult",
-  "instance/animation/service name: RespectCanCollide",
-  "instance/animation/service name: RespectCanCollide",
   "numeric literal: 0.3",
   "numeric literal: 0.5",
   "numeric literal: 3",
   "numeric literal: 4",
-  "user-visible text: Distance",
   "user-visible text: Whitelist",
 ]
-"crates/sentez-luau/src/datatypes/ray.rs" = [
-  "user-visible text: Direction",
-  "user-visible text: Ray",
-  "user-visible text: Ray",
-]
 "crates/sentez-luau/src/datatypes/vector.rs" = [
-  "instance/animation/service name: FuzzyEq",
   "numeric literal: 1e-5",
-  "user-visible text: Abs",
-  "user-visible text: Cross",
-  "user-visible text: Lerp",
-  "user-visible text: Min",
-  "user-visible text: attempt to perform arithmetic (add) on Vector3 and number",
-  "user-visible text: attempt to perform arithmetic (sub) on Vector3 and number",
-  "user-visible text: attempt to perform arithmetic ({op}) on Vector3 and {}",
-  "user-visible text: invalid Vector2 multiplication",
-  "user-visible text: invalid Vector3 division",
-  "user-visible text: invalid Vector3 multiplication",
-]
-"crates/sentez-luau/src/instance.rs" = [
-  "user-visible text: The Instance has been destroyed",
-  "user-visible text: The Instance {} has been destroyed",
-  "user-visible text: {label} is not implemented in Sentez Engine yet",
 ]
 "crates/sentez-luau/src/log.rs" = [
   "numeric literal: 10_000",
@@ -272,23 +160,11 @@
   "numeric literal: 4",
   "numeric literal: 6",
 ]
-"crates/sentez-luau/src/runtime/loading.rs" = [
-  "user-visible text: Attempted to call require with invalid argument(s).",
-  "user-visible text: Module code did not return exactly one value ({name})",
-]
 "crates/sentez-luau/src/runtime/mod.rs" = [
   "path/asset name: ../luau/prelude.luau",
 ]
-"crates/sentez-luau/src/signals.rs" = [
-  "instance/animation/service name: ConnectParallel",
-  "user-visible text: Connect",
-  "user-visible text: Once",
-  "user-visible text: Wait",
-]
 "crates/sentez-physics/src/groups.rs" = [
   "numeric literal: 32",
-  "user-visible text: Cannot unregister the default collision group.",
-  "user-visible text: You can only have {} collision groups. {name} was not registered.",
 ]
 "crates/sentez-physics/src/joints.rs" = [
   "numeric literal: 0.5",
@@ -351,8 +227,6 @@
   "numeric literal: 720.0",
   "numeric literal: 8.0",
   "numeric literal: 8.0",
-  "user-visible text: Sentez Engine Game",
-  "user-visible text: Sentez Engine Game",
 ]
 "crates/sentez-project/src/pack.rs" = [
   "numeric literal: 0o755",
@@ -370,10 +244,6 @@
   "numeric literal: 8",
   "numeric literal: 8",
 ]
-"crates/sentez-project/src/place/read.rs" = [
-  "user-visible text: not a {FORMAT} file",
-  "user-visible text: not a {MODEL_FORMAT} file",
-]
 "crates/sentez-project/src/textprops.rs" = [
   "instance/animation/service name: ProtectedString",
   "numeric literal: 12",
@@ -387,7 +257,6 @@
   "numeric literal: 6",
   "numeric literal: 9",
   "user-visible text: Content",
-  "user-visible text: Enum.{}.{name} does not exist",
 ]
 "crates/sentez-reflection/src/db.rs" = [
   "instance/animation/service name: DataType",
@@ -487,14 +356,6 @@
   "numeric literal: 3",
   "numeric literal: 3",
 ]
-"crates/sentez-render/src/gpu/adapter.rs" = [
-  "user-visible text: Discrete",
-  "user-visible text: Integrated",
-  "user-visible text: Rendering runs on a software adapter ({}): the viewport will be slow. Install or enable a GPU driver.",
-  "user-visible text: Software",
-  "user-visible text: Software",
-  "user-visible text: Virtual",
-]
 "crates/sentez-render/src/gpu/frame.rs" = [
   "numeric literal: 3",
 ]
@@ -564,7 +425,6 @@
   "numeric literal: 4",
   "numeric literal: 4",
   "numeric literal: 64",
-  "user-visible text: more than {MAX_MATERIALS} materials",
 ]
 "crates/sentez-render/src/gpu/pipelines.rs" = [
   "numeric literal: 3",
@@ -645,12 +505,10 @@
   "numeric literal: 8",
   "numeric literal: 8192",
   "numeric literal: 8192",
-  "path/asset name: builtin://materials/",
   "path/asset name: builtin://sky/clear",
   "path/asset name: builtin://sky/clouds",
   "path/asset name: builtin://sky/moon",
   "path/asset name: builtin://sky/sun",
-  "path/asset name: project://",
 ]
 "crates/sentez-render/src/gpu/stats.rs" = [
   "numeric literal: 1.0e6",
@@ -660,7 +518,6 @@
 ]
 "crates/sentez-render/src/gpu/texture_codec.rs" = [
   "user-visible text: valid SNTX blob",
-  "user-visible text: valid SNTX deflate payload",
 ]
 "crates/sentez-render/src/mesh.rs" = [
   "numeric literal: 3",
@@ -700,39 +557,15 @@
 "crates/sentez-runtime/src/play/camera.rs" = [
   "numeric literal: 120.",
 ]
-"crates/sentez-runtime/src/play/input.rs" = [
-  "user-visible text: Blur",
-]
 "crates/sentez-studio/src/actions/dispatch.rs" = [
   "numeric literal: 5",
-  "path/asset name: MyGame.snplace",
-  "path/asset name: MyGame.snplace",
   "path/asset name: file.gltf",
   "path/asset name: file.obj",
-  "user-visible text: Blur",
-  "user-visible text: Could not save the layout",
-  "user-visible text: Could not save the layout: {e}",
-  "user-visible text: Layout saved",
-  "user-visible text: There is no saved layout to restore",
-  "user-visible text: Unknown action: {other}",
-]
-"crates/sentez-studio/src/actions/export.rs" = [
-  "user-visible text: Cannot locate the running executable.",
-  "user-visible text: Export failed: {e}",
-  "user-visible text: Exported standalone game: {}",
-  "user-visible text: Save the place before exporting.",
 ]
 "crates/sentez-studio/src/actions/geometry.rs" = [
   "numeric literal: 3",
   "numeric literal: 34962",
   "numeric literal: 5126",
-  "path/asset name: data:application/octet-stream;base64,{}",
-  "user-visible text: Select renderable geometry with finite coordinates",
-]
-"crates/sentez-studio/src/actions/model.rs" = [
-  "user-visible text: Open a script document first",
-  "user-visible text: Select editable parts first",
-  "user-visible text: Select the required parts first",
 ]
 "crates/sentez-studio/src/actions/shortcuts.rs" = [
   "user-visible text: Cmd",
@@ -748,8 +581,6 @@
   "numeric literal: 500",
   "path/asset name: file.gltf",
   "path/asset name: file.obj",
-  "user-visible text: Graphics adapter: {}",
-  "user-visible text: Sentez Engine Studio ready",
 ]
 "crates/sentez-studio/src/bench/mod.rs" = [
   "numeric literal: 0.02",
@@ -770,12 +601,9 @@
   "numeric literal: 6.0",
   "numeric literal: 60.0",
   "numeric literal: 720",
-  "user-visible text: none (GPU columns skipped)",
 ]
 "crates/sentez-studio/src/bench/report.rs" = [
   "numeric literal: 0.95",
-  "user-visible text: Adapter: {adapter}\\n\\n",
-  "user-visible text: | Parts | Extract | Idle update | Frame mean | Frame p95 | GPU | Draws | Instances | Triangles | Physics sync | Physics step |\\n",
 ]
 "crates/sentez-studio/src/bench/scene.rs" = [
   "numeric literal: 0.08",
@@ -800,30 +628,19 @@
   "numeric literal: 50",
   "numeric literal: 6.0",
   "numeric literal: 7",
-  "user-visible text: Workspace exists",
 ]
 "crates/sentez-studio/src/chrome/top_row.rs" = [
   "numeric literal: 4.0",
   "numeric literal: 80.0",
-  "user-visible text: Pause / Resume",
-  "user-visible text: Stop (Shift+F5)",
 ]
 "crates/sentez-studio/src/cli.rs" = [
   "numeric literal: 1280",
   "numeric literal: 891",
-  "user-visible text: expected A{sep}B, got {text}",
 ]
 "crates/sentez-studio/src/command_bar.rs" = [
   "numeric literal: 100",
   "numeric literal: 150.",
   "numeric literal: 80.",
-  "user-visible text: Command Bar",
-  "user-visible text: Command Bar",
-  "user-visible text: Command Bar",
-  "user-visible text: History",
-  "user-visible text: Run Luau",
-  "user-visible text: Saved",
-  "user-visible text: Unsave",
 ]
 "crates/sentez-studio/src/config/class_icons.rs" = [
   "numeric literal: 3",
@@ -893,30 +710,8 @@
   "numeric literal: 3",
   "numeric literal: 3",
 ]
-"crates/sentez-studio/src/config/validate.rs" = [
-  "path/asset name: class_icons.toml",
-  "path/asset name: default_services.toml",
-  "path/asset name: insertables.toml",
-  "path/asset name: physics.toml",
-  "path/asset name: script_containers.toml",
-]
-"crates/sentez-studio/src/crash.rs" = [
-  "path/asset name: .local/state",
-  "path/asset name: Library/Logs",
-  "path/asset name: Sentez/logs",
-  "user-visible text: Unexpected error. Cannot write crash report: {e}",
-  "user-visible text: Unexpected error. Crash report: {}",
-]
 "crates/sentez-studio/src/dialogs.rs" = [
   "numeric literal: 360.0",
-  "user-visible text: API dump: Roblox public API. Icons: Tabler (MIT). Font: Inter (OFL).",
-  "user-visible text: About Sentez Engine",
-  "user-visible text: No Roblox servers. Games ship as standalone executables.",
-  "user-visible text: Path of the .snmodel file:",
-  "user-visible text: Path to a .snplace file:",
-  "user-visible text: Save place as",
-  "user-visible text: Save selection as",
-  "user-visible text: Sentez Engine Studio: an open, Roblox-API-compatible game engine.",
 ]
 "crates/sentez-studio/src/dock/build.rs" = [
   "numeric literal: 0.05",
@@ -931,7 +726,6 @@
 ]
 "crates/sentez-studio/src/dock/persist.rs" = [
   "path/asset name: layout.json",
-  "user-visible text: Library/Application Support",
 ]
 "crates/sentez-studio/src/gizmo/drag.rs" = [
   "numeric literal: 1e-3",
@@ -990,14 +784,6 @@
   "numeric literal: 42.",
   "numeric literal: 5.",
   "numeric literal: 5.",
-  "path/asset name: ://",
-  "path/asset name: builtin://",
-  "path/asset name: project://",
-  "path/asset name: project://",
-  "path/asset name: {scheme}://",
-  "user-visible text: All assets",
-  "user-visible text: No matching assets",
-  "user-visible text: Project",
 ]
 "crates/sentez-studio/src/panels/assets/files.rs" = [
   "numeric literal: 3",
@@ -1005,41 +791,12 @@
   "numeric literal: 4",
   "numeric literal: 44",
   "numeric literal: 8",
-  "path/asset name: .png",
-  "path/asset name: project://",
-  "path/asset name: project://{}",
+  "path/asset name: studio_files.png",
   "user-visible text: Content",
-  "user-visible text: Invalid asset: expected PNG, JPEG, WAV or OBJ",
 ]
 "crates/sentez-studio/src/panels/assets/mod.rs" = [
   "numeric literal: 135.",
   "numeric literal: 240.",
-  "user-visible text: Asset imported",
-  "user-visible text: Asset updated",
-  "user-visible text: Assets",
-  "user-visible text: Confirm delete",
-  "user-visible text: Copy ID",
-  "user-visible text: Copy to project",
-  "user-visible text: File missing",
-  "user-visible text: Find uses",
-  "user-visible text: Grid",
-  "user-visible text: Remove references before deleting",
-  "user-visible text: Rename",
-  "user-visible text: Rename asset",
-  "user-visible text: Save as Project Folder before importing",
-  "user-visible text: Save as Project Folder to manage local files.",
-  "user-visible text: Search assets",
-  "user-visible text: Select an asset",
-  "user-visible text: {} · {size} bytes",
-]
-"crates/sentez-studio/src/panels/explorer/context_menu.rs" = [
-  "user-visible text: Del",
-  "user-visible text: Duplicate",
-  "user-visible text: Group as Folder",
-  "user-visible text: Insert Object",
-  "user-visible text: Paste Into",
-  "user-visible text: Rename",
-  "user-visible text: Save as...",
 ]
 "crates/sentez-studio/src/panels/explorer/drag.rs" = [
   "numeric literal: 8.0",
@@ -1052,13 +809,9 @@
   "numeric literal: 340.0",
   "numeric literal: 4.0",
   "numeric literal: 40.0",
-  "user-visible text: No matching classes",
 ]
 "crates/sentez-studio/src/panels/explorer/row.rs" = [
   "numeric literal: 4.0",
-]
-"crates/sentez-studio/src/panels/mod.rs" = [
-  "user-visible text: Unknown panel: {other}",
 ]
 "crates/sentez-studio/src/panels/output.rs" = [
   "numeric literal: 170.0",
@@ -1069,14 +822,6 @@
   "numeric literal: 4",
   "numeric literal: 4",
   "numeric literal: 5",
-  "user-visible text: All Contexts",
-  "user-visible text: All Messages",
-  "user-visible text: Clear output",
-  "user-visible text: Errors",
-  "user-visible text: Warnings",
-]
-"crates/sentez-studio/src/panels/properties/collect.rs" = [
-  "instance/animation/service name: NotBrowsable",
 ]
 "crates/sentez-studio/src/panels/properties/components.rs" = [
   "numeric literal: 255.0",
@@ -1089,23 +834,6 @@
   "numeric literal: 4",
   "numeric literal: 5",
   "numeric literal: 5",
-  "user-visible text: Direction X",
-  "user-visible text: Direction Y",
-  "user-visible text: Direction Z",
-  "user-visible text: Max X",
-  "user-visible text: Max Y",
-  "user-visible text: Min",
-  "user-visible text: Min X",
-  "user-visible text: Min Y",
-  "user-visible text: Origin X",
-  "user-visible text: Origin Y",
-  "user-visible text: Origin Z",
-  "user-visible text: Position X",
-  "user-visible text: Position Y",
-  "user-visible text: Position Z",
-  "user-visible text: Rotation X",
-  "user-visible text: Rotation Y",
-  "user-visible text: Rotation Z",
 ]
 "crates/sentez-studio/src/panels/properties/editors.rs" = [
   "numeric literal: 0.005",
@@ -1132,11 +860,6 @@
 "crates/sentez-studio/src/panels/properties/mod.rs" = [
   "numeric literal: 22.0",
   "numeric literal: 26.0",
-  "user-visible text: Clear filter",
-  "user-visible text: Filter Properties (Ctrl+Shift+P)",
-  "user-visible text: Properties",
-  "user-visible text: Properties - {n} selected",
-  "user-visible text: Set {name}",
 ]
 "crates/sentez-studio/src/perf.rs" = [
   "numeric literal: 0.1",
@@ -1146,23 +869,11 @@
   "numeric literal: 1e6",
   "numeric literal: 999_999",
   "numeric literal: 9_999",
-  "user-visible text: CPU  ui {:.2}   extract {:.2}   play step {:.2} ms",
-  "user-visible text: CPU reference renderer (no GPU path)",
-  "user-visible text: Cull {} of {} ({} offscreen, {} small)",
-  "user-visible text: Draws {}   instances {}   triangles {}   build {:.2} / record {:.2} ms",
-  "user-visible text: FPS {:.0}   frame {:.1} ms",
-  "user-visible text: GPU  timestamp queries unavailable",
-  "user-visible text: GPU  {:.2} ms   shadow {:.2}{}   scene {:.2}   post {:.2}",
-  "user-visible text: Shadow map: {}   outline: {}",
 ]
 "crates/sentez-studio/src/project_folder.rs" = [
   "numeric literal: 15",
   "numeric literal: 3",
   "path/asset name: game.snplace",
-  "user-visible text: Choose a location outside the source data folders",
-  "user-visible text: Choose a parent folder and a valid project name",
-  "user-visible text: Incomplete or unsupported Sentez project",
-  "user-visible text: Unsupported link in project",
 ]
 "crates/sentez-studio/src/scene_update.rs" = [
   "numeric literal: 1000",
@@ -1171,8 +882,6 @@
 "crates/sentez-studio/src/script_editor/analysis.rs" = [
   "numeric literal: 3",
   "numeric literal: 3",
-  "user-visible text: Unknown global '{name}'",
-  "user-visible text: Variable '{}' is never used; prefix with '_' to silence",
 ]
 "crates/sentez-studio/src/script_editor/buffer/editing.rs" = [
   "numeric literal: 3",
@@ -1182,10 +891,6 @@
   "numeric literal: 3",
   "numeric literal: 5000",
 ]
-"crates/sentez-studio/src/script_editor/hover.rs" = [
-  "user-visible text: (enum item) Enum.{e}.{name} = {}",
-  "user-visible text: (enum) Enum.{name}  ({} items)",
-]
 "crates/sentez-studio/src/script_editor/infer.rs" = [
   "numeric literal: 4",
 ]
@@ -1194,33 +899,11 @@
   "numeric literal: 3",
   "numeric literal: 3",
 ]
-"crates/sentez-studio/src/script_editor/members.rs" = [
-  "user-visible text: (event) {class}.{}: RBXScriptSignal<{}>",
-]
 "crates/sentez-studio/src/session/editing.rs" = [
   "numeric literal: 600",
-  "user-visible text: Set {name}",
 ]
 "crates/sentez-studio/src/session/mod.rs" = [
   "numeric literal: 4.0",
-  "user-visible text: Untitled",
-]
-"crates/sentez-studio/src/session/persistence.rs" = [
-  "user-visible text: Could not open {}: {e}",
-  "user-visible text: Save failed: {e}",
-  "user-visible text: Stop Play before saving",
-]
-"crates/sentez-studio/src/session/play.rs" = [
-  "user-visible text: Could not start Luau: {e}",
-  "user-visible text: Play started",
-  "user-visible text: Play stopped",
-  "user-visible text: Run started",
-]
-"crates/sentez-studio/src/session/selection.rs" = [
-  "user-visible text: Duplicate",
-]
-"crates/sentez-studio/src/session_flags.rs" = [
-  "user-visible text: Toggle {prop}",
 ]
 "crates/sentez-studio/src/settings.rs" = [
   "numeric literal: 1024",
@@ -1229,35 +912,17 @@
   "numeric literal: 4",
   "numeric literal: 4096",
   "numeric literal: 512",
-  "path/asset name: render.toml",
-  "user-visible text: Library/Application Support/Sentez",
-  "user-visible text: Sentez",
 ]
 "crates/sentez-studio/src/settings_ui.rs" = [
   "numeric literal: 4.0",
   "numeric literal: 6.0",
   "numeric literal: 8.0",
-  "user-visible text: Apply",
-  "user-visible text: Could not save render settings: {e}",
-  "user-visible text: Render settings saved; quality applies on the next viewport frame, \\\n                         backend on restart",
-  "user-visible text: Rendering",
-  "user-visible text: Reset all settings",
-  "user-visible text: Studio Settings",
 ]
 "crates/sentez-studio/src/shortcuts.rs" = [
   "numeric literal: 115.",
   "numeric literal: 180.",
   "numeric literal: 22.",
   "numeric literal: 340.",
-  "path/asset name: shortcuts.json",
-  "path/asset name: shortcuts.json",
-  "user-visible text: Apply",
-  "user-visible text: Conflict: {other} / {id}",
-  "user-visible text: Invalid shortcut: {id}",
-  "user-visible text: Keyboard and Mouse",
-  "user-visible text: No configuration directory",
-  "user-visible text: Reset all",
-  "user-visible text: Search actions or shortcuts",
 ]
 "crates/sentez-studio/src/snapshot/mod.rs" = [
   "numeric literal: 3",
@@ -1295,30 +960,9 @@
   "numeric literal: 0.01",
   "numeric literal: 0.05",
   "numeric literal: 360.",
-  "user-visible text: Diagnostics",
-  "user-visible text: Move and scale snap",
-  "user-visible text: Rotate snap",
-  "user-visible text: Search settings",
-  "user-visible text: Show Command Bar at startup",
-  "user-visible text: Show viewport statistics",
 ]
 "crates/sentez-studio/src/template_picker.rs" = [
   "numeric literal: 20.",
-  "path/asset name: recent.json",
-  "user-visible text: Choose location…",
-  "user-visible text: Create Project",
-  "user-visible text: Discard unsaved changes when switching projects?",
-  "user-visible text: New Project",
-  "user-visible text: New Project",
-  "user-visible text: No recent projects",
-  "user-visible text: Open .snplace…",
-  "user-visible text: Open Project…",
-  "user-visible text: Project name",
-  "user-visible text: Projects",
-  "user-visible text: Recent Projects",
-  "user-visible text: Save As",
-  "user-visible text: Save Project As",
-  "user-visible text: Templates",
 ]
 "crates/sentez-studio/src/template_picker/home.rs" = [
   "numeric literal: 0.26",
@@ -1329,24 +973,6 @@
   "numeric literal: 5.",
   "numeric literal: 6.",
   "numeric literal: 6.",
-  "path/asset name: .png",
-  "user-visible text: Choose a template",
-  "user-visible text: Engine Studio",
-  "user-visible text: No recent projects. Create a project or open a folder to get started.",
-  "user-visible text: Open .snplace…",
-  "user-visible text: Open Project Folder…",
-  "user-visible text: Open a project",
-  "user-visible text: Recent projects",
-  "user-visible text: Sentez",
-]
-"crates/sentez-studio/src/tree_ops/insert.rs" = [
-  "user-visible text: Insert {class}",
-  "user-visible text: Unable to insert {class} into {parent_class}",
-]
-"crates/sentez-studio/src/tree_ops/structure.rs" = [
-  "user-visible text: Could not save {}: {e}",
-  "user-visible text: Group as {class}",
-  "user-visible text: Reparent",
 ]
 "crates/sentez-studio/src/ui/fonts.rs" = [
   "numeric literal: 3",
@@ -1389,7 +1015,6 @@
 ]
 "crates/sentez-studio/src/ui/widgets/context_menu.rs" = [
   "numeric literal: 160.0",
-  "user-visible text: Dock",
 ]
 "crates/sentez-studio/src/ui/widgets/dropdown.rs" = [
   "numeric literal: 10.0",
@@ -1426,19 +1051,14 @@
   "numeric literal: 12.0",
   "numeric literal: 13.0",
   "numeric literal: 6.0",
-  "user-visible text: Reset property to default",
 ]
 "crates/sentez-studio/src/ui/widgets/reference_picker.rs" = [
   "numeric literal: 360.0",
   "numeric literal: 420.0",
-  "user-visible text: Filter by name or class",
-  "user-visible text: No matching instances",
-  "user-visible text: Select {expected_class}",
 ]
 "crates/sentez-studio/src/ui/widgets/ribbon_bar.rs" = [
   "numeric literal: 4.0",
   "numeric literal: 4.0",
-  "user-visible text: {label}: not in Sentez Engine yet",
 ]
 "crates/sentez-studio/src/ui/widgets/ribbon_button.rs" = [
   "numeric literal: 10.0",
@@ -1449,7 +1069,6 @@
 "crates/sentez-studio/src/ui/widgets/search.rs" = [
   "numeric literal: 10.0",
   "numeric literal: 14.0",
-  "user-visible text: Clear search",
 ]
 "crates/sentez-studio/src/ui/widgets/section_header.rs" = [
   "numeric literal: 10.0",
@@ -1470,13 +1089,6 @@
   "numeric literal: 260.0",
   "numeric literal: 310.0",
   "numeric literal: 390.0",
-  "user-visible text: Add keypoint at largest gap",
-  "user-visible text: Add keypoint at largest gap",
-  "user-visible text: Time / Value / Envelope",
-]
-"crates/sentez-studio/src/ui/widgets/slider.rs" = [
-  "user-visible text: Drag to change; double-click the reset arrow to restore the default",
-  "user-visible text: Mixed",
 ]
 "crates/sentez-studio/src/ui/widgets/snap.rs" = [
   "numeric literal: 0.01",
@@ -1499,7 +1111,6 @@
   "numeric literal: 4.0",
   "numeric literal: 4.0",
   "numeric literal: 64.0",
-  "user-visible text: Pivot: which axes and origin the gizmo uses",
 ]
 "crates/sentez-studio/src/ui/widgets/splitter.rs" = [
   "numeric literal: 0.2",
@@ -1553,11 +1164,9 @@
   "numeric literal: 3",
   "numeric literal: 3",
   "numeric literal: 3.",
-  "user-visible text: Frame {:.1} ms · target {:.1} ms",
 ]
 "crates/sentez-studio/src/viewport/mod.rs" = [
   "numeric literal: 1000.0",
-  "user-visible text: {prop} · Esc",
 ]
 "crates/sentez-studio/src/viewport/outline.rs" = [
   "numeric literal: 0.5",
@@ -1619,6 +1228,9 @@
   "numeric literal: 6",
   "numeric literal: 6",
   "numeric literal: 6",
+]
+"crates/sentez-types/src/text.rs" = [
+  "path/asset name: data/config/strings.toml is valid",
 ]
 "crates/sentez-types/src/variant.rs" = [
   "instance/animation/service name: ColorSequence",

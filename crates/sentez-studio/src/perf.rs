@@ -66,64 +66,79 @@ impl Perf {
 
     pub fn lines(&self) -> Vec<Line> {
         let mut out = vec![
-            line(format!(
-                "FPS {:.0}   frame {:.1} ms",
-                self.fps(),
-                self.frame.get()
+            line(sentez_types::text::fill(
+                "studio_perf.fps_frame_ms",
+                &[
+                    &format_args!("{:.0}", self.fps()),
+                    &format_args!("{:.1}", self.frame.get()),
+                ],
             )),
-            line(format!(
-                "CPU  ui {:.2}   extract {:.2}   play step {:.2} ms",
-                self.ui.get(),
-                self.extract.get(),
-                self.step.get()
+            line(sentez_types::text::fill(
+                "studio_perf.cpu_ui_extract_play",
+                &[
+                    &format_args!("{:.2}", self.ui.get()),
+                    &format_args!("{:.2}", self.extract.get()),
+                    &format_args!("{:.2}", self.step.get()),
+                ],
             )),
         ];
         match (&self.render, self.gpu_path) {
             (Some(r), true) => {
                 out.push(line(match r.gpu {
-                    Some(g) => format!(
-                        "GPU  {:.2} ms   shadow {:.2}{}   scene {:.2}   post {:.2}",
-                        g.total(),
-                        g.shadow,
-                        if r.shadow_drawn { "" } else { " (off)" },
-                        g.scene,
-                        g.post
+                    Some(g) => sentez_types::text::fill(
+                        "studio_perf.gpu_ms_shadow_scene",
+                        &[
+                            &format_args!("{:.2}", g.total()),
+                            &format_args!("{:.2}", g.shadow),
+                            &if r.shadow_drawn { "" } else { " (off)" },
+                            &format_args!("{:.2}", g.scene),
+                            &format_args!("{:.2}", g.post),
+                        ],
                     ),
-                    None => "GPU  timestamp queries unavailable".to_string(),
-                }));
-                out.push(line(format!(
-                    "Draws {}   instances {}   triangles {}   build {:.2} / record {:.2} ms",
-                    r.draw_calls,
-                    count(r.instances as u64),
-                    count(r.triangles),
-                    r.build_ms,
-                    r.record_ms
-                )));
-                out.push(line(format!(
-                    "Cull {} of {} ({} offscreen, {} small)",
-                    r.cull.culled(),
-                    r.cull.input,
-                    r.cull.offscreen,
-                    r.cull.small
-                )));
-                out.push(line(format!(
-                    "Shadow map: {}   outline: {}",
-                    if !r.shadow_drawn {
-                        "off"
-                    } else if self.shadow_cached {
-                        "cached"
-                    } else {
-                        "redrawn"
-                    },
-                    if self.outline {
-                        format!("{} selected", self.selected)
-                    } else {
-                        "skipped (no selection)".to_string()
+                    None => {
+                        sentez_types::text::get("studio_perf.gpu_timestamp_queries_unavailable")
+                            .to_string()
                     }
+                }));
+                out.push(line(sentez_types::text::fill(
+                    "studio_perf.draws_instances_triangles_build",
+                    &[
+                        &r.draw_calls,
+                        &count(r.instances as u64),
+                        &count(r.triangles),
+                        &format_args!("{:.2}", r.build_ms),
+                        &format_args!("{:.2}", r.record_ms),
+                    ],
+                )));
+                out.push(line(sentez_types::text::fill(
+                    "studio_perf.cull_of_offscreen_small",
+                    &[
+                        &r.cull.culled(),
+                        &r.cull.input,
+                        &r.cull.offscreen,
+                        &r.cull.small,
+                    ],
+                )));
+                out.push(line(sentez_types::text::fill(
+                    "studio_perf.shadow_map_outline",
+                    &[
+                        &if !r.shadow_drawn {
+                            "off"
+                        } else if self.shadow_cached {
+                            "cached"
+                        } else {
+                            "redrawn"
+                        },
+                        &if self.outline {
+                            format!("{} selected", self.selected)
+                        } else {
+                            "skipped (no selection)".to_string()
+                        },
+                    ],
                 )));
             }
             _ => out.push(Line {
-                text: "CPU reference renderer (no GPU path)".into(),
+                text: sentez_types::text::get("studio_perf.cpu_reference_renderer_no").into(),
                 warn: true,
             }),
         }

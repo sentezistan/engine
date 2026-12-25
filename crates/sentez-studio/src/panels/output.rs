@@ -4,13 +4,23 @@ use crate::ui::widgets::{icon_button, log_lines};
 use egui::{FontId, TextEdit, Ui};
 use sentez_luau::{LogContext, LogKind};
 
-const KINDS: [&str; 5] = ["All Messages", "Output", "Info", "Warnings", "Errors"];
-const CONTEXTS: [&str; 4] = [
-    "All Contexts",
-    "Server",
-    "Client",
-    sentez_types::names::Studio,
-];
+fn kinds() -> [&'static str; 5] {
+    [
+        sentez_types::text::get("studio_output.all_messages"),
+        sentez_types::text::get("studio_output.output"),
+        sentez_types::text::get("studio_output.info"),
+        sentez_types::text::get("studio_output.warnings"),
+        sentez_types::text::get("studio_output.errors"),
+    ]
+}
+fn contexts() -> [&'static str; 4] {
+    [
+        sentez_types::text::get("studio_output.all_contexts"),
+        sentez_types::text::get("studio_output.server"),
+        sentez_types::text::get("studio_output.client"),
+        sentez_types::names::Studio,
+    ]
+}
 
 #[derive(Default)]
 pub struct Output {
@@ -46,21 +56,28 @@ impl Output {
         ui.horizontal(|ui| {
             ui.spacing_mut().interact_size.y = 20.0;
             egui::ComboBox::from_id_salt("output_kind")
-                .selected_text(KINDS[self.kind])
+                .selected_text(kinds()[self.kind])
                 .show_ui(ui, |ui| {
-                    for (i, k) in KINDS.iter().enumerate() {
+                    for (i, k) in kinds().iter().enumerate() {
                         ui.selectable_value(&mut self.kind, i, *k);
                     }
                 });
             egui::ComboBox::from_id_salt("output_context")
-                .selected_text(CONTEXTS[self.context])
+                .selected_text(contexts()[self.context])
                 .show_ui(ui, |ui| {
-                    for (index, context) in CONTEXTS.iter().enumerate() {
+                    for (index, context) in contexts().iter().enumerate() {
                         ui.selectable_value(&mut self.context, index, *context);
                     }
                 });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if icon_button(ui, "trash", 18.0, "Clear output").clicked() {
+                if icon_button(
+                    ui,
+                    "trash",
+                    18.0,
+                    sentez_types::text::get("studio_output.clear_output"),
+                )
+                .clicked()
+                {
                     s.log.clear();
                 }
                 ui.add(

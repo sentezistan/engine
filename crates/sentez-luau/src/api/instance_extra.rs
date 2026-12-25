@@ -35,7 +35,11 @@ fn class_of(this: &InstanceRef) -> mlua::Result<String> {
         .borrow()
         .class(this.id)
         .map(str::to_owned)
-        .ok_or_else(|| mlua::Error::runtime("The Instance has been destroyed"))
+        .ok_or_else(|| {
+            mlua::Error::runtime(sentez_types::text::get(
+                "luau_instance_extra.the_instance_has_been",
+            ))
+        })
 }
 
 fn is_property_modified(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {

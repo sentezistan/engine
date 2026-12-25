@@ -4,30 +4,35 @@ use sentez_types::{
     CFrame, Color3, NumberRange, Ray, Rect, UDim, UDim2, Variant, Vector2, Vector3,
 };
 
-pub fn labels(v: &Variant) -> Option<&'static [&'static str]> {
+pub fn labels(v: &Variant) -> Option<Vec<&'static str>> {
     Some(match v {
-        Variant::Vector2(_) => &[sentez_types::names::X, sentez_types::names::Y],
-        Variant::Vector3(_) => &[sentez_types::names::X, sentez_types::names::Y, "Z"],
-        Variant::Color3(_) => &["R", "G", sentez_types::names::B],
-        Variant::NumberRange(_) => &["Min", "Max"],
-        Variant::Rect(_) => &["Min X", "Min Y", "Max X", "Max Y"],
-        Variant::Ray(_) => &[
-            "Origin X",
-            "Origin Y",
-            "Origin Z",
-            "Direction X",
-            "Direction Y",
-            "Direction Z",
+        Variant::Vector2(_) => vec![sentez_types::names::X, sentez_types::names::Y],
+        Variant::Vector3(_) => vec![sentez_types::names::X, sentez_types::names::Y, "Z"],
+        Variant::Color3(_) => vec!["R", "G", sentez_types::names::B],
+        Variant::NumberRange(_) => vec![sentez_types::text::get("studio_components.min"), "Max"],
+        Variant::Rect(_) => vec![
+            sentez_types::text::get("studio_components.min_x"),
+            sentez_types::text::get("studio_components.min_y"),
+            sentez_types::text::get("studio_components.max_x"),
+            sentez_types::text::get("studio_components.max_y"),
         ],
-        Variant::UDim(_) => &[sentez_types::names::Scale, sentez_types::names::Offset],
-        Variant::UDim2(_) => &["X Scale", "X Offset", "Y Scale", "Y Offset"],
-        Variant::CFrame(_) => &[
-            "Position X",
-            "Position Y",
-            "Position Z",
-            "Rotation X",
-            "Rotation Y",
-            "Rotation Z",
+        Variant::Ray(_) => vec![
+            sentez_types::text::get("studio_components.origin_x"),
+            sentez_types::text::get("studio_components.origin_y"),
+            sentez_types::text::get("studio_components.origin_z"),
+            sentez_types::text::get("studio_components.direction_x"),
+            sentez_types::text::get("studio_components.direction_y"),
+            sentez_types::text::get("studio_components.direction_z"),
+        ],
+        Variant::UDim(_) => vec![sentez_types::names::Scale, sentez_types::names::Offset],
+        Variant::UDim2(_) => vec!["X Scale", "X Offset", "Y Scale", "Y Offset"],
+        Variant::CFrame(_) => vec![
+            sentez_types::text::get("studio_components.position_x"),
+            sentez_types::text::get("studio_components.position_y"),
+            sentez_types::text::get("studio_components.position_z"),
+            sentez_types::text::get("studio_components.rotation_x"),
+            sentez_types::text::get("studio_components.rotation_y"),
+            sentez_types::text::get("studio_components.rotation_z"),
         ],
         _ => return None,
     })

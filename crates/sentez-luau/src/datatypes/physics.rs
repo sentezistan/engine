@@ -94,19 +94,23 @@ fn instance_ids(v: &Value) -> mlua::Result<Vec<InstanceId>> {
 }
 
 macro_rules! filter_userdata {
-    ($ty:ident, $name:literal, $extra:ident) => {
+    ($ty:ident, $name:expr, $extra:ident) => {
         pub struct $ty(pub FilterState);
 
         impl UserData for $ty {
             fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
                 fields.add_meta_field(MetaMethod::Type, $name);
-                fields.add_field_method_get("FilterDescendantsInstances", |lua, t| {
-                    t.0.filter_table(lua)
-                });
-                fields.add_field_method_set("FilterDescendantsInstances", |_, t, v: Value| {
-                    t.0.filter = instance_ids(&v)?;
-                    Ok(())
-                });
+                fields.add_field_method_get(
+                    sentez_types::names::FilterDescendantsInstances,
+                    |lua, t| t.0.filter_table(lua),
+                );
+                fields.add_field_method_set(
+                    sentez_types::names::FilterDescendantsInstances,
+                    |_, t, v: Value| {
+                        t.0.filter = instance_ids(&v)?;
+                        Ok(())
+                    },
+                );
                 fields.add_field_method_get(sentez_types::names::FilterType, |_, t| {
                     Ok(LEnumItem::lookup(
                         &t.0.shared.db,
@@ -131,22 +135,31 @@ macro_rules! filter_userdata {
                         Ok(())
                     },
                 );
-                fields
-                    .add_field_method_get("RespectCanCollide", |_, t| Ok(t.0.respect_can_collide));
-                fields.add_field_method_set("RespectCanCollide", |_, t, v: bool| {
-                    t.0.respect_can_collide = v;
-                    Ok(())
+                fields.add_field_method_get(sentez_types::names::RespectCanCollide, |_, t| {
+                    Ok(t.0.respect_can_collide)
                 });
-                fields.add_field_method_get("BruteForceAllSlow", |_, t| Ok(t.0.brute_force));
-                fields.add_field_method_set("BruteForceAllSlow", |_, t, v: bool| {
-                    t.0.brute_force = v;
-                    Ok(())
+                fields.add_field_method_set(
+                    sentez_types::names::RespectCanCollide,
+                    |_, t, v: bool| {
+                        t.0.respect_can_collide = v;
+                        Ok(())
+                    },
+                );
+                fields.add_field_method_get(sentez_types::names::BruteForceAllSlow, |_, t| {
+                    Ok(t.0.brute_force)
                 });
+                fields.add_field_method_set(
+                    sentez_types::names::BruteForceAllSlow,
+                    |_, t, v: bool| {
+                        t.0.brute_force = v;
+                        Ok(())
+                    },
+                );
                 $extra(fields);
             }
 
             fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-                methods.add_method_mut("AddToFilter", |_, t, v: Value| {
+                methods.add_method_mut(sentez_types::names::AddToFilter, |_, t, v: Value| {
                     t.0.filter.extend(instance_ids(&v)?);
                     Ok(())
                 });
@@ -156,23 +169,33 @@ macro_rules! filter_userdata {
 }
 
 fn raycast_extra<F: UserDataFields<LRaycastParams>>(fields: &mut F) {
-    fields.add_field_method_get("IgnoreWater", |_, t| Ok(t.0.ignore_water));
-    fields.add_field_method_set("IgnoreWater", |_, t, v: bool| {
+    fields.add_field_method_get(sentez_types::names::IgnoreWater, |_, t| {
+        Ok(t.0.ignore_water)
+    });
+    fields.add_field_method_set(sentez_types::names::IgnoreWater, |_, t, v: bool| {
         t.0.ignore_water = v;
         Ok(())
     });
 }
 
 fn overlap_extra<F: UserDataFields<LOverlapParams>>(fields: &mut F) {
-    fields.add_field_method_get("MaxParts", |_, t| Ok(t.0.max_parts));
-    fields.add_field_method_set("MaxParts", |_, t, v: i64| {
+    fields.add_field_method_get(sentez_types::names::MaxParts, |_, t| Ok(t.0.max_parts));
+    fields.add_field_method_set(sentez_types::names::MaxParts, |_, t, v: i64| {
         t.0.max_parts = v;
         Ok(())
     });
 }
 
-filter_userdata!(LRaycastParams, "RaycastParams", raycast_extra);
-filter_userdata!(LOverlapParams, "OverlapParams", overlap_extra);
+filter_userdata!(
+    LRaycastParams,
+    sentez_types::names::RaycastParams,
+    raycast_extra
+);
+filter_userdata!(
+    LOverlapParams,
+    sentez_types::names::OverlapParams,
+    overlap_extra
+);
 
 pub struct LRaycastResult {
     pub shared: Rc<Shared>,
@@ -181,7 +204,7 @@ pub struct LRaycastResult {
 
 impl UserData for LRaycastResult {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
-        fields.add_meta_field(MetaMethod::Type, "RaycastResult");
+        fields.add_meta_field(MetaMethod::Type, sentez_types::names::RaycastResult);
         fields.add_field_method_get(sentez_types::names::Instance, |lua, t| {
             instance_to_lua(lua, &t.shared, t.hit.part)
         });
@@ -189,7 +212,7 @@ impl UserData for LRaycastResult {
             Ok(LVector3(t.hit.position))
         });
         fields.add_field_method_get("Normal", |_, t| Ok(LVector3(t.hit.normal)));
-        fields.add_field_method_get("Distance", |_, t| Ok(t.hit.distance));
+        fields.add_field_method_get(sentez_types::names::Distance, |_, t| Ok(t.hit.distance));
         fields.add_field_method_get(sentez_types::names::Material, |lua, t| {
             let v = t
                 .shared
@@ -209,14 +232,16 @@ pub struct LPhysicalProperties(pub PhysicalProps);
 
 impl UserData for LPhysicalProperties {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
-        fields.add_meta_field(MetaMethod::Type, "PhysicalProperties");
+        fields.add_meta_field(MetaMethod::Type, sentez_types::names::PhysicalProperties);
         fields.add_field_method_get(sentez_types::names::Density, |_, t| Ok(t.0.density));
         fields.add_field_method_get(sentez_types::names::Friction, |_, t| Ok(t.0.friction));
         fields.add_field_method_get(sentez_types::names::Elasticity, |_, t| Ok(t.0.elasticity));
         fields.add_field_method_get(sentez_types::names::FrictionWeight, |_, t| {
             Ok(t.0.friction_weight)
         });
-        fields.add_field_method_get("ElasticityWeight", |_, t| Ok(t.0.elasticity_weight));
+        fields.add_field_method_get(sentez_types::names::ElasticityWeight, |_, t| {
+            Ok(t.0.elasticity_weight)
+        });
     }
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_meta_function(
@@ -249,7 +274,7 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
         "new",
         lua.create_function(move |_, ()| Ok(LRaycastParams(FilterState::new(&s))))?,
     )?;
-    g.set("RaycastParams", rp)?;
+    g.set(sentez_types::names::RaycastParams, rp)?;
 
     let s = shared.clone();
     let op = lua.create_table()?;
@@ -257,7 +282,7 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
         "new",
         lua.create_function(move |_, ()| Ok(LOverlapParams(FilterState::new(&s))))?,
     )?;
-    g.set("OverlapParams", op)?;
+    g.set(sentez_types::names::OverlapParams, op)?;
 
     let materials = sentez_physics::config::Config::load();
     let pp = lua.create_table()?;
@@ -296,6 +321,6 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
             }))
         })?,
     )?;
-    g.set("PhysicalProperties", pp)?;
+    g.set(sentez_types::names::PhysicalProperties, pp)?;
     Ok(())
 }

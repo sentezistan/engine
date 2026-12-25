@@ -431,7 +431,10 @@ pub fn analyze(text: &str, db: &ClassDb) -> Analysis {
                         start: tokens[u].start,
                         end: tokens[u].end,
                         severity: Severity::Warning,
-                        message: format!("Unknown global '{name}'"),
+                        message: sentez_types::text::fill(
+                            "studio_analysis.unknown_global",
+                            &[&name],
+                        ),
                     });
                 }
             }
@@ -448,9 +451,9 @@ pub fn analyze(text: &str, db: &ClassDb) -> Analysis {
                 start: t.start,
                 end: t.end,
                 severity: Severity::Warning,
-                message: format!(
-                    "Variable '{}' is never used; prefix with '_' to silence",
-                    l.name
+                message: sentez_types::text::fill(
+                    "studio_analysis.variable_is_never_used",
+                    &[&l.name],
                 ),
             });
         }

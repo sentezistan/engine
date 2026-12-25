@@ -133,7 +133,7 @@ impl Viewport {
             painter.text(
                 rect.left_top(),
                 egui::Align2::LEFT_TOP,
-                format!("{prop} · Esc"),
+                sentez_types::text::fill("studio_viewport.esc", &[&prop]),
                 egui::FontId::default(),
                 ui.visuals().strong_text_color(),
             );

@@ -6,48 +6,52 @@ impl EditorSession {
         let Some(&first) = ids.first() else {
             return;
         };
-        let (group, report) = self.edit(&format!("Group as {class}"), None, |dm| {
-            let mut report = Vec::new();
-            let mut allowed = Vec::new();
-            for id in ids {
-                match check_class(dm, id, class) {
-                    Ok(()) => allowed.push(id),
-                    Err(e) => report.push((id, Err(e))),
-                }
-            }
-            if allowed.is_empty() {
-                return (None, report);
-            }
-            let mut staged = dm.clone();
-            let result = (|| {
-                let parent = staged
-                    .parent(first)
-                    .ok_or_else(|| config::insert_rules().no_target.clone())?;
-                let group = staged.create(class).map_err(|e| e.to_string())?;
-                check_drop(&staged, group, parent)?;
-                attach(&mut staged, group, parent)
-            })();
-            let group = match result {
-                Ok(group) => {
-                    for id in allowed {
-                        report.push((id, attach(&mut staged, id, group)));
+        let (group, report) = self.edit(
+            &sentez_types::text::fill("studio_structure.group_as", &[&class]),
+            None,
+            |dm| {
+                let mut report = Vec::new();
+                let mut allowed = Vec::new();
+                for id in ids {
+                    match check_class(dm, id, class) {
+                        Ok(()) => allowed.push(id),
+                        Err(e) => report.push((id, Err(e))),
                     }
-                    if report.iter().any(|(_, r)| r.is_ok()) {
-                        *dm = staged;
-                        Some(group)
-                    } else {
+                }
+                if allowed.is_empty() {
+                    return (None, report);
+                }
+                let mut staged = dm.clone();
+                let result = (|| {
+                    let parent = staged
+                        .parent(first)
+                        .ok_or_else(|| config::insert_rules().no_target.clone())?;
+                    let group = staged.create(class).map_err(|e| e.to_string())?;
+                    check_drop(&staged, group, parent)?;
+                    attach(&mut staged, group, parent)
+                })();
+                let group = match result {
+                    Ok(group) => {
+                        for id in allowed {
+                            report.push((id, attach(&mut staged, id, group)));
+                        }
+                        if report.iter().any(|(_, r)| r.is_ok()) {
+                            *dm = staged;
+                            Some(group)
+                        } else {
+                            None
+                        }
+                    }
+                    Err(e) => {
+                        for id in allowed {
+                            report.push((id, Err(e.clone())));
+                        }
                         None
                     }
-                }
-                Err(e) => {
-                    for id in allowed {
-                        report.push((id, Err(e.clone())));
-                    }
-                    None
-                }
-            };
-            (group, report)
-        });
+                };
+                (group, report)
+            },
+        );
         self.report_tree(report);
         if let Some(g) = group {
             self.selection = vec![g];
@@ -91,16 +95,20 @@ impl EditorSession {
     }
 
     pub fn reparent(&mut self, ids: &[InstanceId], parent: InstanceId) {
-        let report = self.edit("Reparent", None, |dm| {
-            ids.iter()
-                .map(|&id| {
-                    (
-                        id,
-                        check_drop(dm, id, parent).and_then(|_| attach(dm, id, parent)),
-                    )
-                })
-                .collect()
-        });
+        let report = self.edit(
+            sentez_types::text::get("studio_structure.reparent"),
+            None,
+            |dm| {
+                ids.iter()
+                    .map(|&id| {
+                        (
+                            id,
+                            check_drop(dm, id, parent).and_then(|_| attach(dm, id, parent)),
+                        )
+                    })
+                    .collect()
+            },
+        );
         self.report_tree(report);
     }
 
@@ -121,7 +129,10 @@ impl EditorSession {
         let ids = self.movable_selection();
         match sentez_project::place::save_selection(&self.dm.borrow(), &ids, &path) {
             Ok(()) => self.info(format!("Saved {}", path.display())),
-            Err(e) => self.error(format!("Could not save {}: {e}", path.display())),
+            Err(e) => self.error(sentez_types::text::fill(
+                "studio_structure.could_not_save",
+                &[&path.display(), &e],
+            )),
         }
     }
 }

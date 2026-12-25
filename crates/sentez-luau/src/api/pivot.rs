@@ -38,7 +38,11 @@ fn get_pivot(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 }
 
 fn pivot_to(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
-    let invalid = || mlua::Error::runtime("PivotTo requires a finite rigid transform");
+    let invalid = || {
+        mlua::Error::runtime(sentez_types::text::get(
+            "luau_pivot.pivotto_requires_a_finite",
+        ))
+    };
     let target = cframe(&args, 0, "PivotTo")?.rigid().ok_or_else(invalid)?;
     let mut dm = this.shared.dm.borrow_mut();
     let origin = pivot_of(&dm, this.id).rigid().ok_or_else(invalid)?;

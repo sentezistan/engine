@@ -83,8 +83,11 @@ fn json_encode(lua: &Lua, _: &InstanceRef, args: MultiValue) -> R {
 
 fn json_decode(lua: &Lua, _: &InstanceRef, args: MultiValue) -> R {
     let text = string(&args, 0, "JSONDecode")?;
-    let parsed: Json =
-        serde_json::from_str(&text).map_err(|_| mlua::Error::runtime("Can't parse JSON"))?;
+    let parsed: Json = serde_json::from_str(&text).map_err(|_| {
+        mlua::Error::runtime(sentez_types::text::get(
+            "luau_http_service.can_t_parse_json",
+        ))
+    })?;
     ret(lua, from_json(lua, &parsed)?)
 }
 
@@ -140,11 +143,13 @@ fn get_http_enabled(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 
 fn request(_: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     if !enabled(this) {
-        return Err(mlua::Error::runtime(
-            "Http requests are not enabled. Enable via game settings",
-        ));
+        return Err(mlua::Error::runtime(sentez_types::text::get(
+            "luau_http_service.http_requests_are_not",
+        )));
     }
-    Err(mlua::Error::runtime("HttpError: ConnectFail"))
+    Err(mlua::Error::runtime(sentez_types::text::get(
+        "luau_http_service.httperror_connectfail",
+    )))
 }
 
 pub fn register(r: &mut Registry) {

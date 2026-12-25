@@ -50,20 +50,40 @@ pub fn show(ui: &mut Ui, s: &EditorSession, id: InstanceId, out: &mut Vec<TreeAc
     if entry(ui, "Copy", "Ctrl+C", !is_service) {
         out.push(TreeAction::Copy);
     }
-    if entry(ui, "Paste Into", "Ctrl+Shift+V", !s.clipboard.is_empty()) {
+    if entry(
+        ui,
+        sentez_types::text::get("studio_context_menu.paste_into"),
+        "Ctrl+Shift+V",
+        !s.clipboard.is_empty(),
+    ) {
         out.push(TreeAction::Paste { into: true });
     }
-    if entry(ui, "Duplicate", "Ctrl+D", !is_service) {
+    if entry(
+        ui,
+        sentez_types::text::get("studio_context_menu.duplicate"),
+        "Ctrl+D",
+        !is_service,
+    ) {
         out.push(TreeAction::Duplicate);
     }
-    if entry(ui, "Delete", "Del", !is_service) {
+    if entry(
+        ui,
+        "Delete",
+        sentez_types::text::get("studio_context_menu.del"),
+        !is_service,
+    ) {
         out.push(TreeAction::Delete);
     }
     ui.separator();
     if entry(ui, "Group", "Ctrl+G", !is_service) {
         out.push(TreeAction::Group(sentez_types::names::Model));
     }
-    if entry(ui, "Group as Folder", "Ctrl+Alt+G", !is_service) {
+    if entry(
+        ui,
+        sentez_types::text::get("studio_context_menu.group_as_folder"),
+        "Ctrl+Alt+G",
+        !is_service,
+    ) {
         out.push(TreeAction::Group(sentez_types::names::Folder));
     }
     if entry(ui, "Ungroup", "Ctrl+U", groupable) {
@@ -71,13 +91,28 @@ pub fn show(ui: &mut Ui, s: &EditorSession, id: InstanceId, out: &mut Vec<TreeAc
     }
     ui.separator();
     let pos = ui.min_rect().left_top();
-    if entry(ui, "Insert Object", "", true) {
+    if entry(
+        ui,
+        sentez_types::text::get("studio_context_menu.insert_object"),
+        "",
+        true,
+    ) {
         out.push(TreeAction::InsertPopup(id, pos));
     }
-    if entry(ui, "Rename", sentez_types::names::F2, !is_service) {
+    if entry(
+        ui,
+        sentez_types::text::get("studio_context_menu.rename"),
+        sentez_types::names::F2,
+        !is_service,
+    ) {
         out.push(TreeAction::StartRename(id));
     }
-    if entry(ui, "Save as...", "", !is_service) {
+    if entry(
+        ui,
+        sentez_types::text::get("studio_context_menu.save_as"),
+        "",
+        !is_service,
+    ) {
         out.push(TreeAction::SaveAs);
     }
 }

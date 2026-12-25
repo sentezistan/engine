@@ -29,11 +29,12 @@ impl UserData for LColor3 {
         fields.add_field_method_get(sentez_types::names::B, |_, t| Ok(t.0.b));
     }
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("Lerp", |_, t, (o, a): (UserDataRef<LColor3>, f32)| {
-            Ok(LColor3(t.0.lerp(o.0, a)))
-        });
+        methods.add_method(
+            sentez_types::names::Lerp,
+            |_, t, (o, a): (UserDataRef<LColor3>, f32)| Ok(LColor3(t.0.lerp(o.0, a))),
+        );
         methods.add_method("ToHSV", |_, t, ()| Ok(to_hsv(t.0)));
-        methods.add_method("ToHex", |_, t, ()| Ok(t.0.to_hex()));
+        methods.add_method(sentez_types::names::ToHex, |_, t, ()| Ok(t.0.to_hex()));
         methods.add_meta_function(
             MetaMethod::Eq,
             |_, (a, b): (UserDataRef<LColor3>, UserDataRef<LColor3>)| Ok(a.0 == b.0),
@@ -75,8 +76,11 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         "fromHex",
         lua.create_function(|_, hex: String| {
             let h = hex.trim_start_matches('#');
-            let p = u32::from_str_radix(h, 16)
-                .map_err(|_| mlua::Error::runtime("Color3.fromHex: invalid hex"))?;
+            let p = u32::from_str_radix(h, 16).map_err(|_| {
+                mlua::Error::runtime(sentez_types::text::get(
+                    "luau_color3.color_fromhex_invalid_hex",
+                ))
+            })?;
             Ok(LColor3(Color3::from_rgb(
                 (p >> 16) as u8,
                 (p >> 8) as u8,

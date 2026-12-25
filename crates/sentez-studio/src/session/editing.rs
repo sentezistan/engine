@@ -49,9 +49,11 @@ impl EditorSession {
 
     pub fn set_property(&mut self, id: InstanceId, name: &str, value: Variant) {
         let key = format!("{id}.{name}");
-        let result = self.edit(&format!("Set {name}"), Some(key), |dm| {
-            dm.set_property(id, name, value)
-        });
+        let result = self.edit(
+            &sentez_types::text::fill("studio_editing.set", &[&name]),
+            Some(key),
+            |dm| dm.set_property(id, name, value),
+        );
         match result {
             Ok(_) => self.note_ignored_property(id, name),
             Err(e) => self.error(e.to_string()),

@@ -37,7 +37,10 @@ impl Panels {
             "assets" => self.assets.show(ui, s),
             "output" => self.output.show(ui, s),
             other => {
-                ui.weak(format!("Unknown panel: {other}"));
+                ui.weak(sentez_types::text::fill(
+                    "studio_panels.unknown_panel",
+                    &[&other],
+                ));
             }
         }
     }

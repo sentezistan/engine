@@ -15,13 +15,13 @@ fn log_dir() -> PathBuf {
             .map(PathBuf::from)
             .unwrap_or(home)
     } else if cfg!(target_os = "macos") {
-        home.join("Library/Logs")
+        home.join(sentez_types::text::get("studio_crash.library_logs"))
     } else {
         env::var_os("XDG_STATE_HOME")
             .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".local/state"))
+            .unwrap_or_else(|| home.join(sentez_types::text::get("studio_crash.local_state")))
     };
-    base.join("Sentez/logs")
+    base.join(sentez_types::text::get("studio_crash.sentez_logs"))
 }
 pub fn install() {
     let previous = std::panic::take_hook();
@@ -39,8 +39,11 @@ pub fn install() {
         let path = dir.join(format!("panic-{stamp}.log"));
         let report = format!("{info}\n{}", Backtrace::force_capture());
         let text = match fs::create_dir_all(dir).and_then(|()| fs::write(&path, report)) {
-            Ok(()) => format!("Unexpected error. Crash report: {}", path.display()),
-            Err(e) => format!("Unexpected error. Cannot write crash report: {e}"),
+            Ok(()) => sentez_types::text::fill(
+                "studio_crash.unexpected_error_crash_report",
+                &[&path.display()],
+            ),
+            Err(e) => sentez_types::text::fill("studio_crash.unexpected_error_cannot_write", &[&e]),
         };
         rfd::MessageDialog::new()
             .set_title(super::WINDOW_TITLE)

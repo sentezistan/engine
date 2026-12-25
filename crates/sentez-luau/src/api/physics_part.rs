@@ -8,8 +8,9 @@ use sentez_types::{InstanceId, Variant, Vector3};
 
 type R = mlua::Result<MultiValue>;
 
-const ANCHORED_ERROR: &str =
-    "Network Ownership API cannot be called on Anchored parts or parts welded to Anchored parts.";
+fn anchored_error() -> &'static str {
+    sentez_types::text::get("luau_physics_part.network_ownership_api_cannot")
+}
 
 fn synced<T>(this: &InstanceRef, f: impl FnOnce(&mut sentez_physics::PhysicsWorld) -> T) -> T {
     let mut dm = this.shared.dm.borrow_mut();
@@ -100,7 +101,7 @@ fn is_grounded(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 fn can_set_owner(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     let grounded = synced(this, |w| w.is_anchored_assembly(this.id));
     if grounded {
-        ret(lua, (false, ANCHORED_ERROR))
+        ret(lua, (false, anchored_error()))
     } else {
         ret(lua, (true, Value::Nil))
     }
@@ -108,7 +109,7 @@ fn can_set_owner(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 
 fn set_owner(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     if synced(this, |w| w.is_anchored_assembly(this.id)) {
-        return Err(mlua::Error::runtime(ANCHORED_ERROR));
+        return Err(mlua::Error::runtime(anchored_error()));
     }
     let owner = match args.front() {
         None | Some(Value::Nil) => None,
@@ -123,7 +124,7 @@ fn set_owner(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
 
 fn get_owner(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     if synced(this, |w| w.is_anchored_assembly(this.id)) {
-        return Err(mlua::Error::runtime(ANCHORED_ERROR));
+        return Err(mlua::Error::runtime(anchored_error()));
     }
     let owner = this
         .shared
@@ -140,7 +141,7 @@ fn get_owner(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 
 fn get_auto(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     if synced(this, |w| w.is_anchored_assembly(this.id)) {
-        return Err(mlua::Error::runtime(ANCHORED_ERROR));
+        return Err(mlua::Error::runtime(anchored_error()));
     }
     ret(
         lua,
@@ -150,7 +151,7 @@ fn get_auto(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 
 fn set_auto(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     if synced(this, |w| w.is_anchored_assembly(this.id)) {
-        return Err(mlua::Error::runtime(ANCHORED_ERROR));
+        return Err(mlua::Error::runtime(anchored_error()));
     }
     this.shared.network_owners.borrow_mut().remove(&this.id);
     ret(lua, ())
@@ -163,12 +164,14 @@ fn resize(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
             .borrow::<crate::datatypes::LEnumItem>()
             .map(|e| e.name.clone())
             .map_err(|_| {
-                mlua::Error::runtime("invalid argument #1 to 'Resize' (NormalId expected)")
+                mlua::Error::runtime(sentez_types::text::get(
+                    "luau_physics_part.invalid_argument_to_resize",
+                ))
             })?,
         other => {
-            return Err(mlua::Error::runtime(format!(
-                "invalid argument #1 to 'Resize' (NormalId expected, got {})",
-                other.map(Value::type_name).unwrap_or("nil")
+            return Err(mlua::Error::runtime(sentez_types::text::fill(
+                "luau_physics_part.invalid_argument_to_resize_2",
+                &[&other.map(Value::type_name).unwrap_or("nil")],
             )))
         }
     };
@@ -181,9 +184,9 @@ fn resize(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
         "Back" => (2, 1.0),
         "Front" => (2, -1.0),
         _ => {
-            return Err(mlua::Error::runtime(
-                "invalid argument #1 to 'Resize' (NormalId expected)",
-            ))
+            return Err(mlua::Error::runtime(sentez_types::text::get(
+                "luau_physics_part.invalid_argument_to_resize",
+            )))
         }
     };
     let mut dm = this.shared.dm.borrow_mut();

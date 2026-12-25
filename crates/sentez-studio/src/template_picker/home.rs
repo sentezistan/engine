@@ -21,8 +21,8 @@ impl Picker {
             .exact_width(L.rail.min(ctx.screen_rect().width() * 0.26))
             .show(ctx, |ui| {
                 ui.add_space(L.padding);
-                ui.heading("Sentez");
-                ui.weak("Engine Studio");
+                ui.heading(sentez_types::text::get("studio_home.sentez"));
+                ui.weak(sentez_types::text::get("studio_home.engine_studio"));
                 ui.add_space(L.padding);
                 for (i, label) in L.tabs.iter().enumerate() {
                     if ui
@@ -38,15 +38,67 @@ impl Picker {
                     ui.add_space(L.gap / 2.);
                 }
             });
-        egui::CentralPanel::default().frame(egui::Frame::central_panel(&ctx.style()).inner_margin(L.padding)).show(ctx,|ui|{
- egui::ScrollArea::vertical().show(ui,|ui|{
- ui.heading(["Choose a template","Open a project","Recent projects"][self.page]);ui.add_space(L.padding);
- if self.page!=0&&!self.error.is_empty(){ui.colored_label(ui.visuals().error_fg_color,&self.error);}
- match self.page {0=>self.body(ui,s),1=>{for (i,label) in ["Open Project Folder…","Open .snplace…"].iter().enumerate(){if ui.button(*label).clicked(){let dialog=rfd::FileDialog::new();let choice=if i==0{dialog.pick_folder()}else{dialog.add_filter("Place", &["snplace"]).pick_file()};if let Some(p)=choice{self.load(s,p);break;}}}},_=>{
- let recent=self.history.get_or_insert_with(||history_file().map(|f|folder::recent(&f)).unwrap_or_default());
- if recent.is_empty(){ui.weak("No recent projects. Create a project or open a folder to get started.");}
- for p in recent.iter(){if ui.link(p.display().to_string()).clicked(){let p=p.clone();self.load(s,p);break;}}
- }} });});
+        egui::CentralPanel::default()
+            .frame(egui::Frame::central_panel(&ctx.style()).inner_margin(L.padding))
+            .show(ctx, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading(
+                        [
+                            sentez_types::text::get("studio_home.choose_a_template"),
+                            sentez_types::text::get("studio_home.open_a_project"),
+                            sentez_types::text::get("studio_home.recent_projects"),
+                        ][self.page],
+                    );
+                    ui.add_space(L.padding);
+                    if self.page != 0 && !self.error.is_empty() {
+                        ui.colored_label(ui.visuals().error_fg_color, &self.error);
+                    }
+                    match self.page {
+                        0 => self.body(ui, s),
+                        1 => {
+                            for (i, label) in [
+                                sentez_types::text::get("studio_home.open_project_folder"),
+                                sentez_types::text::get("studio_home.open_snplace"),
+                            ]
+                            .iter()
+                            .enumerate()
+                            {
+                                if ui.button(*label).clicked() {
+                                    let dialog = rfd::FileDialog::new();
+                                    let choice = if i == 0 {
+                                        dialog.pick_folder()
+                                    } else {
+                                        dialog.add_filter("Place", &["snplace"]).pick_file()
+                                    };
+                                    if let Some(p) = choice {
+                                        self.load(s, p);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        _ => {
+                            let recent = self.history.get_or_insert_with(|| {
+                                history_file()
+                                    .map(|f| folder::recent(&f))
+                                    .unwrap_or_default()
+                            });
+                            if recent.is_empty() {
+                                ui.weak(sentez_types::text::get(
+                                    "studio_home.no_recent_projects_create",
+                                ));
+                            }
+                            for p in recent.iter() {
+                                if ui.link(p.display().to_string()).clicked() {
+                                    let p = p.clone();
+                                    self.load(s, p);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                });
+            });
     }
     pub(super) fn cards(&mut self, ui: &mut Ui, templates: &[sentez_project::templates::Template]) {
         macro_rules! thumb {

@@ -44,7 +44,7 @@ impl RenderSettings {
         let base = std::env::var_os("SENTEZ_CONFIG_DIR")
             .map(PathBuf::from)
             .or_else(dirs_config);
-        base.map(|d| d.join("render.toml"))
+        base.map(|d| d.join(sentez_types::text::get("studio_settings.render_toml")))
     }
 
     pub fn load() -> Self {
@@ -115,9 +115,11 @@ fn dirs_config() -> Option<PathBuf> {
         std::env::var_os("APPDATA")
             .map(PathBuf::from)
             .unwrap_or(base)
-            .join("Sentez")
+            .join(sentez_types::text::get("studio_settings.sentez"))
     } else if cfg!(target_os = "macos") {
-        base.join("Library/Application Support/Sentez")
+        base.join(sentez_types::text::get(
+            "studio_settings.library_application_support_sentez",
+        ))
     } else {
         std::env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)

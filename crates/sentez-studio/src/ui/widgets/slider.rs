@@ -16,15 +16,20 @@ pub fn number_slider(
     let slider = Slider::new(&mut value, min..=max)
         .step_by(step)
         .show_value(!mixed)
-        .text(if mixed { "Mixed" } else { "" });
+        .text(if mixed {
+            sentez_types::text::get("studio_slider.mixed")
+        } else {
+            ""
+        });
     let response = ui.add_enabled_ui(enabled, |ui| {
         let width = (rect.width()
             - crate::config::theme().metrics.number_field
             - ui.spacing().item_spacing.x)
             .max(0.);
         ui.spacing_mut().slider_width = width;
-        ui.put(rect, slider)
-            .on_hover_text("Drag to change; double-click the reset arrow to restore the default")
+        ui.put(rect, slider).on_hover_text(sentez_types::text::get(
+            "studio_slider.drag_to_change_double",
+        ))
     });
     response.inner.changed().then_some(value)
 }

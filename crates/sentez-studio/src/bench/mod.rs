@@ -126,7 +126,7 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
             }
             text
         }
-        None => "none (GPU columns skipped)".to_string(),
+        None => sentez_types::text::get("studio_bench.none_gpu_columns_skipped").to_string(),
     };
     let rows: Vec<Row> = o.sizes.iter().map(|&n| measure(n, &mut gpu, &o)).collect();
     println!("{}", report::table(&adapter, &rows));

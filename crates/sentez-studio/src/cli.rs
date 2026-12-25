@@ -44,7 +44,7 @@ impl Default for Args {
 fn pair<T: std::str::FromStr>(text: &str, sep: char) -> Result<(T, T), String> {
     let (a, b) = text
         .split_once(sep)
-        .ok_or_else(|| format!("expected A{sep}B, got {text}"))?;
+        .ok_or_else(|| sentez_types::text::fill("studio_cli.expected_a_b_got", &[&sep, &text]))?;
     let parse = |v: &str| v.parse::<T>().map_err(|_| format!("invalid number: {v}"));
     Ok((parse(a)?, parse(b)?))
 }

@@ -38,9 +38,9 @@ pub fn run_module(lua: &Lua, shared: &Rc<Shared>, id: InstanceId) -> mlua::Resul
         )
     };
     if !is_module {
-        return Err(mlua::Error::runtime(
-            "Attempted to call require with invalid argument(s).",
-        ));
+        return Err(mlua::Error::runtime(sentez_types::text::get(
+            "luau_loading.attempted_to_call_require",
+        )));
     }
     if !shared.loading.borrow_mut().insert(id) {
         return Err(mlua::Error::runtime(
@@ -59,8 +59,9 @@ pub fn run_module(lua: &Lua, shared: &Rc<Shared>, id: InstanceId) -> mlua::Resul
     let v = match (returned.pop_front(), returned.is_empty()) {
         (Some(v), true) if !matches!(v, Value::Nil) => v,
         _ => {
-            return Err(mlua::Error::runtime(format!(
-                "Module code did not return exactly one value ({name})"
+            return Err(mlua::Error::runtime(sentez_types::text::fill(
+                "luau_loading.module_code_did_not",
+                &[&name],
             )))
         }
     };

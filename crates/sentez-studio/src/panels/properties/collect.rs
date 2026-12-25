@@ -41,9 +41,13 @@ fn rows_of(s: &EditorSession, id: InstanceId) -> Vec<Row> {
         else {
             continue;
         };
-        let hidden = ["Hidden", "NotBrowsable", sentez_types::names::Deprecated]
-            .iter()
-            .any(|t| m.has_tag(t));
+        let hidden = [
+            "Hidden",
+            sentez_types::text::get("studio_collect.notbrowsable"),
+            sentez_types::names::Deprecated,
+        ]
+        .iter()
+        .any(|t| m.has_tag(t));
         if hidden || layout.hidden.contains(&m.name) {
             continue;
         }

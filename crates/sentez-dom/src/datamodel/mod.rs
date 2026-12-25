@@ -90,9 +90,12 @@ impl DataModel {
     pub fn new(db: Arc<ClassDb>) -> Self {
         let mut dm = Self::empty(db);
         for entry in default_services() {
-            let svc = dm
-                .get_service(&entry.class)
-                .expect("service class exists in API dump");
+            let svc = dm.get_service(&entry.class).unwrap_or_else(|_| {
+                panic!(
+                    "{}",
+                    sentez_types::text::get("dom_datamodel.service_class_exists_in",)
+                )
+            });
             for child in entry.children {
                 if let Ok(c) = dm.create_unchecked(&child) {
                     let _ = dm.set_parent_raw(c, Some(svc));

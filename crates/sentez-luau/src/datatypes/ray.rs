@@ -4,9 +4,11 @@ use sentez_types::Ray;
 pub struct LRay(pub Ray);
 impl UserData for LRay {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        f.add_meta_field(MetaMethod::Type, "Ray");
+        f.add_meta_field(MetaMethod::Type, sentez_types::names::Ray);
         f.add_field_method_get(sentez_types::names::Origin, |_, r| Ok(LVector3(r.0.origin)));
-        f.add_field_method_get("Direction", |_, r| Ok(LVector3(r.0.direction)));
+        f.add_field_method_get(sentez_types::names::Direction, |_, r| {
+            Ok(LVector3(r.0.direction))
+        });
         f.add_field_method_get("Unit", |_, r| {
             Ok(LRay(Ray::new(r.0.origin, r.0.direction.unit())))
         });
@@ -22,5 +24,5 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
             },
         )?,
     )?;
-    lua.globals().set("Ray", t)
+    lua.globals().set(sentez_types::names::Ray, t)
 }

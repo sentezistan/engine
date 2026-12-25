@@ -1,0 +1,6 @@
+# Config files whose listed keys hold class names; sentez-studio checks each name against the class database.
+"default_services.toml" = ["class", "children"]
+"script_containers.toml" = ["script_class", "containers"]
+"insertables.toml" = ["class", "parent"]
+"class_icons.toml" = ["class"]
+"physics.toml" = ["terrain_class", "wedge_classes", "no_collision_classes"]

@@ -22,10 +22,16 @@ fn validate(keys: &Keys) -> Result<(), String> {
             continue;
         }
         let Some(k) = parse_shortcut(key) else {
-            return Err(format!("Invalid shortcut: {id}"));
+            return Err(sentez_types::text::fill(
+                "studio_shortcuts.invalid_shortcut",
+                &[&id],
+            ));
         };
         if let Some((_, other)) = seen.iter().find(|(s, _)| *s == k) {
-            return Err(format!("Conflict: {other} / {id}"));
+            return Err(sentez_types::text::fill(
+                "studio_shortcuts.conflict",
+                &[&other, &id],
+            ));
         }
         seen.push((k, id));
     }
@@ -41,7 +47,12 @@ impl Editor {
     pub fn load() -> Self {
         let mut keys = defaults();
         if let Some(saved) = RenderSettings::path()
-            .and_then(|p| std::fs::read_to_string(p.with_file_name("shortcuts.json")).ok())
+            .and_then(|p| {
+                std::fs::read_to_string(
+                    p.with_file_name(sentez_types::text::get("studio_shortcuts.shortcuts_json")),
+                )
+                .ok()
+            })
             .and_then(|v| serde_json::from_str::<Keys>(&v).ok())
         {
             for (id, v) in saved {
@@ -71,60 +82,66 @@ impl Editor {
         let Some(draft) = &mut self.draft else { return };
         let mut close = false;
         let mut visible = true;
-        egui::Window::new("Keyboard and Mouse")
-            .open(&mut visible)
-            .collapsible(false)
-            .default_pos(
-                ctx.screen_rect().center()
-                    - egui::Vec2::from(crate::config::theme().metrics.float_size) / 2.,
-            )
-            .constrain_to(ctx.screen_rect())
-            .show(ctx, |ui| {
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.search)
-                        .hint_text("Search actions or shortcuts"),
-                );
-                egui::ScrollArea::vertical()
-                    .max_height(340.)
-                    .show(ui, |ui| {
-                        for (id, k) in draft.iter_mut() {
-                            if !format!("{id} {k}")
-                                .to_lowercase()
-                                .contains(&self.search.to_lowercase())
-                            {
-                                continue;
-                            }
-                            ui.push_id(id, |ui| {
-                                ui.horizontal(|ui| {
-                                    ui.add_sized([180., 22.], egui::Label::new(id));
-                                    ui.add(egui::TextEdit::singleline(k).desired_width(115.));
-                                    if ui.button("Clear").clicked() {
-                                        k.clear()
-                                    }
-                                });
-                            });
-                        }
-                    });
-                ui.label(&self.error);
-                ui.horizontal(|ui| {
-                    if ui.button("Reset all").clicked() {
-                        *draft = defaults()
-                    }
-                    if ui.button("Apply").clicked() {
-                        match validate(draft).and_then(|()| save(draft).map_err(|e| e.to_string()))
+        egui::Window::new(sentez_types::text::get(
+            "studio_shortcuts.keyboard_and_mouse",
+        ))
+        .open(&mut visible)
+        .collapsible(false)
+        .default_pos(
+            ctx.screen_rect().center()
+                - egui::Vec2::from(crate::config::theme().metrics.float_size) / 2.,
+        )
+        .constrain_to(ctx.screen_rect())
+        .show(ctx, |ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(
+                sentez_types::text::get("studio_shortcuts.search_actions_or_shortcuts"),
+            ));
+            egui::ScrollArea::vertical()
+                .max_height(340.)
+                .show(ui, |ui| {
+                    for (id, k) in draft.iter_mut() {
+                        if !format!("{id} {k}")
+                            .to_lowercase()
+                            .contains(&self.search.to_lowercase())
                         {
-                            Ok(()) => {
-                                self.keys = draft.clone();
-                                close = true
-                            }
-                            Err(e) => self.error = e,
+                            continue;
                         }
-                    }
-                    if ui.button("Cancel").clicked() {
-                        close = true
+                        ui.push_id(id, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.add_sized([180., 22.], egui::Label::new(id));
+                                ui.add(egui::TextEdit::singleline(k).desired_width(115.));
+                                if ui.button("Clear").clicked() {
+                                    k.clear()
+                                }
+                            });
+                        });
                     }
                 });
+            ui.label(&self.error);
+            ui.horizontal(|ui| {
+                if ui
+                    .button(sentez_types::text::get("studio_shortcuts.reset_all"))
+                    .clicked()
+                {
+                    *draft = defaults()
+                }
+                if ui
+                    .button(sentez_types::text::get("studio_shortcuts.apply"))
+                    .clicked()
+                {
+                    match validate(draft).and_then(|()| save(draft).map_err(|e| e.to_string())) {
+                        Ok(()) => {
+                            self.keys = draft.clone();
+                            close = true
+                        }
+                        Err(e) => self.error = e,
+                    }
+                }
+                if ui.button("Cancel").clicked() {
+                    close = true
+                }
             });
+        });
         if close || !visible {
             self.draft = None
         }
@@ -132,8 +149,12 @@ impl Editor {
 }
 fn save(keys: &Keys) -> std::io::Result<()> {
     let p = RenderSettings::path()
-        .ok_or_else(|| std::io::Error::other("No configuration directory"))?
-        .with_file_name("shortcuts.json");
+        .ok_or_else(|| {
+            std::io::Error::other(sentez_types::text::get(
+                "studio_shortcuts.no_configuration_directory",
+            ))
+        })?
+        .with_file_name(sentez_types::text::get("studio_shortcuts.shortcuts_json"));
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir)?
     }

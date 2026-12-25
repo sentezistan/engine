@@ -30,8 +30,10 @@ fn kind(id: &str) -> usize {
 fn folders(ids: &[String]) -> std::collections::BTreeSet<String> {
     let mut out = std::collections::BTreeSet::new();
     for id in ids {
-        if let Some((scheme, path)) = id.split_once("://") {
-            let mut base = format!("{scheme}://");
+        if let Some((scheme, path)) =
+            id.split_once(sentez_types::text::get("studio_browser.text_2"))
+        {
+            let mut base = sentez_types::text::fill("studio_browser.text", &[&scheme]);
             for part in path.split('/').take(path.matches('/').count()) {
                 base.push_str(part);
                 base.push('/');
@@ -63,7 +65,7 @@ impl Assets {
             .cloned()
             .collect();
         if ids.is_empty() {
-            ui.weak("No matching assets");
+            ui.weak(sentez_types::text::get("studio_browser.no_matching_assets"));
             return;
         }
         ui.horizontal_wrapped(|ui| {
@@ -134,7 +136,11 @@ impl Assets {
                     for (i, label) in L.actions.iter().enumerate() {
                         if ui
                             .add_enabled(
-                                i >= 2 || (!s.is_playing() && id.starts_with("project://")),
+                                i >= 2
+                                    || (!s.is_playing()
+                                        && id.starts_with(sentez_types::text::get(
+                                            "studio_browser.project",
+                                        ))),
                                 Button::new(label),
                             )
                             .clicked()
@@ -177,9 +183,22 @@ impl Assets {
                 |ui| {
                     ui.set_max_width(left);
                     ScrollArea::vertical().id_salt("folders").show(ui, |ui| {
-                        ui.selectable_value(&mut self.scope, String::new(), "All assets");
+                        ui.selectable_value(
+                            &mut self.scope,
+                            String::new(),
+                            sentez_types::text::get("studio_browser.all_assets"),
+                        );
                         let paths = folders(&self.list);
-                        for (id, label) in [("builtin://", "Built-in"), ("project://", "Project")] {
+                        for (id, label) in [
+                            (
+                                sentez_types::text::get("studio_browser.builtin"),
+                                "Built-in",
+                            ),
+                            (
+                                sentez_types::text::get("studio_browser.project"),
+                                sentez_types::text::get("studio_browser.project_2"),
+                            ),
+                        ] {
                             ui.selectable_value(&mut self.scope, id.into(), label);
                             for f in paths.iter().filter(|f| f.starts_with(id)) {
                                 ui.indent(f, |ui| {

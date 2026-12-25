@@ -34,7 +34,12 @@ pub fn parse(db: &ClassDb, class: &str, prop: &str, raw: &toml::Value) -> Result
         let item = db
             .enum_info(&ty.name)
             .and_then(|e| e.by_name(name))
-            .ok_or_else(|| format!("Enum.{}.{name} does not exist", ty.name))?;
+            .ok_or_else(|| {
+                sentez_types::text::fill(
+                    "project_textprops.enum_does_not_exist",
+                    &[&ty.name, &name],
+                )
+            })?;
         return Ok(Variant::Enum(EnumValue::new(ty.name.clone(), item.value)));
     }
     Ok(match ty.name.as_str() {

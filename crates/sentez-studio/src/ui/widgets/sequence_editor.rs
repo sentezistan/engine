@@ -69,7 +69,9 @@ pub fn number_sequence_editor(
         PopupCloseBehavior::CloseOnClickOutside,
         |ui| {
             ui.set_min_width(390.0);
-            ui.label("Time / Value / Envelope");
+            ui.label(sentez_types::text::get(
+                "studio_sequence_editor.time_value_envelope",
+            ));
             egui::ScrollArea::vertical()
                 .max_height(260.0)
                 .show(ui, |ui| {
@@ -106,7 +108,13 @@ pub fn number_sequence_editor(
                         });
                     }
                 });
-            if edited.keypoints.len() < 20 && ui.button("Add keypoint at largest gap").clicked() {
+            if edited.keypoints.len() < 20
+                && ui
+                    .button(sentez_types::text::get(
+                        "studio_sequence_editor.add_keypoint_at_largest",
+                    ))
+                    .clicked()
+            {
                 insert = true;
             }
         },
@@ -201,7 +209,13 @@ pub fn color_sequence_editor(
                         });
                     }
                 });
-            if edited.keypoints.len() < 20 && ui.button("Add keypoint at largest gap").clicked() {
+            if edited.keypoints.len() < 20
+                && ui
+                    .button(sentez_types::text::get(
+                        "studio_sequence_editor.add_keypoint_at_largest",
+                    ))
+                    .clicked()
+            {
                 insert = true;
             }
         },

@@ -133,11 +133,11 @@ pub fn run() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1280.0, 720.0])
-            .with_title("Sentez Engine Game"),
+            .with_title(sentez_types::text::get("player_player.sentez_engine_game")),
         ..Default::default()
     };
     eframe::run_native(
-        "Sentez Engine Game",
+        sentez_types::text::get("player_player.sentez_engine_game"),
         options,
         Box::new(move |_| Ok(Box::new(Player::new(game)))),
     )

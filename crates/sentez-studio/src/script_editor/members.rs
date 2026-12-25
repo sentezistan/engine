@@ -26,13 +26,10 @@ pub fn describe(class: &str, m: &MemberInfo) -> String {
                 returns.name
             )
         }
-        MemberKind::Event { params } => {
-            format!(
-                "(event) {class}.{}: RBXScriptSignal<{}>",
-                m.name,
-                params_label(params).join(", ")
-            )
-        }
+        MemberKind::Event { params } => sentez_types::text::fill(
+            "studio_members.event_rbxscriptsignal",
+            &[&class, &m.name, &params_label(params).join(", ")],
+        ),
         MemberKind::Callback { params, returns } => {
             format!(
                 "(callback) {class}.{}: ({}) -> {}",

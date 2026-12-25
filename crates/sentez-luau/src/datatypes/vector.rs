@@ -22,9 +22,9 @@ fn operand(v: &Value, op: &str) -> mlua::Result<Operand> {
         return Ok(Operand::Num(n as f32));
     }
     v3(v).map(Operand::Vec).ok_or_else(|| {
-        mlua::Error::runtime(format!(
-            "attempt to perform arithmetic ({op}) on Vector3 and {}",
-            v.type_name()
+        mlua::Error::runtime(sentez_types::text::fill(
+            "luau_vector.attempt_to_perform_arithmetic_3",
+            &[&op, &v.type_name()],
         ))
     })
 }
@@ -41,21 +41,24 @@ impl UserData for LVector3 {
 
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("Dot", |_, t, o: UserDataRef<LVector3>| Ok(t.0.dot(o.0)));
-        methods.add_method("Cross", |_, t, o: UserDataRef<LVector3>| {
-            Ok(LVector3(t.0.cross(o.0)))
-        });
-        methods.add_method("Lerp", |_, t, (g, a): (UserDataRef<LVector3>, f32)| {
-            Ok(LVector3(t.0.lerp(g.0, a)))
-        });
-        methods.add_method("Abs", |_, t, ()| Ok(LVector3(t.0.abs())));
-        methods.add_method("Min", |_, t, o: UserDataRef<LVector3>| {
-            Ok(LVector3(t.0.min(o.0)))
-        });
+        methods.add_method(
+            sentez_types::names::Cross,
+            |_, t, o: UserDataRef<LVector3>| Ok(LVector3(t.0.cross(o.0))),
+        );
+        methods.add_method(
+            sentez_types::names::Lerp,
+            |_, t, (g, a): (UserDataRef<LVector3>, f32)| Ok(LVector3(t.0.lerp(g.0, a))),
+        );
+        methods.add_method(sentez_types::names::Abs, |_, t, ()| Ok(LVector3(t.0.abs())));
+        methods.add_method(
+            sentez_types::names::Min,
+            |_, t, o: UserDataRef<LVector3>| Ok(LVector3(t.0.min(o.0))),
+        );
         methods.add_method("Max", |_, t, o: UserDataRef<LVector3>| {
             Ok(LVector3(t.0.max(o.0)))
         });
         methods.add_method(
-            "FuzzyEq",
+            sentez_types::names::FuzzyEq,
             |_, t, (o, eps): (UserDataRef<LVector3>, Option<f32>)| {
                 Ok((t.0 - o.0).magnitude() <= eps.unwrap_or(1e-5))
             },
@@ -64,31 +67,39 @@ impl UserData for LVector3 {
         methods.add_meta_function(MetaMethod::Add, |_, (a, b): (Value, Value)| {
             match (operand(&a, "add")?, operand(&b, "add")?) {
                 (Operand::Vec(a), Operand::Vec(b)) => Ok(LVector3(a + b)),
-                _ => Err(mlua::Error::runtime(
-                    "attempt to perform arithmetic (add) on Vector3 and number",
-                )),
+                _ => Err(mlua::Error::runtime(sentez_types::text::get(
+                    "luau_vector.attempt_to_perform_arithmetic_2",
+                ))),
             }
         });
         methods.add_meta_function(MetaMethod::Sub, |_, (a, b): (Value, Value)| {
             match (operand(&a, "sub")?, operand(&b, "sub")?) {
                 (Operand::Vec(a), Operand::Vec(b)) => Ok(LVector3(a - b)),
-                _ => Err(mlua::Error::runtime(
-                    "attempt to perform arithmetic (sub) on Vector3 and number",
-                )),
+                _ => Err(mlua::Error::runtime(sentez_types::text::get(
+                    "luau_vector.attempt_to_perform_arithmetic",
+                ))),
             }
         });
         methods.add_meta_function(MetaMethod::Mul, |_, (a, b): (Value, Value)| {
             Ok(LVector3(match (operand(&a, "mul")?, operand(&b, "mul")?) {
                 (Operand::Vec(a), Operand::Vec(b)) => a * b,
                 (Operand::Vec(a), Operand::Num(n)) | (Operand::Num(n), Operand::Vec(a)) => a * n,
-                _ => return Err(mlua::Error::runtime("invalid Vector3 multiplication")),
+                _ => {
+                    return Err(mlua::Error::runtime(sentez_types::text::get(
+                        "luau_vector.invalid_vector_multiplication_2",
+                    )))
+                }
             }))
         });
         methods.add_meta_function(MetaMethod::Div, |_, (a, b): (Value, Value)| {
             Ok(LVector3(match (operand(&a, "div")?, operand(&b, "div")?) {
                 (Operand::Vec(a), Operand::Vec(b)) => a / b,
                 (Operand::Vec(a), Operand::Num(n)) => a / n,
-                _ => return Err(mlua::Error::runtime("invalid Vector3 division")),
+                _ => {
+                    return Err(mlua::Error::runtime(sentez_types::text::get(
+                        "luau_vector.invalid_vector_division",
+                    )))
+                }
             }))
         });
         methods.add_meta_method(MetaMethod::Unm, |_, t, ()| Ok(LVector3(-t.0)));
@@ -131,7 +142,9 @@ impl UserData for LVector2 {
             if let (Some(n), Some(u)) = (num(&a), b.as_userdata()) {
                 return Ok(LVector2(u.borrow::<LVector2>()?.0 * n as f32));
             }
-            Err(mlua::Error::runtime("invalid Vector2 multiplication"))
+            Err(mlua::Error::runtime(sentez_types::text::get(
+                "luau_vector.invalid_vector_multiplication",
+            )))
         });
         methods.add_meta_function(
             MetaMethod::Eq,

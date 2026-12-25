@@ -33,9 +33,9 @@ impl EditorSession {
                     self.log.push(kind, line, 0.0);
                 }
                 self.info(if mode == RunMode::Server {
-                    "Run started"
+                    sentez_types::text::get("studio_play.run_started")
                 } else {
-                    "Play started"
+                    sentez_types::text::get("studio_play.play_started")
                 });
                 let report = runtime.run_scripts();
                 for (kind, line) in runtime.report_lines(&report) {
@@ -57,7 +57,10 @@ impl EditorSession {
             }
             Err(e) => {
                 *self.dm.borrow_mut() = snapshot;
-                self.error(format!("Could not start Luau: {e}"));
+                self.error(sentez_types::text::fill(
+                    "studio_play.could_not_start_luau",
+                    &[&e],
+                ));
             }
         }
     }
@@ -89,7 +92,7 @@ impl EditorSession {
             self.goto_line = None;
             self.last_edit = None;
             self.request_save_model = false;
-            self.info("Play stopped");
+            self.info(sentez_types::text::get("studio_play.play_stopped"));
         }
     }
 

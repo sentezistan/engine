@@ -27,7 +27,9 @@ pub fn resolve(root: &Path) -> io::Result<PathBuf> {
             .iter()
             .any(|d| !root.join(d).is_dir() || root.join(d).is_symlink())
     {
-        return Err(io::Error::other("Incomplete or unsupported Sentez project"));
+        return Err(io::Error::other(sentez_types::text::get(
+            "studio_project_folder.incomplete_or_unsupported_sentez",
+        )));
     }
     Ok(place)
 }
@@ -42,7 +44,9 @@ fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
         } else if ty.is_file() {
             fs::copy(item.path(), new)?;
         } else {
-            return Err(io::Error::other("Unsupported link in project"));
+            return Err(io::Error::other(sentez_types::text::get(
+                "studio_project_folder.unsupported_link_in_project",
+            )));
         }
     }
     Ok(())
@@ -60,9 +64,9 @@ pub fn create(
         || name.contains(['/', '\\', ':'])
         || !parent.is_dir()
     {
-        return Err(io::Error::other(
-            "Choose a parent folder and a valid project name",
-        ));
+        return Err(io::Error::other(sentez_types::text::get(
+            "studio_project_folder.choose_a_parent_folder",
+        )));
     }
     let root = parent.canonicalize()?.join(name);
     let from = source
@@ -71,9 +75,9 @@ pub fn create(
     if let Some(p) = from {
         let base = p.canonicalize()?;
         if DIRS.iter().any(|d| root.starts_with(base.join(d))) {
-            return Err(io::Error::other(
-                "Choose a location outside the source data folders",
-            ));
+            return Err(io::Error::other(sentez_types::text::get(
+                "studio_project_folder.choose_a_location_outside",
+            )));
         }
     }
     fs::create_dir(&root)?;

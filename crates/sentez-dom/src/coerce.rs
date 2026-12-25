@@ -45,13 +45,15 @@ pub fn coerce(prop: &str, ty: &ValueType, v: Variant) -> Result<Variant, DomErro
             (sentez_types::names::Color3, v @ Variant::Color3(_)) => Ok(v),
             ("UDim", v @ Variant::UDim(_)) => Ok(v),
             ("UDim2", v @ Variant::UDim2(_)) => Ok(v),
-            ("PhysicalProperties", v @ Variant::PhysicalProperties(_)) => Ok(v),
-            ("PhysicalProperties", Variant::Nil) => Ok(Variant::PhysicalProperties(None)),
+            (sentez_types::names::PhysicalProperties, v @ Variant::PhysicalProperties(_)) => Ok(v),
+            (sentez_types::names::PhysicalProperties, Variant::Nil) => {
+                Ok(Variant::PhysicalProperties(None))
+            }
             ("NumberRange", v @ Variant::NumberRange(_)) => Ok(v),
-            ("NumberSequence", v @ Variant::NumberSequence(_)) => Ok(v),
-            ("ColorSequence", v @ Variant::ColorSequence(_)) => Ok(v),
+            (sentez_types::names::NumberSequence, v @ Variant::NumberSequence(_)) => Ok(v),
+            (sentez_types::names::ColorSequence, v @ Variant::ColorSequence(_)) => Ok(v),
             ("Rect", v @ Variant::Rect(_)) => Ok(v),
-            ("Ray", v @ Variant::Ray(_)) => Ok(v),
+            (sentez_types::names::Ray, v @ Variant::Ray(_)) => Ok(v),
             (sentez_types::names::Faces, v @ Variant::Faces(_)) => Ok(v),
             (sentez_types::names::Axes, v @ Variant::Axes(_)) => Ok(v),
             (

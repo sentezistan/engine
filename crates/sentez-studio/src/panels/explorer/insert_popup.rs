@@ -99,7 +99,9 @@ impl InsertPopup {
                                     }
                                 }
                                 if shown.is_empty() {
-                                    ui.weak("No matching classes");
+                                    ui.weak(sentez_types::text::get(
+                                        "studio_insert_popup.no_matching_classes",
+                                    ));
                                 }
                             });
                     });

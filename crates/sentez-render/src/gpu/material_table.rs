@@ -107,7 +107,10 @@ impl MaterialTable {
             })
             .unwrap_or_default();
         if entries.len() > MAX_MATERIALS {
-            return Err(format!("more than {MAX_MATERIALS} materials"));
+            return Err(sentez_types::text::fill(
+                "render_material_table.more_than_materials",
+                &[&MAX_MATERIALS],
+            ));
         }
         Ok(Self {
             entries,

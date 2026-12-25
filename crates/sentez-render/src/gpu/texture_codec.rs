@@ -135,7 +135,12 @@ pub(super) fn decode_sntx(blob: &[u8]) -> (u32, u32, Vec<u8>, Vec<u8>) {
     let mut payload = Vec::new();
     DeflateDecoder::new(&blob[12..])
         .read_to_end(&mut payload)
-        .expect("valid SNTX deflate payload");
+        .unwrap_or_else(|e| {
+            panic!(
+                "{}: {e}",
+                sentez_types::text::get("render_texture_codec.valid_sntx_deflate_payload",)
+            )
+        });
     let mut offset = 0usize;
     let px_count = (w * h) as usize;
     let bc4_bytes = ((w / 4) * (h / 4) * 8) as usize;

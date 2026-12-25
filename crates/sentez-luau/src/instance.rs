@@ -58,7 +58,10 @@ fn index(lua: &Lua, this: &InstanceRef, key: &str) -> mlua::Result<Value> {
         .class(this.id)
         .map(str::to_owned)
         .ok_or_else(|| {
-            mlua::Error::runtime(format!("The Instance {} has been destroyed", this.id))
+            mlua::Error::runtime(sentez_types::text::fill(
+                "luau_instance.the_instance_has_been_2",
+                &[&this.id],
+            ))
         })?;
     let chain: Vec<String> = db.ancestry(&class).map(|c| c.name.clone()).collect();
 
@@ -100,7 +103,8 @@ fn index(lua: &Lua, this: &InstanceRef, key: &str) -> mlua::Result<Value> {
                 })?)),
                 MemberKind::Function { .. } => {
                     let label = format!("{class}.{key}");
-                    let msg = format!("{label} is not implemented in Sentez Engine yet");
+                    let msg =
+                        sentez_types::text::fill("luau_instance.is_not_implemented_in", &[&label]);
                     let func =
                         lua.create_function(move |_, _: MultiValue| -> mlua::Result<()> {
                             Err(mlua::Error::runtime(msg.clone()))
@@ -129,7 +133,11 @@ fn new_index(lua: &Lua, this: &InstanceRef, key: &str, value: Value) -> mlua::Re
         .borrow()
         .class(this.id)
         .map(str::to_owned)
-        .ok_or_else(|| mlua::Error::runtime("The Instance has been destroyed"))?;
+        .ok_or_else(|| {
+            mlua::Error::runtime(sentez_types::text::get(
+                "luau_instance.the_instance_has_been",
+            ))
+        })?;
     let ty = shared.db.property_type(&class, key).cloned();
     if ty.is_none() && key != sentez_types::names::Parent {
         return Err(mlua::Error::runtime(format!(

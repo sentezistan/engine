@@ -13,7 +13,12 @@ fn get_service(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
         .dm
         .borrow_mut()
         .get_service(&name)
-        .map_err(|_| mlua::Error::runtime(format!("'{name}' is not a valid Service name")))?;
+        .map_err(|_| {
+            mlua::Error::runtime(sentez_types::text::fill(
+                "luau_datamodel.is_not_a_valid",
+                &[&name],
+            ))
+        })?;
     let v = instance_to_lua(lua, &this.shared, id)?;
     ret(lua, v)
 }

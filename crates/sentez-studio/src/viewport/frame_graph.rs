@@ -50,10 +50,12 @@ impl Graph {
         if width <= 0. {
             return;
         }
-        let text = format!(
-            "Frame {:.1} ms · target {:.1} ms",
-            self.history.back().copied().unwrap_or_default(),
-            c.target_ms
+        let text = sentez_types::text::fill(
+            "studio_frame_graph.frame_ms_target_ms",
+            &[
+                &format_args!("{:.1}", self.history.back().copied().unwrap_or_default()),
+                &format_args!("{:.1}", c.target_ms),
+            ],
         );
         let label = p.layout(text, FontId::monospace(c.font), Color32::WHITE, width);
         let panel = Rect::from_min_size(

@@ -144,15 +144,15 @@ fn bulk_move_to(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
             .map(|c| Ok(c?.0))
             .collect::<mlua::Result<_>>()?,
         _ => {
-            return Err(mlua::Error::runtime(
-                "invalid argument #2 to 'BulkMoveTo' (table expected)",
-            ))
+            return Err(mlua::Error::runtime(sentez_types::text::get(
+                "luau_physics_world.invalid_argument_to_bulkmoveto",
+            )))
         }
     };
     if parts.len() != cframes.len() {
-        return Err(mlua::Error::runtime(
-            "BulkMoveTo: the part list and the CFrame list must have the same length",
-        ));
+        return Err(mlua::Error::runtime(sentez_types::text::get(
+            "luau_physics_world.bulkmoveto_the_part_list",
+        )));
     }
     let mut dm = this.shared.dm.borrow_mut();
     for (id, cf) in parts.into_iter().zip(cframes) {

@@ -6,7 +6,7 @@ impl EditorSession {
     pub fn toggle_flag_on_selection(&mut self, prop: &str) {
         let ids = self.selection.clone();
         let result = self.edit(
-            &format!("Toggle {prop}"),
+            &sentez_types::text::fill("studio_session_flags.toggle", &[&prop]),
             None,
             |dm| -> Result<(), String> {
                 let target = ids.iter().find_map(|i| match dm.property(*i, prop) {

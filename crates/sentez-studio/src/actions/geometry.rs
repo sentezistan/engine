@@ -32,7 +32,9 @@ fn triangles(s: &EditorSession) -> Vec<Vec3> {
 fn encode(s: &EditorSession, gltf: bool) -> Result<String, String> {
     let v = triangles(s);
     if v.is_empty() || v.iter().any(|p| !p.is_finite()) {
-        return Err("Select renderable geometry with finite coordinates".into());
+        return Err(
+            sentez_types::text::get("studio_geometry.select_renderable_geometry_with").into(),
+        );
     }
     if !gltf {
         let mut out = String::new();
@@ -52,9 +54,9 @@ fn encode(s: &EditorSession, gltf: bool) -> Result<String, String> {
         .flat_map(f32::to_le_bytes)
         .collect();
     let len = data.len();
-    let uri = format!(
-        "data:application/octet-stream;base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(data)
+    let uri = sentez_types::text::fill(
+        "studio_geometry.data_application_octet_stream",
+        &[&base64::engine::general_purpose::STANDARD.encode(data)],
     );
     Ok(json!({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"buffers":[{"byteLength":len,"uri":uri}],"bufferViews":[{"buffer":0,"byteLength":len,"target":34962}],"accessors":[{"bufferView":0,"componentType":5126,"count":v.len(),"type":"VEC3","min":min,"max":max}]}).to_string())
 }

@@ -68,21 +68,39 @@ impl Preferences {
         crate::settings::save_file(Self::path(), self)
     }
     pub fn show(&mut self, ui: &mut egui::Ui) -> bool {
-        ui.add(egui::TextEdit::singleline(&mut self.query).hint_text("Search settings"));
+        ui.add(
+            egui::TextEdit::singleline(&mut self.query).hint_text(sentez_types::text::get(
+                "studio_studio_settings.search_settings",
+            )),
+        );
         let terms = &crate::config::settings_labels().search;
         let words = search_words(&self.query);
         if matches_terms(&words, &terms.studio) {
             ui.heading(sentez_types::names::Studio);
-            ui.checkbox(&mut self.commands, "Show Command Bar at startup");
+            ui.checkbox(
+                &mut self.commands,
+                sentez_types::text::get("studio_studio_settings.show_command_bar_at"),
+            );
         }
         if matches_terms(&words, &terms.diagnostics) {
-            ui.heading("Diagnostics");
-            ui.checkbox(&mut self.stats, "Show viewport statistics");
+            ui.heading(sentez_types::text::get(
+                "studio_studio_settings.diagnostics",
+            ));
+            ui.checkbox(
+                &mut self.stats,
+                sentez_types::text::get("studio_studio_settings.show_viewport_statistics"),
+            );
         }
         if matches_terms(&words, &terms.selection) {
             ui.heading(sentez_types::names::Selection);
-            ui.checkbox(&mut self.move_on, "Move and scale snap");
-            ui.checkbox(&mut self.rotate_on, "Rotate snap");
+            ui.checkbox(
+                &mut self.move_on,
+                sentez_types::text::get("studio_studio_settings.move_and_scale_snap"),
+            );
+            ui.checkbox(
+                &mut self.rotate_on,
+                sentez_types::text::get("studio_studio_settings.rotate_snap"),
+            );
             for (label, v) in [
                 ("Move", &mut self.step),
                 (sentez_types::names::Scale, &mut self.scale),

@@ -8,7 +8,10 @@ pub fn import_model(
 ) -> Result<(Vec<InstanceId>, Vec<String>), ProjectError> {
     let file: PlaceFile = serde_json::from_str(json)?;
     if file.format != MODEL_FORMAT {
-        return Err(ProjectError::Other(format!("not a {MODEL_FORMAT} file")));
+        return Err(ProjectError::Other(sentez_types::text::fill(
+            "project_read.not_a_file",
+            &[&MODEL_FORMAT],
+        )));
     }
     if file.version > VERSION {
         return Err(ProjectError::Version(file.version));
@@ -117,7 +120,10 @@ pub(super) fn build(
 pub fn from_json(db: Arc<ClassDb>, json: &str) -> Result<(DataModel, Vec<String>), ProjectError> {
     let file: PlaceFile = serde_json::from_str(json)?;
     if file.format != FORMAT {
-        return Err(ProjectError::Other(format!("not a {FORMAT} file")));
+        return Err(ProjectError::Other(sentez_types::text::fill(
+            "project_read.not_a_file",
+            &[&FORMAT],
+        )));
     }
     if file.version > VERSION {
         return Err(ProjectError::Version(file.version));

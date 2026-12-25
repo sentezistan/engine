@@ -74,7 +74,9 @@ pub fn property_row(
                 rgb(if reset.hovered() { c.text } else { c.text_dim }),
             );
         }
-        reset.clone().on_hover_text("Reset property to default");
+        reset.clone().on_hover_text(sentez_types::text::get(
+            "studio_property_row.reset_property_to_default",
+        ));
     }
     if let Some(open) = compound {
         icons::paint(

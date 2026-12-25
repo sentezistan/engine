@@ -10,6 +10,7 @@ name = "sentez"
 path = "src/main.rs"
 
 [dependencies]
+sentez-types.workspace = true
 sentez-reflection.workspace = true
 sentez-dom.workspace = true
 sentez-luau.workspace = true

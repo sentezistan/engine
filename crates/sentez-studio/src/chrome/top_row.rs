@@ -40,14 +40,14 @@ pub fn top_row(ui: &mut Ui, ui_state: &mut UiState, state: StateFn) -> Option<St
             rgb(c.text),
             state("test.pause").enabled,
         )
-        .on_hover_text("Pause / Resume")
+        .on_hover_text(sentez_types::text::get("studio_top_row.pause_resume"))
         .clicked()
         {
             action = Some("test.pause".into());
         }
         let stop = state("test.stop");
         let resp = tinted_icon_button(ui, "player-stop-filled", rgb(c.stop), stop.enabled)
-            .on_hover_text("Stop (Shift+F5)");
+            .on_hover_text(sentez_types::text::get("studio_top_row.stop_shift_f"));
         if stop.enabled && resp.clicked() {
             action = Some("test.stop".into());
         }

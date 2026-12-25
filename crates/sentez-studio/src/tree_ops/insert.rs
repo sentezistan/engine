@@ -26,7 +26,7 @@ impl EditorSession {
         let snap = self.snap;
         let selected = self.primary();
         let result = self.edit(
-            &format!("Insert {class}"),
+            &sentez_types::text::fill("studio_insert.insert", &[&class]),
             None,
             |dm| -> Result<InstanceId, String> {
                 let db = dm.db().clone();
@@ -49,7 +49,10 @@ impl EditorSession {
                 };
                 let parent_class = dm.class(parent).unwrap_or("").to_owned();
                 if !parenting::allowed(&db, class, &parent_class) {
-                    return Err(format!("Unable to insert {class} into {parent_class}"));
+                    return Err(sentez_types::text::fill(
+                        "studio_insert.unable_to_insert_into",
+                        &[&class, &parent_class],
+                    ));
                 }
                 let id = dm.create(class).map_err(|e| e.to_string())?;
                 if let Some(entry) = &entry {

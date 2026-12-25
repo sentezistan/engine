@@ -41,13 +41,17 @@ pub fn apply(s: &mut EditorSession, action: &str) {
                 Err(e) => s.error(e.to_string()),
             }
         } else {
-            s.error("Open a script document first");
+            s.error(sentez_types::text::get(
+                "studio_model.open_a_script_document",
+            ));
         }
         return;
     }
     let ids = parts(s);
     if ids.is_empty() || (ids.len() < 2 && action != "model.attachment") {
-        s.error("Select the required parts first");
+        s.error(sentez_types::text::get(
+            "studio_model.select_the_required_parts",
+        ));
         return;
     }
     let result = s.edit(action, None, |dm| -> Result<(), sentez_dom::DomError> {
@@ -116,7 +120,9 @@ pub fn appearance(ctx: &egui::Context, s: &mut EditorSession, mode: &mut Option<
     };
     let ids = parts(s);
     if ids.is_empty() || s.is_playing() {
-        s.error("Select editable parts first");
+        s.error(sentez_types::text::get(
+            "studio_model.select_editable_parts_first",
+        ));
         *mode = None;
         return;
     }
