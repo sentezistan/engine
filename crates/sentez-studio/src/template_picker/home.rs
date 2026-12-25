@@ -341,15 +341,16 @@ mod tests {
         let mut s = empty();
         let output = ctx.run(Default::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
-                picker.cards(ui);
                 if template.is_some() {
+                    picker.cards(ui);
                     picker.submit(dir.path(), &mut s, false);
                 } else {
-                    picker.load(
-                        &mut s,
-                        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                            .join("../../examples/hello-world/game.snplace"),
-                    );
+                    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                        .join("../../examples/hello-world/game.snplace");
+                    picker.history = Some(vec![path.clone()]);
+                    picker.previews.ready_project(path.clone());
+                    picker.library(ui, &mut s);
+                    picker.load(&mut s, path);
                 }
             });
         });

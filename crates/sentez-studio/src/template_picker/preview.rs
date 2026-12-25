@@ -36,6 +36,13 @@ pub(super) struct Previews {
 }
 
 impl Previews {
+    #[cfg(test)]
+    pub(super) fn ready_project(&mut self, path: PathBuf) {
+        let (tx, rx) = mpsc::channel();
+        tx.send(project_image(&path)).unwrap();
+        self.pending = Some((path, rx));
+    }
+
     pub fn template(&mut self, ctx: &Context, template: &Template) -> Option<TextureHandle> {
         self.templates
             .entry(template.name.clone())
