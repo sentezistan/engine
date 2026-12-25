@@ -2,8 +2,9 @@
 
 mod core;
 pub mod datatypes;
+mod joints;
 mod parts;
 
 use crate::schema::ClassDef;
 
-pub(crate) static GROUPS: &[&[ClassDef]] = &[core::CLASSES, parts::CLASSES];
+pub(crate) static GROUPS: &[&[ClassDef]] = &[core::CLASSES, parts::CLASSES, joints::CLASSES];
