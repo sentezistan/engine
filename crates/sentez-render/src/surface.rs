@@ -122,11 +122,7 @@ pub(crate) fn extract(dm: &DataModel, id: InstanceId) -> Option<Surface> {
             corner(-1.0, 1.0),
         ],
         normal: normal_world,
-        uv: uvs(
-            right.abs().dot(size),
-            down.abs().dot(size),
-            tiling,
-        ),
+        uv: uvs(right.abs().dot(size), down.abs().dot(size), tiling),
         image,
         color: dm
             .property(id, names::Color3)
@@ -222,7 +218,9 @@ mod tests {
     fn a_decal_survives_an_invisible_part_and_follows_its_own_transparency() {
         let mut dm = baseplate_place();
         let ws = dm.find_service(names::Workspace).unwrap();
-        let spawn = dm.find_first_child(ws, names::SpawnLocation, false).unwrap();
+        let spawn = dm
+            .find_first_child(ws, names::SpawnLocation, false)
+            .unwrap();
         let decal = dm.find_first_child_of_class(spawn, names::Decal).unwrap();
         dm.set_property(spawn, names::Transparency, Variant::Float(1.0))
             .unwrap();

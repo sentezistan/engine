@@ -238,9 +238,9 @@ impl SurfaceStore {
                 srgb_to_linear(surface.color.b),
                 surface.alpha,
             ];
-            let host = surface.host_color.map_or(-1.0, |c| {
-                srgb_to_linear(c.r.max(c.g).max(c.b))
-            });
+            let host = surface
+                .host_color
+                .map_or(-1.0, |c| srgb_to_linear(c.r.max(c.g).max(c.b)));
             let start = vertices.len() as u32;
             for i in TRIANGLES.into_iter().flatten() {
                 vertices.push(Vertex {

@@ -123,9 +123,7 @@ pub fn rasterize(scene: &Scene, camera: &Camera, size: Vec2) -> Vec<ScreenPoly> 
     let ambient = st.lighting.night_ambient
         + (st.lighting.ambient - st.lighting.night_ambient) * scene.daylight;
     let diffuse = st.lighting.diffuse * scene.daylight;
-    let light = |n: Vec3| {
-        (ambient + diffuse * (-scene.light_dir).dot(n).max(0.0)).clamp(0.0, 1.2)
-    };
+    let light = |n: Vec3| (ambient + diffuse * (-scene.light_dir).dot(n).max(0.0)).clamp(0.0, 1.2);
 
     for part in scene.cpu_parts() {
         let mesh = unit_mesh(part.shape);

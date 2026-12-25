@@ -4,8 +4,8 @@ use super::geometry::SHAPES;
 use super::instances::Batches;
 use super::resources::{QualityBound, Resources};
 use super::skin::{SkinFrame, SkinStore};
-use super::surface::SurfaceStore;
 use super::stats::{GpuTimer, PASS_POST, PASS_SCENE, PASS_SHADOW};
+use super::surface::SurfaceStore;
 use super::targets::Targets;
 use wgpu::*;
 

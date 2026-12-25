@@ -81,11 +81,8 @@ fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
         return;
     }
     let screen = |r: sentez_types::Rect| {
-        Rect::from_min_max(
-            egui::pos2(r.min.x, r.min.y),
-            egui::pos2(r.max.x, r.max.y),
-        )
-        .translate(origin)
+        Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y))
+            .translate(origin)
     };
     let clip = screen(e.clip);
     if !clip.is_positive() {

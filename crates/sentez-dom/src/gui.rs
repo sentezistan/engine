@@ -245,7 +245,12 @@ mod tests {
         let mut dm = model();
         let gui = gui(&mut dm);
         let folder = add(&mut dm, "Folder", gui);
-        let outer = frame(&mut dm, folder, UDim2::default(), UDim2::new(0.5, 0, 0.5, 0));
+        let outer = frame(
+            &mut dm,
+            folder,
+            UDim2::default(),
+            UDim2::new(0.5, 0, 0.5, 0),
+        );
         let inner = frame(&mut dm, outer, UDim2::default(), UDim2::new(1.0, 0, 1.0, 0));
         assert_eq!(ids(&shown(&dm, 100.0, 100.0)), [outer, inner]);
         set(&mut dm, outer, names::Visible, Variant::Bool(false));
@@ -259,7 +264,12 @@ mod tests {
     fn nested_clipping_limits_paint_and_hits() {
         let mut dm = model();
         let gui = gui(&mut dm);
-        let outer = frame(&mut dm, gui, UDim2::default(), UDim2::new(0.0, 100, 0.0, 100));
+        let outer = frame(
+            &mut dm,
+            gui,
+            UDim2::default(),
+            UDim2::new(0.0, 100, 0.0, 100),
+        );
         set(&mut dm, outer, names::ClipsDescendants, Variant::Bool(true));
         let inner = frame(
             &mut dm,
