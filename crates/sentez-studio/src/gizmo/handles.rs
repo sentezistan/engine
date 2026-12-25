@@ -17,6 +17,8 @@ pub struct Handle {
 pub struct HandleShape {
     pub handle: Handle,
     pub points: Vec<Pos2>,
+    depth: f32,
+    center: Option<Pos2>,
 }
 
 pub fn build(parts: &[PartXf], pivot: Pivot, tool: Tool, view: &View) -> Vec<HandleShape> {
@@ -34,6 +36,7 @@ pub fn build(parts: &[PartXf], pivot: Pivot, tool: Tool, view: &View) -> Vec<Han
             }
         }
     }
+    out.sort_by(|a, b| b.depth.total_cmp(&a.depth));
     out
 }
 
@@ -49,12 +52,19 @@ fn arrows(out: &mut Vec<HandleShape>, f: &Frame, tool: Tool, axis: usize, wpp: f
     };
     let dir = f.axes.col(axis);
     for sign in [1.0f32, -1.0] {
-        let base = f.origin + dir * sign * (f.half[axis] + gap * wpp);
+        let offset = if tool == Tool::Scale {
+            f.half[axis]
+        } else {
+            0.
+        };
+        let base = f.origin + dir * sign * (offset + gap * wpp);
         let tip = base + dir * sign * len * wpp;
         if let (Some(a), Some(b)) = (view.project(base), view.project(tip)) {
             out.push(HandleShape {
                 handle: Handle { tool, axis, sign },
                 points: vec![a, b],
+                depth: (tip - view.camera.eye).dot(view.camera.forward()),
+                center: view.project(f.origin),
             });
         }
     }
@@ -79,6 +89,8 @@ fn ring(out: &mut Vec<HandleShape>, f: &Frame, axis: usize, wpp: f32, view: &Vie
                 sign: 1.0,
             },
             points,
+            depth: (f.origin - view.camera.eye).dot(view.camera.forward()),
+            center: view.project(f.origin),
         });
     }
 }
@@ -94,37 +106,60 @@ fn segment_distance(p: Pos2, a: Pos2, b: Pos2) -> f32 {
     (p - (a + ab * t)).length()
 }
 
-fn distance(shape: &HandleShape, p: Pos2) -> f32 {
+fn hit(shape: &HandleShape, p: Pos2) -> Option<(bool, f32)> {
+    let g = config::gizmo();
+    let h = &g.hit;
     let pts = &shape.points;
+    if shape.handle.tool != Tool::Scale
+        && shape.center.is_some_and(|c| c.distance(p) <= h.center_px)
+    {
+        return None;
+    }
     match shape.handle.tool {
         Tool::Move => {
-            let dir = pts[1] - pts[0];
-            if dir.length() < config::gizmo().move_tool.line_width {
-                return f32::INFINITY;
+            let [a, b] = [pts[0], pts[1]];
+            let dir = b - a;
+            if dir.length() < g.move_tool.line_width || (p - a).dot(dir) < 0. {
+                return None;
             }
-            segment_distance(
-                p,
-                pts[0],
-                pts[1] + dir.normalized() * config::gizmo().move_tool.head_length,
-            )
+            let head = segment_distance(p, b, b + dir.normalized() * g.move_tool.head_length);
+            let shaft = segment_distance(p, a, b);
+            (head < h.distance_px || shaft < h.shaft_px).then_some((
+                head < h.direct_head_px || shaft < g.move_tool.line_width,
+                head.min(shaft),
+            ))
         }
-        Tool::Scale => (pts[1] - p).length() - config::gizmo().scale.ball_hit_slack,
-        _ => pts
-            .windows(2)
-            .map(|w| segment_distance(p, w[0], w[1]))
-            .fold(f32::INFINITY, f32::min),
+        Tool::Scale => {
+            let raw = pts[1].distance(p);
+            let d = raw - g.scale.ball_hit_slack;
+            (d < h.distance_px).then_some((raw <= h.direct_ball_px, d))
+        }
+        Tool::Rotate => {
+            let d = pts
+                .windows(2)
+                .map(|w| segment_distance(p, w[0], w[1]))
+                .fold(f32::INFINITY, f32::min);
+            (d < h.distance_px).then_some((d <= h.direct_ring_px, d))
+        }
+        _ => None,
     }
 }
 
-/// The nearest handle within the hit distance of `p`.
 pub fn handle_at(shapes: &[HandleShape], p: Pos2) -> Option<Handle> {
-    let limit = config::gizmo().hit.distance_px;
-    shapes
-        .iter()
-        .map(|s| (distance(s, p), s.handle))
-        .filter(|(d, _)| *d < limit)
-        .min_by(|a, b| a.0.total_cmp(&b.0))
-        .map(|(_, h)| h)
+    let mut nearest = None;
+    let mut distance = f32::INFINITY;
+    for shape in shapes.iter().rev() {
+        if let Some((direct, d)) = hit(shape, p) {
+            if direct {
+                return Some(shape.handle);
+            }
+            if d < distance {
+                distance = d;
+                nearest = Some(shape.handle);
+            }
+        }
+    }
+    nearest
 }
 
 #[cfg(test)]
@@ -177,7 +212,16 @@ mod tests {
         cam.fov_degrees = 35.;
         let v = view(&cam);
         let shapes = build(&[part()], Pivot::World, Tool::Move, &v);
-        let arrow = &shapes[0];
+        let arrow = shapes.iter().find(|s| s.handle.axis == 0).unwrap();
+        assert!((arrow.points[0].distance(v.rect.center()) - 34.).abs() < 0.01);
+        assert!(shapes.windows(2).all(|w| w[0].depth >= w[1].depth));
+        assert_eq!(
+            handle_at(
+                &build(&[part()], Pivot::World, Tool::Rotate, &v),
+                v.rect.center()
+            ),
+            None
+        );
         let dir = arrow.points[1] - arrow.points[0];
         let expected = config::gizmo().move_tool.arrow_px * config::viewport_metrics().arrow_scale;
         assert!((dir.length() - expected).abs() < 0.01);

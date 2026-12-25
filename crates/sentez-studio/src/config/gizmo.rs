@@ -2,7 +2,6 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct GizmoColors {
-    pub outline: crate::config::Rgb,
     pub axis_x: crate::config::Rgb,
     pub axis_y: crate::config::Rgb,
     pub axis_z: crate::config::Rgb,
@@ -44,6 +43,12 @@ pub struct RotateStyle {
 
 #[derive(Deserialize)]
 pub struct HitStyle {
+    pub center_px: f32,
+    pub shaft_px: f32,
+    pub direct_head_px: f32,
+    pub direct_ball_px: f32,
+    pub direct_ring_px: f32,
+
     pub distance_px: f32,
 }
 
@@ -72,7 +77,6 @@ pub struct GizmoDefaults {
 
 #[derive(Deserialize)]
 pub struct GizmoConfig {
-    pub outline_px: f32,
     pub colors: GizmoColors,
     #[serde(rename = "move")]
     pub move_tool: MoveStyle,

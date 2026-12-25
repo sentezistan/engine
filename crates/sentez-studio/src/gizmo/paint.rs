@@ -11,26 +11,12 @@ fn color(handle: &Handle, active: bool) -> Color32 {
     rgb(if active { c.hover } else { c.axis(handle.axis) })
 }
 
-fn border() -> Stroke {
-    let g = config::gizmo();
-    Stroke::new(g.outline_px, rgb(g.colors.outline))
-}
-
-fn shaft(painter: &Painter, pts: &[Pos2], stroke: Stroke) {
-    let edge = border();
-    painter.line_segment(
-        [pts[0], pts[1]],
-        Stroke::new(stroke.width + edge.width * 2., edge.color),
-    );
-    painter.line_segment([pts[0], pts[1]], stroke);
-}
-
 fn arrow(painter: &Painter, pts: &[Pos2], c: Color32) {
     let g = &config::gizmo().move_tool;
     if pts[0].distance(pts[1]) < g.line_width {
         return;
     }
-    shaft(painter, pts, Stroke::new(g.line_width, c));
+    painter.line_segment([pts[0], pts[1]], Stroke::new(g.line_width, c));
     let d = (pts[1] - pts[0]).normalized();
     let n = Vec2::new(-d.y, d.x);
     painter.add(Shape::convex_polygon(
@@ -40,7 +26,7 @@ fn arrow(painter: &Painter, pts: &[Pos2], c: Color32) {
             pts[1] - n * g.head_half_width,
         ],
         c,
-        border(),
+        Stroke::NONE,
     ));
 }
 
@@ -102,8 +88,8 @@ pub fn paint(
         match h.tool {
             Tool::Move => arrow(&painter, pts, c),
             Tool::Scale => {
-                shaft(&painter, pts, Stroke::new(g.scale.line_width, c));
-                painter.circle(pts[1], g.scale.ball_radius, c, border());
+                painter.line_segment([pts[0], pts[1]], Stroke::new(g.scale.line_width, c));
+                painter.circle_filled(pts[1], g.scale.ball_radius, c);
             }
             Tool::Rotate => {
                 let hot = hover == Some(h) && drag.is_none();
@@ -112,11 +98,6 @@ pub fn paint(
                 } else {
                     g.rotate.width
                 };
-                let edge = border();
-                painter.add(Shape::line(
-                    pts.clone(),
-                    Stroke::new(w + edge.width * 2., edge.color),
-                ));
                 painter.add(Shape::line(pts.clone(), Stroke::new(w, c)));
             }
             Tool::Select | Tool::Transform => {}
@@ -137,9 +118,8 @@ pub fn paint(
         painter.circle_filled(c, g.pivot.dot_radius, rgb(g.colors.pivot_dot));
     }
 }
-
 #[test]
-fn move_arrow_keeps_contrast_on_axis_colored_background() {
+fn move_arrow_has_one_solid_shaft_and_an_unoutlined_head() {
     let ctx = egui::Context::default();
     let c = rgb(config::gizmo().colors.axis_x);
     let output = ctx.run(Default::default(), |ctx| {
@@ -154,8 +134,8 @@ fn move_arrow_keeps_contrast_on_axis_colored_background() {
             _ => None,
         })
         .collect();
-    assert_eq!(strokes.len(), 2);
-    assert_eq!(strokes[1].color, egui::epaint::ColorMode::Solid(c));
-    assert_ne!(strokes[0].color, egui::epaint::ColorMode::Solid(c));
-    assert!(strokes[0].width > strokes[1].width);
+    assert_eq!(strokes.len(), 1);
+    assert_eq!(strokes[0].width, 6.);
+    assert_eq!(strokes[0].color, egui::epaint::ColorMode::Solid(c));
+    assert!(output.shapes.iter().any(|s| matches!(&s.shape, Shape::Path(path) if path.stroke.is_empty() && path.fill == c && path.points[0] == egui::pos2(124.,50.))));
 }

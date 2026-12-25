@@ -1,9 +1,6 @@
 # Transform gizmo look and feel. Pixel sizes are screen-space; colours are 0-255 sRGB.
 
-outline_px = 1.25
-
 [colors]
-outline = [23, 29, 42]
 axis_x = [232, 76, 61]
 axis_y = [98, 204, 92]
 axis_z = [66, 136, 240]
@@ -16,32 +13,37 @@ readout_stroke = [90, 90, 90]
 readout_text = [255, 255, 255]
 
 [move]
-arrow_px = 90.0
-gap_px = 6.0
-line_width = 3.0
-head_length = 12.0
-head_half_width = 6.0
+arrow_px = 180
+gap_px = 34
+line_width = 6
+head_length = 24
+head_half_width = 12
 
 [scale]
-handle_px = 24.0
-gap_px = 6.0
-line_width = 2.0
-ball_radius = 7.0
-ball_hit_slack = 4.0
+handle_px = 48
+gap_px = 12
+line_width = 4
+ball_radius = 14
+ball_hit_slack = 9.6
 min_size = 0.05
 
 [rotate]
-ring_px = 80.0
-segments = 64
-width = 2.5
-width_hover = 3.5
+ring_px = 160
+segments = 96
+width = 5
+width_hover = 6.5
 
 [hit]
-distance_px = 10.0
+center_px = 22
+shaft_px = 9.6
+direct_head_px = 14
+direct_ball_px = 15
+direct_ring_px = 6
+distance_px = 19.2
 
 [pivot]
-ring_radius = 4.5
-dot_radius = 2.5
+ring_radius = 7
+dot_radius = 4
 
 [readout]
 font_px = 15.0
