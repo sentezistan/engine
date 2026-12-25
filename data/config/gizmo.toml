@@ -1,6 +1,9 @@
 # Transform gizmo look and feel. Pixel sizes are screen-space; colours are 0-255 sRGB.
 
+outline_px = 1.25
+
 [colors]
+outline = [23, 29, 42]
 axis_x = [232, 76, 61]
 axis_y = [98, 204, 92]
 axis_z = [66, 136, 240]
