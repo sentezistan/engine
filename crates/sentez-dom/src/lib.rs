@@ -9,6 +9,7 @@ mod coerce;
 mod datamodel;
 mod error;
 mod event;
+pub mod gui;
 mod history;
 mod instance;
 mod services;

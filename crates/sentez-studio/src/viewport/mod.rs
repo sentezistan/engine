@@ -149,6 +149,10 @@ impl Viewport {
             && self.tool.show(ui, &resp, &painter, &view, s, scene);
 
         self.marquee.paint(&painter);
+        // Edit shows `StarterGui`, a Play client its own `PlayerGui`; a server run has no screen.
+        if game_view || !playing {
+            sentez_render::gui::paint(&painter, rect, &s.dm.borrow(), playing);
+        }
         if resp.clicked_by(egui::PointerButton::Primary) && !over_gizmo {
             if let Some(p) = resp.interact_pointer_pos() {
                 let size = Vec2::new(rect.width().max(1.0), rect.height().max(1.0));

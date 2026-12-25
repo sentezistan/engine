@@ -69,6 +69,7 @@ impl Player {
                 }
                 let scene = sentez_render::extract(&self.game.dm.borrow());
                 sentez_render::egui_paint::paint(&painter, resp.rect, &scene, &self.camera);
+                sentez_render::gui::paint(&painter, resp.rect, &self.game.dm.borrow(), true);
                 if self.console {
                     let text = self.game.log.with_lines(|lines| {
                         lines

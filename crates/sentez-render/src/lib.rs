@@ -12,6 +12,7 @@
 //!   transparency, Neon / Glass behaviour. Same `Scene` and `Camera`.
 //! * `pick`    — ray / oriented-box tests for selection.
 //! * `surface` — `Decal` / `Texture` quads, their tiling and image loading.
+//! * `gui`     — (feature `egui`) paints the screen GUI laid out by `sentez_dom::gui`.
 //! * `egui_paint` — (feature `egui`) draws a rasterized scene with an egui `Painter`.
 //! * `style`   — viewport look loaded from `data/theme/viewport.toml`.
 
@@ -24,6 +25,8 @@ pub mod depth;
 pub mod egui_paint;
 #[cfg(feature = "gpu")]
 pub mod gpu;
+#[cfg(feature = "egui")]
+pub mod gui;
 pub mod mesh;
 pub mod pick;
 pub mod raster;
