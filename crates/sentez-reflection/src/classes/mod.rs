@@ -4,7 +4,13 @@ mod core;
 pub mod datatypes;
 mod joints;
 mod parts;
+mod scripting;
 
 use crate::schema::ClassDef;
 
-pub(crate) static GROUPS: &[&[ClassDef]] = &[core::CLASSES, parts::CLASSES, joints::CLASSES];
+pub(crate) static GROUPS: &[&[ClassDef]] = &[
+    core::CLASSES,
+    parts::CLASSES,
+    joints::CLASSES,
+    scripting::CLASSES,
+];
