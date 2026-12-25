@@ -335,3 +335,7 @@ by area: {'sentez-studio': 470, 'sentez-render': 209, 'sentez-luau': 74, 'sentez
 
 - Kalan sayısal değerler anlamlı alanlarla `data/**`e taşınmalı; sıra: studio, render, luau. Kalan dizeler çoğunlukla `const` dizileri (shaders.rs, sky_images.rs, shortcuts.rs) ve desen eşleşmeleri.
 - Doğrulanmadı: GPU testleri (çalıştırılmadı), pencereli arayüz elle denenmedi, gerçek kullanıcıların eski dosyaları (yalnız testler ve `examples/`).
+
+## 60fe73e sonrası — 59dc44c tabanı
+
+Git geçmişi ve farkında Studio ayarlarının veriye taşınması, Play dönüşü ve giriş temizliği, kurtarma kopyaları, Home kitaplığı, yüzey dokuları ve ortak G1 yerleşimi öne çıkıyor. Linux başlangıcında `bash scripts/check.sh` ad ve veri denetimlerini geçti (412/412), altı dosyada rustfmt farkıyla durdu (çıkış 1). Bu koşuda Clippy, testler ve parity çalıştırılmadı. Biçim farkları ayrı commit ile giderildi. Windows açık.
