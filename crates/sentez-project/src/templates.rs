@@ -142,7 +142,21 @@ mod tests {
             );
         }
         let spawn = dm.find_first_child(ws, "SpawnLocation", false).unwrap();
-        assert!(dm.find_first_child_of_class(spawn, "Decal").is_some());
+        let texture = dm.find_first_child_of_class(bp, "Texture").unwrap();
+        let decal = dm.find_first_child_of_class(spawn, "Decal").unwrap();
+        let top = dm
+            .db()
+            .enum_info("NormalId")
+            .unwrap()
+            .by_name("Top")
+            .unwrap()
+            .value;
+        for surface in [texture, decal] {
+            assert_eq!(
+                dm.property(surface, "Face").unwrap().as_enum_value(),
+                Some(top)
+            );
+        }
     }
 
     #[test]

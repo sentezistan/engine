@@ -41,6 +41,12 @@ TopSurface = "Smooth"
 BottomSurface = "Smooth"
 
 [[instance]]
+parent = "Workspace.Baseplate"
+class = "Texture"
+[instance.props]
+Face = "Top"
+
+[[instance]]
 parent = "Workspace"
 class = "SpawnLocation"
 [instance.props]
