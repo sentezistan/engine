@@ -22,6 +22,8 @@ pub struct Picker {
     error: String,
     previews: preview::Previews,
     history: Option<Vec<PathBuf>>,
+    #[cfg(test)]
+    skip_history: bool,
 }
 fn history_file() -> Option<PathBuf> {
     crate::dock::persist::config_dir().map(|p| {
@@ -57,7 +59,11 @@ impl Picker {
                 *s = EditorSession::with_model(dm, Some(file.clone()));
                 s.snap = snap;
                 s.report_load(file, warnings);
-                if let Some(f) = history_file() {
+                #[cfg(test)]
+                let remember = !self.skip_history;
+                #[cfg(not(test))]
+                let remember = true;
+                if let Some(f) = history_file().filter(|_| remember) {
                     if let Err(e) = folder::remember(&f, path) {
                         s.error(e.to_string());
                     }

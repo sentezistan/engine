@@ -150,6 +150,7 @@ impl Assets {
             return;
         }
         if let Some(t) = &self.preview {
+            crate::ui::retain_texture(ui.ctx(), t);
             ui.add(egui::Image::new(t).max_width(ui.available_width()));
         }
         ui.label(&id);

@@ -60,7 +60,9 @@ pub(crate) fn scene_key_with(scene: &Scene, mut part: impl FnMut(&DrawPart) -> u
         for v in s.uv.iter().flat_map(|c| c.to_array()) {
             v.to_bits().hash(&mut h);
         }
-        s.host_color.map(|c| [c.r, c.g, c.b].map(f32::to_bits)).hash(&mut h);
+        s.host_color
+            .map(|c| [c.r, c.g, c.b].map(f32::to_bits))
+            .hash(&mut h);
         [s.color.r, s.color.g, s.color.b, s.alpha]
             .map(f32::to_bits)
             .hash(&mut h);
@@ -129,6 +131,7 @@ impl SceneTexture {
 
         if let Some(handle) = &self.handle {
             let uv = Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+            crate::ui::retain_texture(painter.ctx(), handle);
             painter.image(handle.id(), rect, uv, Color32::WHITE);
         }
     }

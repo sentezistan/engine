@@ -22,6 +22,7 @@ pub fn project_card(
     painter.rect_filled(rect, h.radius, rgb(if hot { h.hover } else { h.surface }));
     let preview = Rect::from_min_size(rect.min, vec2(width, width * h.aspect)).shrink(2.);
     if let Some(tex) = image {
+        crate::ui::retain_texture(ui.ctx(), tex);
         egui::Image::new(tex)
             .rounding(h.thumb_radius)
             .paint_at(ui, preview);

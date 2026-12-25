@@ -221,6 +221,10 @@ impl Picker {
         if !submit {
             return;
         }
+        self.submit(root, s, save);
+    }
+    fn submit(&mut self, root: &std::path::Path, s: &mut EditorSession, save: bool) {
+        let h = config::home();
         let result = std::fs::create_dir_all(root).and_then(|()| {
             if save {
                 folder::create(root, &self.name, &s.dm.borrow(), s.path.as_deref())
@@ -321,5 +325,60 @@ mod tests {
         assert!(icons::has(&config::home().mark));
         assert!(icons::has(&config::home().refresh_icon));
         assert!(icons::has(&config::home().check));
+    }
+
+    fn transition(template: Option<usize>) {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let mut picker = Picker {
+            home: true,
+            skip_history: true,
+            template: template.unwrap_or_default(),
+            name: "Preview".into(),
+            ..Default::default()
+        };
+        let mut s = empty();
+        let output = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                picker.cards(ui);
+                if template.is_some() {
+                    picker.submit(dir.path(), &mut s, false);
+                } else {
+                    picker.load(
+                        &mut s,
+                        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                            .join("../../examples/hello-world/game.snplace"),
+                    );
+                }
+            });
+        });
+        assert!(s.path.is_some() && !picker.home, "{}", picker.error);
+        let mut drawn = false;
+        for p in ctx.tessellate(output.shapes, output.pixels_per_point) {
+            if let egui::epaint::Primitive::Mesh(m) = p.primitive {
+                if m.texture_id != egui::TextureId::default() {
+                    drawn = true;
+                    assert!(
+                        !output.textures_delta.free.contains(&m.texture_id),
+                        "{:?}",
+                        m.texture_id
+                    );
+                }
+            }
+        }
+        assert!(drawn);
+        let next = ctx.run(Default::default(), crate::ui::begin_frame);
+        assert!(!next.textures_delta.free.is_empty());
+    }
+    #[test]
+    fn transition_create() {
+        for i in 0..TEMPLATES.len() {
+            transition(Some(i));
+        }
+    }
+    #[test]
+    fn transition_open() {
+        transition(None);
     }
 }

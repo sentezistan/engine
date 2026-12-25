@@ -133,6 +133,7 @@ impl StudioApp {
 
     /// One editor frame: chrome, docked panels, dialogs, then the actions they requested.
     pub fn ui(&mut self, ctx: &egui::Context) {
+        crate::ui::begin_frame(ctx);
         let playing = self.session.is_playing();
         self.viewport.controls.seen = false;
         self.editor_frame(ctx);

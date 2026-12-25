@@ -117,6 +117,7 @@ impl Assets {
                 let img = egui::Rect::from_min_size(r.min, egui::Vec2::splat(edge))
                     .shrink(crate::config::panel_metrics().thumbnail_inset);
                 if let Some(t) = texture {
+                    crate::ui::retain_texture(ui.ctx(), t);
                     egui::Image::new(&*t).paint_at(ui, img);
                 } else {
                     p.text(
