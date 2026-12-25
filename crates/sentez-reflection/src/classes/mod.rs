@@ -8,6 +8,7 @@ mod gui;
 mod joints;
 mod parts;
 mod scripting;
+mod services;
 
 use crate::schema::ClassDef;
 
@@ -17,6 +18,7 @@ pub(crate) static GROUPS: &[&[ClassDef]] = &[
     joints::CLASSES,
     gui::CLASSES,
     effects::CLASSES,
+    services::CLASSES,
     characters::CLASSES,
     scripting::CLASSES,
 ];
