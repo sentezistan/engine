@@ -49,7 +49,7 @@ fn axis_param(ray_origin: Vec3, ray_dir: Vec3, origin: Vec3, dir: Vec3) -> Optio
     let d = ray_dir.dot(w0);
     let e = dir.dot(w0);
     let denom = 1.0 - b * b;
-    (denom.abs() > 1e-5).then(|| (e - b * d) / denom)
+    (denom.abs() > 1e-5).then_some((e - b * d) / denom)
 }
 
 fn screen_angle(from: Pos2, to: Pos2) -> f32 {

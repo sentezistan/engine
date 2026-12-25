@@ -246,7 +246,7 @@ mod tests {
     fn cylinder_runs_along_x() {
         let m = cylinder(16);
         let xs: Vec<f32> = m.vertices.iter().map(|v| v.position[0]).collect();
-        assert!(xs.contains(&0.5) && xs.iter().any(|x| *x == -0.5));
+        assert!(xs.contains(&0.5) && xs.contains(&-0.5));
         assert!(m.vertices.iter().all(|v| v.position[1].abs() <= 0.5 + 1e-6));
     }
 }
