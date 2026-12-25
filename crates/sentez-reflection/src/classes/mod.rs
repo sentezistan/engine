@@ -4,6 +4,7 @@ mod characters;
 mod core;
 pub mod datatypes;
 mod effects;
+mod enums;
 mod gui;
 mod joints;
 mod other;
@@ -24,3 +25,4 @@ pub(crate) static GROUPS: &[&[ClassDef]] = &[
     scripting::CLASSES,
     other::CLASSES,
 ];
+pub(crate) use enums::ENUMS;

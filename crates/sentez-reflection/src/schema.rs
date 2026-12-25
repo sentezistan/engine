@@ -159,7 +159,6 @@ macro_rules! params {
 }
 
 /// One `Enum.*` table.
-#[allow(unused_macros)]
 macro_rules! enumeration {
     ($name:ident { $($item:ident = $value:literal),* $(,)? }) => {
         $crate::schema::EnumDef {

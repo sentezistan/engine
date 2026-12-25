@@ -36,6 +36,7 @@ pub fn embedded() -> Arc<ClassDb> {
             };
             let mut db = ClassDb::from_schema(&sources).expect("embedded schema is valid");
             db.apply(classes::GROUPS);
+            db.apply_enums(classes::ENUMS);
             Arc::new(db)
         })
         .clone()

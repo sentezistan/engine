@@ -1,7 +1,7 @@
 use crate::defaults;
 use crate::model::*;
 use crate::raw::*;
-use crate::schema::{ClassDef, ParamDef, Security};
+use crate::schema::{ClassDef, EnumDef, ParamDef, Security};
 use sentez_types::Variant;
 use std::collections::HashMap;
 
@@ -275,6 +275,20 @@ impl ClassDb {
             let (info, defaults) = from_def(def);
             self.defaults.insert(info.name.clone(), defaults);
             self.classes.insert(info.name.clone(), info);
+        }
+    }
+
+    pub(crate) fn apply_enums(&mut self, defs: &[EnumDef]) {
+        for def in defs {
+            let items = def.items.iter().map(|&(name, value)| EnumItemInfo {
+                name: name.to_owned(),
+                value,
+            });
+            let info = EnumInfo {
+                name: def.name.to_owned(),
+                items: items.collect(),
+            };
+            self.enums.insert(info.name.clone(), info);
         }
     }
 

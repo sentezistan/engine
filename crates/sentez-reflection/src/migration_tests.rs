@@ -128,3 +128,29 @@ fn code_definitions_match_the_json_schema() {
         }
     }
 }
+
+#[test]
+fn code_enums_match_the_json_schema() {
+    let json: Value =
+        serde_json::from_str(include_str!("../../../data/schema/enums.json")).unwrap();
+    for def in crate::classes::ENUMS {
+        let raw = json["enums"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["name"] == def.name)
+            .unwrap();
+        let old: Vec<(&str, i32)> = raw["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| {
+                (
+                    i["name"].as_str().unwrap(),
+                    i["value"].as_i64().unwrap() as i32,
+                )
+            })
+            .collect();
+        assert_eq!(def.items, old.as_slice(), "{}", def.name);
+    }
+}
