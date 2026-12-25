@@ -14,6 +14,7 @@ use std::time::Instant;
 
 pub use crate::gizmo::Tool;
 
+mod autosave;
 mod editing;
 mod persistence;
 mod play;
@@ -58,6 +59,7 @@ pub enum SaveError {
 }
 
 pub struct EditorSession {
+    autosave: autosave::Autosave,
     pub(crate) recovery: Option<Recovery>,
     pub dm: Rc<RefCell<DataModel>>,
     pub history: History,
@@ -104,6 +106,7 @@ impl EditorSession {
             selection: Vec::new(),
             explorer_matches: None,
             recovery: None,
+            autosave: autosave::Autosave::default(),
             path,
             dirty: false,
             log,

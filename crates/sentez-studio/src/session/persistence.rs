@@ -58,6 +58,7 @@ impl EditorSession {
     }
 
     pub(crate) fn report_load(&mut self, source: PathBuf, warnings: Vec<String>) {
+        self.autosave.discover(&source);
         if warnings.is_empty() {
             return;
         }
@@ -121,6 +122,7 @@ impl EditorSession {
         match sentez_project::place::save(&self.dm.borrow(), &path) {
             Ok(()) => {
                 self.info(format!("Saved {}", path.display()));
+                self.autosave.saved(self.path.as_ref() == Some(&path));
                 if let Some(recovery) = &mut self.recovery {
                     recovery.visible = false;
                 }

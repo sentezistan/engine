@@ -97,7 +97,7 @@ impl EditorSession {
         if let Some(ids) = target {
             self.selection = ids;
         } else if changed {
-            self.dirty = self.history.is_dirty();
+            self.dirty = self.autosave.recovered || self.history.is_dirty();
         }
     }
 
@@ -109,7 +109,7 @@ impl EditorSession {
         if let Some(ids) = target {
             self.selection = ids;
         } else if changed {
-            self.dirty = self.history.is_dirty();
+            self.dirty = self.autosave.recovered || self.history.is_dirty();
         }
     }
 }

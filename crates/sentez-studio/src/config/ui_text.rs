@@ -16,7 +16,18 @@ pub struct ScriptEditorText {
 }
 
 #[derive(Deserialize)]
+pub struct AutosaveText {
+    pub title: String,
+    pub hint: String,
+    pub age: String,
+    pub restore: String,
+    pub original: String,
+    pub failed: String,
+}
+
+#[derive(Deserialize)]
 pub struct UiText {
+    pub autosave: AutosaveText,
     pub script_editor: ScriptEditorText,
 }
 

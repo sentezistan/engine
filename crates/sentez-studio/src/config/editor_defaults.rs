@@ -13,6 +13,8 @@ pub struct EditorDefaults {
     pub inference_depth: usize,
     pub edit_merge_ms: u64,
     pub insert_height: f32,
+    pub autosave_seconds: u64,
+    pub autosave_suffix: String,
 }
 
 embedded_toml!(
@@ -24,6 +26,7 @@ embedded_toml!(
 #[test]
 fn loads_editor_defaults() {
     let d = editor_defaults();
+    assert!(d.autosave_seconds > 0 && !d.autosave_suffix.is_empty());
     assert!(d.completion_limit > 0 && d.recent_limit > 0);
     for name in d.project_dirs.iter().chain([&d.place_file, &d.layout_file]) {
         assert_eq!(

@@ -2,9 +2,15 @@
 
 [Ürün hedefi](PLAN.md) · [Mevcut yetenekler](GAPS.md) · [Rustudio davranış örnekleri](REFERENCE.md) · [Eski kilometre taşları](archive/ROADMAP.md)
 
-**Sıradaki iş S1.** Aşağıdaki kutular kabul senaryolarının durumunu gösterir. Bazı alt davranışlar zaten mevcut. Her işe karşılık gelen testleri bulup eksik senaryoyu ekleyerek başla. Geçen davranışı yeniden yazma.
+**S1–S3 doğrulama aşamasında.** Sonraki geliştirme G1. Kutular tüm kabul senaryosu doğrulandığında kapatılır. Geçen davranışı yeniden yazma.
 
 ## 1 · Düzenleme ve Play güvenilirliği
+
+| İş | Uygulanan değişiklik ve regresyon testi | Elle kontrol |
+|---|---|---|
+| S1 | [Son tuş ve iki Play döngüsü](../crates/sentez-studio/src/script_editor/tests.rs), Stop sonrası belge, araç ve ekleme noktası | Odak değiştirmeden Play'e bas, ikinci Stop'ta aynı sekmeye dön. |
+| S2 | [Gizlenen viewport](../crates/sentez-studio/src/viewport/camera_input.rs), [F2 ve Escape](../crates/sentez-studio/src/panels/explorer/tests.rs) | Gerçek pencerede sağ tuş basılıyken sekme değiştir, Alt+Tab yap ve Stop'a bas. |
+| S3 | [Referans koruması](../crates/sentez-studio/src/session/tests.rs), [zamanlanmış kopya ve açık seçim](../crates/sentez-studio/src/session/autosave.rs) | Kayıtlı projede iki dakika sonra yeniden aç, iki seçeneği dene. İlk kez kaydedilmemiş sahneler kapsam dışı. |
 
 - [ ] **S1 · Play öncesi son değişikliği koru.** Bir betik sekmesinde son satırı değiştirip odağı başka yere taşımadan Play'e bas. Yeni satır ilk çalıştırmada etkili olsun. Stop sonrasında son düzenleme, kaydedilmemiş durum ve seçim geri gelsin. İkinci Play'de olay bağlantıları çoğalmasın. Normal Stop, başlangıç hatası ve süre bütçesi aşımını ayrı sınayarak başla. İlgili yerler [belgeler](../crates/sentez-studio/src/dock/documents.rs), [oturum](../crates/sentez-studio/src/session/play.rs) ve [oturum testleri](../crates/sentez-studio/src/session/tests.rs).
 - [ ] **S2 · Giriş sahipliği.** S1 sonrasında sağ tuşla kamerayı döndürürken sekme değiştir, pencere odağını kaybet ve Stop'a bas. Her durumda imleç serbest kalsın. Betik yazarken Delete sahne nesnesini silmesin. Explorer'da F2 tüm adı seçsin, Escape değişikliği iptal etsin. Edit ve Play için aynı olay dizisini sınayarak iki kez işlenen girişi yakala.

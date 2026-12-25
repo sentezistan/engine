@@ -92,6 +92,35 @@ fn save_boundary() {
 }
 
 #[test]
+fn preserved_reference_survives_rename_but_blocks_missing_target() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("links.snplace");
+    std::fs::write(&source, r#"{"format":"sentez-engine-place","version":1,"api_version":"test","children":[{"class":"Folder","key":7,"props":{"FutureLink":{"Ref":9}}},{"class":"Folder","key":9}]}"#).unwrap();
+    let mut s = EditorSession::new();
+    s.open(source.clone());
+    let roots = |s: &EditorSession| {
+        let dm = s.dm.borrow();
+        dm.children(dm.root()).to_vec()
+    };
+    s.rename(roots(&s)[1], "Target");
+    s.save_to(source.clone()).unwrap();
+    let saved = std::fs::read(&source).unwrap();
+    s.open(source.clone());
+    let ids = roots(&s);
+    assert_eq!(s.dm.borrow().name(ids[1]), "Target");
+    assert_eq!(
+        s.dm.borrow().instance(ids[0]).unwrap().preserved.props["FutureLink"],
+        Variant::Ref(Some(ids[1]))
+    );
+    s.dm.borrow_mut().destroy(ids[1]);
+    assert!(matches!(
+        s.save_to(source.clone()),
+        Err(SaveError::Protected)
+    ));
+    assert_eq!(std::fs::read(source).unwrap(), saved);
+}
+
+#[test]
 fn failed_save_keeps_dirty_and_path() {
     let dir = tempfile::tempdir().unwrap();
     let mut s = EditorSession::new();

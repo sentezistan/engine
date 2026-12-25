@@ -136,6 +136,11 @@ impl StudioApp {
         let playing = self.session.is_playing();
         self.viewport.controls.seen = false;
         self.editor_frame(ctx);
+        if !self.frozen {
+            if let Some(delay) = self.session.autosave_due(std::time::Instant::now()) {
+                ctx.request_repaint_after(delay);
+            }
+        }
         if !self.viewport.controls.seen
             || playing != self.session.is_playing()
             || !ctx.input(|i| i.focused)
@@ -146,6 +151,9 @@ impl StudioApp {
 
     fn editor_frame(&mut self, ctx: &egui::Context) {
         self.close_guard(ctx);
+        if self.session.recovery_prompt(ctx) {
+            return;
+        }
         if self.picker.home {
             self.picker.show(ctx, &mut self.session);
             return;

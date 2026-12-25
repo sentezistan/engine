@@ -1,5 +1,21 @@
 # Local projects
 
+## Recovery copies
+
+Studio schedules a separate snapshot after 120 seconds of unsaved editing in a named place.
+The interval and suffix live in `data/config/editor_defaults.toml`. A file such as
+`game.snplace.sentez-recovery-<timestamp>` sits beside the original. The timestamp identifies
+the copy, and its modification time identifies the latest write. Further writes in the same
+session reuse it. Historical copies are retained. Play, unnamed documents and unchanged
+revisions do not produce snapshots.
+
+Opening a readable place with a newer copy offers a choice before editing. Keep the saved file
+or open the latest copy as an unsaved document. Save the recovered scene under a new name.
+The copy covers scene data and script sources only. It does not duplicate external assets.
+Choosing the saved file leaves the copy available until a newer manual save supersedes it.
+
+## Folder contents
+
 The native window starts at Home unless a path was supplied. Screenshot and benchmark fixtures use explicit editor sessions. Like v0.10.4 `start_page.rs`, Close returns to a list of local history and templates. Unlike its cloud and sync workflows, Sentez works offline.
 
 Choose a parent directory, a new single-component name, and a bundled template. Creation never adopts an existing directory. A version 1 folder contains:

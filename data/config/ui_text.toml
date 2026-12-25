@@ -1,5 +1,13 @@
 # Every user-visible Studio string that Rust draws. One section per surface.
 
+[autosave]
+title = "A newer recovery copy is available"
+hint = "Open the copy as an unsaved project or keep the saved file. Neither choice overwrites the original."
+age = "Seconds since the recovery copy was written"
+restore = "Open recovery copy"
+original = "Keep saved file"
+failed = "Could not write recovery copy"
+
 [script_editor]
 find_hint = "Find"
 match_case = "Match case"
