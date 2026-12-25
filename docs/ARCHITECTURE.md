@@ -57,7 +57,9 @@ servers are deferred. Input handling must release capture when focus or the view
 `sentez-render::Scene` and `Camera` form the rendering contract.
 Studio can attach the [wgpu viewport](../crates/sentez-studio/src/gpu_viewport.rs).
 The software path supports headless rendering. The standalone [Player](../crates/sentez-player/src/lib.rs)
-currently extracts its own scene and uses `egui_paint`. Check each backend independently.
+extracts its own scene and renders it through the same `GpuRenderer` when eframe supplies a wgpu device.
+It updates a persistent egui image binding on resize. GUI elements and the console draw above the scene.
+Contexts without a wgpu render state, including headless input tests, use `egui_paint`.
 See [renderer](RENDERER.md) and [measurement notes](PERF.md).
 
 ## Distribution (deferred)

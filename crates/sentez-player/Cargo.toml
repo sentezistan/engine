@@ -15,12 +15,13 @@ path = "src/main.rs"
 
 [dependencies]
 sentez-runtime = { workspace = true, features = ["egui"] }
-sentez-render = { workspace = true, features = ["egui"] }
+sentez-render = { workspace = true, features = ["egui-gpu"] }
 sentez-types.workspace = true
 sentez-luau.workspace = true
 eframe.workspace = true
 egui.workspace = true
 
 [dev-dependencies]
+pollster.workspace = true
 sentez-dom.workspace = true
 sentez-reflection.workspace = true

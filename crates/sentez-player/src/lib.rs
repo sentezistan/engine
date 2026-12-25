@@ -1,11 +1,13 @@
 //! Plays the game embedded in this executable (or a `.snplace` given as the first argument).
 
+mod viewport;
 use sentez_render::Camera;
 use sentez_runtime::play::{camera::game_camera, cursor::Cursor, input};
 use sentez_runtime::Game;
 
 pub struct Player {
     game: Game,
+    viewport: Option<viewport::Viewport>,
     camera: Camera,
     cursor: Cursor,
     console: bool,
@@ -16,6 +18,7 @@ impl Player {
     pub fn new(game: Game) -> Self {
         Self {
             game,
+            viewport: None,
             camera: Camera::default(),
             cursor: Cursor::default(),
             console: false,
@@ -69,7 +72,11 @@ impl Player {
                     self.console = !self.console;
                 }
                 let scene = sentez_render::extract(&self.game.dm.borrow());
-                sentez_render::egui_paint::paint(&painter, resp.rect, &scene, &self.camera);
+                if let Some(viewport) = &mut self.viewport {
+                    viewport.paint(&painter, resp.rect, &scene, &self.camera);
+                } else {
+                    sentez_render::egui_paint::paint(&painter, resp.rect, &scene, &self.camera);
+                }
                 if let Some(screen) = screen {
                     sentez_render::gui::paint_elements(
                         &painter,
@@ -150,7 +157,11 @@ pub fn run() -> eframe::Result<()> {
     eframe::run_native(
         sentez_types::text::get("player_player.sentez_engine_game"),
         options,
-        Box::new(move |_| Ok(Box::new(Player::new(game)))),
+        Box::new(move |cc| {
+            let mut player = Player::new(game);
+            player.viewport = cc.wgpu_render_state.clone().map(viewport::Viewport::new);
+            Ok(Box::new(player))
+        }),
     )
 }
 
@@ -169,7 +180,7 @@ mod tests {
         })
     }
 
-    fn game_with(budget: Budget) -> Game {
+    pub(super) fn game_with(budget: Budget) -> Game {
         let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
         let log = OutputLog::default();
         let runtime =

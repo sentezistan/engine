@@ -3253,6 +3253,7 @@ version = "0.1.0"
 dependencies = [
  "eframe",
  "egui",
+ "pollster 0.3.0",
  "sentez-dom",
  "sentez-luau",
  "sentez-reflection",
