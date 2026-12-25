@@ -268,8 +268,10 @@ fn recovery_preserves_source_and_allows_copy() {
         assert!(!s.dirty);
         s.save_to(source.clone()).unwrap_err();
         assert_eq!(std::fs::read(&source).unwrap(), original);
+        // The copy still holds the unsupported content, so it is reported again.
         s.open(copy);
-        assert!(s.recovery.is_none());
+        let report = &s.recovery.as_ref().unwrap().report;
+        assert!(report[0].contains("FutureParent") && report[0].contains("Part"));
     }
 }
 

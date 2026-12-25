@@ -19,4 +19,4 @@ pub use datamodel::{Changes, DataModel};
 pub use error::DomError;
 pub use event::DomEvent;
 pub use history::{History, Op};
-pub use instance::Instance;
+pub use instance::{Instance, Preserved};

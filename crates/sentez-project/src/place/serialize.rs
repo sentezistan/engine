@@ -1,51 +1,95 @@
 use super::*;
+use std::collections::HashSet;
 
 pub(super) fn forest(dm: &DataModel, roots: &[InstanceId], place: bool) -> Vec<Node> {
+    let ids: Vec<InstanceId> = roots
+        .iter()
+        .flat_map(|r| std::iter::once(*r).chain(dm.descendants(*r)))
+        .collect();
     let mut keys = Keys::new();
+    let mut used = HashSet::new();
     if place {
         keys.insert(dm.root(), InstanceId(0));
+        used.insert(0);
     }
-    for root in roots {
-        for id in std::iter::once(*root).chain(dm.descendants(*root)) {
-            let key = InstanceId(keys.len() as u64 + 1);
-            keys.entry(id).or_insert(key);
+    // Instances from a file with unsupported content keep their keys, so preserved references hold.
+    for id in &ids {
+        if let Some(key) = dm.instance(*id).and_then(|i| i.preserved.key) {
+            if used.insert(key) {
+                keys.insert(*id, InstanceId(key));
+            }
         }
+    }
+    let mut next = dm.max_preserved_key().max(u64::from(place));
+    for id in ids {
+        keys.entry(id).or_insert_with(|| {
+            next += 1;
+            used.insert(next);
+            InstanceId(next)
+        });
     }
     roots
         .iter()
-        .filter_map(|id| to_node(dm, *id, &keys))
+        .filter_map(|id| to_node(dm, *id, &keys, &mut used))
         .collect()
 }
 
-pub(super) fn to_node(dm: &DataModel, id: InstanceId, keys: &Keys) -> Option<Node> {
+/// Preserved subtrees of `id`. A key already taken (a copied instance) is dropped.
+fn preserved_nodes(dm: &DataModel, id: InstanceId, used: &mut HashSet<u64>) -> Vec<Node> {
+    fn unique(node: &mut Node, used: &mut HashSet<u64>) {
+        if node.key.is_some_and(|k| !used.insert(k.0)) {
+            node.key = None;
+        }
+        node.children.iter_mut().for_each(|c| unique(c, used));
+    }
+    let texts = dm.instance(id).map(|i| i.preserved.nodes.as_slice());
+    texts
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|text| serde_json::from_str::<Node>(text).ok())
+        .map(|mut node| {
+            unique(&mut node, used);
+            node
+        })
+        .collect()
+}
+
+pub(super) fn to_node(
+    dm: &DataModel,
+    id: InstanceId,
+    keys: &Keys,
+    used: &mut HashSet<u64>,
+) -> Option<Node> {
     let inst = dm.instance(id)?;
-    let props = inst
+    let saved = |v: &Variant| match v {
+        Variant::Unsupported(_) => None,
+        Variant::Ref(target) => Some(Variant::Ref(target.and_then(|t| keys.get(&t).copied()))),
+        _ => Some(v.clone()),
+    };
+    let mut props: BTreeMap<String, Variant> = inst
         .props
         .iter()
-        .filter_map(|(k, v)| {
-            Some((
-                k.clone(),
-                match v {
-                    Variant::Unsupported(_) => return None,
-                    Variant::Ref(target) => {
-                        Variant::Ref(target.and_then(|t| keys.get(&t).copied()))
-                    }
-                    _ => v.clone(),
-                },
-            ))
-        })
+        .chain(&inst.preserved.props)
+        .filter_map(|(k, v)| Some((k.clone(), saved(v)?)))
         .collect();
+    for (name, key) in &inst.preserved.refs {
+        if matches!(props.get(name), None | Some(Variant::Ref(None))) {
+            props.insert(name.clone(), Variant::Ref(Some(InstanceId(*key))));
+        }
+    }
+    let mut children: Vec<Node> = inst
+        .children
+        .iter()
+        .filter_map(|c| to_node(dm, *c, keys, used))
+        .collect();
+    children.extend(preserved_nodes(dm, id, used));
     Some(Node {
         key: keys.get(&id).copied(),
         class: inst.class.clone(),
         props,
         attributes: inst.attributes.clone(),
         tags: inst.tags.iter().cloned().collect(),
-        children: inst
-            .children
-            .iter()
-            .filter_map(|c| to_node(dm, *c, keys))
-            .collect(),
+        children,
     })
 }
 
@@ -55,7 +99,17 @@ pub fn to_json(dm: &DataModel) -> Result<String, ProjectError> {
         version: VERSION,
         api_version: dm.db().version.clone(),
         metadata: dm.all_metadata().clone(),
-        children: forest(dm, dm.children(dm.root()), true),
+        children: {
+            let mut nodes = forest(dm, dm.children(dm.root()), true);
+            let mut used = HashSet::new();
+            let mut stack: Vec<&Node> = nodes.iter().collect();
+            while let Some(node) = stack.pop() {
+                used.extend(node.key.map(|k| k.0));
+                stack.extend(&node.children);
+            }
+            nodes.extend(preserved_nodes(dm, dm.root(), &mut used));
+            nodes
+        },
     };
     readable(serde_json::to_string_pretty(&file)?)
 }

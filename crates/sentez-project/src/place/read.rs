@@ -1,4 +1,5 @@
 use super::*;
+use sentez_dom::DomError;
 
 /// Inserts a model file under `parent` and returns the new top-level instances.
 pub fn import_model(
@@ -17,7 +18,9 @@ pub fn import_model(
         return Err(ProjectError::Version(file.version));
     }
     let mut keys = std::collections::HashSet::new();
-    let mut pending: Vec<_> = file.children.iter().collect();
+    let mut children = file.children;
+    offset_keys(&mut children, dm.max_preserved_key());
+    let mut pending: Vec<_> = children.iter().collect();
     while let Some(node) = pending.pop() {
         if dm.db().is_service(&node.class) {
             return Err(ProjectError::ServiceInModel(node.class.clone()));
@@ -33,7 +36,7 @@ pub fn import_model(
     }
     let before: Vec<InstanceId> = dm.children(parent).to_vec();
     let mut warnings = Vec::new();
-    restore(dm, file.children, parent, false, &mut warnings);
+    restore(dm, children, parent, false, &mut warnings);
     let created = dm
         .children(parent)
         .iter()
@@ -57,14 +60,60 @@ pub(super) fn restore(
     for node in nodes {
         build(dm, node, parent, warnings, &mut links);
     }
-    for (id, name, key) in links.pending {
+    for (id, name, key) in std::mem::take(&mut links.pending) {
         let target = links.keys.get(&key).copied();
         if target.is_none() {
             warnings.push(format!("unresolved {id}.{name}: {key}"));
         }
-        if let Err(e) = dm.set_property(id, &name, Variant::Ref(target)) {
+        let result = dm.set_property(id, &name, Variant::Ref(target));
+        let unknown = matches!(result, Err(DomError::UnknownMember(..)));
+        if let Err(e) = result {
             warnings.push(format!("{id}.{name}: {e}"));
         }
+        links.kept |= unknown;
+        if let Some(kept) = dm.preserved_mut(id) {
+            match target {
+                None if links.kept => {
+                    kept.refs.insert(name, key.0);
+                }
+                Some(target) if unknown => {
+                    kept.props.insert(name, Variant::Ref(Some(target)));
+                }
+                _ => {}
+            }
+        }
+    }
+    if links.kept {
+        for (key, id) in links.keys {
+            if let Some(kept) = dm.preserved_mut(id).filter(|_| key.0 != 0) {
+                kept.key = Some(key.0);
+            }
+        }
+    }
+}
+
+fn max_key(node: &Node) -> u64 {
+    let own = node.key.map_or(0, |k| k.0);
+    let refs = node.props.values().filter_map(|v| match v {
+        Variant::Ref(Some(k)) => Some(k.0),
+        _ => None,
+    });
+    let children = node.children.iter().map(max_key);
+    refs.chain(children).fold(own, u64::max)
+}
+
+/// Moves every key of a model file past the keys the destination already depends on.
+fn offset_keys(nodes: &mut [Node], offset: u64) {
+    for node in nodes {
+        if let Some(key) = &mut node.key {
+            key.0 = key.0.saturating_add(offset);
+        }
+        for value in node.props.values_mut() {
+            if let Variant::Ref(Some(key)) = value {
+                key.0 = key.0.saturating_add(offset);
+            }
+        }
+        offset_keys(&mut node.children, offset);
     }
 }
 
@@ -82,15 +131,27 @@ pub(super) fn build(
             .and_then(|id| dm.set_parent(id, Some(parent)).map(|_| id))
     };
     let Ok(id) = created else {
-        fn classes(node: Node, skipped: &mut Vec<String>) {
-            skipped.push(node.class);
-            for child in node.children {
-                classes(child, skipped);
-            }
+        fn classes<'a>(node: &'a Node, found: &mut Vec<&'a str>) {
+            found.push(&node.class);
+            node.children.iter().for_each(|c| classes(c, found));
         }
-        let mut skipped = Vec::new();
-        classes(node, &mut skipped);
-        warnings.push(format!("skipped unknown class {}", skipped.join(" → ")));
+        let mut found = Vec::new();
+        classes(&node, &mut found);
+        warnings.push(sentez_types::text::fill(
+            "project_read.kept_unsupported_class",
+            &[&found.join(" → ")],
+        ));
+        links.kept = true;
+        let largest = max_key(&node);
+        match serde_json::to_string(&node) {
+            Ok(text) => {
+                if let Some(kept) = dm.preserved_mut(parent) {
+                    kept.nodes.push(text);
+                    kept.max_key = kept.max_key.max(largest);
+                }
+            }
+            Err(e) => warnings.push(format!("{}: {e}", node.class)),
+        }
         return;
     };
     if let Some(key) = node.key {
@@ -101,8 +162,14 @@ pub(super) fn build(
             links.pending.push((id, k, key));
             continue;
         }
-        if let Err(e) = dm.set_property(id, &k, v) {
+        if let Err(e) = dm.set_property(id, &k, v.clone()) {
             warnings.push(format!("{}.{k}: {e}", node.class));
+            if matches!(e, DomError::UnknownMember(..)) {
+                links.kept = true;
+                if let Some(kept) = dm.preserved_mut(id) {
+                    kept.props.insert(k, v);
+                }
+            }
         }
     }
     for (k, v) in node.attributes {

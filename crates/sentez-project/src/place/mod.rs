@@ -57,6 +57,8 @@ type Keys = BTreeMap<InstanceId, InstanceId>;
 
 #[derive(Default)]
 struct Links {
+    /// Set once unsupported content has been preserved.
+    kept: bool,
     keys: Keys,
     pending: Vec<(InstanceId, String, InstanceId)>,
 }

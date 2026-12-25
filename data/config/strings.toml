@@ -263,3 +263,4 @@
 "studio_output.errors" = "Errors"
 "studio_output.server" = "Server"
 "studio_output.client" = "Client"
+"project_read.kept_unsupported_class" = "unsupported class {} was kept and will be saved unchanged"

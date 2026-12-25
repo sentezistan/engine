@@ -118,6 +118,18 @@ impl DataModel {
     pub fn instance(&self, id: InstanceId) -> Option<&Instance> {
         self.instances.get(&id)
     }
+    /// Unsupported content kept for `id`; loaders fill it and savers write it back.
+    pub fn preserved_mut(&mut self, id: InstanceId) -> Option<&mut crate::Preserved> {
+        self.instances.get_mut(&id).map(|i| &mut i.preserved)
+    }
+    /// The largest saved key that preserved content depends on.
+    pub fn max_preserved_key(&self) -> u64 {
+        self.instances
+            .values()
+            .map(|i| i.preserved.max_key.max(i.preserved.key.unwrap_or(0)))
+            .max()
+            .unwrap_or(0)
+    }
     pub fn len(&self) -> usize {
         self.instances.len()
     }

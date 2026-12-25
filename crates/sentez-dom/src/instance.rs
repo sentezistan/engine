@@ -12,6 +12,22 @@ pub struct Instance {
     pub props: HashMap<String, Variant>,
     pub attributes: BTreeMap<String, Variant>,
     pub tags: BTreeSet<String>,
+    pub preserved: Preserved,
+}
+
+/// Content of a loaded file that this build does not support. It is written back on save.
+#[derive(Clone, Debug, Default)]
+pub struct Preserved {
+    /// Child subtrees of unsupported classes, as the saved JSON of each.
+    pub nodes: Vec<String>,
+    /// Unsupported properties.
+    pub props: BTreeMap<String, Variant>,
+    /// Saved keys of referenced instances that are inside `nodes`, by property.
+    pub refs: BTreeMap<String, u64>,
+    /// The key this instance had in its file, so that preserved references stay valid.
+    pub key: Option<u64>,
+    /// The largest key used inside `nodes`.
+    pub max_key: u64,
 }
 
 impl Instance {
@@ -30,6 +46,7 @@ impl Instance {
             props,
             attributes: BTreeMap::new(),
             tags: BTreeSet::new(),
+            preserved: Preserved::default(),
         }
     }
 
