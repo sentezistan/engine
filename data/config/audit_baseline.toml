@@ -7,17 +7,6 @@
   "numeric literal: 60.0",
   "numeric literal: 60.0",
 ]
-"crates/sentez-dom/src/coerce.rs" = [
-  "instance/animation/service name: ColorSequence",
-  "instance/animation/service name: NumberSequence",
-  "instance/animation/service name: ProtectedString",
-  "instance/animation/service name: ProtectedString",
-  "instance/animation/service name: SharedString",
-  "instance/animation/service name: SharedString",
-  "user-visible text: Content",
-  "user-visible text: Content",
-  "user-visible text: Ray",
-]
 "crates/sentez-import/src/gltf_importer.rs" = [
   "numeric literal: 1e-4",
   "numeric literal: 3",
@@ -100,9 +89,6 @@
   "numeric literal: 3",
   "numeric literal: 3",
 ]
-"crates/sentez-luau/src/convert.rs" = [
-  "instance/animation/service name: PhysicalProperties",
-]
 "crates/sentez-luau/src/datatypes/cframe.rs" = [
   "numeric literal: 10",
   "numeric literal: 11",
@@ -138,7 +124,6 @@
   "numeric literal: 0.5",
   "numeric literal: 3",
   "numeric literal: 4",
-  "user-visible text: Whitelist",
 ]
 "crates/sentez-luau/src/datatypes/vector.rs" = [
   "numeric literal: 1e-5",
@@ -245,7 +230,6 @@
   "numeric literal: 8",
 ]
 "crates/sentez-project/src/textprops.rs" = [
-  "instance/animation/service name: ProtectedString",
   "numeric literal: 12",
   "numeric literal: 3",
   "numeric literal: 3",
@@ -256,34 +240,6 @@
   "numeric literal: 4",
   "numeric literal: 6",
   "numeric literal: 9",
-  "user-visible text: Content",
-]
-"crates/sentez-reflection/src/db.rs" = [
-  "instance/animation/service name: DataType",
-  "instance/animation/service name: NotCreatable",
-  "instance/animation/service name: PluginSecurity",
-  "instance/animation/service name: ReadOnly",
-  "user-visible text: Callback",
-  "user-visible text: Content",
-  "user-visible text: Service",
-]
-"crates/sentez-reflection/src/defaults.rs" = [
-  "instance/animation/service name: ColorSequence",
-  "instance/animation/service name: ColorSequence",
-  "instance/animation/service name: NumberSequence",
-  "instance/animation/service name: NumberSequence",
-  "instance/animation/service name: PhysicalProperties",
-  "instance/animation/service name: PhysicalProperties",
-  "instance/animation/service name: ProtectedString",
-  "instance/animation/service name: SecurityCapabilities",
-  "instance/animation/service name: SharedString",
-  "user-visible text: Content",
-  "user-visible text: Content",
-  "user-visible text: Ray",
-  "user-visible text: Ray",
-]
-"crates/sentez-reflection/src/model.rs" = [
-  "instance/animation/service name: NotScriptable",
 ]
 "crates/sentez-reflection/src/schema.rs" = [
   "numeric literal: 3",
@@ -575,8 +531,11 @@
   "numeric literal: 5126",
 ]
 "crates/sentez-studio/src/actions/shortcuts.rs" = [
+  "user-visible text: Alt",
   "user-visible text: Cmd",
+  "user-visible text: Ctrl",
   "user-visible text: Del",
+  "user-visible text: Shift",
 ]
 "crates/sentez-studio/src/app.rs" = [
   "numeric literal: 0.25",
@@ -798,8 +757,6 @@
   "numeric literal: 4",
   "numeric literal: 44",
   "numeric literal: 8",
-  "path/asset name: studio_files.png",
-  "user-visible text: Content",
 ]
 "crates/sentez-studio/src/panels/assets/mod.rs" = [
   "numeric literal: 135.",
@@ -859,7 +816,6 @@
   "numeric literal: 27.",
   "numeric literal: 3",
   "numeric literal: 6.0",
-  "user-visible text: Content",
 ]
 "crates/sentez-studio/src/panels/properties/format.rs" = [
   "numeric literal: 3",
@@ -1238,14 +1194,6 @@
 ]
 "crates/sentez-types/src/text.rs" = [
   "path/asset name: data/config/strings.toml is valid",
-]
-"crates/sentez-types/src/variant.rs" = [
-  "instance/animation/service name: ColorSequence",
-  "instance/animation/service name: EnumItem",
-  "instance/animation/service name: NumberSequence",
-  "instance/animation/service name: PhysicalProperties",
-  "user-visible text: Content",
-  "user-visible text: Ray",
 ]
 "data/gameplay/animate.luau" = [
   "instance/animation/service name: HumanoidRootPart",

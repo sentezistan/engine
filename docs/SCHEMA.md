@@ -1,35 +1,39 @@
 # Sentez schema
 
-The class / property / enum / member schema is a Sentez-owned data set in `data/schema/`.
-No build, test or runtime path reads a Roblox API dump.
+The class / property / enum / member schema is code: `crates/sentez-reflection/src/classes/`. There are no schema
+data files, and no build, test or runtime path reads a Roblox API dump. Design and syntax: `docs/CLASS-SYSTEM.md`.
 
 | File | Content |
 |---|---|
-| `classes.json` | `version`, `classes[]`: `name`, `superclass`, `tags`, `members[]` |
-| `enums.json` | `enums[]`: `name`, `items[]` (`name`, `value`) |
-| `defaults.json` | `classes.<Class>.<Property>` raw default values (rbx-dom `reflection-defaults` shape) |
-| `default-overrides.json` | defaults corrected by hand; typed by the property's schema type |
-| `baseline.toml` | member counts at conversion time; `crates/sentez-reflection/tests/schema.rs` requires the schema to stay at or above them |
+| `classes/{core,parts,joints,gui,effects,services,characters,scripting,other}.rs` | one `class!` per supported class |
+| `classes/enums.rs` | one `enumeration!` per `Enum.*` table |
+| `classes/datatypes.rs` | datatype, tag and datatype-member names used by scripts and engine code |
+| `schema.rs` | definition types, macros and default-value constructors (`d::…`) |
+
+Supported today: 299 classes, 3242 members, 271 enums (1629 items). A class is listed when code, data, templates,
+examples, tests or the Explorer icon table name it, when it is an ancestor of one, or when it belongs to a family
+such a name stands for (values, constraints, UI, parts, lights, effects, body movers). Members that scripts can
+never reach (Roblox-only security) and that are neither saved nor loaded are not listed.
 
 ## Members
 
-`kind` is `Property`, `Function`, `Event` or `Callback`. Every member has `name`, `tags`,
-`security_read`, `security_write`.
+* Property: value type, Properties panel group, tags, read and write security, `save` / `load`, default. Read-only is
+  the `ReadOnly` tag; panel visibility is read security plus the `Hidden` / `NotBrowsable` / `Deprecated` tags.
+* `fn` / `callback`: parameters (with defaults), return type. `event`: parameters.
 
-* Property: `type {category,name}`, `category` (Properties panel group), `can_save`, `can_load`; read-only is the `ReadOnly` tag; visibility is `security_read` plus the `Hidden` / `NotBrowsable` / `Deprecated` tags.
-* Function / Callback: `params[] {name,type,default?}`, `returns[] {category,name}`.
-* Event: `params[]`.
+A default is the property's zero value unless written with `=`; a class that differs from its ancestor adds a
+`default Name = …;` line. These are code, not settings: the audit exempts only `classes/*.rs`, and
+`scripts/test-audit.py` rejects functions, impls, constants and control flow there.
 
-Properties panel order and category order are data in `data/config/properties.toml`; class icons are in `data/theme/class_icons.toml`.
+Panel order and category order are data in `data/config/properties.toml`; class icons are in
+`data/theme/class_icons.toml`.
 
-## Provenance
+## Files from other versions
 
-The first version was produced once by `tools/convert_api_dump.py` from the legacy dump (the last commit
-that contains it is `1e7bdb3`, `data/api/api-dump.json`). The dump, `build.rs` access to it and
-`scripts/update-api-dump.sh` were removed. Future changes edit `data/schema/*.json` directly; behaviour is
-matched against Roblox Studio (class and property names, order, defaults, error wording).
+A loaded place or model may name classes or properties that are not defined. They are kept
+(`Instance::preserved`) and written back on save, with a warning; `Instance.new` for such a class raises an error.
+Studio treats the warning like any other load warning and does not overwrite the source file (save a copy).
 
 ## Consumers
 
-`sentez-reflection` (`ClassDb::from_schema`), `sentez-types/build.rs` (generates `names::*` constants),
-`scripts/audit-data.py`, and the Studio property-row test.
+`sentez-reflection` (`ClassDb`), `sentez-types/build.rs` (generates `names::*`), `scripts/audit-data.py`.

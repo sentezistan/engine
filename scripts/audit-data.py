@@ -261,14 +261,15 @@ def match_rule(v, rules):
 
 def collect():
     allow = load_allow()
-    classes = json.loads((ROOT / 'data/schema/classes.json').read_text(encoding='utf8'))['classes']
-    api = {c['name'] for c in classes} | {m['name'] for c in classes for m in c['members']}
-    enums_path = ROOT / 'data/schema/enums.json'
-    if enums_path.exists():
-        enums = json.loads(enums_path.read_text(encoding='utf8'))
-        for e in enums.get('enums', []) if isinstance(enums, dict) else enums:
-            api.add(e['name'])
-            api.update(i['name'] for i in e.get('items', []))
+    api = set()
+    for p in (ROOT / 'crates/sentez-reflection/src/classes').glob('*.rs'):
+        text = p.read_text(encoding='utf8')
+        api.update(re.findall(r'(?:class!\(|enumeration!\()(\w+)', text))
+        api.update(re.findall(r'^\s*(?:prop|fn|event|callback) "?(\w+)', text, re.M))
+        for line in re.findall(r'datatype!\(([^)]*)\)', text):
+            api.update(re.findall(r'\w+', line))
+        for items in re.findall(r'enumeration!\(\w+ \{([^}]*)\}', text):
+            api.update(re.findall(r'(\w+) =', items))
     files = []
     for p in sorted((ROOT / 'crates').glob('*/src/**/*.rs')):
         if 'tests' in p.parts or p.stem == 'tests' or p.stem.endswith('_tests'):

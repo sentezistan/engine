@@ -1,12 +1,9 @@
 [package]
 name = "sentez-reflection"
-description = "Class / member / enum database loaded from the Sentez schema in data/schema (docs/SCHEMA.md)."
+description = "Class / member / enum database defined in code (docs/CLASS-SYSTEM.md)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
 sentez-types.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-thiserror.workspace = true

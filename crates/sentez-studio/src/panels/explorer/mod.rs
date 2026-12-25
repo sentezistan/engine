@@ -125,7 +125,7 @@ impl Explorer {
     fn search_box(&mut self, ui: &mut Ui) {
         let r = ui.add(
             TextEdit::singleline(&mut self.filter)
-                .hint_text("Search")
+                .hint_text(sentez_types::text::get("studio_explorer.search"))
                 .desired_width(f32::INFINITY),
         );
         if !self.filter.is_empty() && search_clear(ui, &r, egui::Id::new("explorer_search_clear")) {

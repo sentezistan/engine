@@ -16,7 +16,7 @@ impl Pivot {
 
     pub fn label(self) -> &'static str {
         match self {
-            Pivot::Local => "Local",
+            Pivot::Local => sentez_types::text::get("studio_settings.local"),
             Pivot::World => "World",
             Pivot::Selection => sentez_types::names::Selection,
         }

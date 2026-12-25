@@ -56,7 +56,7 @@ Roblox at runtime; the same list is `docs/GAPS.md` §A.
 
 ## Schema
 
-The class/property schema is owned by this repository (`data/schema/`, see `docs/SCHEMA.md`). No Roblox dump is read by any build, test or runtime path.
+The class/property schema is owned by this repository (`crates/sentez-reflection/src/classes/`, see `docs/SCHEMA.md`). No Roblox dump is read by any build, test or runtime path.
 
 ## Reference strengths used as input (no code copied)
 

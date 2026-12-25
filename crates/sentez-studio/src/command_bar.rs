@@ -104,7 +104,7 @@ impl CommandBar {
                         .button(if self.saved.contains(&cmd) {
                             sentez_types::text::get("studio_command_bar.unsave")
                         } else {
-                            "Save"
+                            sentez_types::text::get("studio_command_bar.save")
                         })
                         .clicked()
                         && !cmd.is_empty()

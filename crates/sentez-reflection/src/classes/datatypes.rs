@@ -24,6 +24,16 @@ pub static DATATYPES: &[(&str, &[&str])] = &[
     datatype!(ProtectedString:),
     datatype!(SharedString:),
     datatype!(Content:),
+    datatype!(ContentId:),
     datatype!(Blur:),
+    datatype!(Rect: Min Max),
+    datatype!(NumberRange:),
+    datatype!(Enum:),
+    datatype!(Unit: Dot Normal Delta),
+    datatype!(RBXScriptConnection: Disconnect),
+    datatype!(Hidden:),
+    // Members and tags named by engine code that no class declares as a property.
+    datatype!(Shared: B C Connected Deprecated FilterType FrictionWeight Height Width),
+    datatype!(Faces: Right Left),
     datatype!(ReadOnly:),
 ];

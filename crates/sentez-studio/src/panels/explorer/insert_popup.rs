@@ -70,7 +70,7 @@ impl InsertPopup {
                         ui.set_width(WIDTH);
                         let edit = ui.add(
                             TextEdit::singleline(&mut self.query)
-                                .hint_text("Search")
+                                .hint_text(sentez_types::text::get("studio_insert_popup.search"))
                                 .desired_width(f32::INFINITY),
                         );
                         if self.fresh {

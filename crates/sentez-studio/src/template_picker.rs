@@ -85,7 +85,10 @@ impl Picker {
             ui.label(sentez_types::text::get(
                 "studio_template_picker.discard_unsaved_changes_when",
             ));
-            if ui.button("Discard").clicked() {
+            if ui
+                .button(sentez_types::text::get("studio_template_picker.discard"))
+                .clicked()
+            {
                 self.confirmed = true;
             }
             if ui.button("Cancel").clicked() {

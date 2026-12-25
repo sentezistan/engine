@@ -106,13 +106,20 @@ impl Assets {
                 false,
                 sentez_types::text::get("studio_assets.grid"),
             );
-            ui.selectable_value(&mut self.rows, true, "List");
+            ui.selectable_value(
+                &mut self.rows,
+                true,
+                sentez_types::text::get("studio_assets.list"),
+            );
             ui.add(
                 egui::Slider::new(&mut self.zoom, L.min..=L.max)
                     .show_value(false)
-                    .text("Preview"),
+                    .text(sentez_types::text::get("studio_assets.preview")),
             );
-            if ui.button("Refresh").clicked() {
+            if ui
+                .button(sentez_types::text::get("studio_assets.refresh"))
+                .clicked()
+            {
                 self.refresh(s);
             }
             if ui

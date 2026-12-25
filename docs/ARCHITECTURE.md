@@ -4,7 +4,7 @@
 
 ```
 sentez-types        Vector3, CFrame, Color3, UDim2, EnumValue, InstanceId, Variant        (no deps but glam/serde)
-sentez-reflection   ClassDb from data/schema/*.json + defaults: classes, members, enums, inheritance
+sentez-reflection   ClassDb from the class definitions in src/classes/ (docs/CLASS-SYSTEM.md): members, enums, defaults
 sentez-import       glTF 2.0 / OBJ importers -> ImportedModel (nodes, meshes, skins, clips); data/config/import_formats.toml (no deps on the DOM yet)
 sentez-dom          DataModel: Instance tree, services, change events (DomEvent), undo History, virtual props
 sentez-luau         Real Luau VM (mlua): Instance userdata, signals, task scheduler, datatypes, Enum, API registry
@@ -21,7 +21,7 @@ Dependency direction is strictly downward (see AGENTS.md rule 3).
 ## Data flow
 
 ```
- data/schema/*.json ──► sentez-reflection ──► sentez-dom ◄── sentez-project (.snplace, templates)
+ classes/*.rs ──► sentez-reflection ──► sentez-dom ◄── sentez-project (.snplace, templates)
                                          │ DomEvent queue
                     ┌────────────────────┼────────────────────┐
                     ▼                    ▼                    ▼

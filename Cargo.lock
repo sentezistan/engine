@@ -3279,9 +3279,6 @@ name = "sentez-reflection"
 version = "0.1.0"
 dependencies = [
  "sentez-types",
- "serde",
- "serde_json",
- "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -3355,7 +3352,6 @@ version = "0.1.0"
 dependencies = [
  "glam",
  "serde",
- "serde_json",
  "toml",
 ]
 

@@ -13,8 +13,8 @@ Rust + egui + wgpu + gerçek Luau VM (mlua).
 | **chteau/rbx-native** | Çok küçük, tek sorumluluklu crate'ler (`rbx_dom`, `rbx_reflection`, `rbx_binary`, `rbx_xml`, `rbx_mesh`, `rbx_lua`…); **API dump'tan üretilen reflection** (günlük CI); `GUIDELINES.md` + `SPECS.md` + `scripts/check.sh` kapısı; `ROADMAP.md` (yapıldı / taklit / kapsam dışı); `rbxlua` gibi headless CLI'lar (CI ve yapay zekâ için ideal); tema sistemi (TOML). | Play'in gerçek Roblox istemcisini (Sober/Vinegar) başlatması, Open Cloud istemcisi, Roblox'a özgü ağ simülatörü. GPUI yerine egui istendiği için arayüz katmanı alınmadı. |
 
 **Çıkarılan mimari kararlar**
-1. **Reflection-first**: sınıf/özellik/enum/varsayılan değerler koda gömülmez; `data/schema/*.json` → `sentez-reflection`.
-   Şema bizim; değişiklik `data/schema/*.json` içinde yapılır. *(rbx-native'den.)*
+1. **Reflection-first**: sınıf/özellik/enum/varsayılan değerler tek yerde, `sentez-reflection/src/classes/` içinde tanımlanır (`docs/CLASS-SYSTEM.md`).
+   Şema bizim; değişiklik sınıf tanımlarında yapılır. *(rbx-native'den.)*
 2. **Gerçek Luau VM** (mlua + Luau) — davranış uyumu için tek gerçekçi yol. *(rustudio'dan.)*
 3. **DOM saf veri**: `sentez-dom` Luau/render/egui bilmez; değişiklikler `DomEvent` kuyruğuyla yayılır.
 4. **Uygulanmamış API sessizce yutulmaz**; açık hata verir + `sentez parity` ile ölçülür. *(ENGINE-GAPS fikri.)*

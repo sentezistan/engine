@@ -44,10 +44,20 @@ pub fn show(ui: &mut Ui, s: &EditorSession, id: InstanceId, out: &mut Vec<TreeAc
         out.push(TreeAction::OpenScript(id));
     }
     ui.set_min_width(m.menu_min_width);
-    if entry(ui, "Cut", "Ctrl+X", !is_service) {
+    if entry(
+        ui,
+        sentez_types::text::get("studio_context_menu.cut"),
+        "Ctrl+X",
+        !is_service,
+    ) {
         out.push(TreeAction::Cut);
     }
-    if entry(ui, "Copy", "Ctrl+C", !is_service) {
+    if entry(
+        ui,
+        sentez_types::text::get("studio_context_menu.copy"),
+        "Ctrl+C",
+        !is_service,
+    ) {
         out.push(TreeAction::Copy);
     }
     if entry(

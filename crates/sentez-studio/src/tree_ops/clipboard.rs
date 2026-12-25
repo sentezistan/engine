@@ -56,56 +56,60 @@ impl EditorSession {
     pub fn paste(&mut self, into_selection: bool) {
         let items = self.clipboard.clone();
         let target = self.primary();
-        let report = self.edit("Paste", None, |dm| {
-            let mut report = Vec::new();
-            let mut roots = Vec::new();
-            let mut parents = Vec::new();
-            for (clip, origin) in items {
-                let parent = if into_selection {
-                    target
-                } else {
-                    origin
-                        .filter(|o| dm.is_in_game(*o))
-                        .or_else(|| dm.find_service(sentez_types::names::Workspace))
-                };
-                let valid = parent
-                    .ok_or_else(|| config::insert_rules().no_target.clone())
-                    .and_then(|p| {
-                        check_drop(dm, clip, p)?;
-                        if !dm.is_archivable(clip) {
-                            return Err(config::explorer().copy_blocked.clone());
+        let report = self.edit(
+            sentez_types::text::get("studio_clipboard.paste"),
+            None,
+            |dm| {
+                let mut report = Vec::new();
+                let mut roots = Vec::new();
+                let mut parents = Vec::new();
+                for (clip, origin) in items {
+                    let parent = if into_selection {
+                        target
+                    } else {
+                        origin
+                            .filter(|o| dm.is_in_game(*o))
+                            .or_else(|| dm.find_service(sentez_types::names::Workspace))
+                    };
+                    let valid = parent
+                        .ok_or_else(|| config::insert_rules().no_target.clone())
+                        .and_then(|p| {
+                            check_drop(dm, clip, p)?;
+                            if !dm.is_archivable(clip) {
+                                return Err(config::explorer().copy_blocked.clone());
+                            }
+                            Ok(p)
+                        });
+                    match valid {
+                        Ok(parent) => {
+                            roots.push(clip);
+                            parents.push(parent);
                         }
-                        Ok(p)
-                    });
-                match valid {
-                    Ok(parent) => {
-                        roots.push(clip);
-                        parents.push(parent);
+                        Err(e) => report.push((clip, Err(e))),
                     }
-                    Err(e) => report.push((clip, Err(e))),
                 }
-            }
-            match dm.clone_forest(&roots) {
-                Ok(copies) => {
-                    for ((id, copy), parent) in roots.into_iter().zip(copies).zip(parents) {
-                        let result = attach(dm, copy, parent);
-                        if result.is_err() {
-                            dm.destroy(copy);
+                match dm.clone_forest(&roots) {
+                    Ok(copies) => {
+                        for ((id, copy), parent) in roots.into_iter().zip(copies).zip(parents) {
+                            let result = attach(dm, copy, parent);
+                            if result.is_err() {
+                                dm.destroy(copy);
+                            }
+                            report.push((id, result));
                         }
-                        report.push((id, result));
+                    }
+                    Err(bad) => {
+                        for id in roots {
+                            report.push((
+                                id,
+                                Err(format!("{}: {bad}", config::explorer().copy_blocked)),
+                            ));
+                        }
                     }
                 }
-                Err(bad) => {
-                    for id in roots {
-                        report.push((
-                            id,
-                            Err(format!("{}: {bad}", config::explorer().copy_blocked)),
-                        ));
-                    }
-                }
-            }
-            report
-        });
+                report
+            },
+        );
         let created = self.report_tree(report);
         if !created.is_empty() {
             self.selection = created;

@@ -1,14 +1,8 @@
 use super::{collect, EditorSession};
-use serde_json::Value;
+use sentez_reflection::MemberKind;
 use std::collections::BTreeMap;
 #[test]
-fn gameplay_rows_match_raw_api_including_ancestors() {
-    let dump: Value = serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/schema/classes.json"
-    )))
-    .unwrap();
-    let classes = dump["classes"].as_array().unwrap();
+fn gameplay_rows_match_definitions_including_ancestors() {
     let session = EditorSession::new();
     let icons: toml::Value = toml::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -30,31 +24,28 @@ fn gameplay_rows_match_raw_api_including_ancestors() {
     ] {
         let id = session.dm.borrow_mut().create_unchecked(class).unwrap();
         let mut expected = BTreeMap::new();
-        let mut parent = class;
-        while let Some(desc) = classes.iter().find(|d| d["name"] == parent) {
-            for member in desc["members"].as_array().unwrap() {
-                let name = member["name"].as_str().unwrap();
-                if member["kind"] != "Property"
-                    || matches!(name, "Parent" | "Source")
-                    || !matches!(
-                        member["security_read"].as_str(),
-                        Some("None" | "PluginSecurity") | None
-                    )
+        let db = sentez_reflection::embedded();
+        for desc in db.ancestry(class) {
+            for member in &desc.members {
+                let MemberKind::Property {
+                    ty,
+                    studio_readable,
+                    ..
+                } = &member.kind
+                else {
+                    continue;
+                };
+                let hidden = ["Hidden", "NotBrowsable", "Deprecated"];
+                if matches!(member.name.as_str(), "Parent" | "Source")
+                    || !studio_readable
+                    || hidden.iter().any(|tag| member.has_tag(tag))
                 {
                     continue;
                 }
-                if member["tags"].as_array().is_some_and(|tags| {
-                    tags.iter().any(|t| {
-                        matches!(t.as_str(), Some("Hidden" | "NotBrowsable" | "Deprecated"))
-                    })
-                }) {
-                    continue;
-                }
                 expected
-                    .entry(name.to_string())
-                    .or_insert_with(|| member["type"]["name"].as_str().unwrap().to_string());
+                    .entry(member.name.clone())
+                    .or_insert_with(|| ty.name.clone());
             }
-            parent = desc["superclass"].as_str().unwrap_or("");
         }
         let actual = collect::collect(&session, &[id])
             .into_iter()

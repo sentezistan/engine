@@ -31,7 +31,14 @@ pub fn dock_tab_context(ui: &mut Ui, floating: bool, closeable: bool) -> Option<
         ) {
             action = Some(DockTabAction::Dock);
         }
-    } else if closeable && context_menu_entry(ui, "Float", "", true) {
+    } else if closeable
+        && context_menu_entry(
+            ui,
+            sentez_types::text::get("studio_context_menu.float"),
+            "",
+            true,
+        )
+    {
         action = Some(DockTabAction::Float);
     }
     if closeable && context_menu_entry(ui, "Close", "", true) {

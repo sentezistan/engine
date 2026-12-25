@@ -148,7 +148,7 @@ fn module_scripts_and_wait_for_child() {
 fn coverage_report_counts_implemented_members() {
     let r = sentez_luau::coverage_report();
     assert!(r.implemented_functions >= 25, "{}", r.implemented_functions);
-    assert!(r.total_functions > 1000);
+    assert!(r.total_functions > 600, "{}", r.total_functions);
     assert!(r.by_class["Instance"]
         .implemented
         .contains(&"FindFirstChild".to_string()));

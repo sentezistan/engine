@@ -1,93 +1,18 @@
 use crate::defaults;
 use crate::model::*;
-use crate::raw::*;
 use crate::schema::{ClassDef, EnumDef, ParamDef, Security};
 use sentez_types::Variant;
 use std::collections::HashMap;
 
-#[derive(Debug, thiserror::Error)]
-pub enum ReflectionError {
-    #[error("invalid schema: {0}")]
-    Parse(#[from] serde_json::Error),
-}
-
-/// The raw text of the schema files in `data/schema/`.
-pub struct SchemaSources<'a> {
-    pub classes: &'a str,
-    pub enums: &'a str,
-    pub defaults: &'a str,
-    pub overrides: &'a str,
-}
+/// Written into saved files as `api_version`.
+const FORMAT_VERSION: u32 = 1;
 
 pub struct ClassDb {
     pub version: String,
     classes: HashMap<String, ClassInfo>,
     enums: HashMap<String, EnumInfo>,
-    /// class -> property -> default (only what the defaults file records).
+    /// class -> property -> default (only where a definition records one).
     defaults: HashMap<String, HashMap<String, Variant>>,
-}
-
-fn value_type(raw: &RawValueType) -> ValueType {
-    let category = match raw.category.as_str() {
-        "Class" => ValueCategory::Class,
-        "Enum" => ValueCategory::Enum,
-        "DataType" => ValueCategory::DataType,
-        "Group" => ValueCategory::Group,
-        _ => ValueCategory::Primitive,
-    };
-    ValueType {
-        category,
-        name: raw.name.clone(),
-    }
-}
-
-fn params(raw: &[RawParam]) -> Vec<ParamInfo> {
-    raw.iter()
-        .map(|p| ParamInfo {
-            name: p.name.clone(),
-            ty: value_type(&p.ty),
-            default: p.default.clone(),
-        })
-        .collect()
-}
-
-fn void() -> ValueType {
-    ValueType {
-        category: ValueCategory::Primitive,
-        name: "void".into(),
-    }
-}
-
-fn member(raw: RawMember) -> Option<MemberInfo> {
-    let kind = match raw.kind.as_str() {
-        "Property" => MemberKind::Property {
-            ty: value_type(raw.ty.as_ref()?),
-            read_only: raw.tags.iter().any(|t| t == "ReadOnly"),
-            studio_readable: matches!(raw.security_read.as_str(), "" | "None" | "PluginSecurity"),
-            can_save: raw.can_save,
-            category: raw
-                .category
-                .clone()
-                .unwrap_or_else(|| sentez_types::names::Data.into()),
-        },
-        "Function" => MemberKind::Function {
-            params: params(&raw.params),
-            returns: raw.returns.first().map(value_type).unwrap_or_else(void),
-        },
-        "Event" => MemberKind::Event {
-            params: params(&raw.params),
-        },
-        "Callback" => MemberKind::Callback {
-            params: params(&raw.params),
-            returns: raw.returns.first().map(value_type).unwrap_or_else(void),
-        },
-        _ => return None,
-    };
-    Some(MemberInfo {
-        name: raw.name,
-        kind,
-        tags: raw.tags,
-    })
 }
 
 fn owned(tags: &[&str]) -> Vec<String> {
@@ -171,105 +96,20 @@ fn from_def(def: &ClassDef) -> (ClassInfo, HashMap<String, Variant>) {
 }
 
 impl ClassDb {
-    pub fn from_schema(sources: &SchemaSources) -> Result<Self, ReflectionError> {
-        let raw: RawClasses = serde_json::from_str(sources.classes)?;
-        let raw_enums: RawEnums = serde_json::from_str(sources.enums)?;
-        let version = raw.version.to_string();
-
-        let classes: HashMap<_, _> = raw
-            .classes
-            .into_iter()
-            .map(|c| {
-                let info = ClassInfo {
-                    name: c.name.clone(),
-                    superclass: c.superclass.filter(|s| s != "<<<ROOT>>>"),
-                    tags: c.tags,
-                    members: c.members.into_iter().filter_map(member).collect(),
-                };
-                (c.name, info)
-            })
-            .collect();
-
-        let enums = raw_enums
-            .enums
-            .into_iter()
-            .map(|e| {
-                let info = EnumInfo {
-                    name: e.name.clone(),
-                    items: e
-                        .items
-                        .into_iter()
-                        .map(|i| EnumItemInfo {
-                            name: i.name,
-                            value: i.value,
-                        })
-                        .collect(),
-                };
-                (e.name, info)
-            })
-            .collect();
-
+    /// Builds the database from the definitions in `classes/`.
+    pub(crate) fn build(groups: &[&[ClassDef]], enums: &[EnumDef]) -> Self {
         let mut db = Self {
-            version,
-            classes,
-            enums,
+            version: FORMAT_VERSION.to_string(),
+            classes: HashMap::new(),
+            enums: HashMap::new(),
             defaults: HashMap::new(),
         };
-        db.load_defaults(sources.defaults, sources.overrides)?;
-        Ok(db)
+        db.apply(groups);
+        db.apply_enums(enums);
+        db
     }
 
-    fn load_defaults(&mut self, json: &str, overrides: &str) -> Result<(), ReflectionError> {
-        let file: RawDefaultsFile = serde_json::from_str(json)?;
-        let mut table: HashMap<String, HashMap<String, Variant>> = HashMap::new();
-        for (class, data) in file.classes {
-            let mut props = HashMap::new();
-            for (prop, raw) in data {
-                let Some((_, m)) = self.find_member(&class, &prop) else {
-                    continue;
-                };
-                if let MemberKind::Property { ty, .. } = &m.kind {
-                    if let Some(v) = defaults::convert(&raw, ty) {
-                        props.insert(prop, v);
-                    }
-                }
-            }
-            table.insert(class, props);
-        }
-        let overrides: serde_json::Value = serde_json::from_str(overrides)?;
-        for (class, props) in overrides.as_object().into_iter().flatten() {
-            for (prop, value) in props.as_object().into_iter().flatten() {
-                let ty = match self.find_member(class, prop).map(|(_, m)| &m.kind) {
-                    Some(MemberKind::Property { ty, .. }) => ty.name.as_str(),
-                    _ => continue,
-                };
-                let variant = match value {
-                    serde_json::Value::String(s)
-                        if matches!(ty, "Content" | sentez_types::names::ContentId) =>
-                    {
-                        Variant::Content(s.clone())
-                    }
-                    serde_json::Value::Number(n) if ty == "int" => {
-                        Variant::Int(n.as_i64().unwrap_or_default())
-                    }
-                    serde_json::Value::Bool(b) => Variant::Bool(*b),
-                    serde_json::Value::Number(n) => Variant::Float(n.as_f64().unwrap_or(0.0)),
-                    serde_json::Value::String(s) => Variant::String(s.clone()),
-                    _ => continue,
-                };
-                if self.find_member(class, prop).is_some() {
-                    table
-                        .entry(class.clone())
-                        .or_default()
-                        .insert(prop.clone(), variant);
-                }
-            }
-        }
-        self.defaults = table;
-        Ok(())
-    }
-
-    /// Replaces the classes that are defined in code.
+    /// Adds the classes of the definition groups.
     pub(crate) fn apply(&mut self, groups: &[&[ClassDef]]) {
         for def in groups.iter().flat_map(|group| group.iter()) {
             let (info, defaults) = from_def(def);
@@ -321,11 +161,12 @@ impl ClassDb {
 
     pub fn is_creatable(&self, class: &str) -> bool {
         self.class(class)
-            .is_some_and(|c| !c.has_tag("NotCreatable"))
+            .is_some_and(|c| !c.has_tag(sentez_types::text::get("reflection_db.notcreatable")))
     }
 
     pub fn is_service(&self, class: &str) -> bool {
-        self.class(class).is_some_and(|c| c.has_tag("Service"))
+        self.class(class)
+            .is_some_and(|c| c.has_tag(sentez_types::text::get("reflection_db.service")))
     }
 
     pub fn find_member(&self, class: &str, name: &str) -> Option<(&ClassInfo, &MemberInfo)> {

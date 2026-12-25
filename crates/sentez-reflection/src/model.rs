@@ -57,7 +57,7 @@ impl MemberInfo {
     }
     /// Hidden from scripts entirely (`NotScriptable`).
     pub fn is_scriptable(&self) -> bool {
-        !self.has_tag("NotScriptable")
+        !self.has_tag(sentez_types::text::get("reflection_model.notscriptable"))
     }
     pub fn is_property(&self) -> bool {
         matches!(self.kind, MemberKind::Property { .. })

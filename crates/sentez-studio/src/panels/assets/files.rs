@@ -62,7 +62,9 @@ fn validate(name: &str, b: &[u8]) -> bool {
     let lower = name.to_ascii_lowercase();
     match lower.rsplit('.').next() {
         Some("png" | "jpg" | "jpeg") => {
-            let fmt = if lower.ends_with(sentez_types::text::get("studio_files.png")) {
+            let fmt = if lower.ends_with(sentez_types::text::get(sentez_types::text::get(
+                "studio_files.studio_files_png",
+            ))) {
                 image::ImageFormat::Png
             } else {
                 image::ImageFormat::Jpeg

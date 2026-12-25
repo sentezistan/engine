@@ -41,7 +41,7 @@ fn kind_name(kind: wgpu::DeviceType) -> &'static str {
         wgpu::DeviceType::IntegratedGpu => sentez_types::text::get("render_adapter.integrated"),
         wgpu::DeviceType::VirtualGpu => sentez_types::text::get("render_adapter.virtual"),
         wgpu::DeviceType::Cpu => sentez_types::text::get("render_adapter.software"),
-        wgpu::DeviceType::Other => "Other",
+        wgpu::DeviceType::Other => sentez_types::text::get("render_adapter.other"),
     }
 }
 

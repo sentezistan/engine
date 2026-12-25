@@ -1,34 +1,34 @@
+//! Generates `names::*` from the class definitions of `sentez-reflection`, which this crate cannot depend on.
 use std::{collections::BTreeSet, fmt::Write, path::PathBuf};
+
 fn main() {
-    let path = "../../data/schema/classes.json";
-    let datatypes = "../sentez-reflection/src/classes/datatypes.rs";
-    println!("cargo:rerun-if-changed={path}");
-    println!("cargo:rerun-if-changed={datatypes}");
-    let api: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let dir = "../sentez-reflection/src/classes";
+    println!("cargo:rerun-if-changed={dir}");
     let mut names = BTreeSet::new();
-    for class in api["classes"].as_array().unwrap() {
-        names.insert(class["name"].as_str().unwrap());
-        for m in class["members"].as_array().unwrap() {
-            if m["kind"] == "Property" {
-                names.insert(m["name"].as_str().unwrap());
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let source = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+        for line in source.lines().map(str::trim) {
+            let words = |rest: &str| -> Vec<String> {
+                rest.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            };
+            if let Some(rest) = line.strip_prefix("datatype!(") {
+                names.extend(words(rest));
+            } else if let Some(rest) = line.strip_prefix("class!(") {
+                names.extend(words(rest).into_iter().take(1));
+            } else if let Some(rest) = line.strip_prefix("prop ") {
+                // Quoted names are not identifiers and get no constant.
+                if !rest.starts_with('"') {
+                    names.extend(words(rest).into_iter().take(1));
+                }
             }
-        }
-    }
-    let source = std::fs::read_to_string(datatypes).unwrap();
-    for line in source.lines() {
-        if let Some(rest) = line.trim().strip_prefix("datatype!(") {
-            names.extend(
-                rest.split(|c: char| !c.is_ascii_alphanumeric())
-                    .filter(|s| !s.is_empty()),
-            );
         }
     }
     let mut code = String::new();
     for n in names {
-        if n.starts_with(|c: char| c.is_ascii_uppercase())
-            && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-            && n != "Self"
-        {
+        if n.starts_with(|c: char| c.is_ascii_uppercase()) && n != "Self" {
             writeln!(&mut code, "pub const {n}: &str = {n:?};").unwrap();
         }
     }
