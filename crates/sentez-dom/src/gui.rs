@@ -63,11 +63,16 @@ fn udim2(dm: &DataModel, id: InstanceId, name: &str) -> UDim2 {
 
 /// Position and size are relative to the parent; `AnchorPoint` picks the point of the element
 /// that lands on the position.
-fn place(dm: &DataModel, id: InstanceId, parent: Rect) -> Rect {
+fn place(dm: &DataModel, id: InstanceId, parent: Rect, preview: Option<Placement>) -> Rect {
+    let attr = |name| match preview.filter(|p| p.id == id) {
+        Some(p) if name == names::Size => p.size,
+        Some(p) => p.position,
+        None => udim2(dm, id, name),
+    };
     let space = Vector2::new(parent.max.x - parent.min.x, parent.max.y - parent.min.y);
-    let size = udim2(dm, id, names::Size).resolve(space);
+    let size = attr(names::Size).resolve(space);
     let size = Vector2::new(size.x.max(0.0), size.y.max(0.0));
-    let at = udim2(dm, id, names::Position).resolve(space);
+    let at = attr(names::Position).resolve(space);
     let anchor = match dm.property(id, names::AnchorPoint) {
         Some(Variant::Vector2(v)) => v,
         _ => Vector2::ZERO,
@@ -85,7 +90,15 @@ fn intersect(a: Rect, b: Rect) -> Rect {
     Rect::new(min, Vector2::new(max.x.max(min.x), max.y.max(min.y)))
 }
 
+#[derive(Clone, Copy)]
+pub struct Placement {
+    pub id: InstanceId,
+    pub position: UDim2,
+    pub size: UDim2,
+}
+
 struct Walk<'a> {
+    preview: Option<Placement>,
     dm: &'a DataModel,
     /// `ZIndexBehavior.Sibling`: `ZIndex` only orders siblings and children stay above parents.
     sibling: bool,
@@ -104,7 +117,7 @@ impl Walk<'_> {
             if !flag(dm, id, names::Visible) {
                 continue;
             }
-            let rect = place(dm, id, frame);
+            let rect = place(dm, id, frame, self.preview);
             self.out
                 .push((integer(dm, id, names::ZIndex), Element { id, rect, clip }));
             let inner = if flag(dm, id, names::ClipsDescendants) {
@@ -126,6 +139,16 @@ fn is_global(dm: &DataModel, gui: InstanceId) -> bool {
 
 /// Visible elements of the enabled `screens` on a `size` screen, back to front.
 pub fn layout(dm: &DataModel, screens: &[InstanceId], size: Vector2) -> Vec<Element> {
+    layout_preview(dm, screens, size, None)
+}
+
+/// Resolve a transient placement and its descendants without mutating the model.
+pub fn layout_preview(
+    dm: &DataModel,
+    screens: &[InstanceId],
+    size: Vector2,
+    preview: Option<Placement>,
+) -> Vec<Element> {
     let screen = Rect::new(Vector2::ZERO, size);
     let mut screens: Vec<InstanceId> = screens
         .iter()
@@ -136,6 +159,7 @@ pub fn layout(dm: &DataModel, screens: &[InstanceId], size: Vector2) -> Vec<Elem
     let mut out = Vec::new();
     for gui in screens {
         let mut walk = Walk {
+            preview,
             dm,
             sibling: !is_global(dm, gui),
             out: Vec::new(),

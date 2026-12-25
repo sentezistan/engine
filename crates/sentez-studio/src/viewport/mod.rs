@@ -3,6 +3,7 @@
 mod camera_input;
 pub(crate) mod camera_sync;
 mod frame_graph;
+mod gui_edit;
 mod marquee;
 mod outline;
 #[cfg(test)]
@@ -27,6 +28,7 @@ pub struct Viewport {
     pub flag: Option<&'static str>,
     pub grid: bool,
     pub camera: Camera,
+    gui: gui_edit::Editor,
     scene_texture: SceneTexture,
     scene_cache: SceneCache,
     gpu: Option<GpuViewport>,
@@ -98,8 +100,9 @@ impl Viewport {
             camera: &camera,
             rect,
         };
-        self.marquee
-            .update(&resp, s, &view, scene, self.flag.is_none());
+        let gui = self.gui.update(&resp, s);
+        let world = !gui.consumed && self.flag.is_none();
+        self.marquee.update(&resp, s, &view, scene, world);
         let selected = self
             .marquee
             .preview
@@ -140,22 +143,25 @@ impl Viewport {
         }
         let hover = resp
             .hover_pos()
-            .filter(|_| !playing && !ui.input(|i| i.pointer.any_down()))
+            .filter(|_| !playing && !gui.hover && !ui.input(|i| i.pointer.any_down()))
             .and_then(|p| pick(scene, view.ray(p)))
             .map(|(id, _)| id);
         plan.paint(&painter, &view, scene, hover);
         let over_gizmo = self.marquee.preview.is_none()
-            && self.flag.is_none()
+            && world
             && self.tool.show(ui, &resp, &painter, &view, s, scene);
 
         self.marquee.paint(&painter);
         // Edit shows `StarterGui`, a Play client its own `PlayerGui`; a server run has no screen.
         if let Some(screen) = &screen {
             sentez_render::gui::paint_elements(&painter, rect, &s.dm.borrow(), &screen.elements);
-        } else if game_view || !playing {
+        } else if !playing {
+            gui.paint(&painter, rect, s);
+        } else if game_view {
             sentez_render::gui::paint(&painter, rect, &s.dm.borrow(), playing);
         }
         if resp.clicked_by(egui::PointerButton::Primary)
+            && !gui.consumed
             && !over_gizmo
             && !screen.is_some_and(|s| s.consumed)
         {

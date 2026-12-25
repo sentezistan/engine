@@ -22,3 +22,7 @@ stats_radius = 4.0
 stats_text_x = 8.0
 stats_text_y = 6.0
 snap_distance_px = 6.0
+
+gui_handle_radius = 4.0
+gui_hit_radius = 7.0
+gui_min_size = 4.0

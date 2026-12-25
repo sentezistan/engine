@@ -1,5 +1,8 @@
 #[derive(serde::Deserialize)]
 pub struct ViewportMetrics {
+    pub gui_handle_radius: f32,
+    pub gui_hit_radius: f32,
+    pub gui_min_size: f32,
     pub parallel_epsilon: f32,
     pub min_extent: f32,
     pub min_scale: f32,
