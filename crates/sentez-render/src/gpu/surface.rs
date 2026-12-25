@@ -18,12 +18,13 @@ use wgpu::*;
 struct Vertex {
     position: [f32; 3],
     normal: [f32; 3],
-    uv: [f32; 2],
+    /// Texture coordinate and the host's linear intensity, negative without a visible host.
+    uv_host: [f32; 3],
     color: [f32; 4],
 }
 
 const ATTRS: [VertexAttribute; 4] = vertex_attr_array![
-    0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x4
+    0 => Float32x3, 1 => Float32x3, 2 => Float32x3, 3 => Float32x4
 ];
 
 pub fn layout(device: &Device) -> BindGroupLayout {
@@ -237,12 +238,15 @@ impl SurfaceStore {
                 srgb_to_linear(surface.color.b),
                 surface.alpha,
             ];
+            let host = surface.host_color.map_or(-1.0, |c| {
+                srgb_to_linear(c.r.max(c.g).max(c.b))
+            });
             let start = vertices.len() as u32;
             for i in TRIANGLES.into_iter().flatten() {
                 vertices.push(Vertex {
                     position: surface.corners[i].to_array(),
                     normal: surface.normal.to_array(),
-                    uv: surface.uv[i].to_array(),
+                    uv_host: surface.uv[i].extend(host).to_array(),
                     color,
                 });
             }

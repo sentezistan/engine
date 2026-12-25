@@ -85,14 +85,23 @@ pub(super) fn draw(t: &mut Target, camera: &Camera, scene: &Scene, shadow: Optio
                         let world = v[0].world * w[0] + v[1].world * w[1] + v[2].world * w[2];
                         let uv = v[0].uv * w[0] + v[1].uv * w[1] + v[2].uv * w[2];
                         let texel = sample(image, uv);
-                        let alpha = texel.w * surface.alpha;
+                        let mut alpha = texel.w * surface.alpha;
                         if alpha <= 0.0 {
                             continue;
                         }
                         let visibility =
                             shadow.map_or(1.0, |m| m.visibility(world, surface.normal));
+                        let albedo = color::srgb_to_linear(texel.truncate() * tint);
+                        if let Some(host) = surface.host_color {
+                            let host = Vec3::new(host.r, host.g, host.b);
+                            alpha = color::linear_alpha(
+                                color::srgb_to_linear(host).max_element(),
+                                albedo.max_element(),
+                                alpha,
+                            );
+                        }
                         let lit = shade::shade(
-                            color::srgb_to_linear(texel.truncate() * tint),
+                            albedo,
                             surface.normal,
                             (camera.eye - world).normalize_or_zero(),
                             to_sun,
