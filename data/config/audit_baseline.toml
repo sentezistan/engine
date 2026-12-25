@@ -466,8 +466,6 @@
   "numeric literal: 512",
   "numeric literal: 6",
   "numeric literal: 8",
-  "numeric literal: 8192",
-  "numeric literal: 8192",
   "path/asset name: builtin://sky/clear",
   "path/asset name: builtin://sky/clouds",
   "path/asset name: builtin://sky/moon",
@@ -493,8 +491,6 @@
   "numeric literal: 1.2",
   "numeric literal: 255.0",
   "numeric literal: 255.0",
-  "numeric literal: 3",
-  "numeric literal: 4",
 ]
 "crates/sentez-render/src/scene.rs" = [
   "numeric literal: 0.35",

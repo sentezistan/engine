@@ -7,6 +7,7 @@ mod color;
 mod shade;
 mod shadow;
 mod sky;
+mod surfaces;
 mod triangles;
 
 use crate::camera::Camera;
@@ -82,6 +83,7 @@ fn draw_triangle(
             view: view.transform_point3(tri.p[i]),
             world: tri.p[i],
             normal: tri.n[i],
+            uv: Vec2::ZERO,
         })
         .collect();
     let poly = clip_near(&poly, style().camera.near);
@@ -204,6 +206,7 @@ pub fn render(
     for tri in &tris {
         draw_triangle(&mut target, camera, scene, shadow.as_ref(), tri);
     }
+    surfaces::draw(&mut target, camera, scene, shadow.as_ref());
     resolve(&target, ssaa)
 }
 

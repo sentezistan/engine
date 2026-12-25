@@ -67,6 +67,7 @@ impl Builder {
             light_dir: -Vec3::new(0.45, 0.8, 0.35).normalize(),
             daylight: 1.0,
             sky: None,
+            surfaces: Vec::new(),
             sky_settings: Default::default(),
         }
     }
@@ -459,6 +460,7 @@ fn brick_normal_relief_faces_top_light() {
         light_dir: -Vec3::new(0.0, 0.95, 0.31).normalize(),
         daylight: 1.0,
         sky: None,
+        surfaces: Vec::new(),
         sky_settings: Default::default(),
     };
     let cam = Camera {
@@ -530,6 +532,7 @@ fn all_materials_color_grid_renders_clean_tints() {
         light_dir: -Vec3::new(0.25, 0.75, 0.60).normalize(),
         daylight: 1.0,
         sky: None,
+        surfaces: Vec::new(),
         sky_settings: Default::default(),
     };
     let cam = Camera {

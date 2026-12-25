@@ -1,11 +1,32 @@
 //! Shared by the editor viewport and the standalone player so both look identical.
 
+use crate::surface::load_image;
 use crate::{rasterize, style, Camera, Scene};
-use egui::{epaint::Vertex, Color32, Painter, Rect, Shape, Stroke};
+use egui::{
+    epaint::Vertex, Color32, ColorImage, Context, Painter, Rect, Shape, Stroke, TextureHandle,
+    TextureOptions,
+};
 use sentez_types::glam::Vec2;
+use std::path::Path;
 
 fn rgb(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
+}
+
+/// Surface images are uploaded once per context; a missing image is remembered as such.
+fn texture(ctx: &Context, name: &str, assets: Option<&Path>) -> Option<TextureHandle> {
+    let key = egui::Id::new((name, assets));
+    if let Some(cached) = ctx.data_mut(|d| d.get_temp::<Option<TextureHandle>>(key)) {
+        return cached;
+    }
+    let handle = load_image(name, assets).map(|image| {
+        let image = image.into_rgba8();
+        let size = [image.width() as usize, image.height() as usize];
+        let color = ColorImage::from_rgba_unmultiplied(size, image.as_raw());
+        ctx.load_texture(name, color, TextureOptions::LINEAR_REPEAT)
+    });
+    ctx.data_mut(|d| d.insert_temp(key, handle.clone()));
+    handle
 }
 
 /// Sky gradient + all parts. Returns nothing; selection / gizmos are the caller's business.
@@ -31,7 +52,7 @@ pub fn paint(painter: &Painter, rect: Rect, scene: &Scene, camera: &Camera) {
 
     let size = Vec2::new(rect.width().max(1.0), rect.height().max(1.0));
     for poly in rasterize(scene, camera, size) {
-        let pts = poly
+        let pts: Vec<_> = poly
             .points
             .iter()
             .map(|p| rect.min + egui::vec2(p.x, p.y))
@@ -39,6 +60,28 @@ pub fn paint(painter: &Painter, rect: Rect, scene: &Scene, camera: &Camera) {
         let [r, g, b, a] = poly.rgba;
         let fill = Color32::from_rgba_unmultiplied(r, g, b, a);
         // A hairline in the fill colour hides anti-aliasing seams between neighbouring faces.
-        painter.add(Shape::convex_polygon(pts, fill, Stroke::new(0.6_f32, fill)));
+        if !pts.is_empty() {
+            painter.add(Shape::convex_polygon(pts, fill, Stroke::new(0.6_f32, fill)));
+        }
+        for surface in poly.textured {
+            let assets = scene.sky_settings.assets.as_deref();
+            let Some(handle) = texture(painter.ctx(), &surface.image, assets) else {
+                continue;
+            };
+            let [r, g, b, a] = surface.rgba;
+            let color = Color32::from_rgba_unmultiplied(r, g, b, a);
+            let mut mesh = egui::Mesh::with_texture(handle.id());
+            mesh.indices = (0..surface.vertices.len() as u32).collect();
+            mesh.vertices = surface
+                .vertices
+                .iter()
+                .map(|(p, uv)| Vertex {
+                    pos: rect.min + egui::vec2(p.x, p.y),
+                    uv: egui::pos2(uv.x, uv.y),
+                    color,
+                })
+                .collect();
+            painter.add(Shape::mesh(mesh));
+        }
     }
 }

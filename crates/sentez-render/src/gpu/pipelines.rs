@@ -15,6 +15,7 @@ pub struct Layouts {
     pub shadow: BindGroupLayout,
     pub post: BindGroupLayout,
     pub skin: BindGroupLayout,
+    pub surface: BindGroupLayout,
 }
 
 fn entry(binding: u32, visibility: ShaderStages, ty: BindingType) -> BindGroupLayoutEntry {
@@ -94,6 +95,7 @@ impl Layouts {
             shadow,
             post,
             skin,
+            surface: super::surface::layout(device),
         }
     }
 }
@@ -109,6 +111,7 @@ pub struct Pipelines {
     pub skin: RenderPipeline,
     pub skin_shadow: RenderPipeline,
     pub skin_outline: RenderPipeline,
+    pub surface: RenderPipeline,
 }
 
 const VERTEX_ATTRS: [VertexAttribute; 2] = vertex_attr_array![0 => Float32x3, 1 => Float32x3];
@@ -424,6 +427,7 @@ impl Pipelines {
             MultisampleState::default(),
         );
         Self {
+            surface: super::surface::pipeline(device, &layouts.scene, &layouts.surface, samples),
             skin,
             skin_shadow,
             skin_outline,

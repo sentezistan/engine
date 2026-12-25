@@ -18,6 +18,7 @@ pub mod shaders;
 pub mod shadow_fit;
 pub mod skin;
 mod sky_images;
+mod surface;
 pub mod stats;
 mod targets;
 mod texture_codec;

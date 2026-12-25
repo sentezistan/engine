@@ -4,6 +4,7 @@ use super::geometry::SHAPES;
 use super::instances::Batches;
 use super::resources::{QualityBound, Resources};
 use super::skin::{SkinFrame, SkinStore};
+use super::surface::SurfaceStore;
 use super::stats::{GpuTimer, PASS_POST, PASS_SCENE, PASS_SHADOW};
 use super::targets::Targets;
 use wgpu::*;
@@ -15,6 +16,7 @@ pub struct FramePlan<'a> {
     pub batches: &'a Batches,
     pub skin: &'a SkinStore,
     pub skin_frame: &'a SkinFrame,
+    pub surfaces: &'a SurfaceStore,
     pub shadows: bool,
     /// False when the shadow map from the previous frame is still valid.
     pub draw_shadows: bool,
@@ -115,6 +117,10 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
     }
     pass.set_pipeline(&plan.quality.pipelines.sky);
     pass.draw(0..3, 0..1);
+    if !plan.surfaces.is_empty() {
+        pass.set_pipeline(&plan.quality.pipelines.surface);
+        plan.surfaces.draw(&mut pass, false);
+    }
     if !plan.batches.transparent.is_empty() {
         pass.set_pipeline(&plan.quality.pipelines.transparent);
         bind_geometry(&mut pass, plan.res);
@@ -125,6 +131,10 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
                 instance..instance + 1,
             );
         }
+    }
+    if !plan.surfaces.is_empty() {
+        pass.set_pipeline(&plan.quality.pipelines.surface);
+        plan.surfaces.draw(&mut pass, true);
     }
     if plan.outline && !plan.skin_frame.selected.is_empty() {
         pass.set_pipeline(&plan.quality.pipelines.skin_outline);
@@ -186,7 +196,8 @@ pub fn tally(plan: &FramePlan) -> (u32, u64) {
     // Full-screen triangle for the sky, full-screen triangle for post.
     let mut draws = 2u32;
     draws += plan.batches.selected.len() as u32;
-    let mut triangles = 0u64;
+    draws += plan.surfaces.len() as u32;
+    let mut triangles = crate::surface::TRIANGLES.len() as u64 * plan.surfaces.len() as u64;
     for (i, opaque) in b.opaque.iter().enumerate() {
         let n = opaque.len() as u64;
         if n > 0 {

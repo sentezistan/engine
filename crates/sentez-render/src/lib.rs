@@ -11,6 +11,7 @@
 //! * `gpu`    — (feature `gpu`) the wgpu backend: depth, PBR materials, sun shadow, sky, MSAA,
 //!   transparency, Neon / Glass behaviour. Same `Scene` and `Camera`.
 //! * `pick`    — ray / oriented-box tests for selection.
+//! * `surface` — `Decal` / `Texture` quads, their tiling and image loading.
 //! * `egui_paint` — (feature `egui`) draws a rasterized scene with an egui `Painter`.
 //! * `style`   — viewport look loaded from `data/theme/viewport.toml`.
 
@@ -30,6 +31,7 @@ pub mod scene;
 pub mod skinned;
 pub mod sky;
 pub mod style;
+pub mod surface;
 
 pub use camera::Camera;
 pub use character::{

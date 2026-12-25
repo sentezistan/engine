@@ -1,0 +1,286 @@
+//! GPU side of `Decal` / `Texture`: cached images with mip chains and one blended draw per quad.
+
+use super::instances::srgb_to_linear;
+use super::pipelines::{DEPTH_FORMAT, HDR_FORMAT};
+use crate::scene::Scene;
+use crate::style::style;
+use crate::surface::{load_image, TRIANGLES};
+use bytemuck::{Pod, Zeroable};
+use std::collections::HashMap;
+use std::ops::Range;
+use std::path::PathBuf;
+use wgpu::util::DeviceExt;
+use wgpu::*;
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[allow(dead_code)] // Read by the GPU through `bytemuck`.
+struct Vertex {
+    position: [f32; 3],
+    normal: [f32; 3],
+    uv: [f32; 2],
+    color: [f32; 4],
+}
+
+const ATTRS: [VertexAttribute; 4] = vertex_attr_array![
+    0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x4
+];
+
+pub fn layout(device: &Device) -> BindGroupLayout {
+    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+        label: Some("surface-bgl"),
+        entries: &[
+            BindGroupLayoutEntry {
+                binding: 0,
+                visibility: ShaderStages::FRAGMENT,
+                ty: BindingType::Texture {
+                    sample_type: TextureSampleType::Float { filterable: true },
+                    view_dimension: TextureViewDimension::D2,
+                    multisampled: false,
+                },
+                count: None,
+            },
+            BindGroupLayoutEntry {
+                binding: 1,
+                visibility: ShaderStages::FRAGMENT,
+                ty: BindingType::Sampler(SamplerBindingType::Filtering),
+                count: None,
+            },
+        ],
+    })
+}
+
+pub fn pipeline(
+    device: &Device,
+    scene: &BindGroupLayout,
+    surface: &BindGroupLayout,
+    samples: u32,
+) -> RenderPipeline {
+    let cfg = &style().surface;
+    let module = device.create_shader_module(ShaderModuleDescriptor {
+        label: Some("surface"),
+        source: ShaderSource::Wgsl(super::shaders::surface_source().into()),
+    });
+    let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+        label: Some("surface-pl"),
+        bind_group_layouts: &[scene, surface],
+        push_constant_ranges: &[],
+    });
+    let premultiplied = BlendComponent {
+        src_factor: BlendFactor::One,
+        dst_factor: BlendFactor::OneMinusSrcAlpha,
+        operation: BlendOperation::Add,
+    };
+    device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("surface"),
+        layout: Some(&layout),
+        vertex: VertexState {
+            module: &module,
+            entry_point: "vs_surface",
+            compilation_options: Default::default(),
+            buffers: &[VertexBufferLayout {
+                array_stride: std::mem::size_of::<Vertex>() as u64,
+                step_mode: VertexStepMode::Vertex,
+                attributes: &ATTRS,
+            }],
+        },
+        fragment: Some(FragmentState {
+            module: &module,
+            entry_point: "fs_surface",
+            compilation_options: Default::default(),
+            targets: &[Some(ColorTargetState {
+                format: HDR_FORMAT,
+                blend: Some(BlendState {
+                    color: premultiplied,
+                    alpha: premultiplied,
+                }),
+                write_mask: ColorWrites::ALL,
+            })],
+        }),
+        primitive: PrimitiveState::default(),
+        depth_stencil: Some(DepthStencilState {
+            format: DEPTH_FORMAT,
+            depth_write_enabled: false,
+            depth_compare: CompareFunction::GreaterEqual,
+            stencil: StencilState::default(),
+            bias: DepthBiasState {
+                constant: cfg.depth_bias,
+                slope_scale: cfg.slope_bias,
+                ..Default::default()
+            },
+        }),
+        multisample: MultisampleState {
+            count: samples,
+            ..Default::default()
+        },
+        multiview: None,
+        cache: None,
+    })
+}
+
+/// Image id and the project asset folder it was resolved in.
+type Key = (String, Option<PathBuf>);
+
+struct Draw {
+    image: Key,
+    vertices: Range<u32>,
+    late: bool,
+}
+
+pub struct SurfaceStore {
+    sampler: Sampler,
+    images: HashMap<Key, Option<BindGroup>>,
+    vertices: Option<Buffer>,
+    draws: Vec<Draw>,
+}
+
+/// Uploads `image` with a full mip chain so dense tiling does not shimmer in the distance.
+fn upload(device: &Device, queue: &Queue, image: image::RgbaImage) -> TextureView {
+    let (width, height) = image.dimensions();
+    let levels = u32::BITS - width.max(height).leading_zeros();
+    let mut bytes = Vec::new();
+    let mut level = image;
+    for mip in 0..levels {
+        if mip > 0 {
+            level = image::imageops::resize(
+                &level,
+                (width >> mip).max(1),
+                (height >> mip).max(1),
+                image::imageops::FilterType::Triangle,
+            );
+        }
+        bytes.extend_from_slice(level.as_raw());
+    }
+    device
+        .create_texture_with_data(
+            queue,
+            &TextureDescriptor {
+                label: Some("surface-image"),
+                size: Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: levels,
+                sample_count: 1,
+                dimension: TextureDimension::D2,
+                format: TextureFormat::Rgba8UnormSrgb,
+                usage: TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            },
+            util::TextureDataOrder::LayerMajor,
+            &bytes,
+        )
+        .create_view(&Default::default())
+}
+
+impl SurfaceStore {
+    pub fn new(device: &Device) -> Self {
+        Self {
+            sampler: device.create_sampler(&SamplerDescriptor {
+                label: Some("surface-sampler"),
+                address_mode_u: AddressMode::Repeat,
+                address_mode_v: AddressMode::Repeat,
+                mag_filter: FilterMode::Linear,
+                min_filter: FilterMode::Linear,
+                mipmap_filter: FilterMode::Linear,
+                anisotropy_clamp: style().surface.anisotropy.max(1),
+                ..Default::default()
+            }),
+            images: HashMap::new(),
+            vertices: None,
+            draws: Vec::new(),
+        }
+    }
+
+    pub fn prepare(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        layout: &BindGroupLayout,
+        scene: &Scene,
+    ) {
+        self.draws.clear();
+        let assets = &scene.sky_settings.assets;
+        let mut vertices = Vec::new();
+        for surface in &scene.surfaces {
+            let key = (surface.image.clone(), assets.clone());
+            let sampler = &self.sampler;
+            let bound = self.images.entry(key.clone()).or_insert_with(|| {
+                let image = load_image(&surface.image, assets.as_deref())?.into_rgba8();
+                let limit = device.limits().max_texture_dimension_2d;
+                if image.width().max(image.height()) > limit {
+                    return None;
+                }
+                let view = upload(device, queue, image);
+                Some(device.create_bind_group(&BindGroupDescriptor {
+                    label: Some("surface-bind"),
+                    layout,
+                    entries: &[
+                        BindGroupEntry {
+                            binding: 0,
+                            resource: BindingResource::TextureView(&view),
+                        },
+                        BindGroupEntry {
+                            binding: 1,
+                            resource: BindingResource::Sampler(sampler),
+                        },
+                    ],
+                }))
+            });
+            if bound.is_none() {
+                continue;
+            }
+            let color = [
+                srgb_to_linear(surface.color.r),
+                srgb_to_linear(surface.color.g),
+                srgb_to_linear(surface.color.b),
+                surface.alpha,
+            ];
+            let start = vertices.len() as u32;
+            for i in TRIANGLES.into_iter().flatten() {
+                vertices.push(Vertex {
+                    position: surface.corners[i].to_array(),
+                    normal: surface.normal.to_array(),
+                    uv: surface.uv[i].to_array(),
+                    color,
+                });
+            }
+            self.draws.push(Draw {
+                image: key,
+                vertices: start..vertices.len() as u32,
+                late: surface.late,
+            });
+        }
+        self.vertices = (!vertices.is_empty()).then(|| {
+            device.create_buffer_init(&util::BufferInitDescriptor {
+                label: Some("surface-vertices"),
+                contents: bytemuck::cast_slice(&vertices),
+                usage: BufferUsages::VERTEX,
+            })
+        });
+    }
+
+    pub fn len(&self) -> usize {
+        self.draws.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.draws.is_empty()
+    }
+
+    /// Draws either the quads on opaque hosts or, after the transparent pass, the `late` ones.
+    /// The caller binds the scene group and the pipeline.
+    pub fn draw<'a>(&'a self, pass: &mut RenderPass<'a>, late: bool) {
+        let Some(vertices) = &self.vertices else {
+            return;
+        };
+        pass.set_vertex_buffer(0, vertices.slice(..));
+        for draw in self.draws.iter().filter(|d| d.late == late) {
+            if let Some(Some(bind)) = self.images.get(&draw.image) {
+                pass.set_bind_group(1, bind, &[]);
+                pass.draw(draw.vertices.clone(), 0..1);
+            }
+        }
+    }
+}

@@ -241,3 +241,27 @@ reason = "vec4/mat4 (4) and vec3 (3) uniform layout mirroring the WGSL Globals s
 [[allow]]
 file = "crates/sentez-reflection/src/classes/*.rs"
 reason = "class and enum definitions are code (docs/CLASS-SYSTEM.md): member defaults, parameter defaults, enum values, Properties group names; scripts/test-audit.py rejects any logic in these files"
+
+[[allow]]
+file = "crates/sentez-render/src/surface.rs"
+value = '[2346]'
+kind = "numeric literal"
+reason = "quad and triangle corner counts, vector components, RGBA channels and shader locations of the textured surface layout; layout facts"
+
+[[allow]]
+file = "crates/sentez-render/src/raster.rs"
+value = '[2346]'
+kind = "numeric literal"
+reason = "quad and triangle corner counts, vector components, RGBA channels and shader locations of the textured surface layout; layout facts"
+
+[[allow]]
+file = "crates/sentez-render/src/gpu/surface.rs"
+value = '[2346]'
+kind = "numeric literal"
+reason = "quad and triangle corner counts, vector components, RGBA channels and shader locations of the textured surface layout; layout facts"
+
+[[allow]]
+file = "crates/sentez-render/src/gpu/shaders.rs"
+value = 'shaders/surface\.wgsl'
+kind = "path/asset name"
+reason = "include_str! build-time embedding of a shader source; the path is the mechanism, not a value"

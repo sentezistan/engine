@@ -368,7 +368,11 @@ fn main() {
 
 fn catalog() {
     let mut files = Vec::new();
-    for folder in ["../../data/materials/textures", "../../data/assets"] {
+    for folder in [
+        "../../data/materials/textures",
+        "../../data/assets",
+        "../../data/assets/surfaces",
+    ] {
         println!("cargo:rerun-if-changed={folder}");
         for entry in std::fs::read_dir(folder).unwrap() {
             let path = entry.unwrap().path();
@@ -382,6 +386,8 @@ fn catalog() {
             }
             let id = if folder.ends_with("textures") {
                 format!("builtin://materials/{name}")
+            } else if folder.ends_with("surfaces") {
+                format!("builtin://surfaces/{name}")
             } else if ext == "png" {
                 format!("builtin://sky/{}", name.trim_end_matches(".png"))
             } else {

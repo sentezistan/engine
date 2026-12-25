@@ -1,10 +1,11 @@
-use sentez_types::glam::Vec3;
+use sentez_types::glam::{Vec2, Vec3};
 
 #[derive(Clone, Copy)]
 pub struct Vtx {
     pub view: Vec3,
     pub world: Vec3,
     pub normal: Vec3,
+    pub uv: Vec2,
 }
 
 impl Vtx {
@@ -13,6 +14,7 @@ impl Vtx {
             view: self.view.lerp(o.view, t),
             world: self.world.lerp(o.world, t),
             normal: self.normal.lerp(o.normal, t),
+            uv: self.uv.lerp(o.uv, t),
         }
     }
 }

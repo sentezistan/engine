@@ -10,6 +10,7 @@ const LIGHTING: &str = include_str!("shaders/lighting.wgsl");
 const PART: &str = include_str!("shaders/part.wgsl");
 const POST: &str = include_str!("shaders/post.wgsl");
 const OUTLINE: &str = include_str!("shaders/outline.wgsl");
+const SURFACE: &str = include_str!("shaders/surface.wgsl");
 
 pub fn shadow_source() -> String {
     [GLOBALS, INSTANCE, SHADOW].join("\n")
@@ -20,6 +21,11 @@ pub fn scene_source() -> String {
         GLOBALS, INSTANCE, ATMOSPHERE, BINDINGS, SKY, LIGHTING, PART, OUTLINE,
     ]
     .join("\n")
+}
+
+/// Separate module: its texture sits in group 1, which the scene module uses for skinning.
+pub fn surface_source() -> String {
+    [GLOBALS, ATMOSPHERE, BINDINGS, SKY, LIGHTING, SURFACE].join("\n")
 }
 
 pub fn post_source() -> String {
@@ -49,6 +55,11 @@ mod tests {
     #[test]
     fn scene_module_validates() {
         validate("scene", &scene_source());
+    }
+
+    #[test]
+    fn surface_module_validates() {
+        validate("surface", &surface_source());
     }
 
     #[test]

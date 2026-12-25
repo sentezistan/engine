@@ -19,6 +19,7 @@ fn outline_color() -> [f32; 3] {
 use super::shadow_fit::fit;
 use super::skin::{SkinFrame, SkinStore};
 use super::stats::{FrameStats, GpuTimer};
+use super::surface::SurfaceStore;
 use super::targets::Targets;
 use crate::camera::Camera;
 use crate::cull::{self, Frustum};
@@ -32,6 +33,7 @@ pub struct GpuRenderer {
     max_msaa: u32,
     res: Resources,
     skin: SkinStore,
+    surfaces: SurfaceStore,
     quality: QualityBound,
     targets: Option<Targets>,
     generation: u64,
@@ -120,6 +122,7 @@ impl GpuRenderer {
             stats: FrameStats::default(),
             res,
             skin,
+            surfaces: SurfaceStore::new(&device),
             quality,
             targets: None,
             generation: 0,
@@ -253,6 +256,8 @@ impl GpuRenderer {
             &self.res.layouts.skin,
             &skin_frame,
         );
+        self.surfaces
+            .prepare(&self.device, &self.queue, &self.res.layouts.surface, scene);
         let mut bounds = batches.bounds.clone();
         bounds.extend(skin_frame.bounds.iter().copied());
         let to_sun = (-scene.light_dir).normalize();
@@ -309,6 +314,7 @@ impl GpuRenderer {
             targets,
             batches: &batches,
             skin: &self.skin,
+            surfaces: &self.surfaces,
             skin_frame: &skin_frame,
             shadows,
             draw_shadows,

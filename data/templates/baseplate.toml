@@ -36,7 +36,7 @@ Anchored = true
 Locked = true
 Size = [2048, 16, 2048]
 Position = [0, -8, 0]
-Color = [91, 91, 91]
+Color = [26, 28, 33]
 TopSurface = "Smooth"
 BottomSurface = "Smooth"
 
@@ -45,6 +45,9 @@ parent = "Workspace.Baseplate"
 class = "Texture"
 [instance.props]
 Face = "Top"
+Texture = "builtin://surfaces/baseplate.png"
+StudsPerTileU = 16.0
+StudsPerTileV = 16.0
 
 [[instance]]
 parent = "Workspace"
@@ -52,6 +55,7 @@ class = "SpawnLocation"
 [instance.props]
 Anchored = true
 Size = [12, 1, 12]
+Color = [30, 32, 37]
 Position = [0, 0.5, 0]
 TopSurface = "Smooth"
 BottomSurface = "Smooth"
@@ -62,6 +66,7 @@ parent = "Workspace.SpawnLocation"
 class = "Decal"
 [instance.props]
 Face = "Top"
+Texture = "builtin://surfaces/spawn.png"
 
 [[instance]]
 parent = "Lighting"

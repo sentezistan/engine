@@ -151,7 +151,12 @@ mod tests {
             .by_name("Top")
             .unwrap()
             .value;
-        for surface in [texture, decal] {
+        for (surface, image) in [(texture, "baseplate.png"), (decal, "spawn.png")] {
+            let id = match dm.property(surface, "Texture") {
+                Some(sentez_types::Variant::Content(v) | sentez_types::Variant::String(v)) => v,
+                other => panic!("{image}: {other:?}"),
+            };
+            assert_eq!(id, format!("builtin://surfaces/{image}"));
             assert_eq!(
                 dm.property(surface, "Face").unwrap().as_enum_value(),
                 Some(top)

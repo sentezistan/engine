@@ -34,7 +34,7 @@ pub struct Batches {
     pub bounds: Vec<(Vec3, f32)>,
 }
 
-fn srgb_to_linear(c: f32) -> f32 {
+pub(super) fn srgb_to_linear(c: f32) -> f32 {
     let c = c.clamp(0.0, 1.0);
     if c <= 0.04045 {
         c / 12.92
@@ -178,6 +178,7 @@ mod tests {
             light_dir: -Vec3::Y,
             daylight: 1.0,
             sky: None,
+            surfaces: Vec::new(),
             sky_settings: Default::default(),
         }
     }

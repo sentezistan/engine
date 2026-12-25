@@ -67,6 +67,18 @@ pub struct RenderStyle {
 }
 
 #[derive(Deserialize, Clone)]
+pub struct SurfaceStyle {
+    pub lift: f32,
+    pub max_image_side: u32,
+    pub anisotropy: u16,
+    pub depth_bias: i32,
+    pub slope_bias: f32,
+    pub split_ratio: f32,
+    pub split_pixels: f32,
+    pub split_depth: u32,
+}
+
+#[derive(Deserialize, Clone)]
 pub struct Style {
     pub render: RenderStyle,
     pub sky: Sky,
@@ -75,6 +87,7 @@ pub struct Style {
     #[serde(default = "camera_config")]
     pub camera: CameraStyle,
     pub mesh: MeshStyle,
+    pub surface: SurfaceStyle,
 }
 
 pub fn style() -> &'static Style {

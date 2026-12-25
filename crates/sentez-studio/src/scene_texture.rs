@@ -52,6 +52,18 @@ pub(crate) fn scene_key_with(scene: &Scene, mut part: impl FnMut(&DrawPart) -> u
     for p in scene.cpu_parts() {
         part(p).hash(&mut h);
     }
+    for s in &scene.surfaces {
+        (s.id.0, &s.image, s.zindex, s.late).hash(&mut h);
+        for v in s.corners.iter().flat_map(|c| c.to_array()) {
+            v.to_bits().hash(&mut h);
+        }
+        for v in s.uv.iter().flat_map(|c| c.to_array()) {
+            v.to_bits().hash(&mut h);
+        }
+        [s.color.r, s.color.g, s.color.b, s.alpha]
+            .map(f32::to_bits)
+            .hash(&mut h);
+    }
     scene.global_shadows.hash(&mut h);
     scene.light_dir.to_array().map(f32::to_bits).hash(&mut h);
     scene.sky_settings.images.hash(&mut h);

@@ -36,3 +36,13 @@ night_sky = [0.02, 0.03, 0.07]
 shininess = 48.0
 specular = 0.12
 sun_glow = 0.6
+
+[surface]                  # Decal / Texture quads
+lift = 0.004               # studs above the face, against z-fighting
+max_image_side = 8192
+anisotropy = 16
+depth_bias = 16            # reverse-Z: positive moves toward the eye
+slope_bias = 1.0
+split_ratio = 1.15         # software painter: split while far/near depth of a triangle exceeds this
+split_pixels = 96.0        # ... and its longest edge on screen exceeds this
+split_depth = 18

@@ -28,3 +28,9 @@ Status: **importer layer done and tested; Studio integration not done** (see the
 | Asset Manager drag-and-drop and "Import 3D" command, MeshPart/Model instances in Workspace, MeshId/TextureID binding, `.snplace` embedding | **not done** |
 | Convex hull / trimesh collision from imported meshes, instanced drawing of repeated meshes | **not done** |
 | GPU skinning, Bone/Motor6D creation, clip playback in the renderer, skinned-pixel test | **not done** |
+
+## Surface images (`data/assets/surfaces/`)
+
+`builtin://surfaces/baseplate.png` and `builtin://surfaces/spawn.png` are original, procedurally drawn images; their source is `tools/gen_surface_textures.py` (`python3 tools/gen_surface_textures.py data/assets/surfaces`, needs Pillow). Both are white with alpha, so the Part colour shows through. The Baseplate template tiles the first on the plate (16 studs) and puts the second on the SpawnLocation.
+
+`Decal` and `Texture` are drawn by the GPU viewport, the CPU depth renderer and the Player painter from the same quad list (`sentez-render/src/surface.rs`: face, `Color3`, `Transparency`, `ZIndex`, tiling and offsets). Settings are in `data/theme/viewport.toml` `[surface]`. Tests: `surface::tests`, `baseplate_matches_studio_defaults`, `surface_module_validates`. Limits: only box-shaped Parts; `Rotation`, `UVScale`, `UVOffset` and the PBR maps are ignored; the tile origin is the face's top left corner and has not been compared with Roblox Studio.

@@ -29,6 +29,8 @@ pub struct Scene {
     /// Boxes standing in for skinned meshes on backends that cannot skin (CPU raster and pick).
     pub proxies: Vec<DrawPart>,
     pub skinned: Vec<crate::skinned::SkinnedDraw>,
+    /// `Decal` / `Texture` quads, lowest `ZIndex` first.
+    pub surfaces: Vec<crate::surface::Surface>,
     /// Direction light travels (from the sun toward the world).
     pub light_dir: Vec3,
     /// 0 at night, 1 at midday.
@@ -37,7 +39,7 @@ pub struct Scene {
     pub sky_settings: crate::sky::Settings,
 }
 
-fn shape_of(dm: &DataModel, id: InstanceId) -> Shape {
+pub(crate) fn shape_of(dm: &DataModel, id: InstanceId) -> Shape {
     if dm.is_a(id, sentez_types::names::WedgePart) {
         return Shape::Wedge;
     }
@@ -112,8 +114,10 @@ pub fn extract(dm: &DataModel) -> Scene {
     let mut parts = Vec::new();
     let mut proxies = Vec::new();
     let mut skinned = Vec::new();
+    let mut surfaces = Vec::new();
     if let Some(ws) = dm.find_service(sentez_types::names::Workspace) {
         for id in dm.descendants(ws) {
+            surfaces.extend(crate::surface::extract(dm, id));
             if !dm.is_a(id, sentez_types::names::BasePart)
                 || dm.is_a(id, sentez_types::names::Terrain)
             {
@@ -132,13 +136,15 @@ pub fn extract(dm: &DataModel) -> Scene {
             parts.extend(draw_part(dm, id));
         }
     }
-    finish(dm, parts, proxies, skinned)
+    finish(dm, parts, proxies, skinned, surfaces)
 }
 
 enum Slot {
     Skip,
     Part(DrawPart),
     Skinned,
+    /// Depends on its host Part, so it is rebuilt on every call.
+    Surface,
 }
 
 /// [`extract`] that remembers each Part's draw record between calls and recomputes only the
@@ -174,11 +180,14 @@ impl Extractor {
         self.all = known.is_none();
         let mut parts = Vec::new();
         let mut skinned_ids = Vec::new();
+        let mut surfaces = Vec::new();
         let ws = dm.find_service(sentez_types::names::Workspace);
         let ids = ws.map(|ws| dm.descendants(ws)).unwrap_or_default();
         for &id in &ids {
             let slot = self.slots.entry(id).or_insert_with(|| {
-                if !dm.is_a(id, sentez_types::names::BasePart)
+                if dm.is_a(id, sentez_types::names::Decal) {
+                    Slot::Surface
+                } else if !dm.is_a(id, sentez_types::names::BasePart)
                     || dm.is_a(id, sentez_types::names::Terrain)
                 {
                     Slot::Skip
@@ -191,6 +200,7 @@ impl Extractor {
             match slot {
                 Slot::Part(part) => parts.push(part.clone()),
                 Slot::Skinned => skinned_ids.push(id),
+                Slot::Surface => surfaces.extend(crate::surface::extract(dm, id)),
                 Slot::Skip => {}
             }
         }
@@ -210,7 +220,7 @@ impl Extractor {
             self.slots.retain(|id, _| alive.contains(id));
         }
         self.revision = Some(dm.revision());
-        finish(dm, parts, proxies, skinned)
+        finish(dm, parts, proxies, skinned, surfaces)
     }
 }
 
@@ -219,7 +229,9 @@ fn finish(
     parts: Vec<DrawPart>,
     proxies: Vec<DrawPart>,
     skinned: Vec<crate::skinned::SkinnedDraw>,
+    mut surfaces: Vec<crate::surface::Surface>,
 ) -> Scene {
+    surfaces.sort_by_key(|s| s.zindex);
     let clock = dm
         .find_service(sentez_types::names::Lighting)
         .and_then(|l| dm.property(l, sentez_types::names::ClockTime))
@@ -237,6 +249,7 @@ fn finish(
         parts,
         proxies,
         skinned,
+        surfaces,
         sky,
         sky_settings,
         light_dir: -to_sun,
@@ -254,6 +267,7 @@ mod tests {
         let cached = extractor.extract(dm);
         assert_eq!(format!("{:?}", fresh.parts), format!("{:?}", cached.parts));
         assert_eq!(fresh.proxies.len(), cached.proxies.len());
+        assert_eq!(fresh.surfaces, cached.surfaces);
         extractor.recomputed().is_some()
     }
 

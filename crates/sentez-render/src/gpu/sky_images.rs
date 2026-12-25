@@ -76,40 +76,13 @@ impl Images {
     }
 }
 fn load(s: &Settings, id: &str) -> Option<Vec<u8>> {
-    if id.starts_with(sentez_types::text::get(
-        "render_sky_images.builtin_materials",
-    )) {
-        let bytes = crate::BUILTINS.iter().find(|x| x.0 == id)?.2;
-        return Some(
-            image::load_from_memory(bytes)
-                .ok()?
-                .resize_exact(SIDE, SIDE, image::imageops::FilterType::Triangle)
-                .into_rgba8()
-                .into_raw(),
-        );
-    }
-    let name = id.strip_prefix(sentez_types::text::get("render_sky_images.project"))?;
-    let root = s.assets.as_ref()?;
-    if root.is_symlink() {
+    let text = sentez_types::text::get;
+    let builtin = id.starts_with(text("render_sky_images.builtin_materials"));
+    if !builtin && !id.starts_with(text("render_sky_images.project")) {
         return None;
     }
-    let root = root.canonicalize().ok()?;
-    let path = root.join(name).canonicalize().ok()?;
-    if !path.starts_with(root) || !path.is_file() {
-        return None;
-    }
-    let mut reader = image::ImageReader::open(path)
-        .ok()?
-        .with_guessed_format()
-        .ok()?;
-    let mut limit = image::Limits::default();
-    limit.max_image_width = Some(8192);
-    limit.max_image_height = Some(8192);
-    reader.limits(limit);
     Some(
-        reader
-            .decode()
-            .ok()?
+        crate::surface::load_image(id, s.assets.as_deref())?
             .resize_exact(SIDE, SIDE, image::imageops::FilterType::Triangle)
             .into_rgba8()
             .into_raw(),

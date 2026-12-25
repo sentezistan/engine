@@ -61,6 +61,7 @@ fn scene(draws: Vec<SkinnedDraw>, ground_y: Option<f32>) -> Scene {
         light_dir: -Vec3::new(0.45, 0.8, 0.35).normalize(),
         daylight: 1.0,
         sky: None,
+        surfaces: Vec::new(),
         sky_settings: Default::default(),
     }
 }
@@ -340,6 +341,8 @@ fn shot(g: &sentez_runtime::Game, gpu: &mut Headless) -> Image {
     let dm = g.dm.borrow();
     let mut scene = sentez_render::scene::extract(&dm);
     scene.global_shadows = false;
+    // Frame differences must come from the character, not from ground decals scrolling past.
+    scene.surfaces.clear();
     gpu.render_image(&scene, &play_camera(&dm), W, H)
 }
 
