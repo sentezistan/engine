@@ -123,7 +123,7 @@ impl EditorSession {
     }
 
     pub fn save_selection_to(&mut self, path: std::path::PathBuf) {
-        if self.protects_original(&path) {
+        if self.protects_original(&path, false) {
             return;
         }
         let ids = self.movable_selection();

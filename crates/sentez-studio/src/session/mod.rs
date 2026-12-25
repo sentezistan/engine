@@ -43,6 +43,7 @@ pub struct PlayState {
 pub(crate) struct Recovery {
     source: PathBuf,
     canonical: PathBuf,
+    preserved: Option<Vec<(InstanceId, sentez_dom::Preserved)>>,
     pub report: Vec<String>,
     pub visible: bool,
 }
