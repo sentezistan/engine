@@ -6,6 +6,42 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-studio/src/bench/mod.rs"
+kind = "numeric literal"
+value = '1000\.0'
+reason = "Seconds to milliseconds conversion for benchmark timings."
+
+[[allow]]
+file = "crates/sentez-studio/src/bench/report.rs"
+kind = "numeric literal"
+value = '0\.95'
+reason = "The p95 statistic is defined by the 95th percentile."
+
+[[allow]]
+file = "crates/sentez-studio/src/perf.rs"
+kind = "numeric literal"
+value = '1e3|1e6|1_000_000|1000\.0'
+reason = "Decimal kilo and mega units and milliseconds per second for FPS."
+
+[[allow]]
+file = "crates/sentez-studio/src/scene_update.rs"
+kind = "numeric literal"
+value = '1000\.0'
+reason = "Seconds to milliseconds conversion for the idle update time."
+
+[[allow]]
+file = "crates/sentez-studio/src/snapshot/mod.rs"
+kind = "numeric literal"
+value = '3'
+reason = "A click has three input frames for motion, press and release."
+
+[[allow]]
+file = "crates/sentez-studio/src/snapshot/raster.rs"
+kind = "numeric literal"
+value = '3|4|0\.5'
+reason = "Triangle vertex count, RGB and RGBA channel counts, alpha index and half-pixel sampling centers."
+
+[[allow]]
 file = "crates/sentez-studio/src/gizmo/handles.rs"
 kind = "numeric literal"
 value = '3'

@@ -548,80 +548,16 @@
   "path/asset name: file.gltf",
   "path/asset name: file.obj",
 ]
-"crates/sentez-studio/src/bench/mod.rs" = [
-  "numeric literal: 0.02",
-  "numeric literal: 0.3",
-  "numeric literal: 0.45",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 100",
-  "numeric literal: 1000.0",
-  "numeric literal: 10_000",
-  "numeric literal: 1280",
-  "numeric literal: 20",
-  "numeric literal: 20",
-  "numeric literal: 20.0",
-  "numeric literal: 30.0",
-  "numeric literal: 5.0",
-  "numeric literal: 50_000",
-  "numeric literal: 6.0",
-  "numeric literal: 60.0",
-  "numeric literal: 720",
-]
-"crates/sentez-studio/src/bench/report.rs" = [
-  "numeric literal: 0.95",
-]
-"crates/sentez-studio/src/bench/scene.rs" = [
-  "numeric literal: 0.08",
-  "numeric literal: 0.3",
-  "numeric literal: 0.3",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 10",
-  "numeric literal: 10",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 4",
-  "numeric literal: 4.0",
-  "numeric literal: 4.0",
-  "numeric literal: 4.0",
-  "numeric literal: 40.0",
-  "numeric literal: 40.0",
-  "numeric literal: 5",
-  "numeric literal: 5",
-  "numeric literal: 50",
-  "numeric literal: 6.0",
-  "numeric literal: 7",
-]
-"crates/sentez-studio/src/cli.rs" = [
-  "numeric literal: 1280",
-  "numeric literal: 891",
-]
 "crates/sentez-studio/src/dock/persist.rs" = [
   "path/asset name: layout.json",
 ]
 "crates/sentez-studio/src/main.rs" = [
   "user-visible text: Sentez Engine Studio",
 ]
-"crates/sentez-studio/src/perf.rs" = [
-  "numeric literal: 0.1",
-  "numeric literal: 1000.0",
-  "numeric literal: 10_000",
-  "numeric literal: 1e3",
-  "numeric literal: 1e6",
-  "numeric literal: 999_999",
-  "numeric literal: 9_999",
-]
 "crates/sentez-studio/src/project_folder.rs" = [
   "numeric literal: 15",
   "numeric literal: 3",
   "path/asset name: game.snplace",
-]
-"crates/sentez-studio/src/scene_update.rs" = [
-  "numeric literal: 1000",
-  "numeric literal: 1000.0",
 ]
 "crates/sentez-studio/src/script_editor/analysis.rs" = [
   "numeric literal: 3",
@@ -656,38 +592,6 @@
   "numeric literal: 4",
   "numeric literal: 4096",
   "numeric literal: 512",
-]
-"crates/sentez-studio/src/snapshot/mod.rs" = [
-  "numeric literal: 3",
-  "numeric literal: 60.0",
-]
-"crates/sentez-studio/src/snapshot/raster.rs" = [
-  "numeric literal: 0.1",
-  "numeric literal: 0.1",
-  "numeric literal: 0.12",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 1e-8",
-  "numeric literal: 255.0",
-  "numeric literal: 255.0",
-  "numeric literal: 255.0",
-  "numeric literal: 255.0",
-  "numeric literal: 255.0",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 4",
-  "numeric literal: 4",
-]
-"crates/sentez-studio/src/snapshot/setup.rs" = [
-  "numeric literal: 60.0",
-  "numeric literal: 60.0",
 ]
 "crates/sentez-studio/src/ui/fonts.rs" = [
   "numeric literal: 3",
