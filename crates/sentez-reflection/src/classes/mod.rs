@@ -6,6 +6,7 @@ pub mod datatypes;
 mod effects;
 mod gui;
 mod joints;
+mod other;
 mod parts;
 mod scripting;
 mod services;
@@ -21,4 +22,5 @@ pub(crate) static GROUPS: &[&[ClassDef]] = &[
     services::CLASSES,
     characters::CLASSES,
     scripting::CLASSES,
+    other::CLASSES,
 ];
