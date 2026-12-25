@@ -679,3 +679,23 @@ fn selection_pair() {
     save("selection-off", &a, None);
     save("selection-on", &b, None);
 }
+
+#[test]
+fn polished_surface_reflects_the_rotated_sky() {
+    let Some(mut gpu) = headless("High") else {
+        return;
+    };
+    let mut scene = Builder(vec![]).ground("Metal").scene();
+    scene.parts[0].reflectance = 1.;
+    scene.sky = Some(Vector3::ZERO);
+    let cam = camera();
+    let before = gpu.render_image(&scene, &cam, W, H);
+    scene.sky = Some(Vector3::new(0., 90., 0.));
+    let after = gpu.render_image(&scene, &cam, W, H);
+    save("reflection", &after, None);
+    let changes = (200..290)
+        .flat_map(|y| (10..470).map(move |x| (x, y)))
+        .filter(|&(x, y)| (luma(px(&before, x, y)) - luma(px(&after, x, y))).abs() > 2.)
+        .count();
+    assert!(changes > 1000, "changed floor pixels: {changes}");
+}

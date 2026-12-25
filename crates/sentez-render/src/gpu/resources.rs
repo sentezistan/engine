@@ -35,17 +35,33 @@ fn instance_buffer(device: &Device, count: u64) -> Buffer {
 impl Resources {
     pub fn new(device: &Device, queue: &Queue) -> Self {
         use wgpu::util::DeviceExt;
+        let size = Extent3d {
+            width: 2048,
+            height: 1024,
+            depth_or_array_layers: 1,
+        };
+        let mut clouds = include_bytes!("../../../../data/skies/clouds.r8").to_vec();
+        let mut start = 0;
+        for mip in 1..size.max_mips(TextureDimension::D2) {
+            let w = size.width >> (mip - 1);
+            let h = (size.height >> (mip - 1)).max(1);
+            let next = image::imageops::resize(
+                &image::ImageBuffer::<image::Luma<u8>, _>::from_raw(w, h, &clouds[start..])
+                    .expect("cloud map dimensions"),
+                w / 2,
+                (h / 2).max(1),
+                image::imageops::FilterType::Triangle,
+            );
+            start = clouds.len();
+            clouds.extend_from_slice(next.as_raw());
+        }
         let panorama = device
             .create_texture_with_data(
                 queue,
                 &TextureDescriptor {
                     label: Some("panorama"),
-                    size: Extent3d {
-                        width: 2048,
-                        height: 1024,
-                        depth_or_array_layers: 1,
-                    },
-                    mip_level_count: 1,
+                    size,
+                    mip_level_count: size.max_mips(TextureDimension::D2),
                     sample_count: 1,
                     dimension: TextureDimension::D2,
                     format: TextureFormat::R8Unorm,
@@ -53,7 +69,7 @@ impl Resources {
                     view_formats: &[],
                 },
                 wgpu::util::TextureDataOrder::LayerMajor,
-                include_bytes!("../../../../data/skies/clouds.r8"),
+                &clouds,
             )
             .create_view(&Default::default());
         let pack = TexturePack::load(device, queue);
