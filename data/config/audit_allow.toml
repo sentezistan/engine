@@ -6,6 +6,186 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-studio/src/actions/dispatch.rs"
+kind = "path/asset name"
+value = 'file\.(obj|gltf)'
+reason = "Export command identifiers matched by the dispatcher, not asset paths."
+
+[[allow]]
+file = "crates/sentez-studio/src/actions/geometry.rs"
+kind = "numeric literal"
+value = '3|34962|5126'
+reason = "Triangle vertex count and glTF ARRAY_BUFFER and FLOAT enumeration codes."
+
+[[allow]]
+file = "crates/sentez-studio/src/actions/shortcuts.rs"
+kind = "user-visible text"
+value = 'Del|Cmd|Ctrl|Shift|Alt'
+reason = "Shortcut grammar tokens consumed by the parser, not display labels."
+
+[[allow]]
+file = "crates/sentez-studio/src/app.rs"
+kind = "path/asset name"
+value = 'file\.(obj|gltf)'
+reason = "Export command identifiers matched by the event handler, not asset paths."
+
+[[allow]]
+file = "crates/sentez-studio/src/app.rs"
+kind = "numeric literal"
+value = '1000\.0?'
+reason = "Seconds to milliseconds conversion for performance samples."
+
+[[allow]]
+file = "crates/sentez-studio/src/script_editor/analysis.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Parameter list follows the local, function and name tokens."
+
+[[allow]]
+file = "crates/sentez-studio/src/script_editor/lexer.rs"
+kind = "numeric literal"
+value = '17|3'
+reason = "Fixed two-character operator table length and three-character Luau token width."
+
+[[allow]]
+file = "crates/sentez-studio/src/settings.rs"
+kind = "numeric literal"
+value = '1_000_000_000'
+reason = "Nanoseconds per second in the frame interval conversion."
+
+[[allow]]
+file = "crates/sentez-studio/src/ui/fonts.rs"
+kind = "numeric literal"
+value = '3'
+reason = "The embedded font array contains the text, outline and filled faces."
+
+[[allow]]
+file = "crates/sentez-studio/src/ui/icons.rs"
+kind = "numeric literal"
+value = '16'
+reason = "Hexadecimal radix for Unicode glyph code points."
+
+[[allow]]
+file = "crates/sentez-studio/src/bench/mod.rs"
+kind = "numeric literal"
+value = '1000\.0'
+reason = "Seconds to milliseconds conversion for benchmark timings."
+
+[[allow]]
+file = "crates/sentez-studio/src/bench/report.rs"
+kind = "numeric literal"
+value = '0\.95'
+reason = "The p95 statistic is defined by the 95th percentile."
+
+[[allow]]
+file = "crates/sentez-studio/src/perf.rs"
+kind = "numeric literal"
+value = '1e3|1e6|1_000_000|1000\.0'
+reason = "Decimal kilo and mega units and milliseconds per second for FPS."
+
+[[allow]]
+file = "crates/sentez-studio/src/scene_update.rs"
+kind = "numeric literal"
+value = '1000\.0'
+reason = "Seconds to milliseconds conversion for the idle update time."
+
+[[allow]]
+file = "crates/sentez-studio/src/snapshot/mod.rs"
+kind = "numeric literal"
+value = '3'
+reason = "A click has three input frames for motion, press and release."
+
+[[allow]]
+file = "crates/sentez-studio/src/snapshot/raster.rs"
+kind = "numeric literal"
+value = '3|4|0\.5'
+reason = "Triangle vertex count, RGB and RGBA channel counts, alpha index and half-pixel sampling centers."
+
+[[allow]]
+file = "crates/sentez-studio/src/gizmo/handles.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Modulo three cycles the orthogonal axes of a 3D frame."
+
+[[allow]]
+file = "crates/sentez-studio/src/gizmo/part_drag.rs"
+kind = "numeric literal"
+value = '3'
+reason = "An oriented box has three local axes."
+
+[[allow]]
+file = "crates/sentez-studio/src/gizmo/settings.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Array length matches the three variants of Pivot."
+
+[[allow]]
+file = "crates/sentez-studio/src/viewport/mod.rs"
+kind = "numeric literal"
+value = '1000\.0'
+reason = "Seconds to milliseconds conversion for extraction timing."
+
+[[allow]]
+file = "crates/sentez-studio/src/viewport/outline.rs"
+kind = "numeric literal"
+value = '[3-8]|12'
+reason = "Box topology uses eight corner indices, twelve edges and the Z bit mask."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/assets/browser.rs"
+kind = "numeric literal"
+value = '3|4'
+reason = "Fixed asset filter and action array lengths and the OBJ filter index."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/assets/files.rs"
+kind = "numeric literal"
+value = '44|8|4|3'
+reason = "RIFF WAVE header size, signature offset and FourCC width, and minimum OBJ face vertex count."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/output.rs"
+kind = "numeric literal"
+value = '3|4|5'
+reason = "Lengths and discriminants of the severity and context filter arrays."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/properties/components.rs"
+kind = "numeric literal"
+value = '3|4|5'
+reason = "Component indices in fixed vector, transform and dimension tuples."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/properties/editors.rs"
+kind = "numeric literal"
+value = '3'
+reason = "The three position components precede the rotation components of a transform."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/properties/format.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Fourth component index in the formatted tuple."
+
+[[allow]]
+file = "crates/sentez-studio/src/template_picker/home.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Fixed cardinality of the Home tab label array."
+
+[[allow]]
+file = "crates/sentez-studio/src/ui/widgets/status_bar.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Camera position has three spatial coordinates."
+
+[[allow]]
+file = "crates/sentez-studio/src/ui/widgets/swatch.rs"
+kind = "numeric literal"
+value = '3'
+reason = "RGB editor input and output have three channels."
+
+[[allow]]
 file = "crates/*/src/**"
 value = '(\.\./)+data/.*'
 kind = "path/asset name"

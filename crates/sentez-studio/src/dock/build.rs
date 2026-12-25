@@ -18,9 +18,21 @@ pub fn build(panels: &[PanelSpec]) -> DockState<DockTab> {
             }
             continue;
         }
-        let size = p.size.unwrap_or(0.25).clamp(0.05, 0.95);
+        let size = p
+            .size
+            .unwrap_or(crate::config::panel_metrics().dock_size)
+            .clamp(
+                crate::config::panel_metrics().dock_min,
+                crate::config::panel_metrics().dock_max,
+            );
         let node = if let Some(parent) = p.below.as_deref().and_then(|b| placed.get(b)) {
-            let fraction = p.fraction.unwrap_or(0.5).clamp(0.05, 0.95);
+            let fraction = p
+                .fraction
+                .unwrap_or(crate::config::panel_metrics().dock_fraction)
+                .clamp(
+                    crate::config::panel_metrics().dock_min,
+                    crate::config::panel_metrics().dock_max,
+                );
             let [_, new] = tree.split_below(*parent, fraction, tab);
             new
         } else {

@@ -34,8 +34,6 @@ mod ui;
 mod ui_state;
 mod viewport;
 
-const WINDOW_TITLE: &str = "Sentez Engine Studio";
-
 fn main() -> eframe::Result<()> {
     crash::install();
     // An exported game is this same executable with a place appended: run it as the player.
@@ -71,7 +69,7 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(config::theme().metrics.main_size)
             .with_min_inner_size(config::theme().metrics.main_min)
-            .with_title(WINDOW_TITLE),
+            .with_title(crate::config::editor_defaults().window_title.as_str()),
         renderer: eframe::Renderer::Wgpu,
         wgpu_options: gpu_setup::configuration(&settings::RenderSettings::load()),
         depth_buffer: 0,
@@ -80,7 +78,7 @@ fn main() -> eframe::Result<()> {
     };
     let open = args.open.clone();
     eframe::run_native(
-        WINDOW_TITLE,
+        crate::config::editor_defaults().window_title.as_str(),
         options,
         Box::new(move |cc| {
             ui::install(&cc.egui_ctx);

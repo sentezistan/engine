@@ -49,7 +49,7 @@ impl StudioApp {
             "view.out" => self.viewport.camera.dolly(-1.),
             "view.grid" => self.viewport.grid = !self.viewport.grid,
             cmd if cmd.starts_with("grid.") => {
-                if let Ok(step) = cmd[5..].parse::<f32>() {
+                if let Ok(step) = cmd["grid.".len()..].parse::<f32>() {
                     s.snap.move_step = step;
                     s.snap.move_on = true;
                     self.viewport.grid = true;

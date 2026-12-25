@@ -46,7 +46,7 @@ pub fn install() {
             Err(e) => sentez_types::text::fill("studio_crash.unexpected_error_cannot_write", &[&e]),
         };
         rfd::MessageDialog::new()
-            .set_title(super::WINDOW_TITLE)
+            .set_title(crate::config::editor_defaults().window_title.as_str())
             .set_description(text)
             .set_level(rfd::MessageLevel::Error)
             .show();

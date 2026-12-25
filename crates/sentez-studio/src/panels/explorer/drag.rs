@@ -87,9 +87,15 @@ impl Explorer {
         let edge = config::explorer().auto_scroll_edge;
         let view = ui.clip_rect();
         if pos.y < view.min.y + edge {
-            ui.scroll_with_delta(egui::vec2(0.0, 8.0));
+            ui.scroll_with_delta(egui::vec2(
+                0.0,
+                crate::config::panel_metrics().explorer_scroll_step,
+            ));
         } else if pos.y > view.max.y - edge {
-            ui.scroll_with_delta(egui::vec2(0.0, -8.0));
+            ui.scroll_with_delta(egui::vec2(
+                0.0,
+                -crate::config::panel_metrics().explorer_scroll_step,
+            ));
         }
         let label = if dragged.len() == 1 {
             s.dm.borrow().name(dragged[0]).to_owned()

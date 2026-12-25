@@ -65,12 +65,21 @@ pub fn ribbon_button(ui: &mut Ui, spec: &ButtonSpec) -> Response {
     }
     icons::paint(painter, icon_rect, spec.icon, tint);
     if spec.dropdown {
-        let arrow =
-            Rect::from_min_size(rect.right_top() + Vec2::new(-13.0, 18.0), Vec2::splat(10.0));
+        let arrow = Rect::from_min_size(
+            rect.right_top()
+                + Vec2::new(
+                    -crate::config::widget_metrics().ribbon_arrow_inset,
+                    crate::config::widget_metrics().ribbon_arrow_y,
+                ),
+            Vec2::splat(crate::config::widget_metrics().ribbon_arrow_side),
+        );
         icons::paint(painter, arrow, "chevron-down", rgb(c.text_dim));
     }
     painter.text(
-        egui::pos2(rect.center().x, rect.max.y - 7.0),
+        egui::pos2(
+            rect.center().x,
+            rect.max.y - crate::config::widget_metrics().ribbon_label_inset,
+        ),
         Align2::CENTER_CENTER,
         spec.label,
         font,

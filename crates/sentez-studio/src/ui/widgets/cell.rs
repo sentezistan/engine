@@ -39,7 +39,10 @@ pub fn cell(
                 .frame(false)
                 .font(font)
                 .text_color(rgb(t.colors.text))
-                .margin(Margin::symmetric(5.0, 2.0))
+                .margin(Margin::symmetric(
+                    crate::config::widget_metrics().cell_margin,
+                    2.0,
+                ))
                 .desired_width(rect.width()),
         );
         ui.painter()
@@ -84,7 +87,10 @@ pub fn cell(
         }
     }
     ui.painter().with_clip_rect(rect).text(
-        egui::pos2(rect.min.x + 6.0, rect.center().y),
+        egui::pos2(
+            rect.min.x + crate::config::widget_metrics().cell_text_x,
+            rect.center().y,
+        ),
         Align2::LEFT_CENTER,
         text,
         font,

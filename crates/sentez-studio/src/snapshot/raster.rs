@@ -8,8 +8,6 @@ pub struct Canvas {
     rgb: Vec<[f32; 3]>,
 }
 
-const BACKGROUND: [f32; 3] = [0.1, 0.1, 0.12];
-
 fn edge(a: Pos2, b: Pos2, p: Pos2) -> f32 {
     (p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)
 }
@@ -23,7 +21,7 @@ fn sample(tex: &Texture, u: f32, v: f32) -> [f32; 4] {
         let cx = (ix.max(0.0) as usize).min(tex.size[0] - 1);
         let cy = (iy.max(0.0) as usize).min(tex.size[1] - 1);
         let p = tex.pixels[cy * tex.size[0] + cx];
-        [p.r() as f32, p.g() as f32, p.b() as f32, p.a() as f32].map(|c| c / 255.0)
+        [p.r() as f32, p.g() as f32, p.b() as f32, p.a() as f32].map(|c| c / f32::from(u8::MAX))
     };
     let (a, b, c, d) = (
         at(x0, y0),
@@ -40,16 +38,17 @@ fn sample(tex: &Texture, u: f32, v: f32) -> [f32; 4] {
 
 impl Canvas {
     pub fn new(width: usize, height: usize) -> Self {
+        let (r, g, b) = crate::config::measurement().background;
         Self {
             width,
             height,
-            rgb: vec![BACKGROUND; width * height],
+            rgb: vec![[r, g, b]; width * height],
         }
     }
 
     #[cfg(test)]
     pub fn pixel(&self, x: usize, y: usize) -> [u8; 3] {
-        self.rgb[y * self.width + x].map(|c| (c * 255.0).round() as u8)
+        self.rgb[y * self.width + x].map(|c| (c * f32::from(u8::MAX)).round() as u8)
     }
 
     #[cfg(test)]
@@ -61,7 +60,11 @@ impl Canvas {
         self.rgb
             .iter()
             .flat_map(|p| {
-                [p[0], p[1], p[2], 1.0].map(|c| (c * 255.0).round().clamp(0.0, 255.0) as u8)
+                [p[0], p[1], p[2], 1.0].map(|c| {
+                    (c * f32::from(u8::MAX))
+                        .round()
+                        .clamp(0.0, f32::from(u8::MAX)) as u8
+                })
             })
             .collect()
     }
@@ -101,7 +104,7 @@ impl Canvas {
     ) {
         let p = v.map(|v| Pos2::new(v.pos.x * ppp, v.pos.y * ppp));
         let area = edge(p[0], p[1], p[2]);
-        if area.abs() < 1e-8 {
+        if area.abs() < crate::config::measurement().area_epsilon {
             return;
         }
         let min_x = p
@@ -142,7 +145,8 @@ impl Canvas {
                 let u = w0 * v[0].uv.x + w1 * v[1].uv.x + w2 * v[2].uv.x;
                 let t = w0 * v[0].uv.y + w1 * v[1].uv.y + w2 * v[2].uv.y;
                 let texel = sample(tex, u, t);
-                let vertex = |i: usize, c: usize| v[i].color.to_array()[c] as f32 / 255.0;
+                let vertex =
+                    |i: usize, c: usize| v[i].color.to_array()[c] as f32 / f32::from(u8::MAX);
                 let src: [f32; 4] = std::array::from_fn(|c| {
                     (w0 * vertex(0, c) + w1 * vertex(1, c) + w2 * vertex(2, c)) * texel[c]
                 });

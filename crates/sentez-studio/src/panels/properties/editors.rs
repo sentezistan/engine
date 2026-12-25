@@ -23,16 +23,16 @@ pub enum Edit {
 
 fn scrub_step(v: &Variant, index: usize) -> f64 {
     match v {
-        Variant::Color3(_) => 0.5,
+        Variant::Color3(_) => crate::config::panel_metrics().whole_component_step,
         Variant::UDim(_) | Variant::UDim2(_) => {
             if index % 2 == 1 {
-                0.5
+                crate::config::panel_metrics().whole_component_step
             } else {
-                0.005
+                crate::config::panel_metrics().scale_step
             }
         }
-        Variant::CFrame(_) if index >= 3 => 0.5,
-        _ => 0.05,
+        Variant::CFrame(_) if index >= 3 => crate::config::panel_metrics().whole_component_step,
+        _ => crate::config::panel_metrics().float_step,
     }
 }
 
@@ -46,7 +46,8 @@ fn scrub_amount(ui: &Ui, id: Id, dx: f32, step: f64, whole: bool) -> f64 {
         n
     } else {
         ui.memory_mut(|m| m.data.remove::<f64>(key));
-        (acc * 1000.0).round() / 1000.0
+        (acc * crate::config::panel_metrics().scrub_rounding_factor).round()
+            / crate::config::panel_metrics().scrub_rounding_factor
     }
 }
 
@@ -167,7 +168,10 @@ pub fn value(
             } else {
                 CheckState::Off
             };
-            let inset = Rect::from_min_max(rect.min + Vec2::new(6.0, 0.0), rect.max);
+            let inset = Rect::from_min_max(
+                rect.min + Vec2::new(crate::config::panel_metrics().editor_inset, 0.0),
+                rect.max,
+            );
             checkbox(ui, inset, state, enabled)
                 .clicked()
                 .then_some(Edit::Whole(Variant::Bool(mixed || !*b)))
@@ -181,7 +185,13 @@ pub fn value(
                     .ok()
                     .map(|x| Edit::Whole(Variant::Int(x.round() as i64))),
                 CellEvent::Scrub(dx) => {
-                    let n = scrub_amount(ui, id, dx, 0.25, true);
+                    let n = scrub_amount(
+                        ui,
+                        id,
+                        dx,
+                        crate::config::panel_metrics().integer_step,
+                        true,
+                    );
                     (n != 0.0).then(|| Edit::Whole(Variant::Int(*i + n as i64)))
                 }
                 CellEvent::Idle => None,
@@ -200,9 +210,15 @@ pub fn value(
                     .ok()
                     .map(|x| Edit::Whole(Variant::Float(x))),
                 CellEvent::Scrub(dx) => {
-                    let d = scrub_amount(ui, id, dx, 0.05, false);
-                    (d != 0.0)
-                        .then(|| Edit::Whole(Variant::Float(((*f + d) * 1000.0).round() / 1000.0)))
+                    let d =
+                        scrub_amount(ui, id, dx, crate::config::panel_metrics().float_step, false);
+                    (d != 0.0).then(|| {
+                        Edit::Whole(Variant::Float(
+                            ((*f + d) * crate::config::panel_metrics().scrub_rounding_factor)
+                                .round()
+                                / crate::config::panel_metrics().scrub_rounding_factor,
+                        ))
+                    })
                 }
                 CellEvent::Idle => None,
             }
@@ -222,7 +238,7 @@ pub fn value(
                     return Some(Edit::Whole(Variant::Content(path.0.clone())));
                 }
                 let mut button = rect;
-                button.min.x = button.max.x - 27.;
+                button.min.x = button.max.x - crate::config::panel_metrics().picker_button_width;
                 rect.max.x = button.min.x;
                 if let Some(id) = crate::panels::assets::picker(ui, button, session) {
                     return Some(Edit::Whole(Variant::Content(id)));
@@ -248,7 +264,10 @@ pub fn value(
                 enabled,
             )
             .map(|v| Edit::Whole(Variant::Color3(Color3::new(v[0], v[1], v[2]))));
-            let text_rect = Rect::from_min_max(rect.min + Vec2::new(24.0, 0.0), rect.max);
+            let text_rect = Rect::from_min_max(
+                rect.min + Vec2::new(crate::config::panel_metrics().component_text_x, 0.0),
+                rect.max,
+            );
             picked.or_else(|| compound_cell(ui, id, rect, row, text_rect))
         }
         (Variant::Enum(e), ValueCategory::Enum) => enum_dropdown(ui, id, rect, row, e),
@@ -339,7 +358,13 @@ pub fn component(ui: &mut Ui, rect: Rect, row: &Row, index: usize) -> Option<Edi
             .map(|x| Edit::Component(index, x)),
         CellEvent::Scrub(dx) => {
             let step = scrub_step(row.first(), index);
-            let d = scrub_amount(ui, id, dx, step, step >= 0.5);
+            let d = scrub_amount(
+                ui,
+                id,
+                dx,
+                step,
+                step >= crate::config::panel_metrics().whole_component_step,
+            );
             (d != 0.0).then_some(Edit::Component(index, current + d))
         }
         CellEvent::Idle => None,

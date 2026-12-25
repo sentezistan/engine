@@ -145,7 +145,7 @@ impl StudioApp {
                 )),
                 "file.import" => self.panels.import(&mut self.session),
                 "file.obj" | "file.gltf" => {
-                    crate::actions::geometry::save(&self.session, &cmd[5..])
+                    crate::actions::geometry::save(&self.session, &cmd["file.".len()..])
                 }
                 _ => (),
             }
@@ -221,7 +221,10 @@ impl StudioApp {
         let margin = |v: [f32; 2]| Margin::symmetric(v[0], v[1]);
         let title = self.session.title();
         if self.persist_layout {
-            let caption = format!("{title} — {}", crate::WINDOW_TITLE);
+            let caption = format!(
+                "{title} — {}",
+                crate::config::editor_defaults().window_title
+            );
             if self.caption != caption {
                 self.caption.clone_from(&caption);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Title(caption));
@@ -354,11 +357,15 @@ impl StudioApp {
         }
         let perf = &mut self.viewport.perf;
         perf.ui.push(frame_started.elapsed().as_secs_f32() * 1000.0);
-        if let Some(gap) = since_last.filter(|g| *g < 0.25) {
+        if let Some(gap) =
+            since_last.filter(|g| *g < crate::config::editor_defaults().max_frame_gap_seconds)
+        {
             perf.frame.push(gap * 1000.0);
         }
         if perf.show {
-            ctx.request_repaint_after(std::time::Duration::from_millis(500));
+            ctx.request_repaint_after(std::time::Duration::from_millis(
+                crate::config::editor_defaults().idle_repaint_ms,
+            ));
         }
     }
 }

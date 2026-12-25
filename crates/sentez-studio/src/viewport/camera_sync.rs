@@ -8,7 +8,9 @@ use sentez_types::glam::Mat3;
 use sentez_types::{CFrame, InstanceId, Variant, Vector3};
 
 /// Distance of `Camera.Focus` in front of the camera, as Studio keeps it.
-const FOCUS_DISTANCE: f32 = 1.5;
+fn focus_distance() -> f32 {
+    crate::config::viewport_metrics().focus_distance
+}
 
 #[derive(Default)]
 pub struct CameraSync {
@@ -58,7 +60,7 @@ impl CameraSync {
         }
         let cf = cframe_of(camera);
         let focus = CFrame {
-            position: Vector3::from_glam(camera.eye + camera.forward() * FOCUS_DISTANCE),
+            position: Vector3::from_glam(camera.eye + camera.forward() * focus_distance()),
             ..cf
         };
         let _ = dm.set_property(id, sentez_types::names::CFrame, Variant::CFrame(cf));
@@ -131,7 +133,7 @@ mod tests {
         let focus = dm.property(id, "Focus").unwrap().as_cframe().unwrap();
         assert!(close(
             focus.position.to_glam(),
-            cam.eye + cam.forward() * FOCUS_DISTANCE
+            cam.eye + cam.forward() * focus_distance()
         ));
     }
 }

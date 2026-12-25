@@ -46,9 +46,10 @@ pub fn prepare(app: &mut StudioApp, args: &Args) {
     }
     if args.play_seconds > 0.0 {
         app.session.play();
-        let steps = (args.play_seconds * 60.0) as usize;
+        let steps = (args.play_seconds * crate::config::measurement().snapshot_hz as f32) as usize;
         for _ in 0..steps {
-            app.session.tick(1.0 / 60.0);
+            app.session
+                .tick(1.0 / crate::config::measurement().snapshot_hz);
         }
         app.frozen = true;
     }

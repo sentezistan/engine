@@ -287,7 +287,11 @@ impl Buffer {
             self.edit_lines(starts, |line| {
                 let ws = line.iter().take_while(|c| c.is_whitespace()).count();
                 if line.get(ws) == Some(&'-') && line.get(ws + 1) == Some(&'-') {
-                    let strip = if line.get(ws + 2) == Some(&' ') { 3 } else { 2 };
+                    let strip = if line.get(ws + 2) == Some(&' ') {
+                        "-- ".len()
+                    } else {
+                        "--".len()
+                    };
                     let mut keep: Vec<char> = line[..ws].to_vec();
                     keep.extend_from_slice(&line[ws + strip..]);
                     (line.len(), keep)

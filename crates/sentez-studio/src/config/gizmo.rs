@@ -2,16 +2,16 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct GizmoColors {
-    pub axis_x: [u8; 3],
-    pub axis_y: [u8; 3],
-    pub axis_z: [u8; 3],
-    pub hover: [u8; 3],
-    pub guide: [u8; 3],
-    pub pivot_ring: [u8; 3],
-    pub pivot_dot: [u8; 3],
-    pub readout_fill: [u8; 3],
-    pub readout_stroke: [u8; 3],
-    pub readout_text: [u8; 3],
+    pub axis_x: crate::config::Rgb,
+    pub axis_y: crate::config::Rgb,
+    pub axis_z: crate::config::Rgb,
+    pub hover: crate::config::Rgb,
+    pub guide: crate::config::Rgb,
+    pub pivot_ring: crate::config::Rgb,
+    pub pivot_dot: crate::config::Rgb,
+    pub readout_fill: crate::config::Rgb,
+    pub readout_stroke: crate::config::Rgb,
+    pub readout_text: crate::config::Rgb,
 }
 
 #[derive(Deserialize)]
@@ -85,7 +85,7 @@ pub struct GizmoConfig {
 embedded_toml!(gizmo, GizmoConfig, "../../../../data/config/gizmo.toml");
 
 impl GizmoColors {
-    pub fn axis(&self, axis: usize) -> [u8; 3] {
+    pub fn axis(&self, axis: usize) -> crate::config::Rgb {
         [self.axis_x, self.axis_y, self.axis_z][axis]
     }
 }

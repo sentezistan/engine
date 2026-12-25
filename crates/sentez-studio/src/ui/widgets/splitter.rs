@@ -7,14 +7,21 @@ use egui::{CursorIcon, Id, Rect, Sense, Stroke, Ui};
 pub fn column_splitter(ui: &mut Ui, id: Id, area: Rect, fraction: &mut f32) {
     let c = &config::theme().colors;
     let x = area.min.x + area.width() * *fraction;
-    let zone = Rect::from_x_y_ranges((x - 3.0)..=(x + 3.0), area.y_range());
+    let zone = Rect::from_x_y_ranges(
+        (x - crate::config::widget_metrics().splitter_half_width)
+            ..=(x + crate::config::widget_metrics().splitter_half_width),
+        area.y_range(),
+    );
     let resp = ui.interact(zone, id, Sense::drag());
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
     }
     if resp.dragged() {
         if let Some(p) = resp.interact_pointer_pos() {
-            *fraction = ((p.x - area.min.x) / area.width()).clamp(0.2, 0.8);
+            *fraction = ((p.x - area.min.x) / area.width()).clamp(
+                crate::config::widget_metrics().splitter_min,
+                crate::config::widget_metrics().splitter_max,
+            );
         }
     }
     let color = if resp.hovered() || resp.dragged() {

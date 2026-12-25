@@ -1,0 +1,34 @@
+#[derive(serde::Deserialize)]
+pub struct EditorDefaults {
+    pub idle_repaint_ms: u64,
+    pub max_frame_gap_seconds: f32,
+    pub layout_file: String,
+    pub window_title: String,
+    pub recent_limit: usize,
+    pub place_file: String,
+    pub project_dirs: Vec<String>,
+    pub completion_limit: usize,
+    pub subsequence_rank: u8,
+    pub keyword_rank: u8,
+    pub inference_depth: usize,
+    pub edit_merge_ms: u64,
+    pub insert_height: f32,
+}
+
+embedded_toml!(
+    editor_defaults,
+    EditorDefaults,
+    "../../../../data/config/editor_defaults.toml"
+);
+
+#[test]
+fn loads_editor_defaults() {
+    let d = editor_defaults();
+    assert!(d.completion_limit > 0 && d.recent_limit > 0);
+    for name in d.project_dirs.iter().chain([&d.place_file, &d.layout_file]) {
+        assert_eq!(
+            std::path::Path::new(name).file_name(),
+            Some(std::ffi::OsStr::new(name))
+        );
+    }
+}

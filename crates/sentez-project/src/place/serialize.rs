@@ -1,6 +1,49 @@
 use super::*;
 use std::collections::HashSet;
 
+/// Check the actual writer before treating load warnings as lossless.
+pub fn retains_source(dm: &DataModel, path: &Path) -> bool {
+    fn contains_nodes(original: Vec<Node>, mut written: Vec<Node>) -> bool {
+        if original.len() != written.len() {
+            return false;
+        }
+        for node in original.into_iter().rev() {
+            let Some(index) = written
+                .iter()
+                .rposition(|n| n.class == node.class && (node.key.is_none() || node.key == n.key))
+            else {
+                return false;
+            };
+            let saved = written.remove(index);
+            if !node
+                .props
+                .iter()
+                .all(|(k, v)| saved.props.get(k) == Some(v))
+                || node.attributes != saved.attributes
+                || node.tags.len() != saved.tags.len()
+                || !node.tags.iter().all(|t| saved.tags.contains(t))
+                || !contains_nodes(node.children, saved.children)
+            {
+                return false;
+            }
+        }
+        true
+    }
+    let Ok(source) = std::fs::read_to_string(path) else {
+        return false;
+    };
+    let Ok(output) = to_json(dm) else {
+        return false;
+    };
+    let (Ok(before), Ok(after)) = (
+        serde_json::from_str::<PlaceFile>(&source),
+        serde_json::from_str::<PlaceFile>(&output),
+    ) else {
+        return false;
+    };
+    before.metadata == after.metadata && contains_nodes(before.children, after.children)
+}
+
 pub(super) fn forest(dm: &DataModel, roots: &[InstanceId], place: bool) -> Vec<Node> {
     let ids: Vec<InstanceId> = roots
         .iter()

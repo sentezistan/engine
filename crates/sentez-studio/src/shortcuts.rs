@@ -97,7 +97,7 @@ impl Editor {
                 sentez_types::text::get("studio_shortcuts.search_actions_or_shortcuts"),
             ));
             egui::ScrollArea::vertical()
-                .max_height(340.)
+                .max_height(crate::config::panel_metrics().shortcut_list_height)
                 .show(ui, |ui| {
                     for (id, k) in draft.iter_mut() {
                         if !format!("{id} {k}")
@@ -108,8 +108,16 @@ impl Editor {
                         }
                         ui.push_id(id, |ui| {
                             ui.horizontal(|ui| {
-                                ui.add_sized([180., 22.], egui::Label::new(id));
-                                ui.add(egui::TextEdit::singleline(k).desired_width(115.));
+                                ui.add_sized(
+                                    [
+                                        crate::config::panel_metrics().shortcut_label_width,
+                                        crate::config::panel_metrics().shortcut_row_height,
+                                    ],
+                                    egui::Label::new(id),
+                                );
+                                ui.add(egui::TextEdit::singleline(k).desired_width(
+                                    crate::config::panel_metrics().shortcut_input_width,
+                                ));
                                 if ui.button("Clear").clicked() {
                                     k.clear()
                                 }

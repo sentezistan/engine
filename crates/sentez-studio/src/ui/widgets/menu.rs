@@ -3,10 +3,6 @@ use crate::config::{self, MenuItem};
 use crate::ui::{icons, rgb};
 use egui::{Align2, FontId, RichText, Sense, Ui};
 
-const ROW_HEIGHT: f32 = 22.0;
-const LABEL_X: f32 = 26.0;
-const SHORTCUT_GAP: f32 = 28.0;
-
 #[derive(Clone, Copy)]
 pub struct RowStyle {
     pub label_width: f32,
@@ -35,7 +31,13 @@ pub fn menu_row(
     } else {
         Sense::hover()
     };
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ROW_HEIGHT), sense);
+    let (rect, resp) = ui.allocate_exact_size(
+        egui::vec2(
+            ui.available_width(),
+            crate::config::widget_metrics().menu_row_height,
+        ),
+        sense,
+    );
     let painter = ui.painter();
     if enabled && resp.hovered() {
         painter.rect_filled(rect, 2.0, rgb(c.hover_bg));
@@ -43,18 +45,27 @@ pub fn menu_row(
     let color = if enabled {
         rgb(c.text)
     } else {
-        rgb(c.text_dim).gamma_multiply(0.8)
+        rgb(c.text_dim).gamma_multiply(crate::config::widget_metrics().menu_dim_opacity)
     };
     if checked {
         let icon = egui::Rect::from_center_size(
-            egui::pos2(rect.min.x + 12.0, rect.center().y),
-            egui::vec2(14.0, 14.0),
+            egui::pos2(
+                rect.min.x + crate::config::widget_metrics().menu_icon_x,
+                rect.center().y,
+            ),
+            egui::vec2(
+                crate::config::widget_metrics().menu_icon_side,
+                crate::config::widget_metrics().menu_icon_side,
+            ),
         );
         icons::paint(painter, icon, "check", color);
     }
     let font = FontId::proportional(config::theme().metrics.font_size);
     painter.text(
-        egui::pos2(rect.min.x + LABEL_X, rect.center().y),
+        egui::pos2(
+            rect.min.x + crate::config::widget_metrics().menu_label_x,
+            rect.center().y,
+        ),
         Align2::LEFT_CENTER,
         label,
         font.clone(),
@@ -63,7 +74,10 @@ pub fn menu_row(
     if !shortcut.is_empty() {
         painter.text(
             egui::pos2(
-                rect.min.x + LABEL_X + style.label_width + SHORTCUT_GAP,
+                rect.min.x
+                    + crate::config::widget_metrics().menu_label_x
+                    + style.label_width
+                    + crate::config::widget_metrics().menu_shortcut_gap,
                 rect.center().y,
             ),
             Align2::LEFT_CENTER,
@@ -78,11 +92,16 @@ pub fn menu_row(
 pub fn min_menu_width(label_width: f32, shortcut_width: f32) -> f32 {
     let m = config::theme().metrics.menu_min_width;
     let shortcut = if shortcut_width > 0.0 {
-        SHORTCUT_GAP + shortcut_width
+        crate::config::widget_metrics().menu_shortcut_gap + shortcut_width
     } else {
         0.0
     };
-    m.max(LABEL_X + label_width + shortcut + 14.0)
+    m.max(
+        crate::config::widget_metrics().menu_label_x
+            + label_width
+            + shortcut
+            + crate::config::widget_metrics().menu_end_padding,
+    )
 }
 
 pub fn menu_bar(ui: &mut Ui, state: ActionStateFn, title: &str) -> Option<String> {

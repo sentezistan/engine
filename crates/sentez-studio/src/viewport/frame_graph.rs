@@ -11,8 +11,8 @@ struct Config {
     max_ms: f32,
     target_ms: f32,
     idle_ms: f32,
-    line: [u8; 3],
-    threshold: [u8; 3],
+    line: crate::config::Rgb,
+    threshold: crate::config::Rgb,
     background_alpha: u8,
     stroke: f32,
     radius: f32,
@@ -62,7 +62,9 @@ impl Graph {
             r.left_top(),
             egui::vec2(
                 width + c.padding * 2.,
-                c.height + label.size().y + c.padding * 3.,
+                c.height
+                    + label.size().y
+                    + c.padding * crate::config::viewport_metrics().graph_padding_rows,
             ),
         );
         let graph = Rect::from_min_size(

@@ -12,9 +12,14 @@ pub fn swatch_picker(
     enabled: bool,
 ) -> Option<[f32; 3]> {
     let c = &config::theme().colors;
-    let side = rect.height().min(14.0);
+    let side = rect
+        .height()
+        .min(crate::config::widget_metrics().color_side);
     let sq = Rect::from_min_size(
-        egui::pos2(rect.min.x + 4.0, rect.center().y - side * 0.5),
+        egui::pos2(
+            rect.min.x + crate::config::widget_metrics().color_inset,
+            rect.center().y - side / 2.0,
+        ),
         Vec2::splat(side),
     );
     let sense = if enabled {
@@ -25,9 +30,9 @@ pub fn swatch_picker(
     let resp = ui.interact(sq.expand(2.0), id, sense);
     let fill = value.map_or(rgb(c.panel_alt), |v| {
         Color32::from_rgb(
-            (v[0] * 255.0).round() as u8,
-            (v[1] * 255.0).round() as u8,
-            (v[2] * 255.0).round() as u8,
+            (v[0] * f32::from(u8::MAX)).round() as u8,
+            (v[1] * f32::from(u8::MAX)).round() as u8,
+            (v[2] * f32::from(u8::MAX)).round() as u8,
         )
     });
     ui.painter().rect_filled(sq, 1.0, fill);
@@ -52,9 +57,9 @@ pub fn swatch_picker(
             let mut col = fill;
             if color_picker_color32(ui, &mut col, Alpha::Opaque) {
                 out = Some([
-                    col.r() as f32 / 255.0,
-                    col.g() as f32 / 255.0,
-                    col.b() as f32 / 255.0,
+                    col.r() as f32 / f32::from(u8::MAX),
+                    col.g() as f32 / f32::from(u8::MAX),
+                    col.b() as f32 / f32::from(u8::MAX),
                 ]);
             }
         },

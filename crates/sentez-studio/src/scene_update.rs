@@ -75,7 +75,7 @@ impl SceneCache {
 pub fn idle_cost_ms(dm: &DataModel, cache: &mut SceneCache) -> f32 {
     cache.refresh(dm);
     let started = Instant::now();
-    let runs = 1000;
+    let runs = crate::config::measurement().idle_samples;
     let mut rebuilt = false;
     for _ in 0..runs {
         rebuilt |= cache.refresh(dm);

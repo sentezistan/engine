@@ -136,7 +136,7 @@ impl Controls {
                         .any(|id| p.id == *id || dm.is_descendant_of(p.id, *id))
             }) {
                 let r = p.cframe.rotation;
-                let h = p.size.to_glam() * 0.5;
+                let h = p.size.to_glam() / 2.0;
                 let ext = r.x_axis.abs() * h.x + r.y_axis.abs() * h.y + r.z_axis.abs() * h.z;
                 let center = p.cframe.position.to_glam();
                 lo = lo.min(center - ext);
@@ -144,10 +144,10 @@ impl Controls {
             }
             if lo.is_finite() {
                 let angle =
-                    ((cam.fov_degrees.to_radians() * 0.5).tan() * (size.x / size.y).min(1.)).atan();
+                    ((cam.fov_degrees.to_radians() / 2.0).tan() * (size.x / size.y).min(1.)).atan();
                 self.velocity = Vec3::ZERO;
-                self.remaining = (lo + hi) * 0.5
-                    - cam.forward() * ((hi - lo).length() * 0.5 * c.margin / angle.sin() + c.near)
+                self.remaining = (lo + hi) / 2.0
+                    - cam.forward() * ((hi - lo).length() / 2.0 * c.margin / angle.sin() + c.near)
                     - cam.eye;
             }
         }

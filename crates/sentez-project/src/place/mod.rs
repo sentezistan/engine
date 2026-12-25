@@ -18,6 +18,7 @@ mod write;
 pub use read::from_json;
 pub use read::import_model;
 pub use read::load;
+pub use serialize::retains_source;
 pub use serialize::selection_to_json;
 pub use serialize::to_json;
 use write::readable;

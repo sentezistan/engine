@@ -27,7 +27,10 @@ impl Default for Args {
             home: false,
             open: None,
             screenshot: None,
-            size: (1280, 891),
+            size: (
+                crate::config::measurement().snapshot_width,
+                crate::config::measurement().snapshot_height,
+            ),
             pixels_per_point: 1.0,
             tab: None,
             expand: Vec::new(),

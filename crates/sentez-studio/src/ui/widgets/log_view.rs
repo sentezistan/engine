@@ -44,7 +44,7 @@ pub fn log_lines(
                 .x
         });
         painter.text(
-            rect.left_center() + egui::vec2(6.0, 0.0),
+            rect.left_center() + egui::vec2(crate::config::widget_metrics().log_stamp_x, 0.0),
             Align2::LEFT_CENTER,
             stamp,
             font.clone(),
@@ -56,7 +56,11 @@ pub fn log_lines(
             LogContext::Studio => sentez_types::names::Studio,
         };
         painter.text(
-            rect.left_center() + egui::vec2(16.0 + stamp_w, 0.0),
+            rect.left_center()
+                + egui::vec2(
+                    crate::config::widget_metrics().log_message_inset + stamp_w,
+                    0.0,
+                ),
             Align2::LEFT_CENTER,
             format!("{context:<7} {}", line.text),
             font.clone(),

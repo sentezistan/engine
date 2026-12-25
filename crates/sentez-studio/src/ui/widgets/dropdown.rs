@@ -30,7 +30,10 @@ pub fn dropdown(
         rgb(c.text_dim)
     };
     ui.painter().with_clip_rect(rect).text(
-        egui::pos2(rect.min.x + 6.0, rect.center().y),
+        egui::pos2(
+            rect.min.x + crate::config::widget_metrics().dropdown_text_x,
+            rect.center().y,
+        ),
         Align2::LEFT_CENTER,
         shown,
         font.clone(),
@@ -39,8 +42,11 @@ pub fn dropdown(
     icons::paint(
         ui.painter(),
         Rect::from_center_size(
-            egui::pos2(rect.max.x - 10.0, rect.center().y),
-            Vec2::splat(12.0),
+            egui::pos2(
+                rect.max.x - crate::config::widget_metrics().dropdown_arrow_inset,
+                rect.center().y,
+            ),
+            Vec2::splat(crate::config::widget_metrics().dropdown_arrow_size),
         ),
         "chevron-down",
         rgb(c.text_dim),
@@ -51,9 +57,12 @@ pub fn dropdown(
     }
     let mut chosen = None;
     egui::popup::popup_below_widget(ui, popup, &resp, PopupCloseBehavior::CloseOnClick, |ui| {
-        ui.set_min_width(rect.width().max(120.0));
+        ui.set_min_width(
+            rect.width()
+                .max(crate::config::widget_metrics().dropdown_min_width),
+        );
         egui::ScrollArea::vertical()
-            .max_height(260.0)
+            .max_height(crate::config::widget_metrics().dropdown_max_height)
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 for (i, name) in items.iter().enumerate() {
@@ -72,7 +81,10 @@ pub fn dropdown(
                         ui.painter().rect_filled(row, 0.0, rgb(f));
                     }
                     ui.painter().text(
-                        egui::pos2(row.min.x + 8.0, row.center().y),
+                        egui::pos2(
+                            row.min.x + crate::config::widget_metrics().dropdown_item_x,
+                            row.center().y,
+                        ),
                         Align2::LEFT_CENTER,
                         name,
                         font.clone(),

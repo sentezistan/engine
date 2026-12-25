@@ -2,21 +2,21 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct SyntaxColors {
-    pub keyword: [u8; 3],
-    pub builtin: [u8; 3],
-    pub string: [u8; 3],
-    pub number: [u8; 3],
-    pub comment: [u8; 3],
-    pub default: [u8; 3],
-    pub error: [u8; 3],
-    pub warning: [u8; 3],
-    pub function: [u8; 3],
-    pub property: [u8; 3],
-    pub match_bracket: [u8; 3],
-    pub current_line: [u8; 3],
-    pub selection: [u8; 3],
-    pub gutter: [u8; 3],
-    pub gutter_active: [u8; 3],
+    pub keyword: crate::config::Rgb,
+    pub builtin: crate::config::Rgb,
+    pub string: crate::config::Rgb,
+    pub number: crate::config::Rgb,
+    pub comment: crate::config::Rgb,
+    pub default: crate::config::Rgb,
+    pub error: crate::config::Rgb,
+    pub warning: crate::config::Rgb,
+    pub function: crate::config::Rgb,
+    pub property: crate::config::Rgb,
+    pub match_bracket: crate::config::Rgb,
+    pub current_line: crate::config::Rgb,
+    pub selection: crate::config::Rgb,
+    pub gutter: crate::config::Rgb,
+    pub gutter_active: crate::config::Rgb,
 }
 
 #[derive(Deserialize)]

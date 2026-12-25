@@ -1,0 +1,13 @@
+idle_repaint_ms = 500
+max_frame_gap_seconds = 0.25
+layout_file = "layout.json"
+window_title = "Sentez Engine Studio"
+recent_limit = 15
+place_file = "game.snplace"
+project_dirs = ["assets", "scripts", ".sentez"]
+completion_limit = 5000
+subsequence_rank = 3
+keyword_rank = 3
+inference_depth = 4
+edit_merge_ms = 600
+insert_height = 4.0

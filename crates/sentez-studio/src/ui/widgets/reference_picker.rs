@@ -30,7 +30,10 @@ pub fn reference_picker(
     .constrain_to(ctx.screen_rect())
     .collapsible(false)
     .resizable(true)
-    .default_size([360.0, 420.0])
+    .default_size([
+        crate::config::widget_metrics().reference_width,
+        crate::config::widget_metrics().reference_height,
+    ])
     .show(ctx, |ui| {
         ui.add(
             TextEdit::singleline(query)

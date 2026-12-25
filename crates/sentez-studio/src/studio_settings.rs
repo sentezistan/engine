@@ -108,7 +108,14 @@ impl Preferences {
             ] {
                 ui.horizontal(|ui| {
                     ui.label(label);
-                    ui.add(egui::DragValue::new(v).speed(0.05).range(0.01..=360.));
+                    ui.add(
+                        egui::DragValue::new(v)
+                            .speed(crate::config::panel_metrics().preference_speed)
+                            .range(
+                                crate::config::panel_metrics().preference_min
+                                    ..=crate::config::panel_metrics().preference_max,
+                            ),
+                    );
                 });
             }
         }

@@ -34,7 +34,9 @@ impl EditorSession {
         self.dirty = true;
         let merge = match (&merge_key, &self.last_edit) {
             (Some(k), Some((lk, t))) => {
-                k == lk && now.saturating_duration_since(*t).as_millis() < 600
+                k == lk
+                    && now.saturating_duration_since(*t).as_millis()
+                        < u128::from(crate::config::editor_defaults().edit_merge_ms)
             }
             _ => false,
         };

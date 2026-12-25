@@ -4,7 +4,10 @@ use egui::{Align2, FontId, Rect, Response, Sense, Stroke, Ui, Vec2};
 
 pub fn property_text(ui: &mut Ui, rect: Rect, text: &str, color: egui::Color32) {
     ui.painter().with_clip_rect(rect).text(
-        egui::pos2(rect.min.x + 6.0, rect.center().y),
+        egui::pos2(
+            rect.min.x + crate::config::widget_metrics().property_label_x,
+            rect.center().y,
+        ),
         Align2::LEFT_CENTER,
         text,
         FontId::proportional(config::theme().metrics.properties_font_size),
@@ -55,8 +58,11 @@ pub fn property_row(
     let name_rect = Rect::from_min_max(rect.min, egui::pos2(x, rect.max.y));
     let indent = m.property_indent - m.tab_gap + depth as f32 * m.indent;
     let reset_rect = Rect::from_center_size(
-        egui::pos2(rect.min.x + 10.0, rect.center().y),
-        Vec2::splat(13.0),
+        egui::pos2(
+            rect.min.x + crate::config::widget_metrics().property_arrow_x,
+            rect.center().y,
+        ),
+        Vec2::splat(crate::config::widget_metrics().property_icon_side),
     );
     let reset = can_reset.then(|| {
         ui.interact(
@@ -83,7 +89,7 @@ pub fn property_row(
             ui.painter(),
             Rect::from_center_size(
                 egui::pos2(rect.min.x + indent + 2.0, rect.center().y),
-                Vec2::splat(12.0),
+                Vec2::splat(crate::config::widget_metrics().property_arrow_side),
             ),
             if open {
                 "chevron-down"

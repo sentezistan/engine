@@ -190,7 +190,7 @@ impl Picker {
         let templates = sentez_project::templates::builtin();
         if self.home {
             self.cards(ui, &templates);
-            ui.add_space(20.);
+            ui.add_space(crate::config::panel_metrics().picker_gap);
         } else if !save {
             ui.heading(sentez_types::text::get("studio_template_picker.templates"));
             for (i, t) in templates.iter().enumerate() {
@@ -244,10 +244,43 @@ impl Picker {
     }
 }
 #[test]
+fn preserved_content_survives_overwrite() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("preserved.snplace");
+    let original = br#"{"format":"sentez-engine-place","version":1,"api_version":"test","children":[{"class":"Folder","props":{"FutureValue":{"String":"kept"}},"children":[{"class":"FutureParent","children":[{"class":"Part"}]}]}]}"#;
+    std::fs::write(&source, original).unwrap();
+    let mut s = empty();
+    s.open(source.clone());
+    assert!(!s.recovery.as_ref().unwrap().visible);
+    assert!(s
+        .log
+        .lines()
+        .iter()
+        .any(|line| line.kind == sentez_luau::LogKind::Warning));
+    s.save_selection_to(source.clone());
+    assert_eq!(std::fs::read(&source).unwrap(), original);
+    s.save_to(source.clone()).unwrap();
+    let (back, warnings) =
+        sentez_project::place::load(sentez_reflection::embedded(), &source).unwrap();
+    assert_eq!(warnings.len(), 2);
+    let folder = back.instance(back.children(back.root())[0]).unwrap();
+    assert_eq!(
+        folder.preserved.props["FutureValue"],
+        sentez_types::Variant::String("kept".into())
+    );
+    assert!(folder.preserved.nodes[0].contains("Part"));
+    let mut dm = s.dm.borrow_mut();
+    let owner = dm.children(dm.root())[0];
+    dm.destroy(owner);
+    drop(dm);
+    assert!(s.save_to(source).is_err());
+}
+
+#[test]
 fn recovery_preserves_source_and_allows_copy() {
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("original.snplace");
-    let original = br#"{"format":"sentez-engine-place","version":1,"api_version":"test","children":[{"class":"FutureParent","children":[{"class":"Part"}]}]}"#;
+    let original = br#"{"format":"sentez-engine-place","version":1,"api_version":"test","children":[{"class":"FutureParent","children":[{"class":"Part"}]},{"class":"Folder","props":{"Parent":{"String":"invalid"}}}]}"#;
     std::fs::write(&source, original).unwrap();
     for picker in [true, false] {
         let mut s = empty();
@@ -273,8 +306,12 @@ fn recovery_preserves_source_and_allows_copy() {
         assert_eq!(std::fs::read(&source).unwrap(), original);
         // The copy still holds the unsupported content, so it is reported again.
         s.open(copy);
-        let report = &s.recovery.as_ref().unwrap().report;
-        assert!(report[0].contains("FutureParent") && report[0].contains("Part"));
+        let (_, warnings) =
+            sentez_project::place::load(sentez_reflection::embedded(), s.path.as_ref().unwrap())
+                .unwrap();
+        assert!(warnings
+            .iter()
+            .any(|w| w.contains("FutureParent") && w.contains("Part")));
     }
 }
 

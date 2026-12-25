@@ -85,9 +85,10 @@ impl TransformTool {
                     &s.snap,
                     shift,
                     &self.near,
-                    starts
-                        .first()
-                        .map_or(0., |a| view.world_per_px(a.xf.position) * 6.),
+                    starts.first().map_or(0., |a| {
+                        view.world_per_px(a.xf.position)
+                            * crate::config::viewport_metrics().snap_distance_px
+                    }),
                 ) {
                     write_updates(s, Tool::Move, self.serial, &u)
                 }
@@ -136,7 +137,8 @@ impl TransformTool {
                         if shift {
                             0.
                         } else {
-                            view.world_per_px(d.frame.origin) * 6.
+                            view.world_per_px(d.frame.origin)
+                                * crate::config::viewport_metrics().snap_distance_px
                         },
                     );
                 }

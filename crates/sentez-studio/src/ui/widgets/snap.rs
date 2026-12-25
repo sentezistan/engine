@@ -40,7 +40,7 @@ fn pivot_button(ui: &mut Ui, pivot: &mut Pivot) {
         &resp,
         egui::PopupCloseBehavior::CloseOnClick,
         |ui| {
-            ui.set_min_width(110.0);
+            ui.set_min_width(crate::config::widget_metrics().snap_min_width);
             for p in Pivot::ALL {
                 if ui.selectable_label(*pivot == p, p.label()).clicked() {
                     *pivot = p;
@@ -62,19 +62,42 @@ fn step_row(
     id: &str,
 ) {
     let c = &config::theme().colors;
-    let check = Rect::from_min_size(top.min + Vec2::new(2.0, 4.0), Vec2::new(14.0, 14.0));
+    let check = Rect::from_min_size(
+        top.min + Vec2::new(2.0, crate::config::widget_metrics().snap_icon_y),
+        Vec2::new(
+            crate::config::widget_metrics().snap_icon_side,
+            crate::config::widget_metrics().snap_icon_side,
+        ),
+    );
     let state = if *on { CheckState::On } else { CheckState::Off };
     if checkbox(ui, check, state, true).clicked() {
         *on = !*on;
     }
     icons::paint(
         ui.painter(),
-        Rect::from_min_size(top.min + Vec2::new(20.0, 4.0), Vec2::splat(14.0)),
+        Rect::from_min_size(
+            top.min
+                + Vec2::new(
+                    crate::config::widget_metrics().snap_icon_x,
+                    crate::config::widget_metrics().snap_icon_y,
+                ),
+            Vec2::splat(crate::config::widget_metrics().snap_icon_side),
+        ),
         icon,
         rgb(c.text_dim),
     );
-    let field = Rect::from_min_size(top.min + Vec2::new(38.0, 2.0), Vec2::new(64.0, 18.0));
-    ui.painter().rect_filled(field, 3.0, rgb(c.panel_alt));
+    let field = Rect::from_min_size(
+        top.min + Vec2::new(crate::config::widget_metrics().snap_field_x, 2.0),
+        Vec2::new(
+            crate::config::widget_metrics().snap_field_width,
+            crate::config::widget_metrics().snap_field_height,
+        ),
+    );
+    ui.painter().rect_filled(
+        field,
+        crate::config::widget_metrics().snap_radius,
+        rgb(c.panel_alt),
+    );
     let text = format!("{:.*}{}", decimals, value, suffix);
     match cell(ui, ui.id().with(id), field, &text, rgb(c.text), true, true) {
         CellEvent::Commit(t) => {
@@ -83,7 +106,13 @@ fn step_row(
             }
         }
         CellEvent::Scrub(dx) => {
-            *value = ((*value + dx * 0.05 * (*value).max(0.1)).max(0.01) * 100.0).round() / 100.0;
+            *value = ((*value
+                + dx * crate::config::widget_metrics().snap_speed
+                    * (*value).max(crate::config::widget_metrics().snap_scale_floor))
+            .max(crate::config::widget_metrics().snap_min)
+                * crate::config::widget_metrics().snap_rounding_factor)
+                .round()
+                / crate::config::widget_metrics().snap_rounding_factor;
         }
         CellEvent::Idle => {}
     }
@@ -93,13 +122,19 @@ pub fn snap_widget(ui: &mut Ui, controls: &mut RibbonControls) {
     let cfg = &config::ribbon().snap;
     pivot_button(ui, controls.pivot);
     let (rect, _) = ui.allocate_exact_size(
-        Vec2::new(108.0, config::theme().metrics.ribbon_button_height),
+        Vec2::new(
+            crate::config::widget_metrics().snap_width,
+            config::theme().metrics.ribbon_button_height,
+        ),
         Sense::hover(),
     );
     let row = |n: f32| {
         Rect::from_min_size(
-            rect.min + Vec2::new(0.0, 2.0 + n * 23.0),
-            Vec2::new(108.0, 22.0),
+            rect.min + Vec2::new(0.0, 2.0 + n * crate::config::widget_metrics().snap_stride),
+            Vec2::new(
+                crate::config::widget_metrics().snap_width,
+                crate::config::widget_metrics().snap_row_height,
+            ),
         )
     };
     let snap = &mut *controls.snap;

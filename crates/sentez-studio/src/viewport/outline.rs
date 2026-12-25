@@ -34,7 +34,7 @@ impl Bounds {
         Self {
             center: p.cframe.position.to_glam(),
             axes: p.cframe.rotation,
-            half: p.size.to_glam() * 0.5,
+            half: p.size.to_glam() / 2.0,
         }
     }
     fn union(parts: &[Self]) -> Self {
@@ -48,8 +48,8 @@ impl Bounds {
             hi = hi.max(p.center + e);
         }
         Self {
-            center: (lo + hi) * 0.5,
-            half: (hi - lo) * 0.5,
+            center: (lo + hi) / 2.0,
+            half: (hi - lo) / 2.0,
             axes: Mat3::IDENTITY,
         }
     }

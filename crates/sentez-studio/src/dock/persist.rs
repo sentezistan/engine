@@ -3,8 +3,6 @@ use crate::config;
 use egui_dock::DockState;
 use std::path::PathBuf;
 
-const FILE_NAME: &str = "layout.json";
-
 /// Layout text without script tabs; `None` when serialisation fails.
 pub fn serialize(state: &DockState<DockTab>) -> Option<String> {
     let persistent = state.filter_tabs(|t| !matches!(t, DockTab::Script(_)));
@@ -83,7 +81,7 @@ pub fn config_dir() -> Option<PathBuf> {
 }
 
 pub(super) fn path() -> Option<PathBuf> {
-    config_dir().map(|d| d.join(FILE_NAME))
+    config_dir().map(|d| d.join(&crate::config::editor_defaults().layout_file))
 }
 
 pub fn save(text: &str) -> std::io::Result<()> {

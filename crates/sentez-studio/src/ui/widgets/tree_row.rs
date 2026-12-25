@@ -7,7 +7,7 @@ pub struct TreeRowSpec<'a> {
     pub id: InstanceId,
     pub label: &'a str,
     pub icon: &'a str,
-    pub icon_color: [u8; 3],
+    pub icon_color: crate::config::Rgb,
     pub depth: usize,
     pub has_children: bool,
     pub open: bool,
@@ -38,8 +38,16 @@ pub fn tree_row(ui: &mut Ui, spec: &TreeRowSpec) -> TreeRowResponse {
     } else if response.hovered() && !spec.dragging {
         painter.rect_filled(rect, 0.0, rgb(c.hover_bg));
     }
-    let x = rect.min.x + 4.0 + spec.depth as f32 * config::explorer().indent;
-    let arrow = Rect::from_min_size(egui::pos2(x, rect.min.y), Vec2::new(14.0, rect.height()));
+    let x = rect.min.x
+        + crate::config::widget_metrics().tree_padding
+        + spec.depth as f32 * config::explorer().indent;
+    let arrow = Rect::from_min_size(
+        egui::pos2(x, rect.min.y),
+        Vec2::new(
+            crate::config::widget_metrics().tree_arrow_width,
+            rect.height(),
+        ),
+    );
     if spec.has_children {
         icons::paint(
             &painter,
@@ -53,11 +61,14 @@ pub fn tree_row(ui: &mut Ui, spec: &TreeRowSpec) -> TreeRowResponse {
         );
     }
     let icon_rect = Rect::from_center_size(
-        egui::pos2(x + 14.0 + m.explorer_icon_size / 2.0, rect.center().y),
+        egui::pos2(
+            x + crate::config::widget_metrics().tree_arrow_width + m.explorer_icon_size / 2.0,
+            rect.center().y,
+        ),
         Vec2::splat(m.explorer_icon_size),
     );
     icons::paint(&painter, icon_rect, spec.icon, rgb(spec.icon_color));
-    let text_x = icon_rect.max.x + 4.0;
+    let text_x = icon_rect.max.x + crate::config::widget_metrics().tree_padding;
     let font = FontId::proportional(m.explorer_font_size);
     if !spec.renaming {
         painter.text(
@@ -73,8 +84,12 @@ pub fn tree_row(ui: &mut Ui, spec: &TreeRowSpec) -> TreeRowResponse {
             .size()
             .x
     });
-    let plus_x = (text_x + name_w + 14.0).min(rect.max.x - 10.0);
-    let plus = Rect::from_center_size(egui::pos2(plus_x, rect.center().y), Vec2::splat(16.0));
+    let plus_x = (text_x + name_w + crate::config::widget_metrics().tree_add_gap)
+        .min(rect.max.x - crate::config::widget_metrics().tree_add_inset);
+    let plus = Rect::from_center_size(
+        egui::pos2(plus_x, rect.center().y),
+        Vec2::splat(crate::config::widget_metrics().tree_add_side),
+    );
     let hot = ui.rect_contains_pointer(rect) && !spec.dragging && !spec.renaming;
     let insert = hot.then(|| {
         ui.interact(
@@ -85,7 +100,11 @@ pub fn tree_row(ui: &mut Ui, spec: &TreeRowSpec) -> TreeRowResponse {
     });
     if let Some(r) = &insert {
         if r.hovered() {
-            painter.rect_filled(plus.expand(1.0), 3.0, rgb(c.panel_alt));
+            painter.rect_filled(
+                plus.expand(1.0),
+                crate::config::widget_metrics().tree_add_radius,
+                rgb(c.panel_alt),
+            );
         }
         icons::paint(
             &painter,

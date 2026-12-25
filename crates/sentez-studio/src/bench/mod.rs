@@ -19,9 +19,12 @@ pub struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
-            sizes: vec![100, 10_000, 50_000],
-            frames: 20,
-            size: (1280, 720),
+            sizes: crate::config::measurement().part_counts.clone(),
+            frames: crate::config::measurement().frames,
+            size: (
+                crate::config::measurement().width,
+                crate::config::measurement().height,
+            ),
             gpu: true,
         }
     }
@@ -51,11 +54,17 @@ fn ms(since: Instant) -> f32 {
 }
 
 fn camera_for(parts: usize, frame: usize) -> Camera {
-    let extent = scene::grid_side(parts) as f32 * 6.0;
+    let extent = scene::grid_side(parts) as f32 * crate::config::measurement().spacing;
     Camera {
-        eye: sentez_types::glam::Vec3::new(0.0, extent * 0.45 + 20.0, extent * 0.5 + 30.0),
-        yaw: (frame as f32 * 0.02).sin() * 0.3,
-        pitch: -0.5,
+        eye: sentez_types::glam::Vec3::new(
+            0.0,
+            extent * crate::config::measurement().eye_height_ratio
+                + crate::config::measurement().eye_height_offset,
+            extent / 2.0 + crate::config::measurement().eye_depth_offset,
+        ),
+        yaw: (frame as f32 * crate::config::measurement().yaw_frequency).sin()
+            * crate::config::measurement().yaw_amplitude,
+        pitch: -crate::config::measurement().pitch_magnitude,
         ..Camera::default()
     }
 }
@@ -66,9 +75,9 @@ fn physics(dm: &mut DataModel, frames: usize) -> (f32, f32) {
     world.sync(dm);
     let sync = ms(started);
     let mut steps = Vec::new();
-    for _ in 0..frames.min(20) {
+    for _ in 0..frames.min(crate::config::measurement().physics_frame_limit) {
         let t = Instant::now();
-        world.step(dm, 1.0 / 60.0);
+        world.step(dm, 1.0 / crate::config::measurement().physics_hz);
         steps.push(ms(t));
     }
     (sync, mean(&steps))
@@ -82,10 +91,10 @@ pub fn measure(parts: usize, gpu: &mut Option<Headless>, o: &Options) -> Row {
     };
     let t = Instant::now();
     let mut extracted = sentez_render::extract(&dm);
-    for _ in 0..4 {
+    for _ in 1..crate::config::measurement().extraction_samples {
         extracted = sentez_render::extract(&dm);
     }
-    row.extract_ms = ms(t) / 5.0;
+    row.extract_ms = ms(t) / crate::config::measurement().extraction_samples as f32;
     row.idle_update_ms =
         crate::scene_update::idle_cost_ms(&dm, &mut crate::scene_update::SceneCache::default());
     if let Some(h) = gpu {

@@ -12,12 +12,15 @@ macro_rules! embedded_toml {
 }
 
 mod class_icons;
+mod editor_defaults;
 mod explorer;
 mod gizmo;
 mod icon_colors;
 mod insertables;
 mod layout;
+mod measurement;
 mod menus;
+mod panel_metrics;
 mod properties;
 mod property_editors;
 mod ribbon;
@@ -30,14 +33,19 @@ mod theme;
 mod ui_text;
 #[cfg(test)]
 mod validate;
+mod viewport_metrics;
+mod widget_metrics;
 
 pub use class_icons::class_icon;
+pub use editor_defaults::editor_defaults;
 pub use explorer::explorer;
 pub use gizmo::gizmo;
 pub use icon_colors::ribbon_icon_color;
 pub use insertables::{insert_rules, insertables};
 pub use layout::{layout, recovery_labels, PanelSpec};
+pub use measurement::measurement;
 pub use menus::{menus, MenuItem};
+pub use panel_metrics::panel_metrics;
 pub use properties::properties_layout;
 pub use property_editors::property_editors;
 pub use ribbon::ribbon;
@@ -48,6 +56,8 @@ pub use shortcuts::extra_shortcuts;
 pub use syntax::{syntax, SyntaxColors};
 pub use theme::theme;
 pub use ui_text::ui_text;
+pub use viewport_metrics::viewport_metrics;
+pub use widget_metrics::widget_metrics;
 
 #[cfg(test)]
 pub use class_icons::all_icon_names;

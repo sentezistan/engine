@@ -40,7 +40,10 @@ pub fn build(parts: &[PartXf], pivot: Pivot, tool: Tool, view: &View) -> Vec<Han
 fn arrows(out: &mut Vec<HandleShape>, f: &Frame, tool: Tool, axis: usize, wpp: f32, view: &View) {
     let g = config::gizmo();
     let (gap, len) = if tool == Tool::Move {
-        (g.move_tool.gap_px, g.move_tool.arrow_px * 0.55)
+        (
+            g.move_tool.gap_px,
+            g.move_tool.arrow_px * crate::config::viewport_metrics().arrow_scale,
+        )
     } else {
         (g.scale.gap_px, g.scale.handle_px)
     };

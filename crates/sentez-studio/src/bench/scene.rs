@@ -3,8 +3,6 @@
 use sentez_dom::DataModel;
 use sentez_types::{CFrame, Color3, EnumValue, Variant, Vector3};
 
-const SPACING: f32 = 6.0;
-
 fn enum_item(dm: &DataModel, enum_name: &str, item: &str) -> Option<Variant> {
     let value = dm.db().enum_info(enum_name)?.by_name(item)?.value;
     Some(Variant::Enum(EnumValue::new(enum_name, value)))
@@ -25,7 +23,7 @@ pub fn build(parts: usize) -> DataModel {
             )
         });
     let side = grid_side(parts);
-    let half = side as f32 * SPACING * 0.5;
+    let half = side as f32 * crate::config::measurement().spacing / 2.0;
     let neon = enum_item(&dm, sentez_types::names::Material, "Neon");
     let glass = enum_item(&dm, sentez_types::names::Material, "Glass");
     let brick = enum_item(&dm, sentez_types::names::Material, "Brick");
@@ -46,7 +44,11 @@ pub fn build(parts: usize) -> DataModel {
         &mut dm,
         floor,
         sentez_types::names::Size,
-        Variant::Vector3(Vector3::new(half * 2.0 + 40.0, 2.0, half * 2.0 + 40.0)),
+        Variant::Vector3(Vector3::new(
+            half * 2.0 + crate::config::measurement().floor_padding,
+            2.0,
+            half * 2.0 + crate::config::measurement().floor_padding,
+        )),
     );
     set(
         &mut dm,
@@ -60,11 +62,13 @@ pub fn build(parts: usize) -> DataModel {
             .create(sentez_types::names::Part)
             .expect(sentez_types::names::Part);
         let (gx, gz) = ((i % side) as f32, (i / side) as f32);
-        let height = 2.0 + (i % 5) as f32;
+        let height = 2.0 + (i % crate::config::measurement().height_levels) as f32;
         let position = Vector3::new(
-            gx * SPACING - half,
+            gx * crate::config::measurement().spacing - half,
             height,
-            gz * SPACING - half - side as f32 * SPACING * 0.5,
+            gz * crate::config::measurement().spacing
+                - half
+                - side as f32 * crate::config::measurement().spacing / 2.0,
         );
         set(
             &mut dm,
@@ -76,22 +80,35 @@ pub fn build(parts: usize) -> DataModel {
             &mut dm,
             id,
             sentez_types::names::Size,
-            Variant::Vector3(Vector3::new(4.0, 4.0, 4.0)),
+            Variant::Vector3(Vector3::new(
+                crate::config::measurement().part_edge,
+                crate::config::measurement().part_edge,
+                crate::config::measurement().part_edge,
+            )),
         );
-        let shade = 0.3 + (i % 7) as f32 * 0.08;
+        let shade = crate::config::measurement().shade_base
+            + (i % crate::config::measurement().shade_count) as f32
+                * crate::config::measurement().shade_step;
         set(
             &mut dm,
             id,
             sentez_types::names::Color,
-            Variant::Color3(Color3::new(shade, 0.5, 1.0 - shade)),
+            Variant::Color3(Color3::new(
+                shade,
+                crate::config::measurement().green,
+                1.0 - shade,
+            )),
         );
         set(
             &mut dm,
             id,
             sentez_types::names::Anchored,
-            Variant::Bool(i % 10 != 3),
+            Variant::Bool(
+                i % crate::config::measurement().anchor_period
+                    != crate::config::measurement().free_slot,
+            ),
         );
-        match i % 50 {
+        match i % crate::config::measurement().material_period {
             0 => {
                 if let Some(m) = &neon {
                     set(&mut dm, id, sentez_types::names::Material, m.clone());
@@ -105,23 +122,23 @@ pub fn build(parts: usize) -> DataModel {
                     &mut dm,
                     id,
                     sentez_types::names::Transparency,
-                    Variant::Float(0.5),
+                    Variant::Float(crate::config::measurement().glass_transparency),
                 );
             }
             2 => set(
                 &mut dm,
                 id,
                 sentez_types::names::Transparency,
-                Variant::Float(0.3),
+                Variant::Float(crate::config::measurement().part_transparency),
             ),
-            3 | 4 => {
+            slot if crate::config::measurement().brick_slots.contains(&slot) => {
                 if let Some(m) = &brick {
                     set(&mut dm, id, sentez_types::names::Material, m.clone());
                 }
             }
             _ => {}
         }
-        if i % 10 == 5 {
+        if i % crate::config::measurement().shape_period == crate::config::measurement().ball_slot {
             if let Some(b) = &ball {
                 set(&mut dm, id, sentez_types::names::Shape, b.clone());
             }

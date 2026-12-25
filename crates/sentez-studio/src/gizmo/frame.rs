@@ -21,7 +21,7 @@ fn aabb(parts: &[PartXf]) -> (Vec3, Vec3) {
     let mut lo = Vec3::splat(f32::INFINITY);
     let mut hi = Vec3::splat(f32::NEG_INFINITY);
     for p in parts {
-        let h = p.size * 0.5;
+        let h = p.size / 2.0;
         let r = p.rotation;
         let ext = Vec3::new(
             r.x_axis.x.abs() * h.x + r.y_axis.x.abs() * h.y + r.z_axis.x.abs() * h.z,
@@ -38,14 +38,14 @@ fn aabb(parts: &[PartXf]) -> (Vec3, Vec3) {
 pub fn frame(parts: &[PartXf], pivot: Pivot, tool: Tool) -> Option<Frame> {
     let first = parts.first()?;
     let (lo, hi) = aabb(parts);
-    let bounds_half = (hi - lo) * 0.5;
+    let bounds_half = (hi - lo) / 2.0;
     let single_scale = tool == Tool::Scale && parts.len() == 1;
     Some(match pivot {
         Pivot::Local => Frame {
             origin: first.position,
             axes: first.rotation,
             half: if parts.len() == 1 {
-                first.size * 0.5
+                first.size / 2.0
             } else {
                 bounds_half
             },
@@ -53,7 +53,7 @@ pub fn frame(parts: &[PartXf], pivot: Pivot, tool: Tool) -> Option<Frame> {
         _ if single_scale => Frame {
             origin: first.position,
             axes: first.rotation,
-            half: first.size * 0.5,
+            half: first.size / 2.0,
         },
         Pivot::Selection => Frame {
             origin: first.position,
@@ -61,7 +61,7 @@ pub fn frame(parts: &[PartXf], pivot: Pivot, tool: Tool) -> Option<Frame> {
             half: (hi - first.position).abs().max((lo - first.position).abs()),
         },
         _ => Frame {
-            origin: (lo + hi) * 0.5,
+            origin: (lo + hi) / 2.0,
             axes: Mat3::IDENTITY,
             half: bounds_half,
         },

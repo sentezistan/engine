@@ -11,7 +11,7 @@ pub struct SliderSpec {
 }
 
 fn default_step() -> f64 {
-    0.01
+    crate::config::panel_metrics().slider_step
 }
 
 #[derive(Deserialize)]

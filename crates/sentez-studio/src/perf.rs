@@ -10,7 +10,7 @@ impl Ema {
     pub fn push(&mut self, v: f32) {
         self.0 = Some(match self.0 {
             None => v,
-            Some(old) => old + (v - old) * 0.1,
+            Some(old) => old + (v - old) * crate::config::measurement().smoothing,
         });
     }
 
@@ -48,8 +48,8 @@ fn line(text: String) -> Line {
 
 fn count(n: u64) -> String {
     match n {
-        0..=9_999 => n.to_string(),
-        10_000..=999_999 => format!("{:.1}k", n as f64 / 1e3),
+        n if n < crate::config::measurement().compact_from => n.to_string(),
+        n if n < 1_000_000 => format!("{:.1}k", n as f64 / 1e3),
         _ => format!("{:.2}M", n as f64 / 1e6),
     }
 }

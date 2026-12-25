@@ -1,7 +1,7 @@
 use crate::config;
 use egui::{Color32, Margin, Rounding, Stroke};
 
-pub fn rgb(c: [u8; 3]) -> Color32 {
+pub fn rgb(c: crate::config::Rgb) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
 }
 
