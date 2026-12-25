@@ -112,6 +112,7 @@ impl GpuRenderer {
     ) -> Self {
         let res = Resources::new(&device, &queue);
         let skin = SkinStore::new(&device, &res.layouts.skin);
+        let surfaces = SurfaceStore::new(&device);
         let quality = QualityBound::new(&device, &res, level, max_msaa);
         let timer = GpuTimer::new(&device, &queue);
         Self {
@@ -122,7 +123,7 @@ impl GpuRenderer {
             stats: FrameStats::default(),
             res,
             skin,
-            surfaces: SurfaceStore::new(&device),
+            surfaces,
             quality,
             targets: None,
             generation: 0,
