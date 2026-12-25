@@ -168,12 +168,6 @@ value = '3'
 reason = "Fourth component index in the formatted tuple."
 
 [[allow]]
-file = "crates/sentez-studio/src/template_picker/home.rs"
-kind = "numeric literal"
-value = '3'
-reason = "Fixed cardinality of the Home tab label array."
-
-[[allow]]
 file = "crates/sentez-studio/src/ui/widgets/status_bar.rs"
 kind = "numeric literal"
 value = '3'

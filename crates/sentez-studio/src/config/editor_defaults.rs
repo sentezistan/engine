@@ -6,6 +6,9 @@ pub struct EditorDefaults {
     pub window_title: String,
     pub recent_limit: usize,
     pub place_file: String,
+    pub projects_directory: String,
+    #[cfg(not(windows))]
+    pub documents_fallback: String,
     pub project_dirs: Vec<String>,
     pub completion_limit: usize,
     pub subsequence_rank: u8,
@@ -26,6 +29,9 @@ embedded_toml!(
 #[test]
 fn loads_editor_defaults() {
     let d = editor_defaults();
+    assert!(std::path::Path::new(&d.projects_directory)
+        .components()
+        .all(|c| matches!(c, std::path::Component::Normal(_))));
     assert!(d.autosave_seconds > 0 && !d.autosave_suffix.is_empty());
     assert!(d.completion_limit > 0 && d.recent_limit > 0);
     for name in d.project_dirs.iter().chain([&d.place_file, &d.layout_file]) {

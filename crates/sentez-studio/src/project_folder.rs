@@ -1,4 +1,6 @@
 use sentez_dom::DataModel;
+mod library;
+pub use library::{library_root, projects};
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -60,7 +62,9 @@ pub fn create(
     if name.is_empty()
         || name == "."
         || name == ".."
-        || name.contains(['/', '\\', ':'])
+        || name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+        || name.ends_with('.')
+        || name.chars().any(char::is_control)
         || !parent.is_dir()
     {
         return Err(io::Error::other(sentez_types::text::get(

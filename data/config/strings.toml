@@ -211,7 +211,7 @@
 "studio_play.play_stopped" = "Play stopped"
 "studio_play.run_started" = "Run started"
 "studio_project_folder.choose_a_location_outside" = "Choose a location outside the source data folders"
-"studio_project_folder.choose_a_parent_folder" = "Choose a parent folder and a valid project name"
+"studio_project_folder.choose_a_parent_folder" = "Enter a valid project name."
 "studio_project_folder.incomplete_or_unsupported_sentez" = "Incomplete or unsupported Sentez project"
 "studio_project_folder.unsupported_link_in_project" = "Unsupported link in project"
 "studio_properties.clear_filter" = "Clear filter"

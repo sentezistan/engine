@@ -1,4 +1,5 @@
 mod home;
+mod preview;
 use crate::{project_folder as folder, session::EditorSession};
 use std::path::PathBuf;
 pub fn empty() -> EditorSession {
@@ -15,11 +16,11 @@ pub struct Picker {
     mode: String,
     confirmed: bool,
     name: String,
-    parent: PathBuf,
+    creating: bool,
+    query: String,
     template: usize,
     error: String,
-    page: usize,
-    previews: Vec<egui::TextureHandle>,
+    previews: preview::Previews,
     history: Option<Vec<PathBuf>>,
 }
 fn history_file() -> Option<PathBuf> {
@@ -34,6 +35,7 @@ impl Picker {
         *self = Self {
             open: true,
             mode: id.into(),
+            creating: id != "file.recent",
             ..Default::default()
         };
         if s.is_playing() {
@@ -71,6 +73,7 @@ impl Picker {
         } else if self.open {
             let mut visible = true;
             egui::Window::new(sentez_types::text::get("studio_template_picker.projects"))
+                .default_width(crate::config::home().form_width)
                 .open(&mut visible)
                 .collapsible(false)
                 .vscroll(true)
@@ -125,122 +128,7 @@ impl Picker {
             };
             return;
         }
-        if !self.error.is_empty() {
-            ui.label(&self.error);
-        }
-        let save = self.mode == "file.save_as";
-        if !save && !self.home {
-            ui.horizontal(|ui| {
-                if ui
-                    .button(sentez_types::text::get(
-                        "studio_template_picker.new_project",
-                    ))
-                    .clicked()
-                {
-                    self.mode = "file.new".into();
-                }
-                if ui
-                    .button(sentez_types::text::get(
-                        "studio_template_picker.open_project",
-                    ))
-                    .clicked()
-                {
-                    if let Some(p) = rfd::FileDialog::new().pick_folder() {
-                        self.load(s, p);
-                    }
-                }
-                if ui
-                    .button(sentez_types::text::get(
-                        "studio_template_picker.open_snplace",
-                    ))
-                    .clicked()
-                {
-                    if let Some(p) = rfd::FileDialog::new()
-                        .add_filter("Place", &["snplace"])
-                        .pick_file()
-                    {
-                        self.load(s, p);
-                    }
-                }
-            });
-            if !self.home && !self.open {
-                return;
-            }
-            ui.heading(sentez_types::text::get(
-                "studio_template_picker.recent_projects",
-            ));
-            let list = self.history.get_or_insert_with(|| {
-                history_file()
-                    .map(|p| folder::recent(&p))
-                    .unwrap_or_default()
-            });
-            if list.is_empty() {
-                ui.label(sentez_types::text::get(
-                    "studio_template_picker.no_recent_projects",
-                ));
-            }
-            for p in list.iter() {
-                if ui.link(p.display().to_string()).clicked() {
-                    let p = p.clone();
-                    self.load(s, p);
-                    return;
-                }
-            }
-        }
-        let templates = sentez_project::templates::builtin();
-        if self.home {
-            self.cards(ui, &templates);
-            ui.add_space(crate::config::panel_metrics().picker_gap);
-        } else if !save {
-            ui.heading(sentez_types::text::get("studio_template_picker.templates"));
-            for (i, t) in templates.iter().enumerate() {
-                ui.selectable_value(&mut self.template, i, &t.name)
-                    .on_hover_text(&t.description);
-            }
-        }
-        ui.heading(if save {
-            sentez_types::text::get("studio_template_picker.save_project_as")
-        } else {
-            sentez_types::text::get("studio_template_picker.new_project")
-        });
-        ui.label(sentez_types::text::get(
-            "studio_template_picker.project_name",
-        ));
-        ui.text_edit_singleline(&mut self.name);
-        if ui
-            .button(sentez_types::text::get(
-                "studio_template_picker.choose_location",
-            ))
-            .clicked()
-        {
-            if let Some(p) = rfd::FileDialog::new().pick_folder() {
-                self.parent = p;
-            }
-        }
-        ui.label(self.parent.display().to_string());
-        if ui
-            .button(if save {
-                sentez_types::text::get("studio_template_picker.save_as")
-            } else {
-                sentez_types::text::get("studio_template_picker.create_project")
-            })
-            .clicked()
-        {
-            let result = if save {
-                folder::create(&self.parent, &self.name, &s.dm.borrow(), s.path.as_deref())
-            } else {
-                sentez_project::templates::instantiate(
-                    sentez_reflection::embedded(),
-                    &templates[self.template],
-                )
-                .map_err(std::io::Error::other)
-                .and_then(|dm| folder::create(&self.parent, &self.name, &dm, None))
-            };
-            match result {
-                Ok(p) => self.load(s, p),
-                Err(e) => self.error = e.to_string(),
-            }
-        }
+        self.content(ui, s);
     }
 }
 #[test]

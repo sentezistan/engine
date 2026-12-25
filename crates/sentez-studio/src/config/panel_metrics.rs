@@ -54,12 +54,6 @@ pub struct PanelMetrics {
     pub preference_speed: f64,
     pub preference_min: f32,
     pub preference_max: f32,
-    pub picker_gap: f32,
-    pub home_rail_fraction: f32,
-    pub home_card_max_scale: f32,
-    pub home_image_height_ratio: f32,
-    pub home_card_radius: f32,
-    pub home_image_radius: f32,
 }
 
 embedded_toml!(

@@ -1,5 +1,20 @@
 # Local projects
 
+## Project library
+
+New projects and folder copies go to **Documents → Sentez Engine → Projects → project name**.
+Windows uses the registered Documents location, including OneDrive redirection. On other
+platforms Studio reads the XDG Documents setting and falls back to the user's Documents
+folder. Studio creates the library on first project creation. Existing projects stay in place.
+
+Home lists valid project folders in the library and recent external projects, deduplicated
+by their scene path and sorted by the scene's last modification time. Search by name or
+refresh to pick up changes on disk. Open folder and Open file still support existing projects.
+
+Cards use the reference renderer with the saved camera or the default view if it is missing.
+Template cards render the initial scene. These previews do not run Luau, start Play, or
+write thumbnails into a project. GPU-only effects may look different in the viewport.
+
 ## Recovery copies
 
 Studio schedules a separate snapshot after 120 seconds of unsaved editing in a named place.
