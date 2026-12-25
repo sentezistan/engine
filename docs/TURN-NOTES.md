@@ -339,3 +339,11 @@ by area: {'sentez-studio': 470, 'sentez-render': 209, 'sentez-luau': 74, 'sentez
 ## 60fe73e sonrası — 59dc44c tabanı
 
 Git geçmişi ve farkında Studio ayarlarının veriye taşınması, Play dönüşü ve giriş temizliği, kurtarma kopyaları, Home kitaplığı, yüzey dokuları ve ortak G1 yerleşimi öne çıkıyor. Linux başlangıcında `bash scripts/check.sh` ad ve veri denetimlerini geçti (412/412), altı dosyada rustfmt farkıyla durdu (çıkış 1). Bu koşuda Clippy, testler ve parity çalıştırılmadı. Biçim farkları ayrı commit ile giderildi. Windows açık.
+
+## Home, yüzeyler ve G2
+
+- egui-wgpu 0.29.1 içinde `winit.rs` dokuları komut gönderiminden önce bırakıyor. Home oluşturma ve açma testlerinde çizilen kimlik aynı karede serbest kaldı. Studio çizdiği dokuları sonraki kareye kadar tutuyor. Tüm şablonlar ve kayıtlı proje kitaplığı başsız testte geçti. Gerçek Windows çökmesi doğrulanmadı.
+- textures dalından 0bab560 alındı. Koyu yüzeyde soluk beyaz decal için sRGB karşılaştırması geçti.
+- G2 varsayımı birincil fare düğmesiyle sınırlı. Active ve Interactable olan en üst TextButton basışı alır. Studio ve Player sayaç testi, Luau olayları, kırpma, iptal, kamera ve dünya yönlendirme testleri geçti.
+- Linux x86_64, Rust 1.101.0, Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLINE=true SENTEZ_REQUIRE_GPU=1 bash scripts/check.sh` çıkış 0. 655 geçti, 8 atlandı. Veri denetimi 412/412. Mesa 25 üzerinde beş grafik testi başarısız oldu. MSAA ve saydamlık hataları 59dc44c üzerinde de tekrarlandı.
+- TAMAMLANMADI: Windows CI ve gerçek pencere/fiziksel GPU açık. Home'da her şablonu oluştur, kaydet, kitaplıktan ve Dosya menüsünden aç. Varlık önizlemesi açıkken proje değiştir. Studio ve Player'da examples/button-counter/game.snplace ile tek tıklama, dışarı bırakma, odak kaybı ve ikinci Play'i dene.
