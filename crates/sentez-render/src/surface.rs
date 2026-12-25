@@ -18,6 +18,8 @@ pub struct Surface {
     pub image: String,
     pub color: Color3,
     pub alpha: f32,
+    /// Colour of the face underneath; `None` when the host is fully transparent.
+    pub host_color: Option<Color3>,
     pub zindex: i64,
     /// Drawn after the transparent pass because the host is transparent itself.
     pub late: bool,
@@ -131,6 +133,10 @@ pub(crate) fn extract(dm: &DataModel, id: InstanceId) -> Option<Surface> {
             .and_then(|v| v.as_color3())
             .unwrap_or(Color3::new(1.0, 1.0, 1.0)),
         alpha,
+        host_color: dm
+            .property(host, names::Color)
+            .and_then(|v| v.as_color3())
+            .filter(|_| number(dm, host, names::Transparency) < 1.0),
         zindex: number(dm, id, names::ZIndex) as i64,
         late: number(dm, host, names::Transparency) > 0.0,
     })
