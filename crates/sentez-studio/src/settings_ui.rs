@@ -61,7 +61,7 @@ impl StudioApp {
         .show(ctx, |ui| {
             if self.prefs.show(ui) {
                 ui.heading(sentez_types::text::get("studio_settings_ui.rendering"));
-                ui.add_space(4.0);
+                ui.add_space(crate::config::panel_metrics().settings_item_gap);
                 let mut changed = false;
                 ui.horizontal(|ui| {
                     ui.label(&labels.quality.label);
@@ -112,7 +112,7 @@ impl StudioApp {
                     ui.label(&labels.backend.label);
                     changed |= combo(ui, "backend", &mut s.backend, &labels.backend.choices);
                 });
-                ui.add_space(6.0);
+                ui.add_space(crate::config::panel_metrics().settings_row_gap);
                 if let Some(a) = &self.viewport.perf.adapter {
                     ui.label(format!("Adapter: {}", a.summary()));
                 }
@@ -120,7 +120,7 @@ impl StudioApp {
                     self.settings = Some(s.clone());
                 }
             }
-            ui.add_space(8.0);
+            ui.add_space(crate::config::panel_metrics().settings_section_gap);
             if ui
                 .button(sentez_types::text::get(
                     "studio_settings_ui.reset_all_settings",

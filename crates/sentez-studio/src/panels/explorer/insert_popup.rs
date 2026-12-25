@@ -21,9 +21,6 @@ pub enum PopupResult {
     Pick(String),
 }
 
-const WIDTH: f32 = 260.0;
-const LIST_HEIGHT: f32 = 340.0;
-
 /// Classes containing `query`, prefix matches first.
 pub fn filter(groups: &[(String, Vec<String>)], query: &str) -> Vec<(String, Vec<String>)> {
     let q = query.trim().to_lowercase();
@@ -65,9 +62,9 @@ impl InsertPopup {
             .show(ctx, |ui| {
                 Frame::popup(ui.style())
                     .fill(rgb(c.panel))
-                    .inner_margin(4.0)
+                    .inner_margin(crate::config::panel_metrics().insert_margin)
                     .show(ui, |ui| {
-                        ui.set_width(WIDTH);
+                        ui.set_width(crate::config::panel_metrics().insert_width);
                         let edit = ui.add(
                             TextEdit::singleline(&mut self.query)
                                 .hint_text(sentez_types::text::get("studio_insert_popup.search"))
@@ -79,12 +76,12 @@ impl InsertPopup {
                         }
                         ui.add_space(2.0);
                         egui::ScrollArea::vertical()
-                            .max_height(LIST_HEIGHT)
+                            .max_height(crate::config::panel_metrics().insert_list_height)
                             .auto_shrink([false, true])
                             .show(ui, |ui| {
                                 ui.spacing_mut().item_spacing.y = 0.0;
                                 for (category, classes) in &shown {
-                                    ui.add_space(3.0);
+                                    ui.add_space(crate::config::panel_metrics().insert_gap);
                                     ui.label(
                                         egui::RichText::new(category)
                                             .small()
@@ -129,9 +126,16 @@ impl InsertPopup {
     /// Keeps the popup on screen when the Explorer is near an edge.
     fn fit(&self, ctx: &egui::Context) -> Pos2 {
         let screen = ctx.screen_rect();
-        let height = LIST_HEIGHT + 40.0;
+        let height = crate::config::panel_metrics().insert_list_height
+            + crate::config::panel_metrics().insert_header_height;
         let mut p = self.pos;
-        p.x = p.x.min(screen.max.x - WIDTH - 12.0).max(screen.min.x);
+        p.x =
+            p.x.min(
+                screen.max.x
+                    - crate::config::panel_metrics().insert_width
+                    - crate::config::panel_metrics().insert_edge_gap,
+            )
+            .max(screen.min.x);
         if p.y + height > screen.max.y {
             p.y = (screen.max.y - height).max(screen.min.y);
         }

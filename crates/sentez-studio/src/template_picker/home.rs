@@ -18,7 +18,11 @@ impl Picker {
     pub(super) fn landing(&mut self, ctx: &egui::Context, s: &mut EditorSession) {
         egui::SidePanel::left("projects_rail")
             .resizable(false)
-            .exact_width(L.rail.min(ctx.screen_rect().width() * 0.26))
+            .exact_width(
+                L.rail.min(
+                    ctx.screen_rect().width() * crate::config::panel_metrics().home_rail_fraction,
+                ),
+            )
             .show(ctx, |ui| {
                 ui.add_space(L.padding);
                 ui.heading(sentez_types::text::get("studio_home.sentez"));
@@ -126,13 +130,17 @@ impl Picker {
         }
         let width = ui.available_width();
         let n = columns(width);
-        let w = ((width + L.gap) / n as f32 - L.gap).min(L.card * 1.25);
+        let w = ((width + L.gap) / n as f32 - L.gap)
+            .min(L.card * crate::config::panel_metrics().home_card_max_scale);
         egui::Grid::new("templates")
             .spacing([L.gap, L.gap])
             .show(ui, |ui| {
                 for (i, (t, tex)) in templates.iter().zip(&self.previews).enumerate() {
                     let (r, response) = ui.allocate_exact_size(
-                        egui::vec2(w, w * 0.5625 + L.padding),
+                        egui::vec2(
+                            w,
+                            w * crate::config::panel_metrics().home_image_height_ratio + L.padding,
+                        ),
                         egui::Sense::click(),
                     );
                     if response.clicked() {
@@ -142,10 +150,20 @@ impl Picker {
                         .style()
                         .interact_selectable(&response, self.template == i);
                     let p = ui.painter();
-                    p.rect_filled(r, 6., v.weak_bg_fill);
-                    let image = egui::Rect::from_min_size(r.min, egui::vec2(w, w * 0.5625));
+                    p.rect_filled(
+                        r,
+                        crate::config::panel_metrics().home_card_radius,
+                        v.weak_bg_fill,
+                    );
+                    let image = egui::Rect::from_min_size(
+                        r.min,
+                        egui::vec2(
+                            w,
+                            w * crate::config::panel_metrics().home_image_height_ratio,
+                        ),
+                    );
                     egui::Image::new(tex)
-                        .rounding(5.)
+                        .rounding(crate::config::panel_metrics().home_image_radius)
                         .paint_at(ui, image.shrink(2.));
                     p.text(
                         r.center_bottom() - egui::vec2(0., L.padding / 2.),
@@ -155,7 +173,11 @@ impl Picker {
                         v.text_color(),
                     );
                     if self.template == i {
-                        p.rect_stroke(r, 6., ui.visuals().selection.stroke);
+                        p.rect_stroke(
+                            r,
+                            crate::config::panel_metrics().home_card_radius,
+                            ui.visuals().selection.stroke,
+                        );
                     }
                     response.on_hover_text(&t.description);
                     if (i + 1) % n == 0 {

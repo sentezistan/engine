@@ -107,7 +107,10 @@ impl Explorer {
         };
         let edit_rect = Rect::from_min_max(
             egui::pos2(text_x, rect.min.y + 1.0),
-            egui::pos2(rect.max.x - 4.0, rect.max.y - 1.0),
+            egui::pos2(
+                rect.max.x - crate::config::panel_metrics().explorer_end_inset,
+                rect.max.y - 1.0,
+            ),
         );
         let edit = ui.put(
             edit_rect,

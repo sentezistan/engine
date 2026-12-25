@@ -190,7 +190,7 @@ impl Picker {
         let templates = sentez_project::templates::builtin();
         if self.home {
             self.cards(ui, &templates);
-            ui.add_space(20.);
+            ui.add_space(crate::config::panel_metrics().picker_gap);
         } else if !save {
             ui.heading(sentez_types::text::get("studio_template_picker.templates"));
             for (i, t) in templates.iter().enumerate() {

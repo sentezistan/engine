@@ -52,7 +52,13 @@ pub fn apply(state: &mut DockState<DockTab>, command: DockCommand, screen: Rect)
                 return;
             }
             let r = bounded(Rect::from_min_size(origin, size), screen);
-            state.detach_tab(location, Rect::from_min_size(r.min, r.size() / 0.8));
+            state.detach_tab(
+                location,
+                Rect::from_min_size(
+                    r.min,
+                    r.size() / crate::config::panel_metrics().detached_scale_divisor,
+                ),
+            );
         }
         DockCommand::Redock(tab) => {
             let Some((surface, node, index)) = state.find_tab(&tab) else {

@@ -54,7 +54,7 @@ fn shown(kind: usize, line: LogKind) -> bool {
 impl Output {
     pub fn show(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         ui.horizontal(|ui| {
-            ui.spacing_mut().interact_size.y = 20.0;
+            ui.spacing_mut().interact_size.y = crate::config::panel_metrics().output_control_height;
             egui::ComboBox::from_id_salt("output_kind")
                 .selected_text(kinds()[self.kind])
                 .show_ui(ui, |ui| {
@@ -73,7 +73,7 @@ impl Output {
                 if icon_button(
                     ui,
                     "trash",
-                    18.0,
+                    crate::config::panel_metrics().output_button_size,
                     sentez_types::text::get("studio_output.clear_output"),
                 )
                 .clicked()
@@ -83,7 +83,7 @@ impl Output {
                 ui.add(
                     TextEdit::singleline(&mut self.filter)
                         .hint_text("Filter...")
-                        .desired_width(170.0),
+                        .desired_width(crate::config::panel_metrics().output_search_width),
                 );
             });
         });

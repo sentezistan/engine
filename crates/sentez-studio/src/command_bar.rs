@@ -74,7 +74,9 @@ impl CommandBar {
                     }
                     let r = ui.add_sized(
                         [
-                            (ui.available_width() - 150.).max(80.),
+                            (ui.available_width()
+                                - crate::config::panel_metrics().command_reserved_width)
+                                .max(crate::config::panel_metrics().command_min_width),
                             ui.available_height(),
                         ],
                         egui::TextEdit::multiline(&mut self.text)
@@ -94,7 +96,8 @@ impl CommandBar {
                         run(s, &cmd);
                         self.history.retain(|v| v != &cmd);
                         self.history.push(cmd.clone());
-                        if self.history.len() > 100 {
+                        if self.history.len() > crate::config::panel_metrics().command_history_limit
+                        {
                             self.history.remove(0);
                         }
                         self.text.clear();

@@ -72,9 +72,15 @@ impl Assets {
             for id in ids {
                 let name = id.rsplit('/').next().unwrap_or_default();
                 let size = if self.rows {
-                    egui::vec2(ui.max_rect().width().max(self.zoom), 30.)
+                    egui::vec2(
+                        ui.max_rect().width().max(self.zoom),
+                        crate::config::panel_metrics().asset_row_height,
+                    )
                 } else {
-                    egui::vec2(self.zoom, self.zoom + 24.)
+                    egui::vec2(
+                        self.zoom,
+                        self.zoom + crate::config::panel_metrics().asset_caption_height,
+                    )
                 };
                 if self.rows {
                     ui.end_row();
@@ -102,9 +108,14 @@ impl Assets {
                 });
                 let v = ui.style().interact_selectable(&res, self.selected == id);
                 let p = ui.painter_at(r);
-                p.rect_filled(r, 4., v.weak_bg_fill);
+                p.rect_filled(
+                    r,
+                    crate::config::panel_metrics().asset_radius,
+                    v.weak_bg_fill,
+                );
                 let edge = if self.rows { r.height() } else { r.width() };
-                let img = egui::Rect::from_min_size(r.min, egui::Vec2::splat(edge)).shrink(3.);
+                let img = egui::Rect::from_min_size(r.min, egui::Vec2::splat(edge))
+                    .shrink(crate::config::panel_metrics().thumbnail_inset);
                 if let Some(t) = texture {
                     egui::Image::new(&*t).paint_at(ui, img);
                 } else {
@@ -117,9 +128,17 @@ impl Assets {
                     );
                 }
                 let pos = if self.rows {
-                    r.left_center() + egui::vec2(edge + 5., 0.)
+                    r.left_center()
+                        + egui::vec2(
+                            edge + crate::config::panel_metrics().asset_label_padding,
+                            0.,
+                        )
                 } else {
-                    r.left_bottom() + egui::vec2(5., -12.)
+                    r.left_bottom()
+                        + egui::vec2(
+                            crate::config::panel_metrics().asset_label_padding,
+                            -crate::config::panel_metrics().caption_baseline,
+                        )
                 };
                 p.text(
                     pos,
@@ -173,8 +192,12 @@ impl Assets {
     }
     pub(super) fn panes(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         let w = ui.available_width();
-        let left = L.sidebar.min(w * 0.2);
-        let right = L.details.min(w * 0.3);
+        let left = L
+            .sidebar
+            .min(w * crate::config::panel_metrics().sidebar_fraction);
+        let right = L
+            .details
+            .min(w * crate::config::panel_metrics().details_fraction);
         let h = ui.available_height();
         ui.horizontal_top(|ui| {
             ui.allocate_ui_with_layout(
@@ -215,7 +238,11 @@ impl Assets {
             );
             ui.separator();
             ui.allocate_ui_with_layout(
-                egui::vec2((w - left - right - 42.).max(self.zoom), h),
+                egui::vec2(
+                    (w - left - right - crate::config::panel_metrics().asset_reserved_width)
+                        .max(self.zoom),
+                    h,
+                ),
                 egui::Layout::top_down(egui::Align::Min),
                 |ui| {
                     ScrollArea::vertical()

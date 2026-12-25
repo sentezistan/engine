@@ -69,7 +69,10 @@ impl StudioApp {
                     } else {
                         sentez_types::text::get("studio_dialogs.path_to_a_snplace")
                     });
-                    let r = ui.add(egui::TextEdit::singleline(&mut d.path).desired_width(360.0));
+                    let r = ui.add(
+                        egui::TextEdit::singleline(&mut d.path)
+                            .desired_width(crate::config::panel_metrics().path_width),
+                    );
                     r.request_focus();
                     if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         submit = Some((d.kind, d.path.clone()));

@@ -109,7 +109,12 @@ impl Properties {
     fn search_box(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let clear = !self.filter.is_empty();
-            let width = ui.available_width() - if clear { 26.0 } else { 0.0 };
+            let width = ui.available_width()
+                - if clear {
+                    crate::config::panel_metrics().clear_reserved_width
+                } else {
+                    0.0
+                };
             let filter = ui.add(
                 egui::TextEdit::singleline(&mut self.filter)
                     .hint_text(sentez_types::text::get(
@@ -126,7 +131,7 @@ impl Properties {
                 && icon_button(
                     ui,
                     "x",
-                    22.0,
+                    crate::config::panel_metrics().clear_button_size,
                     sentez_types::text::get("studio_properties.clear_filter"),
                 )
                 .clicked()

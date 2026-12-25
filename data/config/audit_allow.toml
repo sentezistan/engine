@@ -6,6 +6,48 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-studio/src/panels/assets/browser.rs"
+kind = "numeric literal"
+value = '3|4'
+reason = "Fixed asset filter and action array lengths and the OBJ filter index."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/assets/files.rs"
+kind = "numeric literal"
+value = '44|8|4|3'
+reason = "RIFF WAVE header size, signature offset and FourCC width, and minimum OBJ face vertex count."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/output.rs"
+kind = "numeric literal"
+value = '3|4|5'
+reason = "Lengths and discriminants of the severity and context filter arrays."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/properties/components.rs"
+kind = "numeric literal"
+value = '3|4|5'
+reason = "Component indices in fixed vector, transform and dimension tuples."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/properties/editors.rs"
+kind = "numeric literal"
+value = '3'
+reason = "The three position components precede the rotation components of a transform."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/properties/format.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Fourth component index in the formatted tuple."
+
+[[allow]]
+file = "crates/sentez-studio/src/template_picker/home.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Fixed cardinality of the Home tab label array."
+
+[[allow]]
 file = "crates/sentez-studio/src/ui/widgets/status_bar.rs"
 kind = "numeric literal"
 value = '3'

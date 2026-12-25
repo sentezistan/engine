@@ -45,7 +45,7 @@ pub fn get(v: &Variant) -> Option<Vec<f64>> {
         Variant::Vector3(v) => vec![v.x as f64, v.y as f64, v.z as f64],
         Variant::Color3(c) => [c.r, c.g, c.b]
             .iter()
-            .map(|x| (x * 255.0).round() as f64)
+            .map(|x| (x * f32::from(u8::MAX)).round() as f64)
             .collect(),
         Variant::NumberRange(r) => vec![r.min as f64, r.max as f64],
         Variant::Rect(r) => vec![
@@ -92,7 +92,7 @@ pub fn from_all(template: &Variant, n: &[f64]) -> Option<Variant> {
         Variant::Vector2(_) => Variant::Vector2(Vector2::new(f(0)?, f(1)?)),
         Variant::Vector3(_) => Variant::Vector3(Vector3::new(f(0)?, f(1)?, f(2)?)),
         Variant::Color3(_) => {
-            let c = |i: usize| f(i).map(|x| (x / 255.0).clamp(0.0, 1.0));
+            let c = |i: usize| f(i).map(|x| (x / f32::from(u8::MAX)).clamp(0.0, 1.0));
             Variant::Color3(Color3::new(c(0)?, c(1)?, c(2)?))
         }
         Variant::NumberRange(_) => Variant::NumberRange(NumberRange::new(f(0)?, f(1)?)),

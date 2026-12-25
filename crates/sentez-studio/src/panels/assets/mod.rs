@@ -92,7 +92,7 @@ impl Assets {
             ui.add(
                 egui::TextEdit::singleline(&mut self.query)
                     .hint_text(sentez_types::text::get("studio_assets.search_assets"))
-                    .desired_width(135.),
+                    .desired_width(crate::config::panel_metrics().asset_search_width),
             );
             egui::ComboBox::from_id_salt("asset_kind")
                 .selected_text(&L.filters[self.filter])
@@ -253,7 +253,7 @@ pub fn picker(ui: &mut egui::Ui, rect: egui::Rect, s: &EditorSession) -> Option<
     ui.allocate_new_ui(egui::UiBuilder::new().max_rect(rect), |ui| {
         ui.menu_button("…", |ui| {
             egui::ScrollArea::vertical()
-                .max_height(240.)
+                .max_height(crate::config::panel_metrics().asset_list_height)
                 .show(ui, |ui| {
                     for id in entries(s) {
                         if ui.button(&id).clicked() {
