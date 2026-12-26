@@ -156,6 +156,13 @@ fn baseplate() -> sentez_dom::DataModel {
     templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap()
 }
 
+/// Opts a place into the over-the-shoulder camera preset (the default is Roblox's orbit).
+fn shoulder(dm: &mut sentez_dom::DataModel) {
+    let players = dm.find_service("StarterPlayer").unwrap();
+    let preset = sentez_types::Variant::String("tps_shoulder".into());
+    dm.set_attribute(players, "CameraPreset", Some(preset));
+}
+
 fn player_scripts(dm: &sentez_dom::DataModel) -> sentez_types::InstanceId {
     sentez_dom::starters::container(dm, false).unwrap()
 }
@@ -357,6 +364,7 @@ print(c.Humanoid.Animator.ClassName,c.Mannequin.root.pelvis.ClassName,bones,part
 #[test]
 fn removing_controls_preserves_spawn_humanoid_and_camera_until_restore() {
     let mut dm = baseplate();
+    shoulder(&mut dm);
     let scripts = player_scripts(&dm);
     let id = sentez_dom::starters::existing(&dm, scripts, "ControlModule").unwrap();
     dm.destroy(id);
@@ -764,7 +772,9 @@ fn shoulder_camera_accepts_root_without_primary_part() {
 
 #[test]
 fn shoulder_camera_releases_and_recovers_mouse_on_subject_change() {
-    let g = start(&baseplate());
+    let mut dm = baseplate();
+    shoulder(&mut dm);
+    let g = start(&dm);
     frames(&g, 2);
     let probe = "print(game:GetService('UserInputService').MouseBehavior.Name)";
     lua(&g, probe);

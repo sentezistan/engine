@@ -17,7 +17,7 @@ lock_current = "LockCurrentPosition"
 
 [play]
 # Studs, radians, seconds. FOV is in degrees.
-default_preset = "tps_shoulder"
+default_preset = "orbital_classic"
 preset_attribute = "CameraPreset"
 classic = "orbital_classic"
 shoulder_key = "Q"

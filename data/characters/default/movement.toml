@@ -2,7 +2,7 @@
 # `base` holds every key; each preset overrides only what differs. Selected per spawn by the
 # StarterPlayer attribute named in `preset_attribute`; `default_preset` applies otherwise.
 preset_attribute = "CharacterFeelPreset"
-default_preset = "tps_shoulder"
+default_preset = "roblox_classic"
 
 [aliases]
 third_person = "tps_shoulder"

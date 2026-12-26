@@ -1,8 +1,11 @@
 use sentez_project::{place, templates};
 use sentez_runtime::Game;
 fn game() -> Game {
-    let dm =
+    let mut dm =
         templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let players = dm.find_service("StarterPlayer").unwrap();
+    let preset = sentez_types::Variant::String("tps_shoulder".into());
+    dm.set_attribute(players, "CameraPreset", Some(preset));
     let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
     g.start();
     tick(&g, 60);
