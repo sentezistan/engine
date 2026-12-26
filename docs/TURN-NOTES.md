@@ -66,3 +66,8 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - audit: taban 399 → 399 (yollar taşındı). audit-data.py ve sentez-types/build.rs artık classes/ alt klasörlerini tarıyor.
 - Sırada: B1 yön küpü, sonra B2–B5 (gerçek pencere, Xvfb).
 - B1: yön küpü Rustudio ölçülerine alındı (view_cube.toml); Xvfb gerçek penceresinde 3 açı bakıldı. TAMAMLANMADI: yuvarlatılmış köşeli gövde; Windows'ta denenmedi.
+
+## Tur: konsolsuz exe, sınıf dosyaları, arayüz
+
+- Studio ve oynatıcı release'te konsolsuz; hata/panik `sentez.log` ve `panic-*.log` dosyasına, açılış hatası pencereye. Terminalden `bench` için üst konsola bağlanılıyor. Sırada: sınıf dosyaları düzeni.
+  TAMAMLANMADI: Windows'ta denenmedi (`bench` çıktısı, `start /wait` ihtiyacı).

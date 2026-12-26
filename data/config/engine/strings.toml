@@ -123,6 +123,8 @@
 "studio_components.rotation_z" = "Rotation Z"
 "studio_context_menu.dock" = "Dock"
 "studio_context_menu.float" = "Float"
+"diagnostics.error_with_log" = "{}\n\nLog: {}"
+"diagnostics.log_file" = "sentez.log"
 "studio_crash.library_logs" = "Library/Logs"
 "studio_crash.local_state" = ".local/state"
 "studio_crash.sentez_logs" = "Sentez/logs"

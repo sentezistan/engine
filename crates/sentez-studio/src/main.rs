@@ -1,5 +1,7 @@
 //! Sentez Engine Studio entry point.
 
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod actions;
 mod app;
 mod bench;
@@ -7,7 +9,6 @@ mod chrome;
 mod cli;
 mod command_bar;
 mod config;
-mod crash;
 mod dialogs;
 mod dock;
 mod gizmo;
@@ -34,8 +35,11 @@ mod ui;
 mod ui_state;
 mod viewport;
 
+use sentez_player::diagnostics;
+
 fn main() -> eframe::Result<()> {
-    crash::install();
+    diagnostics::attach_parent_console();
+    diagnostics::install(config::editor_defaults().window_title.clone());
     // An exported game is this same executable with a place appended: run it as the player.
     let packed = std::env::current_exe()
         .ok()
@@ -46,7 +50,7 @@ fn main() -> eframe::Result<()> {
     }
     if std::env::args().nth(1).as_deref() == Some("bench") {
         if let Err(e) = bench::run(std::env::args().skip(2)) {
-            eprintln!("sentez-studio bench: {e}");
+            diagnostics::record(&format!("sentez-studio bench: {e}"));
             std::process::exit(2);
         }
         return Ok(());
@@ -54,13 +58,16 @@ fn main() -> eframe::Result<()> {
     let args = match cli::parse(std::env::args().skip(1)) {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("sentez-studio: {e}");
+            diagnostics::fatal(
+                &config::editor_defaults().window_title,
+                &format!("sentez-studio: {e}"),
+            );
             std::process::exit(2);
         }
     };
     if args.screenshot.is_some() {
         if let Err(e) = snapshot::run(&args) {
-            eprintln!("sentez-studio: {e}");
+            diagnostics::record(&format!("sentez-studio: {e}"));
             std::process::exit(1);
         }
         return Ok(());
@@ -86,7 +93,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     let open = args.open.clone();
-    eframe::run_native(
+    let started = eframe::run_native(
         crate::config::editor_defaults().window_title.as_str(),
         options,
         Box::new(move |cc| {
@@ -97,5 +104,12 @@ fn main() -> eframe::Result<()> {
             }
             Ok(Box::new(app))
         }),
-    )
+    );
+    if let Err(e) = &started {
+        diagnostics::fatal(
+            &config::editor_defaults().window_title,
+            &format!("sentez-studio: {e}"),
+        );
+    }
+    started
 }

@@ -1,5 +1,6 @@
 //! Plays the game embedded in this executable (or a `.snplace` given as the first argument).
 
+pub mod diagnostics;
 mod viewport;
 use sentez_render::Camera;
 use sentez_runtime::play::{camera::game_camera, cursor::Cursor, input};
@@ -123,7 +124,7 @@ impl Player {
         let Some(abort) = self.game.runtime.take_abort() else {
             return;
         };
-        eprintln!("sentez-player: {}", abort.message);
+        diagnostics::record(&format!("sentez-player: {}", abort.message));
         self.game.runtime.shutdown();
         self.cursor.release(ctx);
         self.ended = Some(abort.message);
@@ -139,17 +140,13 @@ impl eframe::App for Player {
 
 /// Runs the game embedded in this executable (or a `.snplace` given as the first argument).
 pub fn run() -> eframe::Result<()> {
-    let (json, source) = match sentez_runtime::locate_game() {
-        Ok(j) => j,
+    let title = sentez_types::text::get("player_player.sentez_engine_game");
+    let loaded = sentez_runtime::locate_game()
+        .and_then(|(json, source)| Ok((Game::from_json(&json)?, source)));
+    let (game, source) = match loaded {
+        Ok(loaded) => loaded,
         Err(e) => {
-            eprintln!("sentez-player: {e}");
-            std::process::exit(2);
-        }
-    };
-    let game = match Game::from_json(&json) {
-        Ok(g) => g,
-        Err(e) => {
-            eprintln!("sentez-player: {e}");
+            diagnostics::fatal(title, &format!("sentez-player: {e}"));
             std::process::exit(2);
         }
     };
@@ -168,8 +165,8 @@ pub fn run() -> eframe::Result<()> {
         viewport: window,
         ..Default::default()
     };
-    eframe::run_native(
-        sentez_types::text::get("player_player.sentez_engine_game"),
+    let started = eframe::run_native(
+        title,
         options,
         Box::new(move |cc| {
             let mut player = Player::new(game);
@@ -177,7 +174,11 @@ pub fn run() -> eframe::Result<()> {
             player.viewport = cc.wgpu_render_state.clone().map(viewport::Viewport::new);
             Ok(Box::new(player))
         }),
-    )
+    );
+    if let Err(e) = &started {
+        diagnostics::fatal(title, &format!("sentez-player: {e}"));
+    }
+    started
 }
 
 #[cfg(test)]

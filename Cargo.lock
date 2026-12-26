@@ -3254,6 +3254,7 @@ dependencies = [
  "eframe",
  "egui",
  "pollster 0.3.0",
+ "rfd",
  "sentez-dom",
  "sentez-luau",
  "sentez-project",
