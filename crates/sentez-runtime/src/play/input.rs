@@ -32,6 +32,7 @@ fn release(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>, pt:
 #[derive(Clone, Default)]
 struct Capture {
     held: bool,
+    game_down: bool,
     target: Option<InstanceId>,
 }
 #[derive(Default)]
@@ -41,6 +42,16 @@ pub struct Screen {
 }
 
 pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) -> Screen {
+    update_with_tool(ui, resp, rt, look, false)
+}
+
+pub fn update_with_tool(
+    ui: &Ui,
+    resp: &Response,
+    rt: &LuauRuntime,
+    look: egui::Vec2,
+    tool: bool,
+) -> Screen {
     let rect = resp.rect;
     let dm = rt.data_model().borrow();
     let elements = gui::layout(
@@ -52,7 +63,7 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) -> S
         .iter()
         .copied()
         .filter(|e| {
-            dm.is_a(e.id, names::TextButton)
+            dm.is_a(e.id, names::GuiButton)
                 && [names::Active, names::Interactable].iter().all(|key| {
                     dm.property(e.id, key)
                         .and_then(|v| v.as_bool())
@@ -88,6 +99,21 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) -> S
     capture.target = capture
         .target
         .filter(|id| buttons.iter().any(|b| b.id == *id));
+    if tool {
+        if capture.game_down {
+            send(PRIMARY, UNKNOWN, END, 0.);
+        }
+        capture = Capture::default();
+        events.retain(|e| {
+            !matches!(
+                e,
+                Event::PointerButton {
+                    button: PointerButton::Primary,
+                    ..
+                }
+            )
+        });
+    }
     screen.consumed = capture.held;
     events.retain(|event| {
         let Event::PointerButton {
@@ -119,7 +145,7 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) -> S
             true
         }
     });
-    ui.data_mut(|d| d.insert_temp(resp.id, capture));
+    ui.data_mut(|d| d.insert_temp(resp.id, capture.clone()));
     let look = if screen.consumed {
         egui::Vec2::ZERO
     } else {
@@ -178,6 +204,13 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) -> S
                     PointerButton::Secondary => "MouseButton2",
                     _ => continue,
                 };
+                if button == PointerButton::Primary {
+                    if !pressed && !capture.game_down {
+                        continue;
+                    }
+                    capture.game_down = pressed;
+                    ui.data_mut(|d| d.insert_temp(resp.id, capture.clone()));
+                }
                 send(kind, UNKNOWN, phase(pressed), 0.);
             }
             _ => {}

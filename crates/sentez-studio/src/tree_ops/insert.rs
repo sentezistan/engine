@@ -55,8 +55,13 @@ impl EditorSession {
                     ));
                 }
                 let id = dm.create(class).map_err(|e| e.to_string())?;
-                if let Some(entry) = &entry {
-                    for (k, raw) in &entry.props {
+                let defaults = config::insert_rules()
+                    .defaults
+                    .iter()
+                    .filter(|rule| rule.classes.iter().any(|base| db.is_a(class, base)))
+                    .map(|rule| &rule.props);
+                for props in defaults.chain(entry.iter().map(|item| &item.props)) {
+                    for (k, raw) in props {
                         let v = sentez_project::textprops::parse(&db, class, k, raw)?;
                         dm.set_property(id, k, v).map_err(|e| e.to_string())?;
                     }
@@ -95,5 +100,33 @@ impl EditorSession {
             .filter(|i| dm.class(*i).is_some_and(|c| !dm.db().is_service(c)))
             .collect();
         dm.selection_roots(&movable)
+    }
+}
+
+#[test]
+fn inserted_gui_has_visible_bounds() {
+    use sentez_dom::gui;
+    use sentez_types::{names, Vector2};
+    let mut session = EditorSession::new();
+    let starter = session
+        .dm
+        .borrow_mut()
+        .get_service(names::StarterGui)
+        .unwrap();
+    let screen = session.insert_into(names::ScreenGui, starter).unwrap();
+    for class in [
+        names::Frame,
+        names::TextButton,
+        names::TextLabel,
+        names::ImageLabel,
+    ] {
+        let id = session.insert_into(class, screen).unwrap();
+        let dm = session.dm.borrow();
+        let elements = gui::layout(&dm, &gui::screens(&dm, false), Vector2::new(800., 600.));
+        let rect = elements.iter().find(|e| e.id == id).unwrap().rect;
+        assert!(
+            rect.max.x > rect.min.x && rect.max.y > rect.min.y,
+            "{class}: {rect:?}"
+        );
     }
 }

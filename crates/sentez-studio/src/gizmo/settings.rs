@@ -90,6 +90,7 @@ impl Snap {
 /// Which transform tool is active.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tool {
+    None,
     Select,
     Move,
     Scale,
@@ -112,7 +113,7 @@ impl Tool {
     /// Tools whose handles are drawn for this active tool.
     pub fn handle_tools(self) -> &'static [Tool] {
         match self {
-            Tool::Select => &[],
+            Tool::None | Tool::Select => &[],
             Tool::Move => &[Tool::Move],
             Tool::Scale => &[Tool::Scale],
             Tool::Rotate => &[Tool::Rotate],
@@ -125,7 +126,7 @@ impl Tool {
             Tool::Move => "Move",
             Tool::Scale => "Resize",
             Tool::Rotate => sentez_types::names::Rotate,
-            Tool::Select | Tool::Transform => "Edit",
+            Tool::None | Tool::Select | Tool::Transform => "Edit",
         }
     }
 }

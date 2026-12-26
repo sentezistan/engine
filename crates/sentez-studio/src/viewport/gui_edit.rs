@@ -151,11 +151,10 @@ impl Editor {
         {
             let dm = s.dm.borrow();
             out.elements = gui::layout(&dm, &roots, size);
-            out.elements.retain(|e| {
-                [names::Frame, names::TextLabel, names::TextButton]
-                    .iter()
-                    .any(|class| dm.is_a(e.id, class))
-            });
+        }
+        if s.tool == Tool::None {
+            self.drag = None;
+            return out;
         }
         let ctx = &resp.ctx;
         let (pos, pressed, released, down, cancel) = ctx.input(|i| {

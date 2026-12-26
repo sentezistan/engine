@@ -56,6 +56,7 @@ impl EditorSession {
                     dirty: self.dirty,
                     history: std::mem::take(&mut self.history),
                 });
+                self.tool = Tool::None;
                 self.documents.focus = Some(Tab::Viewport);
                 self.documents.keyboard = None;
                 self.discard_cut_vm();

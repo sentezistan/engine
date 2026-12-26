@@ -159,7 +159,13 @@ mod tests {
         });
         let open = shot(Args {
             size: (640, 400),
-            click: Some((14.0, 8.0)),
+            click: Some((
+                crate::config::window().margin[0]
+                    + sentez_project::brand::TOP_BAR_LOGO_HEIGHT
+                    + crate::config::theme().metrics.item_spacing[0]
+                    + crate::config::window().menu_padding,
+                crate::config::window().caption_height * 0.5,
+            )),
             ..Args::default()
         });
         assert_ne!(closed.pixels(), open.pixels());

@@ -45,6 +45,11 @@ pub struct Viewport {
 }
 
 impl Viewport {
+    pub(crate) fn cancel_transform(&mut self) {
+        self.tool = TransformTool::default();
+        self.marquee = Default::default();
+    }
+
     pub fn apply_render_settings(&mut self, settings: &crate::settings::RenderSettings) {
         if let Some(gpu) = &mut self.gpu {
             gpu.apply(settings);
@@ -79,9 +84,15 @@ impl Viewport {
         }
         let scene = self.scene_cache.scene();
         let motion = self.controls.pointer(ui, &resp, s, client.is_some());
-        let screen = client
-            .filter(|p| !p.paused)
-            .map(|play| sentez_runtime::play::input::update(ui, &resp, &play.runtime, motion.0));
+        let screen = client.filter(|p| !p.paused).map(|play| {
+            sentez_runtime::play::input::update_with_tool(
+                ui,
+                &resp,
+                &play.runtime,
+                motion.0,
+                s.tool != crate::gizmo::Tool::None,
+            )
+        });
         let game_view = client.is_some();
         if game_view {
             if let Some(cam) = sentez_runtime::play::camera::game_camera(&s.dm.borrow()) {
@@ -113,7 +124,8 @@ impl Viewport {
                     .or(p.interact_pos())
                     .is_some_and(|p| view_cube::area(rect).contains(p))
             });
-        let world = !gui.consumed && self.flag.is_none() && !over_cube;
+        let has_tool = s.tool != crate::gizmo::Tool::None;
+        let world = has_tool && !gui.consumed && self.flag.is_none() && !over_cube;
         self.marquee.update(&resp, s, &view, world);
         let selected = self
             .marquee
@@ -155,7 +167,13 @@ impl Viewport {
         }
         let hover = resp
             .hover_pos()
-            .filter(|_| !playing && !over_cube && !gui.hover && !ui.input(|i| i.pointer.any_down()))
+            .filter(|_| {
+                has_tool
+                    && !playing
+                    && !over_cube
+                    && !gui.hover
+                    && !ui.input(|i| i.pointer.any_down())
+            })
             .and_then(|p| pick(scene, view.ray(p)))
             .map(|(id, _)| id)
             .filter(|&id| !selectable::locked(&s.dm.borrow(), id));
@@ -174,6 +192,7 @@ impl Viewport {
             sentez_render::gui::paint(&painter, rect, &s.dm.borrow(), playing);
         }
         if resp.clicked_by(egui::PointerButton::Primary)
+            && has_tool
             && !gui.consumed
             && !over_gizmo
             && !over_cube

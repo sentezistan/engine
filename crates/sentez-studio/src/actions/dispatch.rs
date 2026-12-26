@@ -30,6 +30,11 @@ impl StudioApp {
             self.viewport.flag = None;
         }
         let s = &mut self.session;
+        if let Some(next) = Tool::from_action(id) {
+            s.tool = if next == s.tool { Tool::None } else { next };
+            self.viewport.cancel_transform();
+            return;
+        }
         match id {
             "file.import" | "file.obj" | "file.gltf" | "view.full" => {
                 self.pending_action = Some(id.into())
@@ -125,11 +130,6 @@ impl StudioApp {
             "test.stop" => s.stop(),
             "file.settings" => self.open_settings(),
             "help.about" => self.dialog = Some(Dialog::about()),
-            "tool.select" => s.tool = Tool::Select,
-            "tool.move" => s.tool = Tool::Move,
-            "tool.scale" => s.tool = Tool::Scale,
-            "tool.rotate" => s.tool = Tool::Rotate,
-            "tool.transform" => s.tool = Tool::Transform,
             "window.reset_layout" => self.dock = dock::default_state(),
             "window.save_layout" => match dock::documents::serialize(&self.dock, s) {
                 Some(text) => match dock::persist::save(&text) {
@@ -246,4 +246,28 @@ fn server_pause_and_player_containers() {
         )
         .unwrap();
     a.run_action("test.stop");
+}
+
+#[test]
+fn tools_toggle_and_play_restores_edit_tool() {
+    let mut a = StudioApp::new(None);
+    for action in [
+        "tool.move",
+        "tool.scale",
+        "tool.rotate",
+        "tool.transform",
+        "tool.select",
+    ] {
+        a.run_action(action);
+        assert!(a.action_context().state(action).checked);
+        a.run_action(action);
+        assert_eq!(a.session.tool, Tool::None);
+        assert!(a.session.tool.handle_tools().is_empty());
+        assert!(!a.action_context().state(action).checked);
+    }
+    a.run_action("tool.move");
+    a.run_action("test.play");
+    assert_eq!(a.session.tool, Tool::None);
+    a.run_action("test.stop");
+    assert_eq!(a.session.tool, Tool::Move);
 }

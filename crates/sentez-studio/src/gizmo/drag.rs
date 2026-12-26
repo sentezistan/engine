@@ -113,7 +113,7 @@ impl Drag {
             Tool::Move => self.moved(view, at, snap),
             Tool::Scale => self.scaled(view, at, mods, snap),
             Tool::Rotate => self.rotated(at, snap),
-            Tool::Select | Tool::Transform => Vec::new(),
+            Tool::None | Tool::Select | Tool::Transform => Vec::new(),
         }
     }
 

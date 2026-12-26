@@ -31,6 +31,7 @@ pub struct Only {
 
 #[derive(Deserialize)]
 pub struct Insertables {
+    pub defaults: Vec<InsertDefaults>,
     pub accepted: String,
     pub blocked: String,
     pub no_target: String,
@@ -60,4 +61,10 @@ pub fn insertables() -> &'static [Insertable] {
 
 pub fn insert_rules() -> &'static Insertables {
     insertables_raw()
+}
+
+#[derive(Deserialize)]
+pub struct InsertDefaults {
+    pub classes: Vec<String>,
+    pub props: BTreeMap<String, toml::Value>,
 }

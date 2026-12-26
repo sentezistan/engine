@@ -32,7 +32,7 @@ pub fn build(parts: &[PartXf], pivot: Pivot, tool: Tool, view: &View) -> Vec<Han
             match t {
                 Tool::Move | Tool::Scale => arrows(&mut out, &f, t, axis, wpp, view),
                 Tool::Rotate => ring(&mut out, &f, axis, wpp, view),
-                Tool::Select | Tool::Transform => {}
+                Tool::None | Tool::Select | Tool::Transform => {}
             }
         }
     }

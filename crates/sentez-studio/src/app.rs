@@ -346,6 +346,7 @@ impl StudioApp {
             .show(ctx, |ui| {
                 let style = dock_style(ui.style());
                 let mut viewer = Viewer {
+                    headers: Viewer::headers(&self.dock),
                     session: &mut self.session,
                     panels: &mut self.panels,
                     viewport: &mut self.viewport,

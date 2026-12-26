@@ -439,3 +439,17 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   TAMAMLANMADI: Windows 11 Snap Layouts açılır kutusu (büyüt düğmesinde hover; Win32 subclass gerekir). Windows'ta hiç denenmedi (snap, DPI, büyütülmüş pencere dahil).
 - 4: Gezgin/Properties okları dolu üçgen, Properties yazısı 12.5, Output başlığı çöp + dişli (kopyala sağ tıkta), panel başlığında "ayrı pencerede aç" (`dock/popout.rs`, işletim sistemi penceresi; kapatınca yerine döner). `shots/ui-panels.png`.
   TAMAMLANMADI: ayrılmış pencereler yerleşim dosyasına kaydedilmiyor; Toolbox/Terrain/Character panelleri yok (motor özelliği gerekir); ayrı pencere gerçek pencerede denenmedi.
+
+# Studio ve motor (18dc4ac sonrası)
+- 4.1 Sentez logosu oynatma satırından File önüne taşındı. Menü satırı 28, başlık 32 punto.
+  Başlık ölçüleri için menu_mark_fits_caption eklendi.
+- 4.2 Menü ve metin renkleri 1c0e264 kaynak değerlerine alındı. Ribbon seçimi üzerindeki parlaklık çarpanı kaldırıldı.
+  widget_states_follow_palette açık menü, hover, seçim ve arka planı denetler.
+- 4.3 Aynı araç komutu tekrar verilince seçim kalkar. Play araçsız başlar, Stop eski araca döner.
+  tools_toggle_and_play_restores_edit_tool beş komutu denetler.
+- 4.4 inserted_gui_has_visible_bounds Frame için 0×0 ile başarısız oldu. Ekleme kuralları TOML'da, tüm GuiObject arka planları ortak çizimde. Play'de araç seçilince birincil tuş oyundan ayrılıyor.
+  TAMAMLANMADI: Görsel içerik ve özel sınıf çizimleri, farklı DPI ve üst inset eşliği.
+- 4.5 Tek panelde düz panel_dark başlık, diğer yapraklarda dar sekme. only_lone_panels_get_headers kapsamı denetliyor.
+  X11'de File önündeki tek logo, Select kapalı durumu, başlıklar ve sayaç Edit/Play görüntüleri incelendi. TAMAMLANMADI: Bire bir piksel eşliği.
+- X11 Player sayacı tıklamada 1 oldu. Önceki Mesa ile MSAA ve cam testleri kırmızıydı, Mesa 26.1.6 lavapipe ile ikisi geçti.
+  TAMAMLANMADI: Toplu test sürüyor. Menü açma testi logo yerine File düğmesini hedefleyecek şekilde güncellendi.

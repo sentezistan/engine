@@ -76,10 +76,9 @@ fn text(painter: &Painter, dm: &DataModel, id: InstanceId, bounds: Rect) {
 }
 
 fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
-    let label = dm.is_a(e.id, names::TextLabel) || dm.is_a(e.id, names::TextButton);
-    if !label && !dm.is_a(e.id, names::Frame) {
-        return;
-    }
+    let label = dm.is_a(e.id, names::TextLabel)
+        || dm.is_a(e.id, names::TextButton)
+        || dm.is_a(e.id, names::TextBox);
     let screen = |r: sentez_types::Rect| {
         Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y))
             .translate(origin)

@@ -47,7 +47,7 @@ pub fn ribbon_button(ui: &mut Ui, spec: &ButtonSpec) -> Response {
                 m.tool_border
             }),
             m.dock_corner,
-            rgb(c.active_tab).gamma_multiply(m.active_gain),
+            rgb(c.active_tab),
         );
     } else if spec.enabled && resp.hovered() {
         painter.rect_filled(rect, m.dock_corner, rgb(c.hover_bg));
@@ -55,7 +55,7 @@ pub fn ribbon_button(ui: &mut Ui, spec: &ButtonSpec) -> Response {
     let label_color = if !spec.enabled {
         rgb(c.text_dim).gamma_multiply(m.label_dim)
     } else if spec.active {
-        Color32::WHITE
+        rgb(c.selection_text)
     } else {
         rgb(c.text)
     };

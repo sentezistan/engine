@@ -151,7 +151,7 @@ pub fn paint(
                 };
                 painter.add(Shape::line(pts.clone(), Stroke::new(w, c)));
             }
-            Tool::Select | Tool::Transform => {}
+            Tool::None | Tool::Select | Tool::Transform => {}
         }
     }
     if let (Some(d), Some(shape)) = (

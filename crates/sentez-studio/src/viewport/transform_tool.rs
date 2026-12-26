@@ -15,7 +15,7 @@ pub struct TransformTool {
 }
 
 pub(super) fn on_handle(s: &EditorSession, view: &View, pos: egui::Pos2) -> bool {
-    if s.tool == Tool::Select {
+    if s.tool.handle_tools().is_empty() {
         return false;
     }
     let xfs = selected_starts(s)
@@ -37,11 +37,11 @@ impl TransformTool {
         s: &mut EditorSession,
         scene: &sentez_render::scene::Scene,
     ) -> bool {
-        if s.is_playing() || !ui.input(|i| i.pointer.primary_down()) {
+        if s.tool == Tool::None || !ui.input(|i| i.pointer.primary_down()) {
             self.free = None;
             self.drag = None;
         }
-        if s.is_playing() {
+        if s.tool == Tool::None {
             return false;
         }
         let mut starts = selected_starts(s);
@@ -92,7 +92,7 @@ impl TransformTool {
             return true;
         }
 
-        if s.tool == Tool::Select || starts.is_empty() {
+        if s.tool.handle_tools().is_empty() || starts.is_empty() {
             self.drag = None;
             return false;
         }

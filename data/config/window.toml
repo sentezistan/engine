@@ -8,8 +8,8 @@ icon_stroke = 1.0
 restore_offset = 2.0
 # Pointer distance from a window edge that resizes it.
 resize_border = 4.0
-margin = [6.0, 4.0]
-menu_height = 24.0
+margin = [6.0, 2.0]
+menu_height = 28.0
 menu_padding = 7.0
 title_gap = 12.0
 close_hover = [196, 43, 28]

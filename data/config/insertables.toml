@@ -160,3 +160,30 @@ class_is_a = ["Sound", "SoundGroup", "SoundEffect", "Folder", "ValueBase", "LuaS
 [[only]]
 parent_is_a = "StarterGui"
 class_is_a = ["LayerCollector", "Folder", "ValueBase", "LuaSourceContainer", "Model"]
+
+[[defaults]]
+classes = ["GuiObject"]
+[defaults.props]
+Size = [0, 100, 0, 100]
+Position = [0, 0, 0, 0]
+AnchorPoint = [0, 0]
+BackgroundColor3 = [255, 255, 255]
+BorderColor3 = [0, 0, 0]
+BorderSizePixel = 0
+
+[[defaults]]
+classes = ["TextLabel", "TextButton", "TextBox"]
+[defaults.props]
+Size = [0, 200, 0, 50]
+TextSize = 14.0
+TextColor3 = [0, 0, 0]
+
+[[defaults]]
+classes = ["GuiButton", "ScrollingFrame"]
+[defaults.props]
+Active = true
+
+[[defaults]]
+classes = ["ScrollingFrame"]
+[defaults.props]
+ScrollBarImageColor3 = [0, 0, 0]

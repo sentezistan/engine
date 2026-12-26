@@ -24,18 +24,29 @@ pub fn apply(ctx: &egui::Context) {
     v.popup_shadow = egui::epaint::Shadow::NONE;
 
     v.window_stroke = Stroke::new(m.frame_line, rgb(c.divider));
-    v.widgets.noninteractive.bg_stroke = Stroke::new(m.frame_line, rgb(c.divider));
-    v.widgets.inactive.bg_fill = rgb(c.panel_alt);
-    v.widgets.inactive.weak_bg_fill = rgb(c.panel_alt);
-    v.widgets.hovered.weak_bg_fill = rgb(c.hover_bg);
-    v.widgets.active.weak_bg_fill = rgb(c.select_bg);
-    for w in [
-        &mut v.widgets.noninteractive,
-        &mut v.widgets.inactive,
-        &mut v.widgets.hovered,
-        &mut v.widgets.active,
-        &mut v.widgets.open,
+    for (w, fill, border, ink) in [
+        (
+            &mut v.widgets.noninteractive,
+            c.panel_dark,
+            Some(c.divider),
+            c.text,
+        ),
+        (&mut v.widgets.inactive, c.panel_alt, None, c.text),
+        (&mut v.widgets.hovered, c.hover_bg, Some(c.divider), c.text),
+        (
+            &mut v.widgets.active,
+            c.select_bg,
+            Some(c.select),
+            c.selection_text,
+        ),
+        (&mut v.widgets.open, c.menu_bar, Some(c.divider), c.text),
     ] {
+        w.bg_fill = rgb(fill);
+        w.weak_bg_fill = rgb(fill);
+        w.fg_stroke = Stroke::new(m.frame_line, rgb(ink));
+        if let Some(color) = border {
+            w.bg_stroke = Stroke::new(m.frame_line, rgb(color));
+        }
         w.rounding = Rounding::same(m.rounding);
     }
     style.visuals = v;
@@ -64,7 +75,7 @@ pub fn dock_style(style: &egui::Style) -> egui_dock::Style {
     s.tab_bar.bg_fill = rgb(c.panel_dark);
     s.tab_bar.hline_color = rgb(c.divider);
     s.tab_bar.height = m.dock_tab_bar_height;
-    s.tab_bar.fill_tab_bar = m.dock_fill_tabs;
+    s.tab_bar.fill_tab_bar = false;
     s.tab_bar.rounding = Rounding::ZERO;
     let corners = Rounding {
         nw: m.dock_corner,
@@ -104,4 +115,16 @@ pub fn dock_style(style: &egui::Style) -> egui_dock::Style {
     s.overlay.surface_fade_opacity = m.overlay_fade;
     s.overlay.overlay_type = egui_dock::OverlayType::Widgets;
     s
+}
+
+#[test]
+fn widget_states_follow_palette() {
+    let ctx = egui::Context::default();
+    apply(&ctx);
+    let c = &config::theme().colors;
+    let w = &ctx.style().visuals.widgets;
+    assert_eq!(w.open.bg_fill, rgb(c.menu_bar));
+    assert_eq!(w.hovered.bg_stroke.color, rgb(c.divider));
+    assert_eq!(w.active.bg_fill, rgb(c.select_bg));
+    assert_eq!(w.noninteractive.bg_fill, rgb(c.panel_dark));
 }

@@ -113,6 +113,7 @@ pub fn menu_bar(ui: &mut Ui, state: ActionStateFn) -> (Option<String>, f32) {
         ui.spacing_mut().interact_size.y = w.menu_height;
         ui.spacing_mut().button_padding.x = w.menu_padding;
         ui.set_min_height(w.menu_height);
+        super::logo(ui, sentez_project::brand::TOP_BAR_LOGO_HEIGHT);
         for menu in &config::menus().menu {
             let response =
                 ui.menu_button(&menu.name, |ui| items(ui, &menu.item, state, &mut action));
@@ -191,4 +192,11 @@ mod tests {
         assert!(min_menu_width(10.0, 5.0) >= crate::config::theme().metrics.menu_min_width);
         assert!(min_menu_width(500.0, 50.0) > 500.0);
     }
+}
+
+#[test]
+fn menu_mark_fits_caption() {
+    let w = config::window();
+    assert!(sentez_project::brand::TOP_BAR_LOGO_HEIGHT <= w.menu_height);
+    assert_eq!(w.caption_height, w.menu_height + 2.0 * w.margin[1]);
 }

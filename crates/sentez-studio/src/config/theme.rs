@@ -12,6 +12,7 @@ pub struct Colors {
     pub divider: crate::config::Rgb,
     pub text: crate::config::Rgb,
     pub text_dim: crate::config::Rgb,
+    pub selection_text: crate::config::Rgb,
     pub accent: crate::config::Rgb,
     pub select: crate::config::Rgb,
     pub select_bg: crate::config::Rgb,
@@ -85,7 +86,6 @@ pub struct Metrics {
     pub tab_gap: f32,
     pub plus_gap: f32,
     pub inactive_alpha: f32,
-    pub active_gain: f32,
     pub label_dim: f32,
     pub icon_dim: f32,
 }

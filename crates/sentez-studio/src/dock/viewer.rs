@@ -8,6 +8,7 @@ use crate::viewport::Viewport;
 use egui::{Frame, Margin, Ui, WidgetText};
 
 pub struct Viewer<'a> {
+    pub headers: std::collections::HashMap<String, f32>,
     pub session: &'a mut EditorSession,
     pub panels: &'a mut Panels,
     pub viewport: &'a mut Viewport,
@@ -16,8 +17,56 @@ pub struct Viewer<'a> {
     pub floating: Vec<DockTab>,
 }
 
+impl Viewer<'_> {
+    pub fn headers(
+        state: &egui_dock::DockState<DockTab>,
+    ) -> std::collections::HashMap<String, f32> {
+        state
+            .iter_all_nodes()
+            .filter_map(|(_, node)| {
+                let [DockTab::Panel(id)] = node.tabs()? else {
+                    return None;
+                };
+                Some((id.clone(), node.rect()?.width()))
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn only_lone_panels_get_headers() {
+    use egui_dock::DockState;
+    let panel = DockTab::Panel(String::new());
+    assert!(Viewer::headers(&DockState::new(vec![panel.clone()])).contains_key(""));
+    assert!(Viewer::headers(&DockState::new(vec![DockTab::Viewport])).is_empty());
+    assert!(Viewer::headers(&DockState::new(vec![panel, DockTab::Viewport])).is_empty());
+}
+
 impl egui_dock::TabViewer for Viewer<'_> {
     type Tab = DockTab;
+
+    fn tab_style_override(
+        &self,
+        tab: &DockTab,
+        global: &egui_dock::TabStyle,
+    ) -> Option<egui_dock::TabStyle> {
+        let DockTab::Panel(id) = tab else { return None };
+        let width = *self.headers.get(id)?;
+        let theme = config::theme();
+        let mut style = global.clone();
+        if theme.metrics.dock_fill_tabs && width.is_finite() && width > 0. {
+            style.minimum_width = Some(width);
+        }
+        for state in [&mut style.active, &mut style.focused] {
+            state.bg_fill = crate::ui::rgb(theme.colors.panel_dark);
+            state.outline_color = egui::Color32::TRANSPARENT;
+            state.rounding = egui::Rounding::ZERO;
+        }
+        style.active_with_kb_focus = style.active.clone();
+        style.focused_with_kb_focus = style.focused.clone();
+        style.hline_below_active_tab_name = true;
+        Some(style)
+    }
 
     fn title(&mut self, tab: &mut DockTab) -> WidgetText {
         let m = &config::theme().metrics;
