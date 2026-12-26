@@ -18,7 +18,13 @@ pub(super) struct Marquee {
 
 /// A selectable is boxed when the centre of its bounds is in front of the camera and
 /// inside the rectangle, whatever covers it.
-fn selection(s: &EditorSession, view: &View, area: Rect, toggle: bool) -> Vec<InstanceId> {
+fn selection(
+    s: &EditorSession,
+    view: &View,
+    area: Rect,
+    toggle: bool,
+    skins: &[sentez_render::skinned::SkinnedDraw],
+) -> Vec<InstanceId> {
     let dm = s.dm.borrow();
     let mut order = Vec::new();
     let mut groups: HashMap<InstanceId, Vec<Bounds>> = HashMap::new();
@@ -28,7 +34,7 @@ fn selection(s: &EditorSession, view: &View, area: Rect, toggle: bool) -> Vec<In
             order.push(owner);
             Vec::new()
         });
-        group.push(p.bounds());
+        group.push(selectable::visible_bounds(&p, skins));
     }
     let hits: Vec<_> = order
         .into_iter()
@@ -121,7 +127,7 @@ impl Marquee {
             }
             return;
         }
-        let ids = selection(s, view, area, drag.toggle);
+        let ids = selection(s, view, area, drag.toggle, skins);
         if released {
             self.pending = None;
             s.commit_box(ids);
@@ -198,7 +204,7 @@ mod tests {
             camera: &cam,
             rect: Rect::from_min_size(egui::pos2(20., 50.), egui::vec2(400., 400.)),
         };
-        assert!(selection(&s, &view, view.rect, false).contains(&model));
+        assert!(selection(&s, &view, view.rect, false, &[]).contains(&model));
         assert_eq!(selectable::owner(&s.dm.borrow(), mesh), model);
         let ray = view.ray(view.rect.center());
         let mut only_mesh = scene.clone();
@@ -250,12 +256,12 @@ mod tests {
         add(&s, None, names::Part, 0., 30.);
         let view = square(&cam);
         assert_eq!(
-            selection(&s, &view, view.rect, false),
+            selection(&s, &view, view.rect, false, &[]),
             vec![front, hidden, ghost]
         );
         // Touching the edge of a part without reaching its centre does not take it.
         let edge = Rect::from_min_max(view.rect.min, view.rect.center() - egui::vec2(2., 2.));
-        assert!(selection(&s, &view, edge, false).is_empty());
+        assert!(selection(&s, &view, edge, false, &[]).is_empty());
     }
 
     #[test]
@@ -269,7 +275,7 @@ mod tests {
         let loose = add(&s, Some(folder), names::Part, 0., -20.);
         let view = square(&cam);
         assert_eq!(
-            selection(&s, &view, view.rect, false),
+            selection(&s, &view, view.rect, false, &[]),
             vec![front, outer, loose]
         );
         let dm = s.dm.borrow();
@@ -296,7 +302,7 @@ mod tests {
             Some(behind)
         );
         let view = square(&cam);
-        assert_eq!(selection(&s, &view, view.rect, false), vec![behind]);
+        assert_eq!(selection(&s, &view, view.rect, false, &[]), vec![behind]);
     }
 
     #[test]
@@ -305,10 +311,10 @@ mod tests {
         let view = square(&cam);
         let root = s.dm.borrow().root();
         s.selection = vec![root];
-        let ids = selection(&s, &view, view.rect, true);
+        let ids = selection(&s, &view, view.rect, true, &[]);
         assert_eq!(ids, vec![root, id]);
         s.commit_box(ids);
-        assert_eq!(selection(&s, &view, view.rect, true), vec![root]);
+        assert_eq!(selection(&s, &view, view.rect, true, &[]), vec![root]);
         s.undo();
         assert_eq!(s.selection, vec![root]);
         assert!(!s.history.can_undo());
@@ -316,7 +322,51 @@ mod tests {
         assert_eq!(s.selection, vec![root, id]);
         assert!(!s.dirty);
         s.explorer_matches = Some(Default::default());
-        assert!(selection(&s, &view, view.rect, false).is_empty());
+        assert!(selection(&s, &view, view.rect, false, &[]).is_empty());
         s.explorer_matches = None;
     }
+}
+
+#[test]
+fn box_and_click_follow_the_pose() {
+    use sentez_render::skinned::SkinnedDraw;
+    use sentez_types::glam::{Mat4, Vec3};
+    let mut s = EditorSession::new();
+    s.insert("Part");
+    let id = s.primary().unwrap();
+    let dm = s.dm.borrow();
+    let part = selectable::parts(&dm)
+        .into_iter()
+        .find(|p| p.id == id)
+        .unwrap();
+    let bytes = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/characters/default/UAL1_Standard.glb"
+    ))
+    .unwrap();
+    let model = sentez_import::FormatRegistry::embedded()
+        .import(
+            "UAL1_Standard.glb",
+            &bytes,
+            &sentez_import::ImportContext::default(),
+        )
+        .unwrap();
+    let asset = sentez_render::skinned::SkinnedAsset::from_model(&model, 0).unwrap();
+    let shift = Vec3::new(500., 0., 0.);
+    let draw = SkinnedDraw {
+        opacity: 1.,
+        id,
+        palette: vec![Mat4::from_translation(shift); asset.joint_count()],
+        asset: std::sync::Arc::new(asset),
+    };
+    let posed = selectable::visible_bounds(&part, std::slice::from_ref(&draw));
+    assert!(
+        (posed.center.x - 500.).abs() < 10.,
+        "{:?} stayed at the bind place",
+        posed.center
+    );
+    assert_eq!(
+        selectable::visible_bounds(&part, &[]).center,
+        part.bounds().center
+    );
 }

@@ -17,6 +17,24 @@ impl Part {
     }
 }
 
+/// The box of what is on screen: a skinned part follows its pose, not its `CFrame`.
+pub(super) fn visible_bounds(part: &Part, skins: &[sentez_render::skinned::SkinnedDraw]) -> Bounds {
+    let posed: Vec<_> = skins
+        .iter()
+        .filter(|d| d.id == part.id)
+        .map(|d| {
+            let (lo, hi) = d.asset.bounds(&d.palette);
+            let center = Vector3::from_glam((lo + hi) / 2.);
+            Bounds::new(&CFrame::from_position(center), Vector3::from_glam(hi - lo))
+        })
+        .collect();
+    if posed.is_empty() {
+        part.bounds()
+    } else {
+        Bounds::union(&posed)
+    }
+}
+
 pub(super) fn locked(dm: &DataModel, id: InstanceId) -> bool {
     matches!(dm.property(id, names::Locked), Some(Variant::Bool(true)))
 }
@@ -66,8 +84,13 @@ pub(super) fn pick(
     parts(dm)
         .iter()
         .filter_map(|p| {
-            let t = if let Some(skin) = skins.iter().find(|d| d.id == p.id) {
-                sentez_render::pick::hit_skin(skin, ray)?
+            // A mesh may be drawn in several pieces; the nearest one counts.
+            let t = if skins.iter().any(|d| d.id == p.id) {
+                skins
+                    .iter()
+                    .filter(|d| d.id == p.id)
+                    .filter_map(|d| sentez_render::pick::hit_skin(d, ray))
+                    .min_by(f32::total_cmp)?
             } else {
                 sentez_render::pick::hit(&p.cframe, p.size, ray)?
             };
