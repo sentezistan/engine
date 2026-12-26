@@ -47,7 +47,9 @@ pub fn hit_skin(draw: &crate::skinned::SkinnedDraw, ray: Ray) -> Option<f32> {
         .collect::<Option<_>>()?;
     asset
         .indices
-        .chunks_exact(crate::skinned::INDICES_PER_TRIANGLE)
+        .as_chunks::<{ crate::skinned::INDICES_PER_TRIANGLE }>()
+        .0
+        .iter()
         .filter_map(|idx| {
             let a = *points.get(idx[0] as usize)?;
             let ab = *points.get(idx[1] as usize)? - a;

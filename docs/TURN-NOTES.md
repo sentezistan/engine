@@ -472,3 +472,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   TAMAMLANMADI: Birinci şahıs ve kısa düşüş testleri ile fare hissi doğrulaması.
 - 4.8 Humanoid düşme ve ragdoll olayları, ayağa kalkış, ayrılan oyuncunun yeniden doğma iptali ve Tool kuşanma, bırakma, etkinleştirme API'leri eklendi.
   TAMAMLANMADI: Tool tutuş eklemi, otomatik giriş, karakter ve yeniden doğma regresyonlarının çalıştırılması.
+- 4.8 Clippy'nin sabit uzunluklu üçgen dizisi uyarısı için as_chunks kullanıldı.
+  4.1–4.5 Studio 320 geçti, 6 mevcut test yok sayıldı. Referans ölçülerinden hesaplanan File tıklaması geçti.
