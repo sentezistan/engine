@@ -92,7 +92,11 @@ pub struct GizmoConfig {
     pub defaults: GizmoDefaults,
 }
 
-embedded_toml!(gizmo, GizmoConfig, "../../../../data/config/gizmo.toml");
+embedded_toml!(
+    gizmo,
+    GizmoConfig,
+    "../../../../data/config/studio/gizmo.toml"
+);
 
 impl GizmoColors {
     pub fn axis(&self, axis: usize) -> crate::config::Rgb {

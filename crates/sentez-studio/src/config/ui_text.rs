@@ -1,4 +1,4 @@
-//! User-visible Studio strings (`data/config/ui_text.toml`), loaded once.
+//! User-visible Studio strings (`data/config/studio/ui_text.toml`), loaded once.
 
 use serde::Deserialize;
 
@@ -33,4 +33,8 @@ pub struct UiText {
     pub script_editor: ScriptEditorText,
 }
 
-embedded_toml!(ui_text, UiText, "../../../../data/config/ui_text.toml");
+embedded_toml!(
+    ui_text,
+    UiText,
+    "../../../../data/config/studio/ui_text.toml"
+);

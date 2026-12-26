@@ -46,4 +46,4 @@ impl Menus {
     }
 }
 
-embedded_toml!(menus, Menus, "../../../../data/config/menus.toml");
+embedded_toml!(menus, Menus, "../../../../data/config/studio/menus.toml");

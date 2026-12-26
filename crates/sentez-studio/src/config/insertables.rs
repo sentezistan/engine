@@ -52,7 +52,7 @@ pub struct Insertables {
 embedded_toml!(
     insertables_raw,
     Insertables,
-    "../../../../data/config/insertables.toml"
+    "../../../../data/config/studio/insertables.toml"
 );
 
 pub fn insertables() -> &'static [Insertable] {

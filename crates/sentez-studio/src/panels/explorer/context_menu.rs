@@ -24,7 +24,7 @@ struct Item {
 
 static MENU: LazyLock<Menu> = LazyLock::new(|| {
     toml::from_str(include_str!(
-        "../../../../../data/config/explorer_menu.toml"
+        "../../../../../data/config/studio/explorer_menu.toml"
     ))
     .unwrap()
 });

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 fn class_keys() -> &'static HashMap<String, Vec<String>> {
     static KEYS: std::sync::OnceLock<HashMap<String, Vec<String>>> = std::sync::OnceLock::new();
     KEYS.get_or_init(|| {
-        let text = include_str!("../../../../data/config/class_refs.toml");
+        let text = include_str!("../../../../data/config/studio/class_refs.toml");
         toml::from_str(text).unwrap_or_else(|e| panic!("{e}"))
     })
 }
@@ -108,9 +108,9 @@ mod tests {
     fn an_unknown_class_reference_is_reported() {
         let db = sentez_reflection::embedded();
         let text = "[[service]]\nclass = \"NoSuchService\"\n";
-        let err = validate_text("config/default_services.toml", text, &db).unwrap_err();
+        let err = validate_text("config/engine/default_services.toml", text, &db).unwrap_err();
         assert!(err.contains("NoSuchService"), "{err}");
         let ok = "[[service]]\nclass = \"Workspace\"\n";
-        assert!(validate_text("config/default_services.toml", ok, &db).is_ok());
+        assert!(validate_text("config/engine/default_services.toml", ok, &db).is_ok());
     }
 }

@@ -23,7 +23,7 @@ pub struct EditorDefaults {
 embedded_toml!(
     editor_defaults,
     EditorDefaults,
-    "../../../../data/config/editor_defaults.toml"
+    "../../../../data/config/studio/editor_defaults.toml"
 );
 
 #[test]

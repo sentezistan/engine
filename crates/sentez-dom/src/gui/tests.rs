@@ -1,0 +1,277 @@
+use super::*;
+
+fn model() -> DataModel {
+    DataModel::new(sentez_reflection::embedded())
+}
+
+fn add(dm: &mut DataModel, class: &str, parent: InstanceId) -> InstanceId {
+    let id = dm.create(class).unwrap();
+    dm.set_parent(id, Some(parent)).unwrap();
+    id
+}
+
+fn set(dm: &mut DataModel, id: InstanceId, name: &str, value: Variant) {
+    dm.set_property(id, name, value).unwrap();
+}
+
+fn frame(dm: &mut DataModel, parent: InstanceId, pos: UDim2, size: UDim2) -> InstanceId {
+    let id = add(dm, names::Frame, parent);
+    set(dm, id, names::Position, Variant::UDim2(pos));
+    set(dm, id, names::Size, Variant::UDim2(size));
+    id
+}
+
+fn gui(dm: &mut DataModel) -> InstanceId {
+    let starter = dm.get_service(names::StarterGui).unwrap();
+    add(dm, names::ScreenGui, starter)
+}
+
+fn rect(x0: f32, y0: f32, x1: f32, y1: f32) -> Rect {
+    Rect::new(Vector2::new(x0, y0), Vector2::new(x1, y1))
+}
+
+fn shown(dm: &DataModel, w: f32, h: f32) -> Vec<Element> {
+    layout(dm, &screens(dm, false), Vector2::new(w, h))
+}
+
+fn ids(elements: &[Element]) -> Vec<InstanceId> {
+    elements.iter().map(|e| e.id).collect()
+}
+
+#[test]
+fn explicit_inset_affects_scale_clip_and_hit_together() {
+    let mut dm = model();
+    let gui = gui(&mut dm);
+    let id = frame(&mut dm, gui, UDim2::default(), UDim2::new(1., 0, 0.5, 0));
+    set(&mut dm, gui, names::IgnoreGuiInset, Variant::Bool(false));
+    let items = shown(&dm, 800., 600.);
+    assert_eq!(items[0].rect, rect(0., 58., 800., 329.));
+    assert_eq!(hit(&items, Vector2::new(1., 55.)), None);
+    assert_eq!(hit(&items, Vector2::new(1., 58.)), Some(id));
+    set(&mut dm, gui, names::IgnoreGuiInset, Variant::Bool(true));
+    assert_eq!(shown(&dm, 800., 600.)[0].rect, rect(0., 0., 800., 300.));
+}
+
+#[test]
+fn rectangles_follow_parent_size_and_anchor_on_two_screens() {
+    let mut dm = model();
+    let gui = gui(&mut dm);
+    let panel = frame(
+        &mut dm,
+        gui,
+        UDim2::new(0.5, 0, 0.5, 0),
+        UDim2::new(0.5, 20, 0.25, 0),
+    );
+    set(
+        &mut dm,
+        panel,
+        names::AnchorPoint,
+        Variant::Vector2(Vector2::new(0.5, 0.5)),
+    );
+    let badge = frame(
+        &mut dm,
+        panel,
+        UDim2::new(1.0, -10, 0.0, 5),
+        UDim2::new(0.1, 0, 0.5, 0),
+    );
+    set(
+        &mut dm,
+        badge,
+        names::AnchorPoint,
+        Variant::Vector2(Vector2::new(1.0, 0.0)),
+    );
+    let small = shown(&dm, 800.0, 600.0);
+    assert_eq!(ids(&small), [panel, badge]);
+    assert_eq!(small[0].rect, rect(190.0, 225.0, 610.0, 375.0));
+    assert_eq!(small[1].rect, rect(558.0, 230.0, 600.0, 305.0));
+    let large = shown(&dm, 1280.0, 720.0);
+    assert_eq!(large[0].rect, rect(310.0, 270.0, 970.0, 450.0));
+    assert_eq!(large[1].rect, rect(894.0, 275.0, 960.0, 365.0));
+}
+
+#[test]
+fn folders_are_transparent_and_hidden_branches_disappear() {
+    let mut dm = model();
+    let gui = gui(&mut dm);
+    let folder = add(&mut dm, "Folder", gui);
+    let outer = frame(
+        &mut dm,
+        folder,
+        UDim2::default(),
+        UDim2::new(0.5, 0, 0.5, 0),
+    );
+    let inner = frame(&mut dm, outer, UDim2::default(), UDim2::new(1.0, 0, 1.0, 0));
+    assert_eq!(ids(&shown(&dm, 100.0, 100.0)), [outer, inner]);
+    set(&mut dm, outer, names::Visible, Variant::Bool(false));
+    assert!(shown(&dm, 100.0, 100.0).is_empty());
+    set(&mut dm, outer, names::Visible, Variant::Bool(true));
+    set(&mut dm, gui, names::Enabled, Variant::Bool(false));
+    assert!(shown(&dm, 100.0, 100.0).is_empty());
+}
+
+#[test]
+fn nested_clipping_limits_paint_and_hits() {
+    let mut dm = model();
+    let gui = gui(&mut dm);
+    let outer = frame(
+        &mut dm,
+        gui,
+        UDim2::default(),
+        UDim2::new(0.0, 100, 0.0, 100),
+    );
+    set(&mut dm, outer, names::ClipsDescendants, Variant::Bool(true));
+    let inner = frame(
+        &mut dm,
+        outer,
+        UDim2::new(0.0, 50, 0.0, 50),
+        UDim2::new(0.0, 100, 0.0, 30),
+    );
+    set(&mut dm, inner, names::ClipsDescendants, Variant::Bool(true));
+    let leaf = frame(&mut dm, inner, UDim2::default(), UDim2::new(2.0, 0, 3.0, 0));
+    let shown = shown(&dm, 800.0, 600.0);
+    assert_eq!(shown[1].clip, rect(0.0, 0.0, 100.0, 100.0));
+    assert_eq!(shown[2].clip, rect(50.0, 50.0, 100.0, 80.0));
+    assert_eq!(hit(&shown, Vector2::new(60.0, 60.0)), Some(leaf));
+    assert_eq!(hit(&shown, Vector2::new(120.0, 60.0)), None);
+    assert_eq!(hit(&shown, Vector2::new(60.0, 90.0)), Some(outer));
+}
+
+#[test]
+fn zindex_orders_siblings_by_default_and_everything_when_global() {
+    let mut dm = model();
+    let gui = gui(&mut dm);
+    let size = UDim2::new(0.0, 10, 0.0, 10);
+    let back = frame(&mut dm, gui, UDim2::default(), size);
+    let child = frame(&mut dm, back, UDim2::default(), size);
+    let front = frame(&mut dm, gui, UDim2::default(), size);
+    set(&mut dm, back, names::ZIndex, Variant::Int(2));
+    assert_eq!(ids(&shown(&dm, 50.0, 50.0)), [front, back, child]);
+    let behavior = dm.db().enum_info("ZIndexBehavior").unwrap();
+    let global = behavior.by_name("Global").unwrap().value;
+    set(
+        &mut dm,
+        gui,
+        names::ZIndexBehavior,
+        Variant::Enum(sentez_types::EnumValue::new("ZIndexBehavior", global)),
+    );
+    assert_eq!(ids(&shown(&dm, 50.0, 50.0)), [child, front, back]);
+}
+
+#[test]
+fn display_order_stacks_screens() {
+    let mut dm = model();
+    let top = gui(&mut dm);
+    let bottom = gui(&mut dm);
+    set(&mut dm, top, names::DisplayOrder, Variant::Int(5));
+    let size = UDim2::new(0.0, 10, 0.0, 10);
+    let above = frame(&mut dm, top, UDim2::default(), size);
+    let below = frame(&mut dm, bottom, UDim2::default(), size);
+    assert_eq!(ids(&shown(&dm, 50.0, 50.0)), [below, above]);
+}
+
+fn put(dm: &mut DataModel, id: InstanceId, name: &str, x: f32, y: f32) {
+    set(dm, id, name, Variant::Vector2(Vector2::new(x, y)));
+}
+
+fn property(dm: &DataModel, id: InstanceId, name: &str) -> Vector2 {
+    match dm.property(id, name) {
+        Some(Variant::Vector2(v)) => v,
+        other => panic!("{name}: {other:?}"),
+    }
+}
+
+#[test]
+fn list_layout_corners_and_published_absolutes() {
+    let mut dm = model();
+    let gui = gui(&mut dm);
+    let size = |w, h| UDim2::new(0., w, 0., h);
+    let panel = frame(&mut dm, gui, size(10, 20), size(200, 100));
+    let second = frame(&mut dm, panel, size(77, 77), size(50, 30));
+    let first = frame(&mut dm, panel, size(0, 0), size(60, 20));
+    set(&mut dm, first, names::LayoutOrder, Variant::Int(1));
+    set(&mut dm, second, names::LayoutOrder, Variant::Int(2));
+    let layout_id = add(&mut dm, names::UIListLayout, panel);
+    let order = dm.db().enum_info("SortOrder").unwrap();
+    let order = order
+        .items
+        .iter()
+        .find(|i| i.name == "LayoutOrder")
+        .unwrap()
+        .value;
+    set(
+        &mut dm,
+        layout_id,
+        names::SortOrder,
+        Variant::Enum(sentez_types::EnumValue::new("SortOrder", order)),
+    );
+    set(
+        &mut dm,
+        layout_id,
+        names::Padding,
+        Variant::UDim(sentez_types::UDim {
+            scale: 0.,
+            offset: 5,
+        }),
+    );
+    let corner = add(&mut dm, names::UICorner, panel);
+    assert_eq!(shown(&dm, 800., 600.)[0].radius, [8.; 4]);
+    let wide = sentez_types::UDim {
+        scale: 0.,
+        offset: 12,
+    };
+    set(&mut dm, corner, names::CornerRadius, Variant::UDim(wide));
+    let items = shown(&dm, 800., 600.);
+    assert_eq!(items[0].radius, [12.; 4]);
+    let of = |id| items.iter().find(|e| e.id == id).unwrap().rect;
+    assert_eq!(of(first), rect(10., 20., 70., 40.));
+    assert_eq!(of(second), rect(10., 45., 60., 75.));
+    let roots = screens(&dm, false);
+    publish(&mut dm, &roots, &items, Vector2::new(800., 600.));
+    assert_eq!(
+        property(&dm, second, names::AbsolutePosition),
+        Vector2::new(10., 45.)
+    );
+    assert_eq!(
+        property(&dm, panel, names::AbsoluteSize),
+        Vector2::new(200., 100.)
+    );
+    assert_eq!(
+        property(&dm, layout_id, names::AbsoluteContentSize),
+        Vector2::new(60., 55.)
+    );
+}
+
+#[test]
+fn scrolling_frame_moves_and_clips_its_canvas() {
+    let mut dm = model();
+    let gui = gui(&mut dm);
+    let size = |w, h| UDim2::new(0., w, 0., h);
+    let window = add(&mut dm, names::ScrollingFrame, gui);
+    set(&mut dm, window, names::Size, Variant::UDim2(size(100, 100)));
+    set(
+        &mut dm,
+        window,
+        names::CanvasSize,
+        Variant::UDim2(size(0, 300)),
+    );
+    let low = frame(&mut dm, window, size(0, 150), size(100, 50));
+    let items = shown(&dm, 800., 600.);
+    assert_eq!(hit(&items, Vector2::new(5., 155.)), None);
+    let at = Vector2::new(5., 5.);
+    assert!(scroll(&mut dm, &items, at, Vector2::new(0., 120.)));
+    let items = shown(&dm, 800., 600.);
+    assert_eq!(hit(&items, Vector2::new(5., 35.)), Some(low));
+    assert!(scroll(&mut dm, &items, at, Vector2::new(0., 999.)));
+    assert_eq!(
+        property(&dm, window, names::CanvasPosition),
+        Vector2::new(0., 200.)
+    );
+    // A script's out-of-range value is shown clamped and never rewritten.
+    put(&mut dm, window, names::CanvasPosition, 0., 5000.);
+    let items = shown(&dm, 800., 600.);
+    assert_eq!(items[0].scroll.unwrap().position, Vector2::new(0., 200.));
+    assert_eq!(
+        property(&dm, window, names::CanvasPosition),
+        Vector2::new(0., 5000.)
+    );
+}

@@ -11,7 +11,7 @@ struct AdapterConfig {
 fn config() -> &'static AdapterConfig {
     static C: OnceLock<AdapterConfig> = OnceLock::new();
     C.get_or_init(|| {
-        toml::from_str(include_str!("../../../../data/config/adapters.toml"))
+        toml::from_str(include_str!("../../../../data/config/engine/adapters.toml"))
             .expect("adapters.toml is valid")
     })
 }

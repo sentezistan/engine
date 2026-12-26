@@ -1,4 +1,4 @@
-//! Physics tuning loaded from `data/config/physics.toml`.
+//! Physics tuning loaded from `data/config/engine/physics.toml`.
 
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -28,7 +28,7 @@ pub struct Config {
 
 impl Config {
     pub fn load() -> Self {
-        toml::from_str(include_str!("../../../data/config/physics.toml"))
+        toml::from_str(include_str!("../../../data/config/engine/physics.toml"))
             .expect("physics.toml is valid")
     }
 

@@ -29,7 +29,7 @@ struct UnitMeshes {
 fn unit_meshes() -> &'static UnitMeshes {
     static C: OnceLock<UnitMeshes> = OnceLock::new();
     C.get_or_init(|| {
-        toml::from_str(include_str!("../../../data/config/unit_meshes.toml"))
+        toml::from_str(include_str!("../../../data/config/engine/unit_meshes.toml"))
             .expect("unit_meshes.toml is valid")
     })
 }

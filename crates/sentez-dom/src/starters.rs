@@ -106,15 +106,21 @@ static SETTINGS: LazyLock<String> = LazyLock::new(|| {
     }
     let mut source = source!("config").to_owned();
     for (key, text) in [
-        ("$PLAYER", include_str!("../../../data/config/player.toml")),
-        ("$CAMERA", include_str!("../../../data/config/camera.toml")),
+        (
+            "$PLAYER",
+            include_str!("../../../data/config/player/player.toml"),
+        ),
+        (
+            "$CAMERA",
+            include_str!("../../../data/config/engine/camera.toml"),
+        ),
         (
             "$ANIMATE",
-            include_str!("../../../data/config/animate.toml"),
+            include_str!("../../../data/config/player/animate.toml"),
         ),
         (
             "$ANIMATION",
-            include_str!("../../../data/config/animation.toml"),
+            include_str!("../../../data/config/engine/animation.toml"),
         ),
         (
             "$MOVEMENT",

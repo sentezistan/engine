@@ -41,7 +41,7 @@ impl LuauRuntime {
     ) {
         use sentez_types::{names, Vector3};
         let result = self.entered_result(|| {
-            let (item, _) = crate::gameplay::input::input_item(
+            let (item, _) = crate::gameplay::user_input_service::input_item(
                 &self.lua,
                 kind,
                 key,

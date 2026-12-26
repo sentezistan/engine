@@ -35,5 +35,5 @@ impl PropertiesLayout {
 embedded_toml!(
     properties_layout,
     PropertiesLayout,
-    "../../../../data/config/properties.toml"
+    "../../../../data/config/studio/properties.toml"
 );

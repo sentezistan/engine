@@ -1,4 +1,4 @@
-//! Which services a new place contains. Data-driven: edit `data/config/default_services.toml`.
+//! Which services a new place contains. Data-driven: edit `data/config/engine/default_services.toml`.
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -20,7 +20,7 @@ struct File {
 }
 
 fn file() -> File {
-    let text = include_str!("../../../data/config/default_services.toml");
+    let text = include_str!("../../../data/config/engine/default_services.toml");
     toml::from_str::<File>(text).expect("default_services.toml is valid")
 }
 

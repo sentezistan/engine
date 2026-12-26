@@ -1,4 +1,4 @@
-//! Quality levels and atmosphere constants, all from `data/config/render_quality.toml`.
+//! Quality levels and atmosphere constants, all from `data/config/engine/render_quality.toml`.
 
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -98,8 +98,10 @@ pub struct RenderConfig {
 pub fn config() -> &'static RenderConfig {
     static C: OnceLock<RenderConfig> = OnceLock::new();
     C.get_or_init(|| {
-        toml::from_str(include_str!("../../../../data/config/render_quality.toml"))
-            .expect("render_quality.toml is valid")
+        toml::from_str(include_str!(
+            "../../../../data/config/engine/render_quality.toml"
+        ))
+        .expect("render_quality.toml is valid")
     })
 }
 

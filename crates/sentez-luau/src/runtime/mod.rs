@@ -40,7 +40,7 @@ struct ContainerConfig {
 
 fn container_config() -> ContainerConfig {
     toml::from_str(include_str!(
-        "../../../../data/config/script_containers.toml"
+        "../../../../data/config/engine/script_containers.toml"
     ))
     .expect("script_containers.toml is valid")
 }

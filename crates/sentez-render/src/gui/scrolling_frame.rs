@@ -1,0 +1,35 @@
+//! `ScrollingFrame` scroll bars.
+
+use super::*;
+
+pub(super) fn scroll_bars(painter: &Painter, dm: &DataModel, e: &Element, bounds: Rect) {
+    let Some(scroll) = e.scroll else {
+        return;
+    };
+    let thickness = dm
+        .property(e.id, names::ScrollBarThickness)
+        .and_then(|v| v.as_f64())
+        .unwrap_or_default() as f32;
+    let tint = color(
+        dm,
+        e.id,
+        names::ScrollBarImageColor3,
+        names::ScrollBarImageTransparency,
+    );
+    if thickness <= 0. {
+        return;
+    }
+    let canvas = egui::vec2(scroll.canvas.x, scroll.canvas.y);
+    let at = egui::vec2(scroll.position.x, scroll.position.y);
+    let shown = bounds.size() / canvas;
+    if canvas.y > bounds.height() {
+        let min = egui::pos2(bounds.right() - thickness, bounds.top() + at.y * shown.y);
+        let size = egui::vec2(thickness, bounds.height() * shown.y);
+        painter.rect_filled(Rect::from_min_size(min, size), thickness / 2., tint);
+    }
+    if canvas.x > bounds.width() {
+        let min = egui::pos2(bounds.left() + at.x * shown.x, bounds.bottom() - thickness);
+        let size = egui::vec2(bounds.width() * shown.x, thickness);
+        painter.rect_filled(Rect::from_min_size(min, size), thickness / 2., tint);
+    }
+}

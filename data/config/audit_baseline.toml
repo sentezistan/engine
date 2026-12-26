@@ -50,6 +50,12 @@
   "numeric literal: 3",
   "numeric literal: 3",
 ]
+"crates/sentez-luau/src/api/base_part.rs" = [
+  "numeric literal: 0.05",
+  "numeric literal: 0.5",
+  "numeric literal: 0.5",
+  "numeric literal: 3",
+]
 "crates/sentez-luau/src/api/http_service.rs" = [
   "numeric literal: 0x0F",
   "numeric literal: 0x3F",
@@ -77,15 +83,11 @@
   "numeric literal: 0.5f32",
   "numeric literal: 0.5f32",
 ]
-"crates/sentez-luau/src/api/physics_part.rs" = [
-  "numeric literal: 0.05",
-  "numeric literal: 0.5",
-  "numeric literal: 0.5",
-  "numeric literal: 3",
-]
-"crates/sentez-luau/src/api/physics_world.rs" = [
-  "numeric literal: 0.1",
+"crates/sentez-luau/src/api/workspace.rs" = [
   "numeric literal: 196.2",
+]
+"crates/sentez-luau/src/api/world_root.rs" = [
+  "numeric literal: 0.1",
   "numeric literal: 3",
   "numeric literal: 3",
 ]
@@ -518,7 +520,7 @@
   "numeric literal: 6",
 ]
 "crates/sentez-types/src/text.rs" = [
-  "path/asset name: data/config/strings.toml is valid",
+  "path/asset name: data/config/engine/strings.toml is valid",
 ]
 "data/gameplay/animate.luau" = [
   "instance/animation/service name: HumanoidRootPart",

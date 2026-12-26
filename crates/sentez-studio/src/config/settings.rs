@@ -55,7 +55,7 @@ pub struct SettingsLabels {
 embedded_toml!(
     settings_labels,
     SettingsLabels,
-    "../../../../data/config/settings.toml"
+    "../../../../data/config/studio/settings.toml"
 );
 
 #[cfg(test)]

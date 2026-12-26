@@ -17,7 +17,7 @@ struct TextureConfig {
 fn config() -> &'static TextureConfig {
     static C: OnceLock<TextureConfig> = OnceLock::new();
     C.get_or_init(|| {
-        toml::from_str(include_str!("../../../../data/config/textures.toml"))
+        toml::from_str(include_str!("../../../../data/config/engine/textures.toml"))
             .expect("textures.toml is valid")
     })
 }

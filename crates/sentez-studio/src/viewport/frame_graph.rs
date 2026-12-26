@@ -20,8 +20,10 @@ struct Config {
 fn config() -> &'static Config {
     static C: OnceLock<Config> = OnceLock::new();
     C.get_or_init(|| {
-        toml::from_str(include_str!("../../../../data/config/frame_graph.toml"))
-            .expect("frame graph config")
+        toml::from_str(include_str!(
+            "../../../../data/config/studio/frame_graph.toml"
+        ))
+        .expect("frame graph config")
     })
 }
 #[derive(Default)]

@@ -72,8 +72,10 @@ impl FormatRegistry {
     }
 
     pub fn embedded() -> Self {
-        Self::from_toml(include_str!("../../../data/config/import_formats.toml"))
-            .expect("embedded import_formats.toml is valid")
+        Self::from_toml(include_str!(
+            "../../../data/config/engine/import_formats.toml"
+        ))
+        .expect("embedded import_formats.toml is valid")
     }
 
     pub fn formats(&self) -> &[FormatInfo] {

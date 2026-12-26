@@ -102,5 +102,6 @@ pub fn style() -> &'static Style {
 }
 
 fn camera_config() -> CameraStyle {
-    toml::from_str(include_str!("../../../data/config/camera.toml")).expect("camera settings")
+    toml::from_str(include_str!("../../../data/config/engine/camera.toml"))
+        .expect("camera settings")
 }

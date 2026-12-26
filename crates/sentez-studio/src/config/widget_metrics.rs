@@ -100,7 +100,7 @@ pub struct WidgetMetrics {
 embedded_toml!(
     widget_metrics,
     WidgetMetrics,
-    "../../../../data/config/widget_metrics.toml"
+    "../../../../data/config/studio/widget_metrics.toml"
 );
 
 #[test]

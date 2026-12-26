@@ -46,7 +46,7 @@ impl LuauRuntime {
         })
     }
 
-    /// Starts every enabled Script / LocalScript according to `data/config/script_containers.toml`.
+    /// Starts every enabled Script / LocalScript according to `data/config/engine/script_containers.toml`.
     /// Returns separate counts of found, started, error-free and failed scripts.
     pub fn run_scripts(&self) -> StartReport {
         let cfg = container_config();
@@ -107,7 +107,7 @@ impl LuauRuntime {
         report
     }
 
-    /// Output lines describing `report`, worded by `data/config/diagnostics.toml`.
+    /// Output lines describing `report`, worded by `data/config/engine/diagnostics.toml`.
     pub fn report_lines(&self, report: &StartReport) -> Vec<(LogKind, String)> {
         report.lines(&self.shared.diagnostics.config.start)
     }

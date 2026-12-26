@@ -1,4 +1,4 @@
-//! Script editor metrics (`data/config/script_editor.toml`) and its UI strings.
+//! Script editor metrics (`data/config/studio/script_editor.toml`) and its UI strings.
 
 use serde::Deserialize;
 
@@ -112,5 +112,5 @@ pub struct ScriptEditor {
 embedded_toml!(
     script_editor,
     ScriptEditor,
-    "../../../../data/config/script_editor.toml"
+    "../../../../data/config/studio/script_editor.toml"
 );

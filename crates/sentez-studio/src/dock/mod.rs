@@ -1,4 +1,4 @@
-//! egui_dock layout: built from `data/config/layout.toml`, kept in sync with scripts and panel toggles,
+//! egui_dock layout: built from `data/config/studio/layout.toml`, kept in sync with scripts and panel toggles,
 //! persisted per user, with floating windows and re-docking.
 
 mod build;

@@ -26,5 +26,5 @@ pub struct Marquee {
 embedded_toml!(
     explorer,
     ExplorerConfig,
-    "../../../../data/config/explorer.toml"
+    "../../../../data/config/studio/explorer.toml"
 );

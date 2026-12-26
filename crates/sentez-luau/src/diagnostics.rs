@@ -1,5 +1,5 @@
 //! Structured Output text for script start reports and the host bridges (input, viewport, DOM events).
-//! Wording comes from `data/config/diagnostics.toml`.
+//! Wording comes from `data/config/engine/diagnostics.toml`.
 
 use mlua::Error;
 use serde::Deserialize;
@@ -44,7 +44,7 @@ pub struct Config {
 
 impl Config {
     pub fn configured() -> Result<Self, String> {
-        Self::parse(include_str!("../../../data/config/diagnostics.toml"))
+        Self::parse(include_str!("../../../data/config/engine/diagnostics.toml"))
     }
 
     pub fn parse(source: &str) -> Result<Self, String> {

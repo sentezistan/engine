@@ -1,0 +1,150 @@
+use super::*;
+
+#[test]
+pub(super) fn physics_raycast_touched_and_gravity() {
+    let out = run(r#"
+        local floor = Instance.new("Part")
+        floor.Anchored = true
+        floor.Size = Vector3.new(60, 2, 60)
+        floor.Parent = workspace
+        local brick = Instance.new("Part")
+        brick.Position = Vector3.new(0, 10, 0)
+        brick.Size = Vector3.new(4, 2, 4)
+        brick.Parent = workspace
+        local touched = 0
+        brick.Touched:Connect(function(other) if other == floor then touched += 1 end end)
+        local params = RaycastParams.new()
+        params.FilterDescendantsInstances = {brick}
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        local r = workspace:Raycast(Vector3.new(0, 50, 0), Vector3.new(0, -100, 0), params)
+        print(r.Instance == floor, r.Position.Y, r.Distance, typeof(r), r.Normal.Y, r.Material)
+        task.wait(1.5)
+        print(touched >= 1, math.abs(brick.Position.Y - 2) < 0.2, brick:GetMass() > 0)
+        print(#workspace:GetPartBoundsInBox(CFrame.new(0, 2, 0), Vector3.new(2, 2, 2)))
+        print(typeof(RaycastParams.new()), typeof(OverlapParams.new()), PhysicalProperties.new(1, 0.5, 0.2).Friction)
+        local ok, err = pcall(function() workspace:Raycast(1, 2) end)
+        print(ok, err)
+    "#);
+    assert_eq!(out[0], "true 1 49 RaycastResult 1 Enum.Material.Plastic");
+    assert_eq!(out[1], "true true true");
+    assert_eq!(out[2], "2");
+    assert_eq!(out[3], "RaycastParams OverlapParams 0.5");
+    assert!(
+        out[4].starts_with("false")
+            && out[4].contains("invalid argument #1 to 'Raycast' (Vector3 expected, got number)"),
+        "{}",
+        out[4]
+    );
+}
+
+#[test]
+pub(super) fn physics_groups_and_custom_properties() {
+    let out = run(r#"
+        local PS = game:GetService("PhysicsService")
+        PS:RegisterCollisionGroup("Ghosts")
+        PS:CollisionGroupSetCollidable("Ghosts", "Default", false)
+        print(PS:IsCollisionGroupRegistered("Ghosts"), PS:CollisionGroupsAreCollidable("Ghosts", "Default"), PS:GetMaxCollisionGroups())
+        print(pcall(function() PS:RegisterCollisionGroup("Ghosts") end))
+        local p = Instance.new("Part")
+        p.CustomPhysicalProperties = PhysicalProperties.new(2, 0.5, 0.75)
+        print(p.CustomPhysicalProperties.Density, p.CustomPhysicalProperties.Elasticity)
+        p.Parent = workspace
+        p.Anchored = true
+        print(p:IsGrounded(), p:GetPivot().Position == p.Position)
+        p:PivotTo(CFrame.new(0, 7, 0))
+        print(p.Position.Y)
+    "#);
+    assert_eq!(out[0], "true false 32");
+    assert!(
+        out[1].contains("Ghosts is already a registered collision group."),
+        "{}",
+        out[1]
+    );
+    assert_eq!(out[2], "2 0.75");
+    assert_eq!(out[3], "true true");
+    assert_eq!(out[4], "7");
+}
+
+#[test]
+pub(super) fn model_http_render_step_and_property_reset() {
+    let out = run(r#"
+        local m = Instance.new("Model"); m.Parent = workspace
+        local a = Instance.new("Part"); a.Size = Vector3.new(2, 2, 2); a.Position = Vector3.new(0, 1, 0); a.Anchored = true; a.Parent = m
+        local b = Instance.new("Part"); b.Size = Vector3.new(2, 2, 2); b.Position = Vector3.new(10, 1, 0); b.Anchored = true; b.Parent = m
+        local cf, size = m:GetBoundingBox()
+        print(cf.Position, size, m:GetExtentsSize() == size)
+        m:MoveTo(Vector3.new(0, 5, 0))
+        print(a.Position, b.Position)
+        m:TranslateBy(Vector3.new(0, 1, 0))
+        print(a.Position.Y)
+        local HS = game:GetService("HttpService")
+        print(HS:JSONEncode({a = 1, b = {1, 2, 3}, c = "x"}))
+        local d = HS:JSONDecode('{"x":[1,2,{"y":true}],"n":null,"s":"hi"}')
+        print(d.x[3].y, d.s, #d.x, d.n)
+        print(HS:UrlEncode("a b&c/\u{fc}"), #HS:GenerateGUID(false), HS:GenerateGUID(true):sub(1, 1))
+        print(pcall(function() return HS:JSONDecode("{bad") end))
+        print(pcall(function() return HS:GetAsync("http://example.invalid") end))
+        local rs = game:GetService("RunService")
+        local n = 0
+        rs:BindToRenderStep("t", 100, function(dt) n += 1 end)
+        task.wait(0.5)
+        rs:UnbindFromRenderStep("t")
+        local after = n
+        task.wait(0.2)
+        print(n > 10, n == after)
+        local part = Instance.new("Part")
+        print(part:IsPropertyModified("Anchored"))
+        part.Anchored = true
+        print(part:IsPropertyModified("Anchored"))
+        part:ResetPropertyToDefault("Anchored")
+        print(part.Anchored, workspace:FindFirstDescendant("nope"), m:FindFirstDescendant(a.Name) ~= nil, part:GetActor())
+    "#);
+    assert_eq!(out[0], "5, 1, 0 12, 2, 2 true");
+    assert_eq!(
+        out[1],
+        "0, 5, 0 10, 5, 0"
+            .replace("0, 5, 0 10", "-5, 5, 0 5")
+            .as_str()
+    );
+    assert_eq!(out[2], "6");
+    assert_eq!(out[3], r#"{"a":1,"b":[1,2,3],"c":"x"}"#);
+    assert_eq!(out[4], "true hi 3 nil");
+    assert_eq!(out[5], "a%20b%26c%2F%C3%BC 36 {");
+    assert!(
+        out[6].starts_with("false") && out[6].contains("Can't parse JSON"),
+        "{}",
+        out[6]
+    );
+    assert!(
+        out[7].contains("Http requests are not enabled. Enable via game settings"),
+        "{}",
+        out[7]
+    );
+    assert_eq!(out[8], "true true");
+    assert_eq!(out[9], "false");
+    assert_eq!(out[10], "true");
+    assert_eq!(out[11], "false nil true nil");
+}
+
+#[test]
+pub(super) fn collision_groups_saved_in_the_place_are_loaded_into_play() {
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let mut groups = sentez_physics::CollisionGroups::new("Default", 32);
+    groups.register("Props").unwrap();
+    groups.register("Enemies").unwrap();
+    groups.set_collidable("Props", "Enemies", false).unwrap();
+    dm.set_metadata("collision_groups", Some(groups.to_data()));
+    let log = OutputLog::default();
+    let rt = LuauRuntime::new(Rc::new(RefCell::new(dm)), log.clone(), RunMode::Play).unwrap();
+    rt.run_source(
+        r#"
+        local ps = game:GetService("PhysicsService")
+        print(ps:IsCollisionGroupRegistered("Props"), ps:CollisionGroupsAreCollidable("Props", "Enemies"))
+    "#,
+        "test",
+        None,
+    )
+    .ok();
+    let out: Vec<_> = log.lines().into_iter().map(|l| l.text).collect();
+    assert_eq!(out[0], "true false", "{out:?}");
+}

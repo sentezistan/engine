@@ -241,7 +241,7 @@ fn render_only_objects_are_the_documented_overlays() {
     assert!(listed.iter().all(|o| !o.is_empty()));
     assert!(
         listed.len() < 8,
-        "new render-only objects must be justified in data/config/explorer.toml"
+        "new render-only objects must be justified in data/config/studio/explorer.toml"
     );
 }
 

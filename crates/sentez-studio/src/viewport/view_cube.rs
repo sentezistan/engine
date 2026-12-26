@@ -50,7 +50,10 @@ struct Style {
 }
 
 static STYLE: LazyLock<Style> = LazyLock::new(|| {
-    toml::from_str(include_str!("../../../../data/config/view_cube.toml")).unwrap()
+    toml::from_str(include_str!(
+        "../../../../data/config/studio/view_cube.toml"
+    ))
+    .unwrap()
 });
 
 /// Outward normal, right and up of each face, in the order of `faces`.

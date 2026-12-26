@@ -1,6 +1,6 @@
 //! `Camera` projection between world space and viewport pixels.
 
-use super::args::{number, opt_number, vec3};
+use super::common::{number, opt_number, vec3};
 use super::Registry;
 use crate::datatypes::{LRay, LVector3};
 use crate::instance::InstanceRef;
@@ -24,7 +24,7 @@ struct CameraConfig {
 fn limits() -> &'static Limits {
     static LIMITS: OnceLock<Limits> = OnceLock::new();
     LIMITS.get_or_init(|| {
-        toml::from_str::<CameraConfig>(include_str!("../../../../data/config/camera.toml"))
+        toml::from_str::<CameraConfig>(include_str!("../../../../data/config/engine/camera.toml"))
             .expect("camera settings")
             .play
     })

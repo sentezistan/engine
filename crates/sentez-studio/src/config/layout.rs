@@ -27,7 +27,11 @@ pub struct Layout {
     panel: Vec<PanelSpec>,
 }
 
-embedded_toml!(layout_raw, Layout, "../../../../data/config/layout.toml");
+embedded_toml!(
+    layout_raw,
+    Layout,
+    "../../../../data/config/studio/layout.toml"
+);
 
 pub fn status_bar_shown() -> bool {
     layout_raw().status_bar

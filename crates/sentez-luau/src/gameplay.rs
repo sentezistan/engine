@@ -1,10 +1,10 @@
 //! Private bindings shared only with embedded gameplay modules.
-mod avatar;
+mod common;
 pub(crate) mod humanoid;
-pub(crate) mod input;
 mod motion;
 mod players;
-mod tools;
+mod tool;
+pub(crate) mod user_input_service;
 use crate::{
     convert::lua_to_variant,
     instance::{instance_to_lua, InstanceRef},
@@ -64,9 +64,9 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
     let native = lua.create_table()?;
     lua.set_named_registry_value("native_services", native.clone())?;
     humanoid::install(lua, &native, &engine)?;
-    tools::install(lua, &native)?;
+    tool::install(lua, &native)?;
     players::install(lua, &native, &engine)?;
-    input::install(lua, &native, &engine)?;
+    user_input_service::install(lua, &native, &engine)?;
     if shared.mode.get() != crate::RunMode::Edit {
         let added = starters::ensure(&mut shared.dm.borrow_mut()).map_err(mlua::Error::runtime)?;
         *shared.defaults_added.borrow_mut() = added.into_iter().map(|a| a.name).collect();

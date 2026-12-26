@@ -1,6 +1,6 @@
 //! Render settings the editor persists between sessions: quality level, MSAA clamp, shadow map
 //! size, render scale, vsync, FPS limit and the wgpu backend choice. Defaults come from
-//! `data/config/render_quality.toml` (quality levels) and `data/config/adapters.toml` (backend
+//! `data/config/engine/render_quality.toml` (quality levels) and `data/config/engine/adapters.toml` (backend
 //! preference), so nothing here hard-codes a look.
 
 use serde::{Deserialize, Serialize};

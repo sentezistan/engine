@@ -86,7 +86,7 @@ impl DataModel {
         }
     }
 
-    /// A new place containing the services listed in `data/config/default_services.toml`.
+    /// A new place containing the services listed in `data/config/engine/default_services.toml`.
     pub fn new(db: Arc<ClassDb>) -> Self {
         let mut dm = Self::empty(db);
         for entry in default_services() {

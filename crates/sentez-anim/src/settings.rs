@@ -34,5 +34,6 @@ pub struct Settings {
 }
 
 pub static SETTINGS: LazyLock<Settings> = LazyLock::new(|| {
-    toml::from_str(include_str!("../../../data/config/animation.toml")).expect("animation settings")
+    toml::from_str(include_str!("../../../data/config/engine/animation.toml"))
+        .expect("animation settings")
 });

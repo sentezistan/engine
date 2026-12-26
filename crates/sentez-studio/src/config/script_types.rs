@@ -34,5 +34,5 @@ pub struct ScriptTypes {
 embedded_toml!(
     script_types,
     ScriptTypes,
-    "../../../../data/config/script_types.toml"
+    "../../../../data/config/studio/script_types.toml"
 );

@@ -1,4 +1,4 @@
-//! Studio Settings > Rendering. Choices and labels come from `data/config/settings.toml`; values
+//! Studio Settings > Rendering. Choices and labels come from `data/config/studio/settings.toml`; values
 //! live in [`RenderSettings`] and are written to disk when the dialog closes.
 
 use crate::app::StudioApp;

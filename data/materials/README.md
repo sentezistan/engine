@@ -38,7 +38,7 @@ All normal maps **must** use **OpenGL tangent space (+X right, +Y up, +Z out of 
 ## 4. Resolution, tiling, and embedding
 
 * Recommended source size: **512 × 512** (power of two, seamlessly tileable horizontally and vertically, 8-bit PNG; 16-bit and indexed PNGs are also accepted and converted at build time).
-* GPU texture arrays run at `512 × 512` with full mipmaps and anisotropic filtering (`anisotropy` in `data/config/render_quality.toml`).
+* GPU texture arrays run at `512 × 512` with full mipmaps and anisotropic filtering (`anisotropy` in `data/config/engine/render_quality.toml`).
 * To keep the single-file executable compact, `materials.toml` may set `texture_size = 256` on isotropic fine-noise materials; `build.rs` downsamples to `256 × 256` and compresses all layers (BC4/BC5 + deflate), and `texture_pack.rs` upsamples back to the `512 × 512` array at load time.
 * Per-material UV scale comes from `tile_studs` in `data/materials/materials.toml` (studs per texture repeat).
 

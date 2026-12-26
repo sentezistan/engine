@@ -288,7 +288,7 @@ fn registry_is_data_driven() {
     let tiny = FormatRegistry::from_toml(
         &std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../data/config/import_formats.toml"
+            "/../../data/config/engine/import_formats.toml"
         ))
         .unwrap()
         .replace("268435456", "1000"),

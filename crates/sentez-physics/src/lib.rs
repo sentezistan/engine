@@ -3,7 +3,7 @@
 //! `PhysicsWorld::step` mirrors the Workspace into rapier, advances it in fixed steps and writes
 //! `CFrame` / velocities back. Queries (`raycast`, `blockcast`, `parts_in_box`, ...) live in
 //! `queries.rs`; welds and constraints in `joints.rs`; collision groups in `groups.rs`.
-//! Tuning and material tables are data: `data/config/physics.toml`.
+//! Tuning and material tables are data: `data/config/engine/physics.toml`.
 
 pub mod config;
 mod convert;

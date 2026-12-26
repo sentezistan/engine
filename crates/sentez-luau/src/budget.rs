@@ -1,5 +1,5 @@
 //! Execution budget of a Luau VM: a wall-clock limit per host entry and a memory limit per VM.
-//! Limits come from `data/config/luau_budget.toml`.
+//! Limits come from `data/config/engine/luau_budget.toml`.
 
 use mlua::{Error, Lua, VmState};
 use serde::Deserialize;
@@ -33,7 +33,7 @@ pub struct Budget {
 
 impl Budget {
     pub fn configured() -> Result<Self, String> {
-        Self::parse(include_str!("../../../data/config/luau_budget.toml"))
+        Self::parse(include_str!("../../../data/config/engine/luau_budget.toml"))
     }
 
     pub fn parse(source: &str) -> Result<Self, String> {
@@ -193,7 +193,7 @@ mod tests {
 
     #[test]
     fn zero_limits_are_rejected() {
-        let shipped = include_str!("../../../data/config/luau_budget.toml");
+        let shipped = include_str!("../../../data/config/engine/luau_budget.toml");
         let zeroed = shipped.replace("time_limit_ms = 500", "time_limit_ms = 0");
         assert_ne!(shipped, zeroed);
         assert!(Budget::parse(&zeroed).is_err());

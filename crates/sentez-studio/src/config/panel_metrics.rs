@@ -61,7 +61,7 @@ pub struct PanelMetrics {
 embedded_toml!(
     panel_metrics,
     PanelMetrics,
-    "../../../../data/config/panel_metrics.toml"
+    "../../../../data/config/studio/panel_metrics.toml"
 );
 
 #[test]

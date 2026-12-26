@@ -262,7 +262,7 @@ def match_rule(v, rules):
 def collect():
     allow = load_allow()
     api = set()
-    for p in (ROOT / 'crates/sentez-reflection/src/classes').glob('*.rs'):
+    for p in (ROOT / 'crates/sentez-reflection/src/classes').rglob('*.rs'):
         text = p.read_text(encoding='utf8')
         api.update(re.findall(r'(?:class!\(|enumeration!\()(\w+)', text))
         api.update(re.findall(r'^\s*(?:prop|fn|event|callback) "?(\w+)', text, re.M))

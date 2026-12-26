@@ -9,11 +9,11 @@ macro_rules! data_file {
 }
 
 const FILES: &[(&str, &str)] = &[
-    data_file!("camera", "../../../data/config/camera.toml"),
-    data_file!("animate", "../../../data/config/animate.toml"),
-    data_file!("animation", "../../../data/config/animation.toml"),
+    data_file!("camera", "../../../data/config/engine/camera.toml"),
+    data_file!("animate", "../../../data/config/player/animate.toml"),
+    data_file!("animation", "../../../data/config/engine/animation.toml"),
     data_file!("default_rig", "../../../data/characters/default/rig.toml"),
-    data_file!("player", "../../../data/config/player.toml"),
+    data_file!("player", "../../../data/config/player/player.toml"),
 ];
 
 pub fn install(lua: &Lua, engine: &Table) -> mlua::Result<()> {

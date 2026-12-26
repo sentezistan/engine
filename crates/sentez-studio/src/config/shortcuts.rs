@@ -14,7 +14,7 @@ pub(crate) struct Shortcuts {
 embedded_toml!(
     shortcuts_raw,
     Shortcuts,
-    "../../../../data/config/shortcuts.toml"
+    "../../../../data/config/studio/shortcuts.toml"
 );
 
 pub fn extra_shortcuts() -> &'static [ShortcutSpec] {

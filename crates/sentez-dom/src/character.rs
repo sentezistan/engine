@@ -75,7 +75,7 @@ pub static CONFIG: LazyLock<Character> = LazyLock::new(|| {
     struct Player {
         character: Character,
     }
-    toml::from_str::<Player>(include_str!("../../../data/config/player.toml"))
+    toml::from_str::<Player>(include_str!("../../../data/config/player/player.toml"))
         .expect("character configuration")
         .character
 });
@@ -89,7 +89,7 @@ pub static MOVEMENT_KEYS: LazyLock<Vec<String>> = LazyLock::new(|| {
     struct Input {
         keys: std::collections::BTreeMap<String, String>,
     }
-    toml::from_str::<Player>(include_str!("../../../data/config/player.toml"))
+    toml::from_str::<Player>(include_str!("../../../data/config/player/player.toml"))
         .expect("player input keys")
         .input
         .keys

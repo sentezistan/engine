@@ -239,7 +239,7 @@ kind = "numeric literal"
 reason = "vec4/mat4 (4) and vec3 (3) uniform layout mirroring the WGSL Globals struct, the Hermite smoothstep coefficient, and the u8 channel maximum"
 
 [[allow]]
-file = "crates/sentez-reflection/src/classes/*.rs"
+file = "crates/sentez-reflection/src/classes/**"
 reason = "class and enum definitions are code (docs/CLASS-SYSTEM.md): member defaults, parameter defaults, enum values, Properties group names; scripts/test-audit.py rejects any logic in these files"
 
 [[allow]]
@@ -293,13 +293,31 @@ file = "crates/sentez-project/src/winres.rs"
 reason = "Windows .res binary layout and Win32 resource type codes, plus the build-time path of data/brand/brand.toml."
 
 [[allow]]
-file = "crates/sentez-dom/src/gui.rs"
+file = "crates/sentez-dom/src/gui/mod.rs"
 kind = "numeric literal"
 value = '4'
 reason = "A rectangle has four corners; size of the per-corner radius arrays."
 
 [[allow]]
-file = "crates/sentez-render/src/gui.rs"
+file = "crates/sentez-dom/src/gui/ui_corner.rs"
+kind = "numeric literal"
+value = '4'
+reason = "A rectangle has four corners; size of the per-corner radius arrays."
+
+[[allow]]
+file = "crates/sentez-render/src/gui/common/mod.rs"
+kind = "numeric literal"
+value = '4'
+reason = "A rectangle has four corners; size of the per-corner radius arrays."
+
+[[allow]]
+file = "crates/sentez-render/src/gui/image_label.rs"
+kind = "numeric literal"
+value = '4'
+reason = "A rectangle has four corners; size of the per-corner radius arrays."
+
+[[allow]]
+file = "crates/sentez-render/src/gui/mod.rs"
 kind = "numeric literal"
 value = '4'
 reason = "A rectangle has four corners; size of the per-corner radius arrays."

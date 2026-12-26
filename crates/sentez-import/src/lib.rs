@@ -1,4 +1,4 @@
-//! 3D model import. Formats are registered in `data/config/import_formats.toml`; every importer
+//! 3D model import. Formats are registered in `data/config/engine/import_formats.toml`; every importer
 //! turns bytes into an [`ImportedModel`] that has passed [`validate`], or a readable [`ImportError`].
 
 mod gltf_importer;

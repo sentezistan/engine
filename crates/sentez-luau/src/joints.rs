@@ -32,7 +32,7 @@ static GRIP: LazyLock<Grip> = LazyLock::new(|| {
     struct File {
         grip: Grip,
     }
-    toml::from_str::<File>(include_str!("../../../data/config/player.toml"))
+    toml::from_str::<File>(include_str!("../../../data/config/player/player.toml"))
         .expect("grip configuration")
         .grip
 });

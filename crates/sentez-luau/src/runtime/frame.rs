@@ -45,7 +45,7 @@ impl LuauRuntime {
         if self.mode() != RunMode::Server {
             crate::api::render_step::run(&self.lua, &self.shared, dt);
             fire("RenderStepped", vec![dt]);
-            crate::gameplay::input::reset_delta(&self.lua);
+            crate::gameplay::user_input_service::reset_delta(&self.lua);
         }
         scheduler::step(&self.lua, &self.shared, dt);
         self.pump();

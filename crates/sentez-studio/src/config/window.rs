@@ -24,4 +24,8 @@ pub struct WindowFrame {
     pub system_frame_setting: String,
 }
 
-embedded_toml!(window, WindowFrame, "../../../../data/config/window.toml");
+embedded_toml!(
+    window,
+    WindowFrame,
+    "../../../../data/config/studio/window.toml"
+);

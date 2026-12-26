@@ -1,4 +1,4 @@
-//! Player- and user-visible strings (`data/config/strings.toml`), parsed once.
+//! Player- and user-visible strings (`data/config/engine/strings.toml`), parsed once.
 
 use std::collections::HashMap;
 use std::fmt::{Display, Write};
@@ -7,8 +7,8 @@ use std::sync::OnceLock;
 fn table() -> &'static HashMap<String, String> {
     static TABLE: OnceLock<HashMap<String, String>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        toml::from_str(include_str!("../../../data/config/strings.toml"))
-            .expect("data/config/strings.toml is valid")
+        toml::from_str(include_str!("../../../data/config/engine/strings.toml"))
+            .expect("data/config/engine/strings.toml is valid")
     })
 }
 

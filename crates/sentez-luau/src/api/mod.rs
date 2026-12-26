@@ -5,21 +5,23 @@
 //! `register`. `cargo run -p sentez-cli -- parity` then shows it as implemented.
 
 pub(crate) mod animation;
-mod args;
-mod bindable;
+mod base_part;
+mod bindable_event;
 mod camera;
-mod collection;
+mod collection_service;
+mod common;
 pub mod coverage;
-mod datamodel;
+mod data_model;
 mod http_service;
-mod instance_api;
-mod instance_extra;
+mod instance;
 mod model;
-mod physics_part;
-mod physics_world;
-mod pivot;
-pub(crate) mod render_step;
-mod runservice;
+mod physics_service;
+mod pv_instance;
+mod run_service;
+mod service_provider;
+mod workspace;
+mod world_root;
+pub(crate) use run_service::render_step;
 
 use crate::instance::InstanceRef;
 use mlua::{IntoLuaMulti, Lua, MultiValue};
@@ -56,18 +58,21 @@ pub fn registry() -> &'static Registry {
     static REGISTRY: OnceLock<Registry> = OnceLock::new();
     REGISTRY.get_or_init(|| {
         let mut r = Registry::default();
-        instance_api::register(&mut r);
-        datamodel::register(&mut r);
-        runservice::register(&mut r);
-        collection::register(&mut r);
-        bindable::register(&mut r);
-        physics_world::register(&mut r);
-        physics_part::register(&mut r);
-        pivot::register(&mut r);
-        instance_extra::register(&mut r);
+        instance::register(&mut r);
+        service_provider::register(&mut r);
+        data_model::register(&mut r);
+        run_service::register(&mut r);
+        collection_service::register(&mut r);
+        bindable_event::register(&mut r);
+        world_root::register(&mut r);
+        physics_service::register(&mut r);
+        workspace::register(&mut r);
+        base_part::register(&mut r);
+        pv_instance::register(&mut r);
+        instance::extra::register(&mut r);
         model::register(&mut r);
         http_service::register(&mut r);
-        render_step::register(&mut r);
+        run_service::render_step::register(&mut r);
         animation::register(&mut r);
         camera::register(&mut r);
         r

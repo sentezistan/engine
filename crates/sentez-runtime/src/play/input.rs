@@ -17,7 +17,7 @@ static KEY_ALIASES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     struct File {
         key_aliases: HashMap<String, String>,
     }
-    toml::from_str::<File>(include_str!("../../../../data/config/player.toml"))
+    toml::from_str::<File>(include_str!("../../../../data/config/player/player.toml"))
         .map(|f| f.key_aliases)
         .unwrap_or_default()
 });

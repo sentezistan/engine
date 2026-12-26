@@ -1,0 +1,93 @@
+//! Paints screen GUI from `sentez_dom::gui`, shared by the editor viewport and the player.
+
+use egui::text::LayoutJob;
+use egui::{Align, Color32, FontId, Painter, Rect};
+use sentez_dom::gui::{layout, screens, Element};
+use sentez_dom::DataModel;
+use sentez_types::{names, InstanceId, Variant, Vector2};
+mod common;
+use common::*;
+mod text_label;
+use text_label::*;
+mod image_label;
+pub use image_label::set_assets;
+use image_label::*;
+mod scrolling_frame;
+use scrolling_frame::*;
+
+fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
+    let label = dm.is_a(e.id, names::TextLabel)
+        || dm.is_a(e.id, names::TextButton)
+        || dm.is_a(e.id, names::TextBox);
+    let screen = |r: sentez_types::Rect| {
+        Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y))
+            .translate(origin)
+    };
+    let clip = screen(e.clip);
+    if !clip.is_positive() {
+        return;
+    }
+    let painter = painter.with_clip_rect(clip);
+    let bounds = screen(e.rect);
+    let fill = color(
+        dm,
+        e.id,
+        names::BackgroundColor3,
+        names::BackgroundTransparency,
+    );
+    let mask = e
+        .mask
+        .map(|m| rounded(screen(m.rect), m.radius))
+        .unwrap_or_default();
+    if bounds.is_positive() && fill != Color32::TRANSPARENT {
+        if !mask.is_empty() {
+            let outline = rounded(bounds, e.radius);
+            let polygon = outline.iter().map(|&pos| Corner { pos, at: pos }).collect();
+            let points = cut(polygon, &mask).iter().map(|c| c.pos).collect();
+            painter.add(egui::Shape::convex_polygon(
+                points,
+                fill,
+                egui::Stroke::NONE,
+            ));
+        } else if e.radius == [0.; 4] {
+            painter.rect_filled(bounds, 0.0, fill);
+        } else {
+            let outline = rounded(bounds, e.radius);
+            painter.add(egui::Shape::convex_polygon(
+                outline,
+                fill,
+                egui::Stroke::NONE,
+            ));
+        }
+    }
+    if dm.is_a(e.id, names::ImageLabel) || dm.is_a(e.id, names::ImageButton) {
+        image(&painter, dm, e, bounds, &mask);
+    }
+    if label {
+        text(&painter, dm, e.id, bounds);
+    }
+}
+
+/// Lays the screen GUI out over `rect` and paints it back to front.
+pub fn paint(painter: &Painter, rect: Rect, dm: &DataModel, playing: bool) {
+    let size = Vector2::new(rect.width(), rect.height());
+    paint_elements(painter, rect, dm, &layout(dm, &screens(dm, playing), size));
+}
+pub fn paint_elements(painter: &Painter, rect: Rect, dm: &DataModel, elements: &[Element]) {
+    for e in elements {
+        element(painter, rect.min.to_vec2(), dm, e);
+    }
+    for e in elements.iter().filter(|e| e.scroll.is_some()) {
+        let screen = |r: sentez_types::Rect| {
+            Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y))
+                .translate(rect.min.to_vec2())
+        };
+        let clip = screen(e.clip);
+        if clip.is_positive() {
+            scroll_bars(&painter.with_clip_rect(clip), dm, e, screen(e.rect));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

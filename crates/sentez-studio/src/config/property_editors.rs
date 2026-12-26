@@ -22,7 +22,7 @@ pub struct PropertyEditors {
 embedded_toml!(
     property_editors,
     PropertyEditors,
-    "../../../../data/config/property_editors.toml"
+    "../../../../data/config/studio/property_editors.toml"
 );
 
 #[cfg(test)]

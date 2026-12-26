@@ -1,4 +1,4 @@
---[[ Animate: default character animation. Settings: data/config/animate.toml, read through the Config module.
+--[[ Animate: default character animation. Settings: data/config/player/animate.toml, read through the Config module.
 Edit this script or delete it; without it the character simply stays in its bind pose. A Config that fails to load raises its error here once per spawn, prefixed with the script path. ]]
 local Players = game:GetService('Players')
 local RunService = game:GetService('RunService')

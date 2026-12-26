@@ -45,4 +45,4 @@ pub struct Ribbon {
     pub tab: Vec<Tab>,
 }
 
-embedded_toml!(ribbon, Ribbon, "../../../../data/config/ribbon.toml");
+embedded_toml!(ribbon, Ribbon, "../../../../data/config/studio/ribbon.toml");

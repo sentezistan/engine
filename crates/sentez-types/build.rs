@@ -5,8 +5,13 @@ fn main() {
     let dir = "../sentez-reflection/src/classes";
     println!("cargo:rerun-if-changed={dir}");
     let mut names = BTreeSet::new();
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let source = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+    let mut pending = vec![PathBuf::from(dir)];
+    while let Some(path) = pending.pop() {
+        if path.is_dir() {
+            pending.extend(std::fs::read_dir(path).unwrap().map(|e| e.unwrap().path()));
+            continue;
+        }
+        let source = std::fs::read_to_string(path).unwrap();
         for line in source.lines().map(str::trim) {
             let words = |rest: &str| -> Vec<String> {
                 rest.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))

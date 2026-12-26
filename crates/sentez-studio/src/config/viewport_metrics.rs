@@ -32,7 +32,7 @@ pub struct ViewportMetrics {
 embedded_toml!(
     viewport_metrics,
     ViewportMetrics,
-    "../../../../data/config/viewport_metrics.toml"
+    "../../../../data/config/studio/viewport_metrics.toml"
 );
 
 #[test]

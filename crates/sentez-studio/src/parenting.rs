@@ -1,5 +1,5 @@
 //! Which classes may be inserted under which parents, and how the Insert Object list is grouped.
-//! The rules are data (`data/config/insertables.toml`); the class hierarchy comes from the API dump.
+//! The rules are data (`data/config/studio/insertables.toml`); the class hierarchy comes from the API dump.
 
 use crate::config;
 use sentez_reflection::ClassDb;

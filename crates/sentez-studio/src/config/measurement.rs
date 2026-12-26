@@ -42,7 +42,7 @@ pub struct Measurement {
 embedded_toml!(
     measurement,
     Measurement,
-    "../../../../data/config/measurement.toml"
+    "../../../../data/config/studio/measurement.toml"
 );
 
 #[test]

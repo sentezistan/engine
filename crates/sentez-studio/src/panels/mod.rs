@@ -1,5 +1,5 @@
 //! Dockable panels. Add one: a file here with a `show` function, a field in `Panels`, an arm in
-//! `show`, and a `[[panel]]` entry in `data/config/layout.toml`.
+//! `show`, and a `[[panel]]` entry in `data/config/studio/layout.toml`.
 
 mod assets;
 mod explorer;
