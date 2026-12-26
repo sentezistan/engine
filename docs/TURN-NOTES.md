@@ -368,3 +368,10 @@ Başlangıçta Linux üzerinde `bash scripts/check.sh` geçti. 663 test geçti, 
 - TAMAMLANMADI: Windows CI sonucu, fiziksel GPU ve gerçek pencere açık. Move oklarını farklı açılarda sürükle. Studio ve Player'da aynı sahneyi açıp gölgeyi, metal yüzeyi ve pencere boyutunu karşılaştır. Play, Stop ve tekrar Play ile yürüme, atlama, kamera ve yeniden doğmayı dene. Rustudio ile birebir görsel eşleşme, araç animasyonları ve PlayEmote doğrulanmadı.
 
 Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLINE=true SENTEZ_REQUIRE_GPU=1 bash scripts/check.sh` çıkış 0 verdi. 669 test geçti, 8 atlandı, 0 başarısız. Veri denetimi 412/412. [Windows CI](https://github.com/sentezistan/engine/actions/runs/51865231508) arka planda başlatıldı.
+
+## 319039f sonrası — Ctrl, viewport hissi, seçim
+
+- 319039f Windows CI success. Ctrl basılıyken Play/Player'da WASD ve zıplama çalışır (Alt/Mac Cmd hâlâ keser); Play sırasında Ctrl+WASD Studio kısayollarını tetiklemez. Test: `ctrl_held_still_delivers_movement_and_jump`.
+- Rustudio'da F, bakış, kaydırma, tekerlek ve uçuş yumuşatmasız; bizde de kaldırıldı. Bakış 0.25°/px. Tekerleğin yüzeyde durma sınırı korundu.
+- Görünmez (Transparency=1) seçili parça konturunu ve gizmosunu korur. Yok edilen parça seçimden düşer, Stop sonrası geri gelir. Rotate sürüklemede açı dilimi, adım çizgileri, "°" etiketi; Shift adımı kapatır.
+- runtime/studio/player/dom testleri ve clippy yerelde geçti; gerçek pencerede denenmedi.
