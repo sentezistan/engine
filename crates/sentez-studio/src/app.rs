@@ -277,40 +277,42 @@ impl StudioApp {
                 triggered.extend(chrome::ribbon(ui, self.ui_state.tab, &state, &mut controls))
             });
 
-        TopBottomPanel::bottom("status_bar")
-            .frame(
-                Frame::none()
-                    .fill(rgb(c.menu_bar))
-                    .inner_margin(margin(m.menu_margin)),
-            )
-            .show(ctx, |ui| {
-                let tool = format!("{:?}", self.session.tool);
-                let snap = if self.session.snap.move_on {
-                    format!(
-                        "{} st / {}°",
-                        self.session.snap.move_step, self.session.snap.rotate_step
-                    )
-                } else {
-                    "Off".to_owned()
-                };
-                status_bar(
-                    ui,
-                    &StatusBarState {
-                        mode: if self.session.is_playing() {
-                            "Play"
-                        } else {
-                            "Edit"
+        if config::status_bar_shown() {
+            TopBottomPanel::bottom("status_bar")
+                .frame(
+                    Frame::none()
+                        .fill(rgb(c.menu_bar))
+                        .inner_margin(margin(m.menu_margin)),
+                )
+                .show(ctx, |ui| {
+                    let tool = format!("{:?}", self.session.tool);
+                    let snap = if self.session.snap.move_on {
+                        format!(
+                            "{} st / {}°",
+                            self.session.snap.move_step, self.session.snap.rotate_step
+                        )
+                    } else {
+                        "Off".to_owned()
+                    };
+                    status_bar(
+                        ui,
+                        &StatusBarState {
+                            mode: if self.session.is_playing() {
+                                "Play"
+                            } else {
+                                "Edit"
+                            },
+                            tool: &tool,
+                            selection: self.session.selection.len(),
+                            snap: &snap,
+                            pivot: self.session.pivot.label(),
+                            parts: (self.session.tab == crate::session::Tab::Viewport)
+                                .then_some(self.viewport.perf.parts),
+                            eye: self.viewport.camera.eye.to_array(),
                         },
-                        tool: &tool,
-                        selection: self.session.selection.len(),
-                        snap: &snap,
-                        pivot: self.session.pivot.label(),
-                        parts: (self.session.tab == crate::session::Tab::Viewport)
-                            .then_some(self.viewport.perf.parts),
-                        eye: self.viewport.camera.eye.to_array(),
-                    },
-                );
-            });
+                    );
+                });
+        }
 
         self.commands.show(ctx, &mut self.session);
         dock::constrain(&mut self.dock, ctx.screen_rect());

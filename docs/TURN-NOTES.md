@@ -426,3 +426,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - 0: Windows CI kırmızısı `gpu_skinned` seçim testiydi (`fill = 0` sonrası boya yok). Test boya gücüne göre bekliyor; yerelde lavapipe ile 10/10.
 - 1: Script editör: otomatik `end`/`until`, girinti (sekme), closer geri alma, yorum/dize içinde eşleme yok, `()` ile tamamlama, tam kelime bul, Replace ilerler, F3, Shift+Alt+ok, undo imleci değişikliğe götürür. Testli.
   TAMAMLANMADI: bul/değiştirde regex, tüm betiklerde arama, snippet; gerçek pencere.
+- 2: Üst bar/paneller Rustudio düzeninde: Home'da Import, Material, Color, Group; panel başlıkları ortalı (`dock_fill_tabs`); alt durum şeridi kapalı (`layout.toml` `status_bar`). `shots/ui-before.png`, `shots/ui-after.png`.
+  TAMAMLANMADI: Toolbox, Terrain, Character, panel ayırma (pop-out) yok.

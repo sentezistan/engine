@@ -1,3 +1,6 @@
+# Studio has no bottom status strip; turn it on to show tool, selection and camera.
+status_bar = false
+
 [recovery]
 title = "Recovery mode — some project data could not be loaded"
 hint = "The original file is protected. Use File > Save As to save a separate copy."

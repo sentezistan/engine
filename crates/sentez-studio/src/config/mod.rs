@@ -44,7 +44,7 @@ pub use gizmo::gizmo;
 pub use home::home;
 pub use icon_colors::ribbon_icon_color;
 pub use insertables::{insert_rules, insertables};
-pub use layout::{layout, recovery_labels, PanelSpec};
+pub use layout::{layout, recovery_labels, status_bar_shown, PanelSpec};
 pub use measurement::measurement;
 pub use menus::{menus, MenuItem};
 pub use panel_metrics::panel_metrics;

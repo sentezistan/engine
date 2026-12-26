@@ -63,6 +63,7 @@ pub struct Metrics {
     pub place_icon: String,
     pub modified_icon: String,
     pub dock_tab_bar_height: f32,
+    pub dock_fill_tabs: bool,
     pub dock_separator_width: f32,
     pub dock_body_margin: f32,
     pub explorer_row_height: f32,

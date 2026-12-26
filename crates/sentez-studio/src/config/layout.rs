@@ -22,11 +22,16 @@ pub fn recovery_labels() -> &'static RecoveryLabels {
 
 #[derive(Deserialize)]
 pub struct Layout {
+    status_bar: bool,
     recovery: RecoveryLabels,
     panel: Vec<PanelSpec>,
 }
 
 embedded_toml!(layout_raw, Layout, "../../../../data/config/layout.toml");
+
+pub fn status_bar_shown() -> bool {
+    layout_raw().status_bar
+}
 
 pub fn layout() -> &'static [PanelSpec] {
     &layout_raw().panel

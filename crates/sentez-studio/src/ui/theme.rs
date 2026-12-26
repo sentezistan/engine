@@ -64,7 +64,7 @@ pub fn dock_style(style: &egui::Style) -> egui_dock::Style {
     s.tab_bar.bg_fill = rgb(c.panel_dark);
     s.tab_bar.hline_color = rgb(c.divider);
     s.tab_bar.height = m.dock_tab_bar_height;
-    s.tab_bar.fill_tab_bar = false;
+    s.tab_bar.fill_tab_bar = m.dock_fill_tabs;
     s.tab_bar.rounding = Rounding::ZERO;
     let corners = Rounding {
         nw: m.dock_corner,

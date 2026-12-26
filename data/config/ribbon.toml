@@ -67,7 +67,27 @@ label = "Script"
 action = "insert.Script"
 
 [[tab.item]]
+icon = "file-import"
+label = "Import"
+action = "file.import"
+
+[[tab.item]]
 kind = "divider"
+
+[[tab.item]]
+icon = "texture"
+label = "Material"
+action = "model.material"
+
+[[tab.item]]
+icon = "palette"
+label = "Color"
+action = "model.color"
+
+[[tab.item]]
+icon = "box-multiple"
+label = "Group"
+action = "edit.group"
 
 [[tab.item]]
 icon = "lock"
@@ -186,12 +206,12 @@ icon = "arrows-move"
 [[tab.item]]
 label = "Material"
 action = "model.material"
-icon = "cube"
+icon = "texture"
 
 [[tab.item]]
 label = "Color"
 action = "model.color"
-icon = "cube"
+icon = "palette"
 
 [[tab]]
 name = "Avatar"
