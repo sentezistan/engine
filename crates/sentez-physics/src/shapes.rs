@@ -2,7 +2,8 @@
 //! wedges rise toward +Z.
 
 use crate::part_state::{PartState, ShapeKind};
-use rapier3d::math::{Isometry, Point, Real, Vector};
+use crate::wedge_part;
+use rapier3d::math::{Isometry, Real, Vector};
 use rapier3d::prelude::*;
 use std::f32::consts::FRAC_PI_2;
 
@@ -29,22 +30,7 @@ pub fn build_shape(state: &PartState) -> (SharedShape, Isometry<Real>) {
             SharedShape::cylinder(h.x, h.y.min(h.z)),
             Isometry::rotation(Vector::z() * FRAC_PI_2),
         ),
-        ShapeKind::Wedge => {
-            let p = |x: f32, y: f32, z: f32| Point::new(x * h.x, y * h.y, z * h.z);
-            let pts = [
-                p(-1., -1., -1.),
-                p(1., -1., -1.),
-                p(1., -1., 1.),
-                p(-1., -1., 1.),
-                p(-1., 1., 1.),
-                p(1., 1., 1.),
-            ];
-            (
-                SharedShape::convex_hull(&pts)
-                    .unwrap_or_else(|| SharedShape::cuboid(h.x, h.y, h.z)),
-                Isometry::identity(),
-            )
-        }
+        ShapeKind::Wedge => (wedge_part::collider(h), Isometry::identity()),
     }
 }
 

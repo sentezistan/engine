@@ -3,6 +3,7 @@
 use super::{collect, enum_name, extent, flag, integer, place, settings, udim, udim2, Placement};
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Rect, Variant, Vector2};
+mod ui_flex_item;
 mod ui_list_layout;
 pub(super) use ui_list_layout::list;
 mod ui_grid_layout;

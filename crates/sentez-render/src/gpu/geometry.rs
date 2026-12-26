@@ -50,7 +50,7 @@ impl MeshData {
     }
 
     /// Flat polygon whose normal is flipped, if needed, to point away from `inside`.
-    fn flat(&mut self, points: &[Vec3], inside: Vec3) {
+    pub(crate) fn flat(&mut self, points: &[Vec3], inside: Vec3) {
         let mut n = (points[1] - points[0])
             .cross(points[2] - points[0])
             .normalize();
@@ -62,7 +62,7 @@ impl MeshData {
     }
 }
 
-const WEDGE_CENTROID: Vec3 = Vec3::new(0.0, -1.0 / 6.0, 1.0 / 6.0);
+pub use crate::wedge_part::wedge;
 
 pub fn block() -> MeshData {
     let mut m = MeshData::default();
@@ -80,27 +80,6 @@ pub fn block() -> MeshData {
         let (u, v) = (u * h, v * h);
         m.polygon(&[c - u - v, c + u - v, c + u + v, c - u + v], &[n; 4]);
     }
-    m
-}
-
-/// Right-angled wedge: slope rises toward +Z, back face at +Z, like Studio's WedgePart.
-pub fn wedge() -> MeshData {
-    let mut m = MeshData::default();
-    let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z) * 0.5;
-    let (a, b, c, d, e, f) = (
-        p(-1., -1., -1.),
-        p(1., -1., -1.),
-        p(1., -1., 1.),
-        p(-1., -1., 1.),
-        p(-1., 1., 1.),
-        p(1., 1., 1.),
-    );
-    let inside = WEDGE_CENTROID;
-    m.flat(&[a, b, c, d], inside);
-    m.flat(&[d, c, f, e], inside);
-    m.flat(&[a, b, f, e], inside);
-    m.flat(&[a, d, e], inside);
-    m.flat(&[b, c, f], inside);
     m
 }
 
@@ -216,7 +195,7 @@ mod tests {
         for shape in SHAPES {
             let m = mesh_for(shape);
             let centroid = match shape {
-                Shape::Wedge => WEDGE_CENTROID,
+                Shape::Wedge => crate::wedge_part::WEDGE_CENTROID,
                 _ => Vec3::ZERO,
             };
             check_outward(&m, centroid);

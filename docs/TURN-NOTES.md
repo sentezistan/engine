@@ -80,3 +80,6 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   TAMAMLANMADI: 1:1 piksel karşılaştırması bitmedi. BrickColor satırı "0" gösteriyor (palet yok). Referanstaki Plugins/Help/Terrain/Character/Toolbox yok. Xvfb yakalaması bir kare geriden gelebiliyor.
 - Snippet'ler çoklu durak (`$1 $2 $0`) ve Tab (script_editor/snippet.rs) + testler. Sırada: regex, tüm betiklerde arama, undo/redo gerçek pencerede.
   TAMAMLANMADI: Gerçek pencerede Tab durakları denenmedi (yalnız birim testi).
+
+## Tur: sınıf dosyaları, gerçek pencere, doğrulama (başlangıç 0454a39, CI yeşil)
+- Bölüm 1 bitti: Attachment, Bone, Debris, GuiButton, MeshPart, NoCollisionConstraint, PlayerScripts, UIFlexItem, WedgePart sınıf dosyasında; kalan 15'i CODE-MAP'te "kendi kodu yok". Linux'ta 762 test geçti / 8 atlandı. Sırada: Script Editor gerçek pencerede.

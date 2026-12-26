@@ -52,7 +52,6 @@ end
 -- methods[ClassName][MemberName] = function(self, ...)
 local methods = {
 	Instance = {},
-	Debris = {},
 }
 
 function methods.Instance.WaitForChild(self, name, timeout)
@@ -69,14 +68,6 @@ function methods.Instance.WaitForChild(self, name, timeout)
 		end
 	end
 	return child
-end
-
-function methods.Debris.AddItem(self, item, lifetime)
-	task.delay(lifetime or 10, function()
-		pcall(function()
-			item:Destroy()
-		end)
-	end)
 end
 
 ---------------------------------------------------------------------------------- pcall / xpcall

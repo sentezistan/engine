@@ -100,15 +100,6 @@ pub static RIG: LazyLock<Rig> = LazyLock::new(|| {
     Rig::parse(include_str!("../../../data/characters/default/rig.toml")).expect("default rig")
 });
 
-/// The skinned mesh object the renderer draws for this instance, if it is one.
-pub fn skinned_mesh(dm: &DataModel, id: InstanceId) -> bool {
-    dm.is_a(id, n::MeshPart)
-        && dm
-            .property(id, n::HasSkinnedMesh)
-            .and_then(|v| v.as_bool())
-            .unwrap_or_default()
-}
-
 /// Build off-world so CharacterAdded observers always see the complete skeleton.
 ///
 /// The collider (`HumanoidRootPart`) and the visual (`MeshPart` carrying the bones) are separate

@@ -16,6 +16,7 @@
 //! * `egui_paint` — (feature `egui`) draws a rasterized scene with an egui `Painter`.
 //! * `style`   — viewport look loaded from `data/theme/viewport.toml`.
 
+mod bone;
 pub mod camera;
 mod character;
 pub mod clip_export;
@@ -30,16 +31,20 @@ pub mod gpu;
 pub mod gui;
 mod lighting;
 pub mod mesh;
+mod mesh_part;
+pub use bone::bone_world;
 pub mod pick;
 pub mod raster;
 pub mod scene;
 pub mod skinned;
 pub mod sky;
 pub mod style;
+#[cfg(feature = "gpu")]
+mod wedge_part;
 
 pub use camera::Camera;
 pub use character::{
-    asset_status as character_asset_status, bone_world, natural_size as character_natural_size,
+    asset_status as character_asset_status, natural_size as character_natural_size,
 };
 pub use raster::{rasterize, ScreenPoly};
 pub use scene::{extract, extract_with, DrawPart, Extractor, Scene, Shape};

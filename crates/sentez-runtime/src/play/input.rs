@@ -7,6 +7,8 @@ use serde::Deserialize;
 use std::collections::HashSet;
 use std::{collections::HashMap, sync::LazyLock};
 
+mod gui_button;
+
 const PRIMARY: &str = "MouseButton1";
 const UNKNOWN: &str = "Unknown";
 const END: &str = "End";
@@ -80,18 +82,7 @@ pub fn update_with_tool(
         elements
     };
     let dm = rt.data_model().borrow();
-    let buttons: Vec<_> = elements
-        .iter()
-        .copied()
-        .filter(|e| {
-            dm.is_a(e.id, names::GuiButton)
-                && [names::Active, names::Interactable].iter().all(|key| {
-                    dm.property(e.id, key)
-                        .and_then(|v| v.as_bool())
-                        .unwrap_or_default()
-                })
-        })
-        .collect();
+    let buttons = gui_button::clickable(&dm, &elements);
     drop(dm);
     let mut screen = Screen {
         elements,
@@ -137,34 +128,17 @@ pub fn update_with_tool(
     }
     screen.consumed = capture.held;
     events.retain(|event| {
-        let Event::PointerButton {
-            button: PointerButton::Primary,
-            pos,
-            pressed,
-            ..
-        } = event
-        else {
-            return true;
-        };
-        let local = *pos - rect.min;
-        let point = Vector2::new(local.x, local.y);
-        let hit = gui::hit(&buttons, point);
-        if *pressed {
-            capture.target = hit.filter(|_| {
-                ui.rect_contains_pointer(rect) || resp.is_pointer_button_down_on() || resp.clicked()
-            });
-            capture.held = capture.target.is_some();
-            screen.consumed |= capture.held;
-            !capture.held
-        } else if capture.held {
-            if let Some(id) = capture.target.filter(|id| Some(*id) == hit) {
-                rt.button_click(id, PRIMARY, UNKNOWN, END, point);
-            }
-            capture = Capture::default();
-            false
-        } else {
-            true
-        }
+        let inside =
+            || ui.rect_contains_pointer(rect) || resp.is_pointer_button_down_on() || resp.clicked();
+        !gui_button::take(
+            rt,
+            &buttons,
+            rect,
+            event,
+            &mut capture,
+            &mut screen.consumed,
+            inside,
+        )
     });
     // Dragging a scrolling frame: the press may still be a click until it travels far enough.
     let drag_id = resp.id.with("scroll_drag");

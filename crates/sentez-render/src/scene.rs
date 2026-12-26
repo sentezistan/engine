@@ -129,7 +129,7 @@ pub fn extract_with(dm: &DataModel, assets: Option<&Path>) -> Scene {
             {
                 continue;
             }
-            if crate::character::asset_for(dm, id, assets).is_some() {
+            if crate::mesh_part::asset_for(dm, id, assets).is_some() {
                 if let Some(draw) = crate::character::extract(dm, id, assets) {
                     if let Some(mut proxy) = draw_part(dm, id) {
                         proxy.transparency = 1.0 - draw.opacity;
@@ -207,7 +207,7 @@ impl Extractor {
                     || dm.is_a(id, sentez_types::names::Terrain)
                 {
                     Slot::Skip
-                } else if crate::character::asset_for(dm, id, assets).is_some() {
+                } else if crate::mesh_part::asset_for(dm, id, assets).is_some() {
                     Slot::Skinned
                 } else {
                     draw_part(dm, id).map_or(Slot::Skip, Slot::Part)

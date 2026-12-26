@@ -74,7 +74,7 @@ pub(crate) fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> 
     let host = dm.parent(id)?;
     if !dm.is_a(host, names::BasePart)
         || dm.is_a(host, names::Terrain)
-        || crate::character::asset_for(dm, host, assets).is_some()
+        || crate::mesh_part::asset_for(dm, host, assets).is_some()
         || shape_of(dm, host) != Shape::Block
     {
         return None;

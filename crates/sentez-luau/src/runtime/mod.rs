@@ -26,6 +26,7 @@ pub(crate) use loading::compile;
 pub use module_script::run_module;
 
 const PRELUDE: &str = include_str!("../luau/prelude.luau");
+const DEBRIS: &str = include_str!("../luau/debris.luau");
 
 #[derive(Deserialize)]
 struct ContainerRule {
@@ -149,6 +150,10 @@ impl LuauRuntime {
         )?;
 
         let prelude: Table = lua.load(PRELUDE).set_name("=prelude").call(native)?;
+        lua.load(DEBRIS).set_name("=debris").call::<()>((
+            prelude.get::<Table>("methods")?,
+            prelude.get::<Table>("task")?,
+        ))?;
         lua.set_named_registry_value("sentez.prelude", prelude.clone())?;
         globals::install(&lua, &shared, &prelude)?;
         crate::gameplay::install(&lua, &shared)?;

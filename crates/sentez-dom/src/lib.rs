@@ -13,6 +13,7 @@ mod event;
 pub mod gui;
 mod history;
 mod instance;
+pub mod mesh_part;
 mod services;
 pub mod starters;
 mod virtual_props;

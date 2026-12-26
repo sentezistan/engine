@@ -10,6 +10,7 @@ mod spring_constraint;
 mod weld;
 mod weld_constraint;
 
+use crate::attachment::attachment;
 use crate::config::Config;
 use crate::convert::iso;
 use crate::part_state::{float_prop, ref_prop};
@@ -71,16 +72,6 @@ fn flag(dm: &DataModel, id: InstanceId, name: &str) -> bool {
     dm.property(id, name)
         .and_then(|v| v.as_bool())
         .unwrap_or(false)
-}
-
-fn attachment(dm: &DataModel, id: InstanceId, prop: &str) -> Option<(InstanceId, CFrame)> {
-    let att = ref_prop(dm, id, prop)?;
-    let part = dm.parent(att)?;
-    if !dm.is_a(part, sentez_types::names::BasePart) {
-        return None;
-    }
-    let cf = dm.property(att, sentez_types::names::CFrame)?.as_cframe()?;
-    Some((part, cf))
 }
 
 fn frame_prop(dm: &DataModel, id: InstanceId, prop: &str) -> CFrame {

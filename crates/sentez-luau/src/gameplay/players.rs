@@ -15,6 +15,7 @@ mod spawn_location;
 use spawn_location::*;
 mod force_field;
 mod player_gui;
+mod player_scripts;
 use player_gui::*;
 mod starter_refill;
 use starter_refill::*;
@@ -37,9 +38,7 @@ fn join(lua: &Lua, (): ()) -> Result<()> {
     create(lua, n::PlayerGui, &p)?;
     appearance(lua)?.set(n::PlayerGui, false)?;
     fire(lua, &players, "PlayerAdded", &p)?;
-    let dest = create(lua, "PlayerScripts", &p)?;
-    copy(lua, "StarterPlayerScripts", &dest)?;
-    scripts(lua, &dest)?;
+    player_scripts::setup(lua, &p)?;
     if players.get::<bool>("CharacterAutoLoads")? && p.get::<Option<U>>("Character")?.is_none() {
         load(lua, p)?
     }

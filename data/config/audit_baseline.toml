@@ -133,12 +133,14 @@
 "crates/sentez-luau/src/log.rs" = [
   "numeric literal: 10_000",
 ]
+"crates/sentez-luau/src/luau/debris.luau" = [
+  "numeric literal: 10",
+]
 "crates/sentez-luau/src/luau/prelude.luau" = [
   "name/key string: signal",
   "name/key string: string",
   "name/key string: userdata",
   "name/key string: wait",
-  "numeric literal: 10",
   "numeric literal: 15",
   "numeric literal: 15",
   "numeric literal: 16",
@@ -354,15 +356,12 @@
   "numeric literal: 0.5",
   "numeric literal: 0.5",
   "numeric literal: 0.5",
-  "numeric literal: 0.5",
   "numeric literal: 3",
   "numeric literal: 3",
   "numeric literal: 4",
   "numeric literal: 4",
   "numeric literal: 4",
   "numeric literal: 6",
-  "numeric literal: 6.0",
-  "numeric literal: 6.0",
 ]
 "crates/sentez-render/src/gpu/globals.rs" = [
   "numeric literal: 3.0",
@@ -510,6 +509,11 @@
   "numeric literal: 3",
   "numeric literal: 3",
   "numeric literal: 3",
+]
+"crates/sentez-render/src/wedge_part.rs" = [
+  "numeric literal: 0.5",
+  "numeric literal: 6.0",
+  "numeric literal: 6.0",
 ]
 "crates/sentez-types/src/color3.rs" = [
   "numeric literal: 255.0",

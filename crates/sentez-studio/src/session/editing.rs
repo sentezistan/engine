@@ -68,7 +68,7 @@ impl EditorSession {
         let notice = {
             let dm = self.dm.borrow();
             (cfg.ignored_properties.iter().any(|p| p == name)
-                && sentez_dom::character::skinned_mesh(&dm, id))
+                && sentez_dom::mesh_part::skinned_mesh(&dm, id))
             .then(|| {
                 cfg.ignored_notice
                     .replace("{property}", name)

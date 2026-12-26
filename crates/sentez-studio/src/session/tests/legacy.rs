@@ -17,7 +17,7 @@ pub(super) fn texture_edit_on_the_skinned_mesh_is_reported_and_a_plain_part_is_n
         all.extend(dm.descendants(b));
         all.extend([a, b]);
         all.into_iter()
-            .find(|&i| sentez_dom::character::skinned_mesh(&dm, i))
+            .find(|&i| sentez_dom::mesh_part::skinned_mesh(&dm, i))
             .unwrap()
     };
     s.set_property(

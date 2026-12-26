@@ -5,16 +5,18 @@
 //! `queries.rs`; welds and constraints in `joints.rs`; collision groups in `groups.rs`.
 //! Tuning and material tables are data: `data/config/engine/physics.toml`.
 
+mod attachment;
 pub mod config;
 mod convert;
 mod events;
 mod groups;
-mod hooks;
 mod joints;
 mod massless;
+mod no_collision_constraint;
 mod part_state;
 mod queries;
 mod shapes;
+mod wedge_part;
 mod world;
 
 pub use events::TouchEvent;

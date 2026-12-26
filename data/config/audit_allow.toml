@@ -321,3 +321,9 @@ file = "crates/sentez-render/src/gui/mod.rs"
 kind = "numeric literal"
 value = '4'
 reason = "A rectangle has four corners; size of the per-corner radius arrays."
+
+[[allow]]
+file = "crates/sentez-luau/src/runtime/mod.rs"
+kind = "path/asset name"
+value = '\.\./luau/debris\.luau'
+reason = "include_str! build-time embedding of an engine Luau source; the path is the mechanism, not a value"
