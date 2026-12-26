@@ -132,16 +132,17 @@ function playAction(entry, state, selected)
     stopLocomotion(cfg.state_fade)
     local t = selected or track(entry)
     t:Play(cfg.state_fade)
-    active = { track = t, entry = entry, state = state }
+    local action = { track = t, entry = entry, state = state }
+    active = action
     if entry.next then
         t.Ended:Once(function()
-            if active and active.track == t and humanoid:GetState() == state then
+            if active == action and humanoid:GetState() == state then
                 playAction(cfg.states[entry.next], state)
             end
         end)
     elseif entry.release then
         t.Ended:Once(function()
-            if active and active.track == t then active = nil end
+            if active == action then active = nil end
         end)
     end
 end

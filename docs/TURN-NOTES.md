@@ -468,3 +468,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   TAMAMLANMADI: pick_tracks_palette_motion ile eski ve yeni konumu ve gerçek pencere davranışını doğrula.
 - 4.8 Pop-out panellerin işletim sistemi konumu ve iç boyutu yerleşim JSON'unda saklanıyor. Eski dosyalarda pencere listesi boş.
   TAMAMLANMADI: Negatif koordinat dönüş testi ve çok monitörlü gerçek pencere kontrolü.
+- 4.8 Kamera betiği oyuncunun mesafe sınırlarını ve birinci şahıs kilidini kullanır. Animate geçişlerinde bitiş geri çağrıları oynatım kimliğini denetler.
+  TAMAMLANMADI: Birinci şahıs ve kısa düşüş testleri ile fare hissi doğrulaması.

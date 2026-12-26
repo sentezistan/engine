@@ -13,6 +13,7 @@ local function view(dx,dy,wheel)
     zoom=math.clamp(zoom*math.exp(-wheel*cfg.wheel_sensitivity),cfg.zoom_min,cfg.zoom_max)
 end
 local function start(c,h)
+    local player=game:GetService("Players").LocalPlayer
     local cam=workspace.CurrentCamera
     cam.CameraSubject=h
     local params=RaycastParams.new()
@@ -105,7 +106,22 @@ local function start(c,h)
             return
         end
         local custom=shoulder and kind=='Custom'
-        capture(custom)
+        local near=player.CameraMinZoomDistance
+        local far=player.CameraMaxZoomDistance
+        if near<=0 then near=cfg.zoom_min end
+        if far<=0 then far=cfg.zoom_max end
+        zoom=math.clamp(zoom,near,math.max(near,far))
+        local first=kind=='Custom' and (player.CameraMode==Enum.CameraMode.LockFirstPerson or (not shoulder and zoom<=cfg.first_person_distance))
+        capture(custom or first)
+        if first then
+            local eye=part.Position+V(0,cfg.focus_height,0)
+            local back=V(math.sin(yaw)*math.cos(pitch),math.sin(pitch),math.cos(yaw)*math.cos(pitch))
+            current.CFrame=CFrame.lookAt(eye,eye-back)
+            current.Focus=CFrame.new(eye-back)
+            fadeCharacter(c,1)
+            focus=nil
+            return
+        end
         if custom then spring(current,part,dt); return end
         local target=part.Position+V(0,cfg.focus_height,0)
         local alpha=1-math.exp(-cfg.follow_rate*dt)

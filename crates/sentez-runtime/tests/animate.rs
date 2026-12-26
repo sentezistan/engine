@@ -284,3 +284,15 @@ fn active_seated_animation_reloads_when_the_slot_changes() {
     frames(&g, 40);
     assert_eq!(ask(&g, "_G.show()"), "Sitting_Idle_Loop");
 }
+
+#[test]
+fn a_short_fall_cannot_replace_a_later_seated_track() {
+    let g = game(&baseplate());
+    frames(&g, 20);
+    lua(
+        &g,
+        "humanoid:ChangeState(Enum.HumanoidStateType.Freefall); humanoid.Sit=true",
+    );
+    frames(&g, 30);
+    assert!(ask(&g, "_G.show()").contains("Sitting_Idle_Loop"));
+}

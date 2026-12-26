@@ -80,3 +80,37 @@ fn sprint_and_crouch_camera() {
     tick(&g, 45);
     run(&g, "assert(c.FieldOfView>79 and eye.Y>_G.y-0.1)");
 }
+
+#[test]
+fn locked_first_person_returns_to_limited_classic_zoom() {
+    let dm =
+        templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
+    g.start();
+    tick(&g, 5);
+    run(
+        &g,
+        "game.Players.LocalPlayer.CameraMode=Enum.CameraMode.LockFirstPerson",
+    );
+    tick(&g, 3);
+    run(
+        &g,
+        r#"
+        local p=game.Players.LocalPlayer
+        assert(game:GetService("UserInputService").MouseBehavior==Enum.MouseBehavior.LockCenter)
+        assert((workspace.CurrentCamera.CFrame.Position-p.Character.PrimaryPart.Position).Magnitude<2)
+        p.CameraMode=Enum.CameraMode.Classic
+        p.CameraMaxZoomDistance=6
+        p.CameraMinZoomDistance=6
+    "#,
+    );
+    tick(&g, 3);
+    run(
+        &g,
+        r#"
+        local cam=workspace.CurrentCamera
+        assert(math.abs((cam.CFrame.Position-cam.Focus.Position).Magnitude-6)<0.01)
+        assert(game:GetService("UserInputService").MouseBehavior==Enum.MouseBehavior.Default)
+    "#,
+    );
+}
