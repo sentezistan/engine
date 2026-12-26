@@ -12,7 +12,7 @@ pub struct Player {
     cursor: Cursor,
     console: bool,
     ended: Option<String>,
-    /// `assets` beside a place opened from disk; packed games carry none.
+    /// Local assets beside the loaded place or executable.
     assets: Option<std::path::PathBuf>,
 }
 
@@ -25,9 +25,7 @@ impl Player {
             cursor: Cursor::default(),
             console: false,
             ended: None,
-            assets: std::env::args()
-                .nth(1)
-                .and_then(|p| std::path::Path::new(&p).parent().map(|d| d.join("assets"))),
+            assets: None,
         }
     }
 
@@ -140,7 +138,7 @@ impl eframe::App for Player {
 
 /// Runs the game embedded in this executable (or a `.snplace` given as the first argument).
 pub fn run() -> eframe::Result<()> {
-    let json = match sentez_runtime::locate_place_json() {
+    let (json, source) = match sentez_runtime::locate_game() {
         Ok(j) => j,
         Err(e) => {
             eprintln!("sentez-player: {e}");
@@ -174,6 +172,7 @@ pub fn run() -> eframe::Result<()> {
         options,
         Box::new(move |cc| {
             let mut player = Player::new(game);
+            player.assets = Some(sentez_project::pack::assets_beside(&source));
             player.viewport = cc.wgpu_render_state.clone().map(viewport::Viewport::new);
             Ok(Box::new(player))
         }),

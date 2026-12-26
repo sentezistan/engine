@@ -111,6 +111,7 @@ fn build(place: &str, player: &str, out: &str, icon: Option<&str>) -> Result<(),
     let (player, out_path) = (Path::new(player), Path::new(out));
     sentez_project::pack::build_with_icon(player, &json, icon.as_deref(), out_path)
         .map_err(|e| e.to_string())?;
+    sentez_project::pack::copy_assets(Path::new(place), out_path).map_err(|e| e.to_string())?;
     println!("built {out}");
     Ok(())
 }

@@ -50,12 +50,20 @@ impl Game {
 
 /// What a player executable should run: the place embedded in itself, else the path in `argv[1]`.
 pub fn locate_place_json() -> Result<String, String> {
+    locate_game().map(|(json, _)| json)
+}
+
+pub fn locate_game() -> Result<(String, std::path::PathBuf), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     if let Some(bytes) = sentez_project::pack::read_payload(&exe).map_err(|e| e.to_string())? {
-        return String::from_utf8(bytes).map_err(|e| e.to_string());
+        return String::from_utf8(bytes)
+            .map(|j| (j, exe))
+            .map_err(|e| e.to_string());
     }
     match std::env::args().nth(1) {
-        Some(p) => std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}")),
+        Some(p) => std::fs::read_to_string(&p)
+            .map(|j| (j, std::path::PathBuf::from(&p)))
+            .map_err(|e| format!("{p}: {e}")),
         None => Err("no game embedded in this executable and no .snplace path given".into()),
     }
 }

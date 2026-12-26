@@ -73,6 +73,52 @@ pub fn read_payload(exe: &Path) -> io::Result<Option<Vec<u8>>> {
     Ok(Some(buf))
 }
 
+pub fn assets_beside(file: &Path) -> std::path::PathBuf {
+    file.with_file_name("assets")
+}
+
+/// Copy a project tree without following symlinks or entering the output recursively.
+pub fn copy_assets(place: &Path, output: &Path) -> io::Result<()> {
+    let source = assets_beside(place);
+    if source.is_symlink() || !source.try_exists()? {
+        return Ok(());
+    }
+    let dest = assets_beside(output);
+    let source = source.canonicalize()?;
+    let parent = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+        .canonicalize()?;
+    if parent.starts_with(&source) {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    if dest.try_exists()? && dest.canonicalize()? == source {
+        return Ok(());
+    }
+    fn copy_tree(src: &Path, dst: &Path) -> io::Result<()> {
+        if dst.is_symlink() {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        std::fs::create_dir_all(dst)?;
+        for entry in std::fs::read_dir(src)? {
+            let entry = entry?;
+            let ty = entry.file_type()?;
+            let to = dst.join(entry.file_name());
+            if ty.is_dir() {
+                copy_tree(&entry.path(), &to)?;
+            } else if ty.is_file() {
+                if to.is_symlink() {
+                    return Err(io::ErrorKind::InvalidInput.into());
+                }
+                std::fs::copy(entry.path(), to)?;
+            }
+        }
+        Ok(())
+    }
+    copy_tree(&source, &dest)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,5 +159,22 @@ mod tests {
             build_executable(&exe, b"x", &out).unwrap();
             assert_eq!(read_payload(&out).unwrap().unwrap(), b"x", "len {len}");
         }
+    }
+    #[test]
+    fn build_assets_preserve_subdirectories() {
+        let base = std::env::temp_dir().join(format!("sentez-assets-{}", std::process::id()));
+        let place = base.join("game.snplace");
+        let output = base.join("dist/game");
+        std::fs::create_dir_all(base.join("assets/models")).unwrap();
+        std::fs::create_dir_all(base.join("dist")).unwrap();
+        std::fs::write(base.join("assets/models/a"), b"mesh").unwrap();
+        copy_assets(&place, &output).unwrap();
+        copy_assets(&place, &base.join("game")).unwrap();
+        assert_eq!(
+            std::fs::read(base.join("dist/assets/models/a")).unwrap(),
+            b"mesh"
+        );
+        assert!(copy_assets(&place, &base.join("assets/game")).is_err());
+        std::fs::remove_dir_all(base).unwrap();
     }
 }
