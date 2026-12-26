@@ -1,0 +1,25 @@
+# Orientation cube in the top-right corner of the edit viewport.
+size = 92.0
+margin = 8.0
+half_edge = 21.0
+corner = 0.65          # how far a face reaches towards its corners (1 = square face)
+face = [214, 218, 224]
+face_hover = [95, 162, 218]
+edge = [70, 74, 84]
+text = [40, 42, 48]
+opacity = 204
+font_size = 9.0
+axis_length = 1.5      # in half edges, from the lower back corner
+axis_stroke = 1.0
+x = [239, 65, 87]
+y = [72, 228, 133]
+z = [50, 94, 248]
+arrow_offset = 40.0
+arrow_size = 5.0
+arrow_hit = 15.0
+arrow = [190, 190, 190]
+# Seconds the camera takes to turn to a clicked face.
+duration = 0.25
+drift = 0.001
+axes = ["X", "Y", "Z"]
+faces = ["Right", "Left", "Top", "Bottom", "Back", "Front"]

@@ -11,6 +11,7 @@ mod parity_tests;
 mod selectable;
 mod stats_overlay;
 mod transform_tool;
+mod view_cube;
 
 use crate::gizmo::View;
 use crate::gpu_viewport::GpuViewport;
@@ -35,6 +36,7 @@ pub struct Viewport {
     gpu: Option<GpuViewport>,
     tool: TransformTool,
     marquee: marquee::Marquee,
+    view_cube: view_cube::ViewCube,
     camera_sync: CameraSync,
     game_view: Camera,
     pub(super) controls: camera_input::Controls,
@@ -88,6 +90,8 @@ impl Viewport {
         } else {
             self.controls
                 .update(ui, &resp, &mut self.camera, s, scene, motion);
+            self.view_cube
+                .animate(&mut self.camera, ui.input(|i| i.time));
             self.camera_sync
                 .sync(&mut s.dm.borrow_mut(), &mut self.camera);
         }
@@ -102,7 +106,14 @@ impl Viewport {
             rect,
         };
         let gui = self.gui.update(&resp, s);
-        let world = !gui.consumed && self.flag.is_none();
+        let over_cube = !playing
+            && ui.input(|i| {
+                let p = &i.pointer;
+                p.press_origin()
+                    .or(p.interact_pos())
+                    .is_some_and(|p| view_cube::area(rect).contains(p))
+            });
+        let world = !gui.consumed && self.flag.is_none() && !over_cube;
         self.marquee.update(&resp, s, &view, world);
         let selected = self
             .marquee
@@ -144,7 +155,7 @@ impl Viewport {
         }
         let hover = resp
             .hover_pos()
-            .filter(|_| !playing && !gui.hover && !ui.input(|i| i.pointer.any_down()))
+            .filter(|_| !playing && !over_cube && !gui.hover && !ui.input(|i| i.pointer.any_down()))
             .and_then(|p| pick(scene, view.ray(p)))
             .map(|(id, _)| id)
             .filter(|&id| !selectable::locked(&s.dm.borrow(), id));
@@ -165,6 +176,7 @@ impl Viewport {
         if resp.clicked_by(egui::PointerButton::Primary)
             && !gui.consumed
             && !over_gizmo
+            && !over_cube
             && !screen.is_some_and(|s| s.consumed)
         {
             if let Some(p) = resp.interact_pointer_pos() {
@@ -191,6 +203,12 @@ impl Viewport {
                     None => {}
                 }
             }
+        }
+        if !playing {
+            let distance = pick(self.scene_cache.scene(), view.ray(rect.center()))
+                .map_or(crate::config::viewport_metrics().focus_distance, |h| h.1);
+            self.view_cube
+                .show(ui, &painter, rect, &self.camera, distance);
         }
         if let Some(gpu) = &self.gpu {
             let stats = gpu.frame_stats().clone();

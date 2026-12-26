@@ -416,3 +416,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - 0: CI audit işi eski baseline satırı yüzünden kırmızıydı; düşürüldü.
 - 1a: Kutu, merkezi içinde kalan kilitsiz parçayı/üst Model'i alır (arkadakiler ve görünmezler dahil), Locked zeminden başlar, Shift/Ctrl ekler-çıkarır, Esc iptal. Tıklama üst Model'i, Alt+tıklama parçayı seçer. Görüntü `shots/marquee.png` (`--drag`). İskeletli mesh seçimi Size kutusuyladır (poz izlenmez).
 - 1b: Seçim dolgusu `viewport.toml` `fill = 0`; yalnız kontur.
+- 1c: Sağ üstte yön küpü (`data/config/view_cube.toml`): yüz tıklaması kamerayı çevirir, hizalıyken 4 ok; tıklama sahneye geçmez. `shots/view-cube.png`.
+- TAMAMLANMADI: 1 gerçek pencerede denenmedi.
