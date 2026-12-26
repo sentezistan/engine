@@ -19,5 +19,5 @@ logo_scale = 0.84
 sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 
 [ui]
-logo_px = 256
+logo_px = 64
 top_bar_height = 20.0

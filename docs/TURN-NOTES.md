@@ -395,3 +395,9 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 ## PR #4 son devir
 - PlayerScriptsLoader, bağımsız Config, seçili klasöre sınırlı Restore ve kalıcı PlayerGui düzeltmeleri yapıldı. 32 karakter ve 17 başlangıç testi geçti. Son tam Linux kontrolü kamerasız eski dosyada captured_press_blocks_camera_motion testinde durdu. Düzeltmeden sonra bu test geçti.
 - TAMAMLANMADI: Son kamera düzeltmesi sonrası tam scripts/check.sh, Windows sonucu, gerçek pencere ve docs/DEVIR.md içindeki kalan işler. Önce PR #4 başını doğrula.
+
+# Kapanış, logo ve ilke turu (başlangıç 96bb580)
+
+## 0 ve 0c
+- main CI (52b4b4b) yeşildi. 10 bin Part testi: tek düşen koşu b8e520a, Windows "Microsoft Basic Render Driver", 6661 ms (sınır 5000). Ölçüm (lavapipe, 1280x720, sonraki kare): Low 1 Part 82 ms / 10k 132 ms; High 1 Part 130 ms / 10k 504 ms; Medium 10k 464 ms, msaa=1 ile 312, shadow_filter=0 ile 403, ao_samples=0 ile 458. Maliyet Part sayısından değil yazılım rasterizer'da piksel gölgelemeden (en çok 4x MSAA). Öne-arkaya sıralama denendi, fark yok, alınmadı. Eşik ve test değişmedi; yavaş Windows runner'da yine düşebilir.
+- Logo: `data/brand/brand.toml`; PNG/ICO `tools/gen_icons.mjs` ile (librsvg mask'ı doğru çiziyor, görüntüyle bakıldı). Pencere ikonu, Windows .exe kaynağı (bağımlılıksız .res), üst bar, açılış ekranı. `sentez build ... [ikon.png|jpg]` player içindeki ikon baytlarını yerinde değiştirir. Gerçek Windows'ta görev çubuğu/Explorer ikonu denenmedi.
