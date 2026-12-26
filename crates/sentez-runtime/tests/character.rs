@@ -939,3 +939,34 @@ print(before~=nil,p.PlayerGui:FindFirstChild('Before')==before,p.PlayerGui:FindF
     );
     assert_eq!(last_line(&g), "true true true");
 }
+
+#[test]
+fn controlled_parts_keep_script_anchoring() {
+    let dm =
+        templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
+    g.start();
+    frames(&g, 12);
+    lua(
+        &g,
+        r#"
+        local c=game.Players.LocalPlayer.Character
+        assert(not c.PrimaryPart.Anchored)
+        for _,v in ipairs(c:GetDescendants()) do
+            if v:IsA("BasePart") then assert(not v.Anchored,v.Name) end
+        end
+        c.PrimaryPart.Anchored=true
+        c:SetAttribute("Pinned",c.PrimaryPart.Position)
+    "#,
+    );
+    key(&g, "W", true);
+    frames(&g, 15);
+    lua(
+        &g,
+        r#"
+        local c=game.Players.LocalPlayer.Character
+        assert(c.PrimaryPart.Anchored)
+        assert(c.PrimaryPart.Position==c:GetAttribute("Pinned"))
+    "#,
+    );
+}

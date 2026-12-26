@@ -453,3 +453,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   X11'de File önündeki tek logo, Select kapalı durumu, başlıklar ve sayaç Edit/Play görüntüleri incelendi. TAMAMLANMADI: Bire bir piksel eşliği.
 - X11 Player sayacı tıklamada 1 oldu. Önceki Mesa ile MSAA ve cam testleri kırmızıydı, Mesa 26.1.6 lavapipe ile ikisi geçti.
   TAMAMLANMADI: Toplu test sürüyor. Menü açma testi logo yerine File düğmesini hedefleyecek şekilde güncellendi.
+- IL-04 Kinematik denetleyici model alt ağacına kaydediliyor. Motion Anchored yazmıyor, sabitlenmiş kök betiğin konumunda kalıyor.
+  controlled_parts_keep_script_anchoring ve baseplate_play geçti. TAMAMLANMADI: Tüm karakter ve fizik regresyonları öncesinde main'e alınmadı.
