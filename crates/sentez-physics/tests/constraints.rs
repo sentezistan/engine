@@ -265,3 +265,32 @@ fn massless_part_welded_to_a_massful_one_adds_no_mass() {
     w.sync(&mut dm);
     assert!((w.mass(light).unwrap() - 5.6).abs() < 0.01, "mass restored");
 }
+
+#[test]
+fn ball_cone_limits_diagonal_swing_without_locking_twist() {
+    let swing = |enabled, velocity| {
+        let mut r = rig(
+            "BallSocketConstraint",
+            v(0., 30., 0.),
+            v(0., 30., 0.),
+            Vector3::ZERO,
+            &[
+                ("LimitsEnabled", Variant::Bool(enabled)),
+                ("UpperAngle", Variant::Float(20.)),
+            ],
+        );
+        r.push(Vector3::ZERO, velocity);
+        let mut peak = 0.0_f32;
+        for _ in 0..30 {
+            r.run(1. / 60.);
+            let rot = r.cframe(r.body).rotation;
+            peak = peak.max(rot.x_axis.x.clamp(-1., 1.).acos().to_degrees());
+        }
+        (peak, r.cframe(r.body).rotation.y_axis.y)
+    };
+    let diagonal = v(0., 2., 2.);
+    assert!(swing(false, diagonal).0 > 50.);
+    let limited = swing(true, diagonal).0;
+    assert!((18.0..23.0).contains(&limited), "{limited}");
+    assert!(swing(true, v(3., 0., 0.)).1 < 0.5);
+}

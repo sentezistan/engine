@@ -136,6 +136,8 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
                     flag(dm, id, sentez_types::names::TwistLimitsEnabled) as u8 as f32,
                     rad(sentez_types::names::TwistLowerAngle, -45.0),
                     rad(sentez_types::names::TwistUpperAngle, 45.0),
+                    flag(dm, id, sentez_types::names::LimitsEnabled) as u8 as f32,
+                    rad(sentez_types::names::UpperAngle, 0.0).clamp(0.0, std::f32::consts::PI),
                 ],
                 JointKind::Prismatic | JointKind::Cylindrical => vec![
                     flag(dm, id, sentez_types::names::LimitsEnabled) as u8 as f32,
@@ -222,6 +224,13 @@ pub fn build(spec: &JointSpec, relative: CFrame) -> GenericJoint {
                 .local_frame2(iso(spec.frame1));
             if p[0] > 0.5 {
                 b = b.limits(JointAxis::AngX, [p[1], p[2]]);
+            }
+            if let [_, _, _, enabled, angle] = p.as_slice() {
+                if *enabled > 0.0 {
+                    b = b
+                        .coupled_axes(JointAxesMask::ANG_Y | JointAxesMask::ANG_Z)
+                        .limits(JointAxis::AngY, [0.0, *angle]);
+                }
             }
             b.build()
         }
