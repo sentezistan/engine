@@ -8,12 +8,76 @@ pub struct FindState {
     pub with: String,
     pub case_sensitive: bool,
     pub whole_word: bool,
+    pub regex: bool,
+    pub project: bool,
     pub focus: bool,
     pub current: usize,
 }
 
 impl FindState {
+    pub fn pattern(&self) -> Result<regex::Regex, regex::Error> {
+        let source = if self.regex {
+            self.query.clone()
+        } else {
+            regex::escape(&self.query)
+        };
+        let source = if self.whole_word {
+            format!(r"\b(?:{source})\b")
+        } else {
+            source
+        };
+        regex::RegexBuilder::new(&source)
+            .multi_line(true)
+            .case_insensitive(!self.case_sensitive)
+            .build()
+    }
+
+    pub fn expanded(&self, chars: &[char], selected: (usize, usize)) -> Option<String> {
+        if !self.regex {
+            return Some(self.with.clone());
+        }
+        let text: String = chars.iter().collect();
+        let at = chars[..selected.0].iter().map(|c| c.len_utf8()).sum();
+        let caps = self.pattern().ok()?.captures_at(&text, at)?;
+        let mut out = String::new();
+        caps.expand(&self.with, &mut out);
+        Some(out)
+    }
+
+    pub fn replaced(&self, chars: &[char]) -> Option<String> {
+        if self.matches(chars).is_empty() {
+            return None;
+        }
+        if !self.regex {
+            return Some(replace_all(chars, &self.matches(chars), &self.with));
+        }
+        let text: String = chars.iter().collect();
+        Some(
+            self.pattern()
+                .ok()?
+                .replace_all(&text, self.with.as_str())
+                .into_owned(),
+        )
+    }
+
     pub fn matches(&self, chars: &[char]) -> Vec<(usize, usize)> {
+        if self.regex && !self.query.is_empty() {
+            let Ok(re) = self.pattern() else {
+                return Vec::new();
+            };
+            let text: String = chars.iter().collect();
+            let mut offset = 0;
+            let mut index = 0;
+            return re
+                .find_iter(&text)
+                .map(|m| {
+                    let start = index + text[offset..m.start()].chars().count();
+                    offset = m.end();
+                    index = start + m.as_str().chars().count();
+                    (start, index)
+                })
+                .collect();
+        }
         let mut found = matches(chars, &self.query, self.case_sensitive);
         if self.whole_word {
             let word = |c: &char| c.is_alphanumeric() || *c == '_';
@@ -101,4 +165,20 @@ mod tests {
         assert_eq!(next_from(&m, 5, false), Some(0));
         assert_eq!(next_from(&m, 0, false), Some(1));
     }
+}
+
+#[test]
+fn unicode_capture_replacement() {
+    let mut state = FindState {
+        regex: true,
+        query: r"id(\d+)".into(),
+        with: "key_$1".into(),
+        ..Default::default()
+    };
+    let chars: Vec<_> = "ş id42 ID7".chars().collect();
+    assert_eq!(state.matches(&chars), [(2, 6), (7, 10)]);
+    assert_eq!(state.expanded(&chars, (2, 6)).unwrap(), "key_42");
+    assert_eq!(state.replaced(&chars).unwrap(), "ş key_42 key_7");
+    state.query = "(".into();
+    assert!(state.replaced(&chars).is_none());
 }

@@ -37,6 +37,10 @@ pub struct Popup {
 
 #[derive(Deserialize)]
 pub struct Find {
+    pub regex: String,
+    pub project: String,
+    pub snippet: String,
+    pub results_height: f32,
     pub margin: f32,
     pub field_width: f32,
     pub button_size: f32,
@@ -96,6 +100,7 @@ pub struct Editing {
 
 #[derive(Deserialize)]
 pub struct ScriptEditor {
+    pub snippets: std::collections::BTreeMap<String, String>,
     pub editing: Editing,
     pub popup: Popup,
     pub find: Find,

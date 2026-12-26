@@ -127,3 +127,42 @@ fn replace_walks_the_matches_and_respects_whole_words() {
     assert!(replace_current(&mut st));
     assert_eq!(st.buf.text(), "z ab z");
 }
+
+#[test]
+fn snippets_and_project_navigation() {
+    use super::{accept, completion::complete, project_hits, CompletionState, EditorSession};
+    let mut s = EditorSession::new();
+    s.insert("Script");
+    let id = s.primary().unwrap();
+    let mut st = EditorState::new();
+    st.buf = buffer("    fnlocal|");
+    st.text = st.buf.text();
+    st.reanalyze();
+    let completion = complete(
+        &st.analysis,
+        st.buf.cursors[0].head,
+        s.dm.borrow().db(),
+        true,
+    )
+    .unwrap();
+    let index = completion
+        .items
+        .iter()
+        .position(|i| i.label == "fnlocal")
+        .unwrap();
+    accept(
+        &mut s,
+        id,
+        &mut st,
+        &CompletionState {
+            completion,
+            selected: index,
+        },
+        index,
+    );
+    assert_eq!(shown(&st.buf), "    local function |()\n        \n    end");
+    let re = regex::Regex::new(r"local function \(").unwrap();
+    assert!(project_hits(&s, &re)
+        .iter()
+        .any(|(script, line, _)| *script == id && *line == 1));
+}

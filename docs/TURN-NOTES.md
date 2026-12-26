@@ -453,3 +453,6 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   X11'de File önündeki tek logo, Select kapalı durumu, başlıklar ve sayaç Edit/Play görüntüleri incelendi. TAMAMLANMADI: Bire bir piksel eşliği.
 - X11 Player sayacı tıklamada 1 oldu. Önceki Mesa ile MSAA ve cam testleri kırmızıydı, Mesa 26.1.6 lavapipe ile ikisi geçti.
   TAMAMLANMADI: Toplu test sürüyor. Menü açma testi logo yerine File düğmesini hedefleyecek şekilde güncellendi.
+- 4.6 Regex ve yakalama grupları, All Scripts satır bağlantıları, TOML snippet'leri (fnlocal, ifthen, forip) tamamlama listesinde.
+  TAMAMLANMADI: Çoklu snippet durakları yok. X11'de ScreenGui seçim tutamakları shots/gui-selected-x11.png içinde.
+  67 editör testi geçti. TAMAMLANMADI: Gerçek pencerede betik sekmesi açma denemesi sahnede kaldı, arama çubuğu görsel onayı açık.

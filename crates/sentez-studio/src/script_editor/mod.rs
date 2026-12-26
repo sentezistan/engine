@@ -128,6 +128,43 @@ pub fn show(ui: &mut Ui, s: &mut EditorSession, id: InstanceId) {
     ui.data_mut(|d| d.insert_temp(key, st));
 }
 
+fn project_hits(s: &EditorSession, re: &regex::Regex) -> Vec<(InstanceId, usize, String)> {
+    let dm = s.dm.borrow();
+    let mut hits = Vec::new();
+    for id in dm.descendants(dm.root()) {
+        if !dm.is_a(id, sentez_types::names::LuaSourceContainer) {
+            continue;
+        }
+        let text = source_of(s, id);
+        let mut last = 0;
+        let mut line = 1;
+        for m in re.find_iter(&text) {
+            line += text[last..m.start()].matches('\n').count();
+            last = m.start();
+            if hits.last().is_some_and(|(i, l, _)| *i == id && *l == line) {
+                continue;
+            }
+            hits.push((id, line, dm.full_name(id)));
+        }
+    }
+    hits
+}
+
+fn project_matches(ui: &mut Ui, s: &mut EditorSession, re: &regex::Regex) {
+    let hits = project_hits(s, re);
+    egui::ScrollArea::vertical()
+        .max_height(config::script_editor().find.results_height)
+        .show_rows(ui, ui.spacing().interact_size.y, hits.len(), |ui, rows| {
+            for i in rows {
+                let (id, line, name) = &hits[i];
+                if ui.link(format!("{name}:{line}")).clicked() {
+                    s.open_script(*id);
+                    s.goto_line = Some((*id, *line));
+                }
+            }
+        });
+}
+
 fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut EditorState) {
     if !st.find.open {
         return;
@@ -147,6 +184,9 @@ fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut EditorS
                     r.request_focus();
                     st.find.focus = false;
                 }
+                let labels = &config::script_editor().find;
+                ui.toggle_value(&mut st.find.regex, labels.regex.as_str());
+                ui.toggle_value(&mut st.find.project, labels.project.as_str());
                 let found = st.find.matches(&st.buf.chars);
                 ui.toggle_value(&mut st.find.case_sensitive, "Aa")
                     .on_hover_text(config::ui_text().script_editor.match_case.as_str());
@@ -198,6 +238,18 @@ fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut EditorS
                     st.find.open = false;
                 }
             });
+            if !st.find.query.is_empty() {
+                match st.find.pattern() {
+                    Err(e) => {
+                        ui.colored_label(
+                            crate::ui::rgb(config::theme().colors.error),
+                            e.to_string(),
+                        );
+                    }
+                    Ok(re) if st.find.project => project_matches(ui, s, &re),
+                    _ => {}
+                }
+            }
             if st.find.replace {
                 ui.horizontal(|ui| {
                     ui.add(
@@ -217,8 +269,9 @@ fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut EditorS
                         .button(config::ui_text().script_editor.replace_all.as_str())
                         .clicked()
                     {
-                        let found = st.find.matches(&st.buf.chars);
-                        let text = find::replace_all(&st.buf.chars, &found, &st.find.with);
+                        let Some(text) = st.find.replaced(&st.buf.chars) else {
+                            return;
+                        };
                         st.buf.set_text(&text);
                         commit(
                             s,
@@ -252,7 +305,9 @@ fn replace_current(st: &mut EditorState) -> bool {
     let selected = st.buf.cursors[0].range();
     let hit = st.find.matches(&st.buf.chars).contains(&selected);
     if hit {
-        let with = st.find.with.clone();
+        let Some(with) = st.find.expanded(&st.buf.chars, selected) else {
+            return false;
+        };
         st.buf.replace_range(selected.0, selected.1, &with);
     }
     find_step(st, true);
@@ -648,7 +703,27 @@ fn accept(
             .iter()
             .take_while(|ch| ch.is_alphanumeric() || **ch == '_')
             .count();
-    st.buf.replace_range(c.completion.start, end, &item.label);
+    if item.kind == completion::ItemKind::Snippet {
+        if let Some(template) = config::script_editor().snippets.get(&item.label) {
+            let start = c.completion.start;
+            let indent: String = st.buf.chars[..start]
+                .rsplit(|ch| *ch == '\n')
+                .next()
+                .unwrap_or_default()
+                .iter()
+                .take_while(|ch| ch.is_whitespace())
+                .collect();
+            let body = template.replace('\n', &format!("\n{indent}"));
+            let caret = body
+                .chars()
+                .position(|ch| ch == '|')
+                .unwrap_or(body.chars().count());
+            st.buf.replace_range(start, end, &body.replacen('|', "", 1));
+            st.buf.cursors = vec![Cursor::at(start + caret)];
+        }
+    } else {
+        st.buf.replace_range(c.completion.start, end, &item.label);
+    }
     let callable = matches!(
         item.kind,
         completion::ItemKind::Function | completion::ItemKind::Method

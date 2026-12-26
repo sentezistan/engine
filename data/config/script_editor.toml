@@ -20,7 +20,16 @@ enumeration = { letter = "E", color = [180, 140, 255] }
 global = { letter = "g", color = [86, 182, 255] }
 keyword = { letter = "k", color = [197, 134, 220] }
 
+[snippets]
+fnlocal = "local function |()\n    \nend"
+ifthen = "if | then\n    \nend"
+forip = "for index, value in ipairs(|) do\n    \nend"
+
 [find]
+regex = ".*"
+project = "All Scripts"
+snippet = "Snippet"
+results_height = 128.0
 margin = 4.0
 field_width = 220.0
 button_size = 22.0

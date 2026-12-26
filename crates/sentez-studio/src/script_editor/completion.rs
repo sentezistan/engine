@@ -20,6 +20,7 @@ pub enum ItemKind {
     Class,
     Global,
     Keyword,
+    Snippet,
 }
 
 #[derive(Clone, Debug)]
@@ -166,6 +167,12 @@ fn member_items(ty: &Ty, method_only: bool, db: &ClassDb) -> Vec<Item> {
 fn identifier_items(a: &Analysis, caret: usize) -> Vec<Item> {
     let st = config::script_types();
     let mut out: Vec<Item> = Vec::new();
+    let cfg = config::script_editor();
+    out.extend(
+        cfg.snippets
+            .keys()
+            .map(|key| item(key, ItemKind::Snippet, &cfg.find.snippet)),
+    );
     for l in a.visible_locals(a.token_index_at(caret)) {
         let kind = if l.kind == LocalKind::Function {
             ItemKind::Function
@@ -276,7 +283,7 @@ pub fn complete(a: &Analysis, caret: usize, db: &ClassDb, forced: bool) -> Optio
         | ItemKind::Service
         | ItemKind::Class => 1,
         ItemKind::Global => 2,
-        ItemKind::Keyword => crate::config::editor_defaults().keyword_rank,
+        ItemKind::Keyword | ItemKind::Snippet => crate::config::editor_defaults().keyword_rank,
     };
     let mut scored: Vec<(u8, u8, Item)> = items
         .drain(..)
@@ -289,7 +296,9 @@ pub fn complete(a: &Analysis, caret: usize, db: &ClassDb, forced: bool) -> Optio
         .map(|(_, _, i)| i)
         .take(crate::config::editor_defaults().completion_limit)
         .collect();
-    if items.is_empty() || (items.len() == 1 && items[0].label == prefix) {
+    if items.is_empty()
+        || (items.len() == 1 && items[0].label == prefix && items[0].kind != ItemKind::Snippet)
+    {
         return None;
     }
     Some(Completion { start: ws, items })

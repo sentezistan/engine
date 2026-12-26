@@ -23,7 +23,7 @@ fn glyph(kind: ItemKind) -> (&'static str, config::Rgb) {
         ItemKind::Enum | ItemKind::EnumItem => &g.enumeration,
         ItemKind::Service | ItemKind::Class => return (sentez_types::names::C, g.class_color),
         ItemKind::Global => &g.global,
-        ItemKind::Keyword => &g.keyword,
+        ItemKind::Keyword | ItemKind::Snippet => &g.keyword,
     };
     (spec.letter.as_str(), spec.color)
 }
