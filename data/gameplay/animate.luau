@@ -13,6 +13,7 @@ local animator = humanoid:FindFirstChildOfClass('Animator') or Instance.new('Ani
 local cfg, prefix = Config.animate, Config.animation.library.id_prefix
 local tracks, loco, active, pending = {}, {}, nil, nil
 local set, speed, vertical = nil, 0, 0
+local posed = false
 
 local slots, watchers, dirty = {}, {}, true
 local function changed() dirty = true end
@@ -100,7 +101,7 @@ local function locomotion()
         set = want
         for i, band in want do
             loco[i] = track(band)
-            loco[i]:Play(cfg.state_fade, 0)
+            loco[i]:Play(posed and cfg.state_fade or 0, 0)
         end
     end
     local weights, last = {}, #want
@@ -119,10 +120,12 @@ local function locomotion()
     end
     for i, band in want do
         local t = loco[i]
-        t:AdjustWeight(weights[i], cfg.weight_fade)
+        t:AdjustWeight(weights[i], posed and cfg.weight_fade or 0)
         local reference = band.speed > 0 and band.speed or 1
         t:AdjustSpeed(band.speed > 0 and math.clamp(speed / reference, cfg.speed_scale_min, cfg.speed_scale_max) or 1)
     end
+    -- Nothing was posing the character before the first blend, so it must not fade in from the bind pose.
+    posed = true
 end
 
 local playAction
@@ -201,7 +204,14 @@ connection = RunService.Heartbeat:Connect(function(dt)
     end
     if active then
         local entry, t = active.entry, active.track
-        if entry.release and speed > cfg.release_speed then clearAction(cfg.state_fade) end
+        -- Hand over while the clip still has weight; after it ends the bind pose would show through.
+        local ending = t.IsPlaying and not t.Looped and t.Length > 0 and t.TimePosition >= t.Length - cfg.state_fade
+        if entry.release and (speed > cfg.release_speed or ending) then
+            clearAction(cfg.state_fade)
+        elseif entry.next and ending and humanoid:GetState() == active.state then
+            playAction(cfg.states[entry.next], active.state)
+            entry, t = active.entry, active.track
+        end
         if entry.climb then t:AdjustSpeed(vertical / cfg.climb_reference) end
         if entry.hold and t.IsPlaying and t.TimePosition >= t.Length - cfg.hold_margin then t:AdjustSpeed(0) end
     end
