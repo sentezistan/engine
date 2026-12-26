@@ -40,11 +40,21 @@ local function start(c,h)
         if item.UserInputType==Enum.UserInputType.MouseButton2 then aim(false) end
     end)
     local locked=false
-    local faded
-    local function fadeRoot(root, amount)
-        if faded and faded~=root and faded.Parent then faded.LocalTransparencyModifier=0 end
-        faded=root
-        if root and root.LocalTransparencyModifier~=amount then root.LocalTransparencyModifier=amount end
+    local faded={}
+    local function fadeCharacter(model, amount)
+        for part in pairs(faded) do
+            if not model or not part:IsDescendantOf(model) then
+                part.LocalTransparencyModifier=0
+                faded[part]=nil
+            end
+        end
+        if not model then return end
+        for _,part in ipairs(model:GetDescendants()) do
+            if part:IsA('BasePart') and (amount>0 or faded[part]) then
+                part.LocalTransparencyModifier=amount
+                faded[part]=amount>0 or nil
+            end
+        end
     end
     local function capture(on)
         if locked==on then return end
@@ -54,7 +64,7 @@ local function start(c,h)
         if not on then
             aim(false)
             sensitivity=1
-            fadeRoot(nil,0)
+            fadeCharacter(nil,0)
         end
     end
     local function spring(current,part,dt)
@@ -80,7 +90,7 @@ local function start(c,h)
         current.Focus=CFrame.new(target)
         current.CFrame=CFrame.lookAt(eye,target)
         local fade=cfg.fade_amount*math.clamp(1-arm/cfg.fade_distance,0,1)
-        fadeRoot(c.PrimaryPart or h.RootPart,fade)
+        fadeCharacter(c,fade)
     end
     local function update(dt)
         local delta=uis:GetMouseDelta()

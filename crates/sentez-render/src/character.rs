@@ -134,17 +134,7 @@ pub fn extract(dm: &DataModel, id: InstanceId) -> Option<SkinnedDraw> {
             .and_then(|v| v.as_f64())
             .unwrap_or_default()
     };
-    let primary = dm
-        .parent(id)
-        .and_then(|m| match dm.property(m, n::PrimaryPart) {
-            Some(Variant::Ref(Some(p))) => Some(p),
-            _ => None,
-        });
-    let fade = number(id, n::LocalTransparencyModifier).max(
-        primary
-            .map(|p| number(p, n::LocalTransparencyModifier))
-            .unwrap_or_default(),
-    );
+    let fade = number(id, n::LocalTransparencyModifier);
     let opacity = ((1.0 - number(id, n::Transparency)) * (1.0 - fade)) as f32;
     if opacity <= 0.0 {
         return None;

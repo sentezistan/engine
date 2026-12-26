@@ -124,12 +124,15 @@ fn hidden_or_deleted_mesh_stops_drawing() {
 }
 
 #[test]
-fn camera_fade_on_the_root_fades_the_mesh() {
-    let (mut dm, model, _) = world();
+fn only_the_meshs_own_local_modifier_fades_it() {
+    let (mut dm, model, mesh) = world();
     let root = dm
         .find_first_child(model, &CONFIG.root_name, false)
         .unwrap();
-    dm.set_property(root, n::LocalTransparencyModifier, Variant::Float(0.25))
+    dm.set_property(root, n::LocalTransparencyModifier, Variant::Float(0.5))
+        .unwrap();
+    assert_eq!(extract(&dm).skinned[0].opacity, 1.0);
+    dm.set_property(mesh, n::LocalTransparencyModifier, Variant::Float(0.25))
         .unwrap();
     assert_eq!(extract(&dm).skinned[0].opacity, 0.75);
 }
