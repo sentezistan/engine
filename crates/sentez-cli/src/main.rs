@@ -4,7 +4,7 @@
 //!   sentez new <out.snplace> [template]      create a place from data/templates
 //!   sentez run <place> [seconds]             run a place headless and print Output
 //!   sentez stats <place>                     instance counts by class
-//!   sentez build <place> <player-exe> <out>  pack a place into a standalone executable
+//!   sentez build <place> <player-exe> <out> [icon.png]  pack a place into a standalone executable
 
 use sentez_runtime::Game;
 use std::path::Path;
@@ -103,9 +103,13 @@ fn stats(place: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn build(place: &str, player: &str, out: &str) -> Result<(), String> {
+fn build(place: &str, player: &str, out: &str, icon: Option<&str>) -> Result<(), String> {
     let json = std::fs::read(place).map_err(|e| e.to_string())?;
-    sentez_project::pack::build_executable(Path::new(player), &json, Path::new(out))
+    let icon = icon
+        .map(|path| std::fs::read(path).map_err(|e| format!("{path}: {e}")))
+        .transpose()?;
+    let (player, out_path) = (Path::new(player), Path::new(out));
+    sentez_project::pack::build_with_icon(player, &json, icon.as_deref(), out_path)
         .map_err(|e| e.to_string())?;
     println!("built {out}");
     Ok(())
@@ -120,8 +124,16 @@ fn main() -> ExitCode {
         (Some("run"), Some(p), s) => run(p, s.and_then(|s| s.parse().ok()).unwrap_or(5.0)),
         (Some("stats"), Some(p), _) => stats(p),
         (Some("build"), Some(p), Some(player)) => match arg(3) {
-            Some(out) => build(p, player, out),
-            None => Err("usage: sentez build <place> <player-exe> <out>".into()),
+            Some(out) => build(
+                p,
+                player,
+                out,
+                a.iter()
+                    .skip_while(|v| *v != out)
+                    .nth(1)
+                    .map(String::as_str),
+            ),
+            None => Err(sentez_types::text::get("cli_cli.usage_sentez_build").into()),
         },
         _ => Err(sentez_types::text::get("cli_cli.usage_sentez_parity_class").into()),
     };

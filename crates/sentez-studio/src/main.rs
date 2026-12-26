@@ -65,11 +65,19 @@ fn main() -> eframe::Result<()> {
         }
         return Ok(());
     }
+    let mut window = egui::ViewportBuilder::default()
+        .with_inner_size(config::theme().metrics.main_size)
+        .with_min_inner_size(config::theme().metrics.main_min)
+        .with_title(crate::config::editor_defaults().window_title.as_str());
+    if let Some(icon) = sentez_project::brand::window_icon() {
+        window = window.with_icon(egui::IconData {
+            rgba: icon.rgba,
+            width: icon.width,
+            height: icon.height,
+        });
+    }
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size(config::theme().metrics.main_size)
-            .with_min_inner_size(config::theme().metrics.main_min)
-            .with_title(crate::config::editor_defaults().window_title.as_str()),
+        viewport: window,
         renderer: eframe::Renderer::Wgpu,
         wgpu_options: gpu_setup::configuration(&settings::RenderSettings::load()),
         depth_buffer: 0,

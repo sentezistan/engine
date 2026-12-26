@@ -11,10 +11,24 @@ const MAGIC: &[u8; 8] = b"SNPACK01";
 
 /// Copies `player_exe` to `out` and appends `payload` (a `.snplace` JSON document).
 pub fn build_executable(player_exe: &Path, payload: &[u8], out: &Path) -> io::Result<()> {
+    build_with_icon(player_exe, payload, None, out)
+}
+
+/// Like [`build_executable`], with the game's own PNG or JPEG as the application icon.
+pub fn build_with_icon(
+    player_exe: &Path,
+    payload: &[u8],
+    icon: Option<&[u8]>,
+    out: &Path,
+) -> io::Result<()> {
     let mut data = fs::read(player_exe)?;
     // Re-packing an already packed player replaces its payload.
     if let Some(len) = trailer_len(&data) {
         data.truncate(data.len() - len - 16);
+    }
+    if let Some(icon) = icon {
+        crate::brand::replace_icon(&mut data, icon)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
     }
     data.extend_from_slice(payload);
     data.extend_from_slice(&(payload.len() as u64).to_le_bytes());

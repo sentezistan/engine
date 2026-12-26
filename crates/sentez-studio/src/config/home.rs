@@ -3,7 +3,6 @@ use super::Rgb;
 #[derive(serde::Deserialize)]
 pub struct Home {
     pub brand: String,
-    pub mark: String,
     pub open_folder: String,
     pub open_file: String,
     pub projects: String,

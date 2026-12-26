@@ -1,6 +1,6 @@
 use super::*;
 use crate::config;
-use crate::ui::{icons, rgb, widgets};
+use crate::ui::{rgb, widgets};
 use egui::{vec2, Align, Button, Frame, Layout, RichText, TextEdit, Ui};
 use sentez_project::templates::Template;
 use std::sync::LazyLock;
@@ -64,9 +64,7 @@ impl Picker {
             )
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
-                    let (rect, _) = ui
-                        .allocate_exact_size(vec2(h.mark_size, h.mark_size), egui::Sense::hover());
-                    icons::paint(ui.painter(), rect, &h.mark, rgb(h.accent));
+                    crate::ui::widgets::logo(ui, h.mark_size);
                     ui.label(
                         RichText::new(&h.brand)
                             .strong()
@@ -299,6 +297,7 @@ impl Picker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::icons;
 
     #[test]
     fn responsive_columns() {
@@ -322,7 +321,6 @@ mod tests {
         let _ = ctx.run(Default::default(), |ctx| picker.landing(ctx, &mut s));
         assert!(s.path.is_none());
         assert!(picker.error.is_empty());
-        assert!(icons::has(&config::home().mark));
         assert!(icons::has(&config::home().refresh_icon));
         assert!(icons::has(&config::home().check));
     }

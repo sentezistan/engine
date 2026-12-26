@@ -9,6 +9,7 @@ mod context_menu;
 mod dropdown;
 mod icon_button;
 mod log_view;
+mod logo;
 mod menu;
 mod project_card;
 mod property_row;
@@ -26,6 +27,7 @@ mod swatch;
 mod tabs;
 mod tree_drag;
 mod tree_row;
+pub use logo::logo;
 
 use crate::actions::ActionState;
 

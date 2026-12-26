@@ -38,3 +38,6 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_UI_Sh
 
 [dev-dependencies]
 tempfile = "3"
+
+[build-dependencies]
+toml.workspace = true

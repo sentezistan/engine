@@ -15,6 +15,7 @@ pub fn top_row(ui: &mut Ui, ui_state: &mut UiState, state: StateFn) -> Option<St
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(crate::config::panel_metrics().top_row_gap, 0.0);
         ui.spacing_mut().interact_size.y = m.top_row_height;
+        crate::ui::widgets::logo(ui, sentez_project::brand::TOP_BAR_LOGO_HEIGHT);
         let run_types = &rb.top_row.run_types;
         egui::ComboBox::from_id_salt("run_type")
             .width(crate::config::panel_metrics().top_row_width)

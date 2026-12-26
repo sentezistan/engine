@@ -3256,16 +3256,19 @@ dependencies = [
  "pollster 0.3.0",
  "sentez-dom",
  "sentez-luau",
+ "sentez-project",
  "sentez-reflection",
  "sentez-render",
  "sentez-runtime",
  "sentez-types",
+ "toml",
 ]
 
 [[package]]
 name = "sentez-project"
 version = "0.1.0"
 dependencies = [
+ "image",
  "sentez-dom",
  "sentez-reflection",
  "sentez-types",

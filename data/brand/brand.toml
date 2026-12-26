@@ -1,0 +1,23 @@
+# Sentez brand assets. Paths are relative to the repository root.
+[source]
+on_dark_svg = "data/brand/logo-white.svg"
+on_light_svg = "data/brand/logo-black.svg"
+
+[files]
+logo_on_dark = "data/brand/logo-white.png"
+logo_on_light = "data/brand/logo-black.png"
+app_icon = "data/brand/app.ico"
+
+# The OS taskbar does not tell an icon its theme: the white mark sits on a dark tile
+# with a light edge, so it reads on both light and dark bars.
+[tile]
+color = "#17191d"
+edge_color = "#8b929c"
+edge_width = 0.02
+radius = 0.2
+logo_scale = 0.84
+sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+
+[ui]
+logo_px = 256
+top_bar_height = 20.0

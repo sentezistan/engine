@@ -283,3 +283,11 @@ file = "crates/sentez-render/src/gpu/pipelines.rs"
 kind = "numeric literal"
 value = '[3-9]'
 reason = "Bind group and vertex attribute slots that mirror the @binding / @location indices of the WGSL."
+
+[[allow]]
+file = "crates/sentez-project/src/brand.rs"
+reason = "ICO and bitmap binary layout offsets; every size and colour lives in data/brand."
+
+[[allow]]
+file = "crates/sentez-project/src/winres.rs"
+reason = "Windows .res binary layout and Win32 resource type codes, plus the build-time path of data/brand/brand.toml."

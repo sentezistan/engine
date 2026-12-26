@@ -1,7 +1,8 @@
 # Strings shown to users and scripts, and built-in ids. Key: "<crate>_<file>.<first words>".
 "cli_cli.baseplate" = "Baseplate"
 "cli_cli.roblox_api_functions_implemented" = "Roblox API functions implemented: {}/{} ({}%)"
-"cli_cli.usage_sentez_parity_class" = "usage: sentez <parity [Class] | new <out> [template] | run <place> [seconds] | stats <place> | build <place> <player> <out>>"
+"cli_cli.usage_sentez_build" = "usage: sentez build <place> <player-exe> <out> [icon.png|icon.jpg]"
+"cli_cli.usage_sentez_parity_class" = "usage: sentez <parity [Class] | new <out> [template] | run <place> [seconds] | stats <place> | build <place> <player> <out> [icon.png]>"
 "dom_datamodel.service_class_exists_in" = "service class exists in API dump"
 "import_gltf_importer.a_mesh_primitive_has" = "a mesh primitive has no readable POSITION data"
 "import_gltf_importer.image_jpeg" = "image/jpeg"

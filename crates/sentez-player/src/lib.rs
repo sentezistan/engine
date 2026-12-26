@@ -148,10 +148,18 @@ pub fn run() -> eframe::Result<()> {
         }
     };
     game.start();
+    let mut window = egui::ViewportBuilder::default()
+        .with_inner_size([1280.0, 720.0])
+        .with_title(sentez_types::text::get("player_player.sentez_engine_game"));
+    if let Some(icon) = sentez_project::brand::window_icon() {
+        window = window.with_icon(egui::IconData {
+            rgba: icon.rgba,
+            width: icon.width,
+            height: icon.height,
+        });
+    }
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1280.0, 720.0])
-            .with_title(sentez_types::text::get("player_player.sentez_engine_game")),
+        viewport: window,
         ..Default::default()
     };
     eframe::run_native(

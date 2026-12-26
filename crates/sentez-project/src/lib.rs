@@ -6,6 +6,7 @@
 //! * `templates` — "New place" templates from `data/templates/*.toml`.
 //! * `pack`      — appending a place to a player executable: the "export to .exe" step.
 
+pub mod brand;
 pub mod pack;
 pub mod place;
 pub mod templates;

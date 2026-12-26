@@ -15,6 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 sentez-runtime = { workspace = true, features = ["egui"] }
+sentez-project.workspace = true
 sentez-render = { workspace = true, features = ["egui-gpu"] }
 sentez-types.workspace = true
 sentez-luau.workspace = true
@@ -25,3 +26,6 @@ egui.workspace = true
 pollster.workspace = true
 sentez-dom.workspace = true
 sentez-reflection.workspace = true
+
+[build-dependencies]
+toml.workspace = true
