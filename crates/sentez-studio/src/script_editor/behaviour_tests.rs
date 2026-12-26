@@ -161,6 +161,26 @@ fn snippets_and_project_navigation() {
         index,
     );
     assert_eq!(shown(&st.buf), "    local function |()\n        \n    end");
+    let tab = egui::Event::Key {
+        key: egui::Key::Tab,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Default::default(),
+    };
+    // Name, then the parameters, then the body.
+    st.buf.insert("name");
+    assert!(st.snippet_key(&tab));
+    st.buf.insert("a, b");
+    assert!(st.snippet_key(&tab));
+    assert_eq!(
+        shown(&st.buf),
+        "    local function name(a, b)\n        |\n    end"
+    );
+    assert!(
+        !st.snippet_key(&tab),
+        "Tab indents again after the last stop"
+    );
     let re = regex::Regex::new(r"local function \(").unwrap();
     assert!(project_hits(&s, &re)
         .iter()

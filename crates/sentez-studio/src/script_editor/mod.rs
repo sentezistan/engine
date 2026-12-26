@@ -18,6 +18,7 @@ mod lexer;
 mod members;
 mod popup;
 mod signature;
+mod snippet;
 mod view;
 
 use crate::config;
@@ -51,6 +52,7 @@ struct EditorState {
     find: FindState,
     completion: Option<CompletionState>,
     reveal: bool,
+    stops: Option<snippet::Stops>,
 }
 
 impl Default for EditorState {
@@ -70,6 +72,7 @@ impl EditorState {
             find: FindState::default(),
             completion: None,
             reveal: false,
+            stops: None,
         }
     }
 

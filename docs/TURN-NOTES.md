@@ -78,3 +78,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   TAMAMLANMADI: Windows'ta görülmedi.
 - Arayüz (gerçek pencere, Xvfb + lavapipe; `shots/ui-window-*.png`): Dosya menüsünde içe/dışa aktarma Exit'in altındaydı, referans sırasına alındı. Lighting'i yalnız seçmek projeyi kirletiyordu (kaydırıcı `GeographicLatitude`'ü yuvarlayıp yazıyordu), düzeltildi + test.
   TAMAMLANMADI: 1:1 piksel karşılaştırması bitmedi. BrickColor satırı "0" gösteriyor (palet yok). Referanstaki Plugins/Help/Terrain/Character/Toolbox yok. Xvfb yakalaması bir kare geriden gelebiliyor.
+- Snippet'ler çoklu durak (`$1 $2 $0`) ve Tab (script_editor/snippet.rs) + testler. Sırada: regex, tüm betiklerde arama, undo/redo gerçek pencerede.
+  TAMAMLANMADI: Gerçek pencerede Tab durakları denenmedi (yalnız birim testi).

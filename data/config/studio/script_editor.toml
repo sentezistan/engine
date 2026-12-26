@@ -20,10 +20,11 @@ enumeration = { letter = "E", color = [180, 140, 255] }
 global = { letter = "g", color = [86, 182, 255] }
 keyword = { letter = "k", color = [197, 134, 220] }
 
+# `$1`, `$2`, … are tab stops visited in order; `$0` is the last one.
 [snippets]
-fnlocal = "local function |()\n    \nend"
-ifthen = "if | then\n    \nend"
-forip = "for index, value in ipairs(|) do\n    \nend"
+fnlocal = "local function $1($2)\n    $0\nend"
+ifthen = "if $1 then\n    $0\nend"
+forip = "for index, value in ipairs($1) do\n    $0\nend"
 
 [find]
 regex = ".*"

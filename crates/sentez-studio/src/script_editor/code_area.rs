@@ -21,6 +21,10 @@ pub(super) fn code_area(
     let mut reveal_input = false;
     if focused {
         for event in ui.input(|i| i.events.clone()) {
+            if st.completion.is_none() && st.snippet_key(&event) {
+                reveal_input = true;
+                continue;
+            }
             let mut out = input::handle(ui, &mut st.buf, st.completion.is_some(), page, event);
             if out.undo || out.redo {
                 if out.undo {
@@ -361,13 +365,12 @@ pub(super) fn accept(
                 .iter()
                 .take_while(|ch| ch.is_whitespace())
                 .collect();
-            let body = template.replace('\n', &format!("\n{indent}"));
-            let caret = body
-                .chars()
-                .position(|ch| ch == '|')
-                .unwrap_or(body.chars().count());
-            st.buf.replace_range(start, end, &body.replacen('|', "", 1));
+            let (body, stops) = snippet::expand(&template.replace('\n', &format!("\n{indent}")));
+            let caret = stops.first().copied().unwrap_or(body.chars().count());
+            st.buf.replace_range(start, end, &body);
             st.buf.cursors = vec![Cursor::at(start + caret)];
+            let rest = stops.get(1..).unwrap_or_default();
+            st.stops = snippet::Stops::new(start, st.buf.chars.len(), rest);
         }
     } else {
         st.buf.replace_range(c.completion.start, end, &item.label);
