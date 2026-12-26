@@ -6,8 +6,6 @@ use sentez_types::glam::{Vec2, Vec3};
 #[derive(Default)]
 pub struct Controls {
     cursor: sentez_runtime::play::cursor::Cursor,
-    velocity: Vec3,
-    remaining: Vec3,
     depth: Option<f32>,
     gate: sentez_runtime::play::key_gate::KeyGate<egui::Key>,
     pub seen: bool,
@@ -16,8 +14,6 @@ pub struct Controls {
 impl Controls {
     pub fn release(&mut self, ctx: &Context, s: &EditorSession) {
         self.cursor.release(ctx);
-        self.velocity = Vec3::ZERO;
-        self.remaining = Vec3::ZERO;
         self.gate.reset();
         if let Some(id) = self.game_input.take() {
             sentez_runtime::play::input::deactivate(ctx, id, s.play.as_ref().map(|p| &p.runtime));
@@ -55,29 +51,9 @@ impl Controls {
             None => Default::default(),
         }
     }
-    fn integrate(&mut self, cam: &mut Camera, target: Vec3, dt: f32) -> bool {
-        let c = &style().camera;
-        let dt = dt.clamp(0., c.max_dt);
-        let rate = if target == Vec3::ZERO {
-            c.damping
-        } else {
-            c.acceleration
-        };
-        let diff = self.velocity - target;
-        let decay = (-rate * dt).exp();
-        cam.eye += target * dt + diff * ((1. - decay) / rate);
-        self.velocity = target + diff * decay;
-        let offset = self.remaining * (1. - (-c.transition * dt).exp());
-        cam.eye += offset;
-        self.remaining -= offset;
-        if self.remaining.length() < c.settle {
-            cam.eye += self.remaining;
-            self.remaining = Vec3::ZERO;
-        }
-        if self.velocity.length() < c.settle {
-            self.velocity = Vec3::ZERO;
-        }
-        self.velocity != Vec3::ZERO || self.remaining != Vec3::ZERO
+    fn integrate(&mut self, cam: &mut Camera, velocity: Vec3, dt: f32) -> bool {
+        cam.eye += velocity * dt.clamp(0., style().camera.max_dt);
+        velocity != Vec3::ZERO
     }
     pub fn update(
         &mut self,
@@ -91,7 +67,6 @@ impl Controls {
         let c = &style().camera;
         let size = Vec2::new(resp.rect.width(), resp.rect.height()).max(Vec2::ONE);
         if d != egui::Vec2::ZERO {
-            self.remaining = Vec3::ZERO;
             if pan {
                 let depth = self.depth.unwrap_or(c.insert_distance);
                 let scale = depth * (cam.fov_degrees.to_radians() / 2.).tan() * 2. / size.y;
@@ -143,14 +118,11 @@ impl Controls {
                 if let Some((_, distance)) =
                     sentez_render::pick::pick(scene, ray).filter(|(_, d)| *d > c.near)
                 {
-                    let pending = self.remaining.dot(ray.dir);
-                    let room = (distance - pending - c.near).max(0.);
+                    let room = (distance - c.near).max(0.);
                     step = step.min(room / c.margin);
-                    self.depth = Some(
-                        ((distance - step - pending) * ray.dir.dot(cam.forward())).max(c.near),
-                    );
+                    self.depth = Some(((distance - step) * ray.dir.dot(cam.forward())).max(c.near));
                 }
-                self.remaining += ray.dir * step;
+                cam.eye += ray.dir * step;
             }
             (
                 v,
@@ -165,11 +137,9 @@ impl Controls {
                 .flat_map(|p| super::outline::Bounds::from_transform(p.xf).vertices());
             if let Some((eye, depth)) = frame_selection(cam, size, points) {
                 self.depth = Some(depth);
-                self.velocity = Vec3::ZERO;
-                self.remaining = eye - cam.eye;
+                cam.eye = eye;
+                ui.ctx().request_repaint();
             }
-        } else if target != Vec3::ZERO {
-            self.remaining = Vec3::ZERO;
         }
         if self.integrate(cam, target, dt) {
             ui.ctx().request_repaint();
@@ -210,13 +180,9 @@ fn frame_selection(
 mod tests {
     use super::*;
     #[test]
-    fn hiding_viewport_cancels_capture_motion_and_held_keys() {
+    fn hiding_viewport_cancels_capture_and_held_keys() {
         let ctx = Context::default();
-        let mut ctl = Controls {
-            velocity: Vec3::X,
-            remaining: Vec3::Y,
-            ..Default::default()
-        };
+        let mut ctl = Controls::default();
         let held = [egui::Key::W].into_iter().collect();
         ctl.gate.step(&held, &held, false);
         let pos = egui::Pos2::ZERO;
@@ -225,18 +191,25 @@ mod tests {
         assert!(ctl.cursor.is_grabbed());
         ctl.release(&ctx, &EditorSession::new());
         assert!(!ctl.cursor.is_grabbed());
-        assert_eq!((ctl.velocity, ctl.remaining), (Vec3::ZERO, Vec3::ZERO));
         ctl.gate.step(&held, &Default::default(), false);
         assert!(ctl.gate.effective().is_empty());
+    }
+    #[test]
+    fn keys_move_without_glide() {
+        let mut ctl = Controls::default();
+        let mut cam = Camera::default();
+        let start = cam.eye;
+        assert!(ctl.integrate(&mut cam, Vec3::X * 20., 0.02));
+        assert!(cam.eye.distance(start + Vec3::X * 0.4) < 0.0001);
+        let stopped = cam.eye;
+        assert!(!ctl.integrate(&mut cam, Vec3::ZERO, 0.02));
+        assert_eq!(cam.eye, stopped);
     }
     #[test]
     fn integration() {
         fn run(times: &[f32]) -> Camera {
             let mut c = Camera::default();
-            let mut ctl = Controls {
-                remaining: Vec3::Z,
-                ..Default::default()
-            };
+            let mut ctl = Controls::default();
             for &dt in times {
                 c.look(100. * dt, 10. * dt);
                 ctl.integrate(&mut c, Vec3::X * 20., dt);
@@ -305,6 +278,10 @@ fn focus_shortcut_from_explorer_without_viewport_hover() {
         });
     });
     assert!(ctl.depth.is_some());
+    let framed = cam.eye;
+    assert_ne!(framed, Camera::default().eye, "F frames in the same frame");
+    ctl.integrate(&mut cam, Vec3::ZERO, 0.02);
+    assert_eq!(cam.eye, framed);
 }
 
 #[test]
