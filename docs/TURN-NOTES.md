@@ -384,3 +384,10 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - Linux x86_64, Rust 1.101.0, Mesa 22.3.6 Lavapipe ile SENTEZ_REQUIRE_GPU=1 bash scripts/check.sh geçti (678 başarılı, 8 atlanan, denetim bütçesi 400). Ayrı testlerde viewport 26/26, character 25/25 ve gpu_render 12/12 geçti. Mesa 25.0.7 ile MSAA ve saydamlık testleri başarısız oldu. SwiftShader gökyüzü testinde takıldı. Windows'ta yeni sürüm ve gerçek pencere doğrulanmadı.
 - Sınıf kaynağı crates/sentez-reflection/src/classes. Etiket ve üst nesne kurallarına göre 299 tanımdan 171'i eklenebilir. parity bunların 37'sinde en az bir eksik sınıf metodu gösterdi. Özellik, olay ve görsel davranış kapsamı ölçülmedi.
 - TAMAMLANMADI: 1a'nın kalan modül ve çağrı yollarının ayrıntılı hata taraması. 1b–e için özel başlangıç kancalarının kaldırılması, Roblox modül hiyerarşisi, hareket, kamera, animasyon ve yeniden doğma kapsamı. 2–8 için viewport ve ViewCube, betik editörü, Explorer menüsü, Output, üst bar ve görüntüler, CFrame ve isteğe bağlı grafik turu. Sırayı korumak için bu işlere geçilmedi.
+
+## StarterCharacter ve isteğe bağlı başlangıç betikleri
+
+- PR #2 ve #3 Windows denetimlerinden sonra main ile birleşti. #2 sonrası main üzerinde 10 bin parça performans testi süre sınırını aştı. Yeniden çalıştırma iptal edildi. Eşik değiştirilmedi.
+- Yeni proje şablonlarında StarterPlayer.StarterCharacter düzenlenebilir. Play ve LoadCharacter kopya kullanır. Geçersiz kopya önceki karakteri yok etmez. Model silinirse oyuncu oluşur, Character boş kalabilir veya kullanıcı betiği tarafından atanabilir.
+- Yeni projelerde başlangıç içeriğinin eklendiği dosyada saklanır. Boş klasörler, boş modül kaynakları, özel LocalScript ve yeniden doğma test edildi. İşaretsiz eski projeler geçici uyumluluk davranışını korur. Açıkça seçilen primitive rig seçeneği korundu.
+- TAMAMLANMADI: Eski işaretsiz projelerde geçmiş silme niyetini belirleme, gerçek pencerede elle doğrulama, 1a kalan hata taraması, 1b–e ve 2–8. Özel bootstrap hâlâ mevcut.
