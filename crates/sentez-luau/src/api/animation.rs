@@ -152,7 +152,17 @@ pub fn step(lua: &Lua, shared: &Rc<Shared>, dt: f64) {
     let animators: Vec<InstanceId> = shared.animation.borrow().states.keys().copied().collect();
     for animator in animators {
         if !shared.dm.borrow().exists(animator) {
-            shared.animation.borrow_mut().states.remove(&animator);
+            // Tracks are parentless, so nothing else would ever destroy them.
+            let tracks: Vec<InstanceId> = {
+                let mut world = shared.animation.borrow_mut();
+                world.animator_of.retain(|_, a| *a != animator);
+                let state = world.states.remove(&animator);
+                state.map_or_else(Vec::new, |s| s.instance_of.values().copied().collect())
+            };
+            let mut dm = shared.dm.borrow_mut();
+            for track in tracks {
+                dm.destroy(track);
+            }
             continue;
         }
         let (events, instances) = {

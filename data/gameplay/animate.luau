@@ -77,6 +77,7 @@ local function track(entry)
     if not cache[id] then
         local a = Instance.new('Animation')
         a.AnimationId = id
+        a.Parent = animator
         local t = animator:LoadAnimation(a)
         t.Priority = Enum.AnimationPriority[cfg.priority]
         cache[id] = t

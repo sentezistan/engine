@@ -31,6 +31,8 @@ pub struct Shared {
     pub signals: RefCell<SignalHub>,
     pub scheduler: RefCell<Scheduler>,
     pub time: Cell<f64>,
+    /// Script whose thread is running; its connections and waits end when it is destroyed.
+    pub running: Cell<Option<InstanceId>>,
     pub mode: Cell<RunMode>,
     /// Results of already-required ModuleScripts.
     pub modules: RefCell<HashMap<InstanceId, Value>>,
@@ -73,6 +75,7 @@ impl Shared {
             modules: RefCell::new(HashMap::new()),
             loading: RefCell::new(std::collections::HashSet::new()),
             physics: RefCell::new(world),
+            running: Cell::new(None),
             render_steps: RefCell::new(Vec::new()),
             network_owners: RefCell::new(HashMap::new()),
             animation: RefCell::default(),
@@ -104,5 +107,15 @@ impl Shared {
         };
         self.log
             .push_with_context(kind, text, self.time.get(), context);
+    }
+}
+
+impl Shared {
+    /// Runs `body` on behalf of `script`.
+    pub fn run_as<T>(&self, script: Option<InstanceId>, body: impl FnOnce() -> T) -> T {
+        let outer = self.running.replace(script);
+        let result = body();
+        self.running.set(outer);
+        result
     }
 }

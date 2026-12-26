@@ -157,6 +157,11 @@ impl PhysicsWorld {
             .count()
     }
 
+    /// Tracked parts, rigid bodies and colliders, for leak checks.
+    pub fn body_counts(&self) -> (usize, usize, usize) {
+        (self.parts.len(), self.bodies.len(), self.colliders.len())
+    }
+
     pub fn joint_count(&self) -> usize {
         self.joints.len()
     }

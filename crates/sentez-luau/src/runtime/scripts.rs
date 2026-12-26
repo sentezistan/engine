@@ -37,7 +37,9 @@ impl LuauRuntime {
                     return JobOutcome::Start(crate::error_text::roblox_message(&e));
                 }
             };
-            let outcome = match scheduler::resume_checked(&self.lua, &self.shared, thread, ()) {
+            let outcome = match self.shared.run_as(script, || {
+                scheduler::resume_checked(&self.lua, &self.shared, thread, ())
+            }) {
                 Ok(()) => JobOutcome::Ran,
                 Err(message) => JobOutcome::Run(message),
             };

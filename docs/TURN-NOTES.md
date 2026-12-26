@@ -97,3 +97,4 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - 6 bitti (test): sürükleme kutusu görünen poza göre; tıklama mesh'in bütün çizimlerine bakıyor. TAMAMLANMADI: kutu eklem sınırlarından hesaplanan yaklaşık AABB.
 - 7 bitti (test): Studio Export assets/ klasörünü hiç kopyalamıyordu; atlanan bağlantı ve eksik project:// asset bildiriliyor. Sırada: taşınan çıktıyı gerçek çalıştırma.
 - 8 bitti (test): negatif konum korunuyor, monitör dışı pencere ana pencerenin yanına; bozuk/eski dosya testli. TAMAMLANMADI: monitör denetimi yalnız Windows'ta (MonitorFromRect), orada denenmedi.
+- 9 bitti (test, 50 respawn sabit): yok edilen script'in bağlantı ve beklemeleri düşüyor, Animator track'leri yok ediliyor. Sırada: 3, pencere kontrolleri.

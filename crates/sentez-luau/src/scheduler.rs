@@ -5,6 +5,7 @@
 
 use crate::shared::Shared;
 use mlua::{IntoLuaMulti, Lua, MultiValue, Thread, ThreadStatus, Value};
+use sentez_types::InstanceId;
 use std::rc::Rc;
 
 pub enum Wake {
@@ -18,6 +19,7 @@ pub struct Scheduled {
     pub thread: Thread,
     pub at: f64,
     pub wake: Wake,
+    pub script: Option<InstanceId>,
 }
 
 #[derive(Default)]
@@ -26,11 +28,20 @@ pub struct Scheduler {
 }
 
 impl Scheduler {
+    /// Threads waiting to be resumed.
+    pub fn len(&self) -> usize {
+        self.queue.len()
+    }
     pub fn push(&mut self, item: Scheduled) {
         self.queue.push(item);
     }
     pub fn cancel(&mut self, thread: &Thread) {
         self.queue.retain(|s| &s.thread != thread);
+    }
+    /// Drops the waits of destroyed scripts.
+    pub fn forget_scripts(&mut self, scripts: &std::collections::HashSet<InstanceId>) {
+        self.queue
+            .retain(|s| !s.script.is_some_and(|i| scripts.contains(&i)));
     }
     pub fn clear(&mut self) {
         self.queue.clear();
@@ -72,6 +83,7 @@ pub fn resume_checked(
                         _ => 0.0,
                     };
                     shared.scheduler.borrow_mut().push(Scheduled {
+                        script: shared.running.get(),
                         thread,
                         at: now + secs,
                         wake: Wake::Wait { started: now },
@@ -96,9 +108,9 @@ pub fn step(lua: &Lua, shared: &Rc<Shared>, dt: f64) {
     shared.time.set(now);
     let due = shared.scheduler.borrow_mut().take_due(now);
     for item in due {
-        match item.wake {
+        shared.run_as(item.script, || match item.wake {
             Wake::Wait { started } => resume(lua, shared, item.thread, now - started),
             Wake::Call(args) => resume(lua, shared, item.thread, args),
-        }
+        });
     }
 }

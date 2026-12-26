@@ -9,13 +9,14 @@ use mlua::{
     Function, Lua, MetaMethod, MultiValue, UserData, UserDataFields, UserDataMethods, Value,
 };
 use sentez_types::InstanceId;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 struct Connection {
     id: u64,
     func: Function,
     once: bool,
+    script: Option<InstanceId>,
 }
 
 #[derive(Default)]
@@ -25,13 +26,25 @@ pub struct SignalHub {
 }
 
 impl SignalHub {
-    fn connect(&mut self, owner: InstanceId, name: &str, func: Function, once: bool) -> u64 {
+    fn connect(
+        &mut self,
+        owner: InstanceId,
+        name: &str,
+        func: Function,
+        once: bool,
+        script: Option<InstanceId>,
+    ) -> u64 {
         self.next_id += 1;
         let id = self.next_id;
         self.handlers
             .entry((owner, name.to_owned()))
             .or_default()
-            .push(Connection { id, func, once });
+            .push(Connection {
+                id,
+                func,
+                once,
+                script,
+            });
         id
     }
     fn disconnect(&mut self, id: u64) {
@@ -42,22 +55,40 @@ impl SignalHub {
     fn is_connected(&self, id: u64) -> bool {
         self.handlers.values().any(|l| l.iter().any(|c| c.id == id))
     }
+    /// Live connections and the signals that hold them, for leak checks.
+    pub fn counts(&self) -> [usize; 2] {
+        [
+            self.handlers.values().map(Vec::len).sum(),
+            self.handlers.len(),
+        ]
+    }
     fn has_listeners(&self, owner: InstanceId, name: &str) -> bool {
         self.handlers
             .get(&(owner, name.to_owned()))
             .is_some_and(|l| !l.is_empty())
     }
     /// Snapshot of handlers; `Once` handlers are removed so they cannot fire twice.
-    fn take_for_fire(&mut self, owner: InstanceId, name: &str) -> Vec<Function> {
+    fn take_for_fire(
+        &mut self,
+        owner: InstanceId,
+        name: &str,
+    ) -> Vec<(Function, Option<InstanceId>)> {
         let Some(list) = self.handlers.get_mut(&(owner, name.to_owned())) else {
             return Vec::new();
         };
-        let funcs = list.iter().map(|c| c.func.clone()).collect();
+        let funcs = list.iter().map(|c| (c.func.clone(), c.script)).collect();
         list.retain(|c| !c.once);
         funcs
     }
     pub fn clear(&mut self) {
         self.handlers.clear();
+    }
+    /// Disconnects what destroyed scripts connected.
+    pub fn forget_scripts(&mut self, scripts: &HashSet<InstanceId>) {
+        for list in self.handlers.values_mut() {
+            list.retain(|c| !c.script.is_some_and(|s| scripts.contains(&s)));
+        }
+        self.handlers.retain(|_, list| !list.is_empty());
     }
     pub fn forget_owner(&mut self, owner: InstanceId) {
         self.handlers.retain(|(o, _), _| *o != owner);
@@ -71,9 +102,9 @@ pub fn has_listeners(shared: &Shared, owner: InstanceId, name: &str) -> bool {
 /// Runs every handler of `(owner, name)` in its own coroutine, like Roblox does.
 pub fn fire(lua: &Lua, shared: &Rc<Shared>, owner: InstanceId, name: &str, args: MultiValue) {
     let funcs = shared.signals.borrow_mut().take_for_fire(owner, name);
-    for f in funcs {
+    for (f, script) in funcs {
         match lua.create_thread(f) {
-            Ok(t) => scheduler::resume(lua, shared, t, args.clone()),
+            Ok(t) => shared.run_as(script, || scheduler::resume(lua, shared, t, args.clone())),
             Err(e) => shared.log(crate::log::LogKind::Error, e.to_string()),
         }
     }
@@ -120,11 +151,13 @@ pub(crate) fn connect(
     f: Function,
     once: bool,
 ) -> mlua::Result<mlua::AnyUserData> {
-    let id = sig
-        .shared
-        .signals
-        .borrow_mut()
-        .connect(sig.owner, &sig.name, f, once);
+    let id = sig.shared.signals.borrow_mut().connect(
+        sig.owner,
+        &sig.name,
+        f,
+        once,
+        sig.shared.running.get(),
+    );
     lua.create_userdata(LConnection {
         shared: sig.shared.clone(),
         id,
@@ -164,6 +197,7 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
         }
         let inst = |id: InstanceId| instance_to_lua(lua, shared, id);
         let one = |v: Value| MultiValue::from_iter([v]);
+        let mut destroyed = HashSet::new();
         for ev in events {
             let context = ev.clone();
             let result = (|| -> mlua::Result<()> {
@@ -247,6 +281,7 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
                             fire(lua, shared, id, "Destroying", MultiValue::new());
                         }
                         shared.signals.borrow_mut().forget_owner(id);
+                        destroyed.insert(id);
                         crate::gameplay::humanoid::forget(lua, id);
                     }
                 }
@@ -255,6 +290,11 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
             if let Err(e) = result {
                 shared.report_bridge(crate::Bridge::Events, &format!("{context:?}"), &e);
             }
+        }
+        // After the batch, so a script still hears the `Destroying` of its ancestors.
+        if !destroyed.is_empty() {
+            shared.signals.borrow_mut().forget_scripts(&destroyed);
+            shared.scheduler.borrow_mut().forget_scripts(&destroyed);
         }
     }
 }

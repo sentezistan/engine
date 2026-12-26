@@ -58,7 +58,10 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
         lua.create_function(|lua, (o, source): (UserDataRef<InstanceRef>, String)| {
             let name = o.shared.dm.borrow().full_name(o.id);
             let f = crate::runtime::compile(lua, &o.shared, &source, &name, Some(o.id))?;
-            crate::scheduler::resume(lua, &o.shared, lua.create_thread(f)?, ());
+            let thread = lua.create_thread(f)?;
+            o.shared.run_as(Some(o.id), || {
+                crate::scheduler::resume(lua, &o.shared, thread, ())
+            });
             Ok(())
         })?,
     )?;

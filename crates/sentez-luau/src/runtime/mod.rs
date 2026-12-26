@@ -20,6 +20,7 @@ mod frame;
 mod input;
 mod loading;
 mod module_script;
+mod resources;
 mod scripts;
 
 pub(crate) use loading::compile;
@@ -106,6 +107,7 @@ impl LuauRuntime {
                 let thread = lua.create_thread(f)?;
                 let at = s.time.get();
                 s.scheduler.borrow_mut().push(Scheduled {
+                    script: s.running.get(),
                     thread: thread.clone(),
                     at,
                     wake: Wake::Call(args),
@@ -120,6 +122,7 @@ impl LuauRuntime {
                 let thread = lua.create_thread(f)?;
                 let at = s.time.get() + secs.max(0.0);
                 s.scheduler.borrow_mut().push(Scheduled {
+                    script: s.running.get(),
                     thread: thread.clone(),
                     at,
                     wake: Wake::Call(args),
