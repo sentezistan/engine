@@ -35,6 +35,7 @@ pub struct CameraStyle {
     pub max_dt: f32,
     pub margin: f32,
     pub insert_distance: f32,
+    pub play: PlayLimits,
     pub lock_center: String,
     pub lock_current: String,
 }
@@ -71,6 +72,13 @@ pub struct SurfaceStyle {
     pub split_ratio: f32,
     pub split_pixels: f32,
     pub split_depth: u32,
+}
+
+/// The `[play]` limits of `camera.toml` the renderer applies to the game camera.
+#[derive(Deserialize, Clone)]
+pub struct PlayLimits {
+    pub fov_min: f64,
+    pub fov_max: f64,
 }
 
 #[derive(Deserialize, Clone)]

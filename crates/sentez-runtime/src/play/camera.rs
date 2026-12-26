@@ -28,7 +28,8 @@ pub fn game_camera(dm: &DataModel) -> Option<Camera> {
         .property(id, sentez_types::names::FieldOfView)
         .and_then(|v| v.as_f64())
     {
-        camera.fov_degrees = fov.clamp(1., 120.) as f32;
+        let limits = &sentez_render::style::style().camera.play;
+        camera.fov_degrees = fov.clamp(limits.fov_min, limits.fov_max) as f32;
     }
     Some(camera)
 }
