@@ -3,7 +3,8 @@
 // sky_ground.w = sun glow, shadow = (1/res, filter half width, normal bias texels, texel world size),
 // shadow2 = (depth bias, penumbra radius texels, edge fade start, max receiver slope), post = (exposure, bloom strength, bloom radius px, bloom on).
 // ao = (samples, radius studs, intensity, pixels per stud at unit distance),
-// ao2 = (bias, max radius px, blur depth tolerance, bright limit), ambient_ground.w = ground bounce.
+// ao2 = (bias, max radius px, blur depth tolerance, bright limit), ambient_ground.w = ground bounce,
+// grade.x = bloom threshold.
 struct Globals {
     view_proj: mat4x4<f32>,
     light_view_proj: mat4x4<f32>,
@@ -23,6 +24,7 @@ struct Globals {
     viewport: vec4<f32>,
     ao: vec4<f32>,
     ao2: vec4<f32>,
+    grade: vec4<f32>,
     celestial: vec4<f32>,
     sel_color: vec4<f32>,
 };

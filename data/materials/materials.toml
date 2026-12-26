@@ -3,6 +3,7 @@
 # tint: multiply (default, albedo = tex * Part.Color) | none (tex only) | mix (blend toward tex * Part.Color by tint_strength).
 # texture_size: target packed resolution (512 default; 256 for fine isotropic noise to keep the embedded pack compact).
 # tile_studs: studs covered by one texture repeat.  reflectance maps to dielectric F0 = 0.16 * r^2.  emissive scales the glow.
+# bevel_studs only changes shading, never geometry or collisions.
 # Items not listed fall back to the entry named by [alias] (or the default entry).
 
 [default]
@@ -18,24 +19,30 @@ reflectance = 0.5
 emissive = 0.0
 roughness_scale = 1.0
 casts_shadow = true
+# Width in studs of the rounded-looking edge shaded on block faces (0 = razor sharp).
+bevel_studs = 0.05
 
 [material.Plastic]
-roughness = 0.5
+roughness = 0.36
 tile_studs = 0.0
-reflectance = 0.5
+reflectance = 0.55
+bevel_studs = 0.11
 
 [material.SmoothPlastic]
-roughness = 0.22
+roughness = 0.2
 tile_studs = 0.0
 reflectance = 0.6
+bevel_studs = 0.09
 
 [material.Neon]
+bevel_studs = 0.0
 kind = "neon"
 roughness = 0.4
 tile_studs = 0.0
 emissive = 2.6
 
 [material.Glass]
+bevel_studs = 0.0
 kind = "glass"
 roughness = 0.04
 tile_studs = 0.0
@@ -43,6 +50,7 @@ reflectance = 0.9
 casts_shadow = false
 
 [material.ForceField]
+bevel_studs = 0.0
 kind = "forcefield"
 roughness = 0.3
 tile_studs = 0.0

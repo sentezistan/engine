@@ -3,7 +3,7 @@
 
 use super::geometry::{shape_index, SHAPES};
 use super::material_table::{table, Kind};
-use crate::scene::{DrawPart, Scene};
+use crate::scene::{DrawPart, Scene, Shape};
 use bytemuck::{Pod, Zeroable};
 use sentez_types::glam::Vec3;
 use std::ops::Range;
@@ -58,7 +58,12 @@ fn instance_of(part: &DrawPart, material: u32) -> Instance {
             srgb_to_linear(part.color.b),
             part.transparency.clamp(0.0, 1.0),
         ],
-        extra: [part.reflectance.clamp(0.0, 1.0), 0.0, 0.0, 0.0],
+        extra: [
+            part.reflectance.clamp(0.0, 1.0),
+            f32::from(part.shape == Shape::Block),
+            0.0,
+            0.0,
+        ],
     }
 }
 

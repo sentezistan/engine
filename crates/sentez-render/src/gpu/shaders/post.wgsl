@@ -77,7 +77,7 @@ fn fs_post(in: PostOut) -> @location(0) vec4<f32> {
             let ang = fi * 2.399963;
             let o = vec2<f32>(cos(ang), sin(ang)) * r * g.viewport.zw;
             let s = textureSampleLevel(hdr, hdr_samp, in.uv + o, 0.0).rgb;
-            glow += max(s - vec3<f32>(1.0), vec3<f32>(0.0));
+            glow += max(s - vec3<f32>(g.grade.x), vec3<f32>(0.0));
         }
         color += glow / 24.0 * g.post.y;
     }

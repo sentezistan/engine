@@ -364,8 +364,9 @@ fn msaa_smooths_geometry_edges() {
         return;
     }
     let mut b = Builder(Vec::new());
+    // A wedge has no shaded edge bevel, so extra tones can only come from coverage.
     b.part(
-        Shape::Block,
+        Shape::Wedge,
         [0.0, 0.0, -6.0],
         [6.0, 0.4, 6.0],
         [1.0, 1.0, 1.0],

@@ -60,6 +60,7 @@ pub struct Entry {
     pub emissive: f32,
     pub roughness_scale: f32,
     pub casts_shadow: bool,
+    pub bevel_studs: f32,
     #[serde(skip)]
     pub name: String,
 }
@@ -152,7 +153,7 @@ impl MaterialTable {
                 layer.map_or(-1.0, |l| l as f32),
                 e.roughness_scale,
             ];
-            out[i * 3 + 2] = [e.tint.code(), e.tint_strength, 0.0, e.reflectance];
+            out[i * 3 + 2] = [e.tint.code(), e.tint_strength, e.bevel_studs, e.reflectance];
         }
         out
     }

@@ -34,6 +34,7 @@ pub struct Atmosphere {
     pub exposure: f32,
     pub bloom_strength: f32,
     pub bloom_radius: f32,
+    pub bloom_threshold: f32,
     pub sunset_horizon: [f32; 3],
     pub sun_intensity: f32,
     pub sun_disc_cos: f32,

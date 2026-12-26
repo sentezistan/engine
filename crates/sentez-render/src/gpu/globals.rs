@@ -28,6 +28,7 @@ pub struct Globals {
     pub viewport: [f32; 4],
     pub ao: [f32; 4],
     pub ao2: [f32; 4],
+    pub grade: [f32; 4],
     /// Selection outline colour (linear rgb, alpha = strength).
     pub celestial: [f32; 4],
     pub sel_color: [f32; 4],
@@ -154,6 +155,7 @@ pub fn build(f: &FrameInputs) -> Globals {
             if f.level.bloom { 1.0 } else { 0.0 },
         ],
         viewport: [w, h, 1.0 / w, 1.0 / h],
+        grade: [atm.bloom_threshold, 0.0, 0.0, 0.0],
         ao: [
             f.level.ao_samples as f32,
             occlusion.radius_studs,

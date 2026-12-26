@@ -9,6 +9,7 @@ struct VOut {
     @location(6) @interpolate(flat) r1: vec3<f32>,
     @location(7) @interpolate(flat) r2: vec3<f32>,
     @location(8) @interpolate(flat) center: vec3<f32>,
+    @location(9) @interpolate(flat) size: vec3<f32>,
 };
 
 @vertex
@@ -20,7 +21,8 @@ fn vs_part(v: VIn) -> VOut {
     o.n_world = inst_normal(v);
     o.n_obj = v.normal;
     o.color = v.color;
-    o.info = vec4<f32>(v.pos_mat.w, v.extra.x, 0.0, 0.0);
+    o.info = vec4<f32>(v.pos_mat.w, v.extra.x, v.extra.y, 0.0);
+    o.size = vec3<f32>(v.m0.w, v.m1.w, v.m2.w);
     o.r0 = v.m0.xyz;
     o.r1 = v.m1.xyz;
     o.r2 = v.m2.xyz;
@@ -53,6 +55,20 @@ fn project_frame(in: VOut) -> Frame {
     return Frame(t, cross(axis, t));
 }
 
+// Bends the normal towards the neighbouring face near block edges, which reads as a rounded edge
+// catching light. Fades out once the edge is thinner than a pixel, so distant parts do not sparkle.
+fn bevel_normal(in: VOut, n: vec3<f32>, width: f32, pixel: f32) -> vec3<f32> {
+    let prel = in.world - in.center;
+    let local = vec3<f32>(dot(prel, in.r0), dot(prel, in.r1), dot(prel, in.r2));
+    let w = min(width, 0.25 * min(in.size.x, min(in.size.y, in.size.z)));
+    let inset = max(in.size * 0.5 - abs(local), vec3<f32>(0.0));
+    let side = vec3<f32>(1.0) - step(vec3<f32>(0.5), abs(in.n_obj));
+    let t = clamp(vec3<f32>(1.0) - inset / max(w, 1e-4), vec3<f32>(0.0), vec3<f32>(1.0)) * side;
+    let bend = sign(local) * t * t;
+    let tilt = in.r0 * bend.x + in.r1 * bend.y + in.r2 * bend.z;
+    return normalize(n + tilt * clamp(w / max(pixel, 1e-4), 0.0, 1.0));
+}
+
 @fragment
 fn fs_part(in: VOut) -> @location(0) vec4<f32> {
     let mi = u32(in.info.x + 0.5);
@@ -65,6 +81,7 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
     let alpha = 1.0 - in.color.w;
 
     let frame = project_frame(in);
+    let pixel = length(fwidth(in.world));
     let prel = in.world - in.center;
     let inv_tile = select(0.0, 1.0 / max(p0.z, 0.001), p0.z > 0.0);
     let uv = vec2<f32>(dot(prel, frame.t), -dot(prel, frame.b)) * inv_tile;
@@ -77,6 +94,9 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
     var tn = (nm * 2.0 - vec2<f32>(1.0)) * p0.w * select(0.0, 1.0, has_tex);
     let tz = sqrt(max(1.0 - dot(tn, tn), 0.05));
     n = normalize(tg * tn.x + bt * tn.y + n * tz);
+    if in.info.z > 0.5 && p2.z > 0.0 {
+        n = bevel_normal(in, n, p2.z, pixel);
+    }
 
     var base = in.color.rgb;
     if has_tex {
