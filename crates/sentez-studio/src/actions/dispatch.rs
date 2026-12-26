@@ -18,7 +18,7 @@ impl StudioApp {
             tool: s.tool,
             open_panels: config::layout()
                 .iter()
-                .filter(|p| dock::panel_open(&self.dock, &p.id) || self.popped.contains(&p.id))
+                .filter(|p| dock::panel_open(&self.dock, &p.id) || self.popped.contains_key(&p.id))
                 .map(|p| p.id.clone())
                 .chain(self.commands.open.then(|| "command_bar".to_string()))
                 .collect(),
@@ -130,11 +130,14 @@ impl StudioApp {
             "test.stop" => s.stop(),
             "file.settings" => self.open_settings(),
             "help.about" => self.dialog = Some(Dialog::about()),
-            "window.reset_layout" => self.dock = dock::default_state(),
-            "window.save_layout" => match dock::documents::serialize(&self.dock, s) {
+            "window.reset_layout" => {
+                self.popped.clear();
+                self.dock = dock::default_state()
+            }
+            "window.save_layout" => match dock::documents::serialize(&self.dock, s, &self.popped) {
                 Some(text) => match dock::persist::save(&text) {
                     Ok(()) => {
-                        self.layout_saver.remember(&self.dock, s);
+                        self.layout_saver.remember(&self.dock, s, &self.popped);
                         s.info(sentez_types::text::get("studio_dispatch.layout_saved"));
                     }
                     Err(e) => s.error(sentez_types::text::fill(
@@ -146,7 +149,7 @@ impl StudioApp {
                     "studio_dispatch.could_not_save_the",
                 )),
             },
-            "window.restore_layout" => match dock::documents::load(s) {
+            "window.restore_layout" => match dock::documents::load(s, &mut self.popped) {
                 Some(state) => self.dock = state,
                 None => s.error(sentez_types::text::get("studio_dispatch.there_is_no_saved")),
             },
@@ -157,9 +160,7 @@ impl StudioApp {
                     .strip_prefix("window.")
                     .filter(|p| config::layout().iter().any(|l| l.id == *p))
                 {
-                    if let Some(at) = self.popped.iter().position(|p| p == panel) {
-                        self.popped.remove(at);
-                    } else {
+                    if self.popped.remove(panel).is_none() {
                         dock::toggle_panel(&mut self.dock, panel);
                     }
                 } else {

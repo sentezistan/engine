@@ -27,7 +27,7 @@ pub struct StudioApp {
     caption: String,
     custom_frame: bool,
     /// Panels shown in their own windows.
-    pub(crate) popped: Vec<String>,
+    pub(crate) popped: dock::Windows,
     persist_layout: bool,
     pub(crate) ui_state: UiState,
     pub(crate) dialog: Option<Dialog>,
@@ -80,7 +80,7 @@ impl StudioApp {
             layout_saver: LayoutSaver::default(),
             caption: String::new(),
             custom_frame,
-            popped: Vec::new(),
+            popped: Default::default(),
             persist_layout: false,
             ui_state: UiState::default(),
             dialog: None,
@@ -107,10 +107,11 @@ impl StudioApp {
 
     /// Restores the saved layout and keeps writing changes back; used by the real window only.
     pub fn with_persistent_layout(mut self) -> Self {
-        if let Some(state) = dock::documents::load(&mut self.session) {
+        if let Some(state) = dock::documents::load(&mut self.session, &mut self.popped) {
             self.dock = state;
         }
-        self.layout_saver.remember(&self.dock, &self.session);
+        self.layout_saver
+            .remember(&self.dock, &self.session, &self.popped);
         self.persist_layout = true;
         self
     }
@@ -366,7 +367,7 @@ impl StudioApp {
         let screen = ctx.screen_rect();
         for command in dock_commands {
             if let DockCommand::PopOut(DockTab::Panel(id)) = &command {
-                self.popped.push(id.clone());
+                self.popped.insert(id.clone(), None);
             }
             dock::apply_command(&mut self.dock, command, screen);
         }
@@ -378,7 +379,8 @@ impl StudioApp {
             &mut self.session,
         );
         if self.persist_layout {
-            self.layout_saver.tick(ctx, &self.dock, &self.session);
+            self.layout_saver
+                .tick(ctx, &self.dock, &self.session, &self.popped);
         }
 
         if std::mem::take(&mut self.session.request_save_model) {

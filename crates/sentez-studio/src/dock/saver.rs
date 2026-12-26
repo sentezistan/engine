@@ -12,8 +12,9 @@ impl LayoutSaver {
         &mut self,
         state: &DockState<DockTab>,
         session: &crate::session::EditorSession,
+        windows: &super::Windows,
     ) {
-        self.last = super::documents::serialize(state, session).unwrap_or_default();
+        self.last = super::documents::serialize(state, session, windows).unwrap_or_default();
     }
 
     pub fn tick(
@@ -21,11 +22,12 @@ impl LayoutSaver {
         ctx: &egui::Context,
         state: &DockState<DockTab>,
         session: &crate::session::EditorSession,
+        windows: &super::Windows,
     ) {
         if ctx.input(|i| i.pointer.any_down()) {
             return;
         }
-        let Some(now) = super::documents::serialize(state, session) else {
+        let Some(now) = super::documents::serialize(state, session, windows) else {
             return;
         };
         if now != self.last && persist::save(&now).is_ok() {

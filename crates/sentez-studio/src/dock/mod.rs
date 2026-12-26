@@ -13,7 +13,7 @@ mod viewer;
 
 pub use build::default_state;
 pub use commands::{apply as apply_command, constrain, DockCommand};
-pub use popout::show_popped;
+pub use popout::{show_popped, Windows};
 pub use saver::LayoutSaver;
 pub use sync::{panel_open, sync_scripts, toggle_panel};
 pub use tabs::DockTab;

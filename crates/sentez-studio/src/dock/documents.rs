@@ -129,15 +129,22 @@ fn capture(state: &State, s: &EditorSession) -> Option<Snapshot> {
         active,
     })
 }
-pub fn serialize(state: &State, s: &EditorSession) -> Option<String> {
+pub fn serialize(state: &State, s: &EditorSession, windows: &super::Windows) -> Option<String> {
     let mut value: serde_json::Value =
         serde_json::from_str(&super::persist::serialize(state)?).ok()?;
+    value["windows"] = serde_json::to_value(windows).ok()?;
     value["documents"] = serde_json::to_value(capture(state, s)).ok()?;
     serde_json::to_string(&value).ok()
 }
-fn restore(text: &str, s: &mut EditorSession) -> Option<State> {
+fn restore(text: &str, s: &mut EditorSession, windows: &mut super::Windows) -> Option<State> {
     let mut state = super::persist::deserialize(text)?;
     let value: serde_json::Value = serde_json::from_str(text).ok()?;
+    *windows = serde_json::from_value(value["windows"].clone()).unwrap_or_default();
+    windows.retain(|id, rect| {
+        crate::config::layout().iter().any(|p| p.id == *id)
+            && !super::panel_open(&state, id)
+            && rect.is_none_or(|r| r.is_finite() && r.is_positive())
+    });
     if let Ok(saved) = serde_json::from_value::<Snapshot>(value["documents"].clone()) {
         if s.path.as_ref() == Some(&saved.place) {
             s.open_scripts.clear();
@@ -173,8 +180,12 @@ fn restore(text: &str, s: &mut EditorSession) -> Option<State> {
     }
     Some(state)
 }
-pub fn load(s: &mut EditorSession) -> Option<State> {
-    restore(&std::fs::read_to_string(super::persist::path()?).ok()?, s)
+pub fn load(s: &mut EditorSession, windows: &mut super::Windows) -> Option<State> {
+    restore(
+        &std::fs::read_to_string(super::persist::path()?).ok()?,
+        s,
+        windows,
+    )
 }
 fn strip(state: &State) -> Option<egui::Rect> {
     let (surface, node, _) = state.find_tab(&DockTab::Viewport)?;
@@ -223,6 +234,18 @@ pub fn menu(ui: &mut egui::Ui, state: &State, s: &mut EditorSession) {
         },
     );
 }
+#[test]
+fn detached_window_restores_geometry() {
+    let mut s = EditorSession::new();
+    let state = State::new(vec![DockTab::Viewport]);
+    let mut windows = super::Windows::new();
+    let rect = egui::Rect::from_min_size(egui::pos2(-400., 12.), egui::vec2(360., 240.));
+    windows.insert(crate::config::layout()[0].id.clone(), Some(rect));
+    let text = serialize(&state, &s, &windows).unwrap();
+    let mut loaded = Default::default();
+    restore(&text, &mut s, &mut loaded).unwrap();
+    assert_eq!(windows, loaded);
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -261,15 +284,18 @@ mod tests {
                 scroll: [2., 30.],
             },
         );
-        let text = serialize(&state, &s).unwrap();
+        let text = serialize(&state, &s, &Default::default()).unwrap();
         s.open_scripts.clear();
         s.documents = Default::default();
-        let loaded = restore(&text, &mut s).unwrap();
+        let loaded = restore(&text, &mut s, &mut Default::default()).unwrap();
         assert_eq!(active(&loaded), Some(Tab::Script(i)));
         assert_eq!(s.documents.views[&i].caret, 7);
         assert_eq!(s.documents.views[&i].scroll, [2., 30.]);
         s.path = Some("b.snplace".into());
-        assert_eq!(order(&restore(&text, &mut s).unwrap()), vec![Tab::Viewport]);
+        assert_eq!(
+            order(&restore(&text, &mut s, &mut Default::default()).unwrap()),
+            vec![Tab::Viewport]
+        );
     }
     #[test]
     fn keyboard_cycle_and_close_keep_the_viewport() {
