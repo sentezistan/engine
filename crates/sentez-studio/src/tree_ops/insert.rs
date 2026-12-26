@@ -124,6 +124,7 @@ fn inserted_gui_has_visible_bounds() {
         let dm = session.dm.borrow();
         let elements = gui::layout(&dm, &gui::screens(&dm, false), Vector2::new(800., 600.));
         let rect = elements.iter().find(|e| e.id == id).unwrap().rect;
+        assert_eq!(rect.min.y, 58.);
         assert!(
             rect.max.x > rect.min.x && rect.max.y > rect.min.y,
             "{class}: {rect:?}"

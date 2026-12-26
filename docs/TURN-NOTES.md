@@ -478,3 +478,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   Hedefli 14 regresyon geçti. TAMAMLANMADI: Otomatik giriş testi ve tüm çalışma alanı denetimi sürüyor.
 - IL-04 dalında 33 karakter testi geçti. 398b46d değişiklikleri, yeni karakter testleri de korunarak motor WIP dalına aktarıldı.
   TAMAMLANMADI: Birleşik sürümün fizik, çalışma zamanı ve Studio testleri bitmeden main'e alınmayacak.
+- 4.4 Rustudio mech.rs üst boşluğu 58. Studio Insert, IgnoreGuiInset=false yazar. Açık false ortak düzen ve isabet alanını küçültür, eski kayıtlarda eksik değer tam ekran kalır.
+  TAMAMLANMADI: Yeni ölçek, tıklama ve Insert testleri ile yerel pencerede inset doğrulaması bekleniyor.

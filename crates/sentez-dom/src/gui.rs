@@ -137,6 +137,29 @@ fn is_global(dm: &DataModel, gui: InstanceId) -> bool {
         .is_some_and(|item| item.name == "Global")
 }
 
+fn screen_frame(dm: &DataModel, gui: InstanceId, mut screen: Rect) -> Rect {
+    #[derive(serde::Deserialize)]
+    struct Player {
+        gui: Gui,
+    }
+    #[derive(serde::Deserialize)]
+    struct Gui {
+        top_inset: f32,
+    }
+    static SETTINGS: std::sync::LazyLock<Player> = std::sync::LazyLock::new(|| {
+        toml::from_str(include_str!("../../../data/config/player.toml")).expect("gui")
+    });
+    // Older places omit this property and use the entire viewport.
+    if matches!(
+        dm.instance(gui)
+            .and_then(|i| i.props.get(names::IgnoreGuiInset)),
+        Some(Variant::Bool(false))
+    ) {
+        screen.min.y = SETTINGS.gui.top_inset.min(screen.max.y).max(0.);
+    }
+    screen
+}
+
 /// Visible elements of the enabled `screens` on a `size` screen, back to front.
 pub fn layout(dm: &DataModel, screens: &[InstanceId], size: Vector2) -> Vec<Element> {
     layout_preview(dm, screens, size, None)
@@ -164,7 +187,8 @@ pub fn layout_preview(
             sibling: !is_global(dm, gui),
             out: Vec::new(),
         };
-        walk.children(gui, screen, screen);
+        let frame = screen_frame(dm, gui, screen);
+        walk.children(gui, frame, frame);
         if !walk.sibling {
             walk.out.sort_by_key(|(z, _)| *z);
         }
@@ -225,6 +249,20 @@ mod tests {
 
     fn ids(elements: &[Element]) -> Vec<InstanceId> {
         elements.iter().map(|e| e.id).collect()
+    }
+
+    #[test]
+    fn explicit_inset_affects_scale_clip_and_hit_together() {
+        let mut dm = model();
+        let gui = gui(&mut dm);
+        let id = frame(&mut dm, gui, UDim2::default(), UDim2::new(1., 0, 0.5, 0));
+        set(&mut dm, gui, names::IgnoreGuiInset, Variant::Bool(false));
+        let items = shown(&dm, 800., 600.);
+        assert_eq!(items[0].rect, rect(0., 58., 800., 329.));
+        assert_eq!(hit(&items, Vector2::new(1., 55.)), None);
+        assert_eq!(hit(&items, Vector2::new(1., 58.)), Some(id));
+        set(&mut dm, gui, names::IgnoreGuiInset, Variant::Bool(true));
+        assert_eq!(shown(&dm, 800., 600.)[0].rect, rect(0., 0., 800., 300.));
     }
 
     #[test]

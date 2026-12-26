@@ -49,6 +49,8 @@ Source = "local module = {}\n\nreturn module\n"
 class = "ScreenGui"
 category = "GUI"
 parent = "StarterGui"
+[insertable.props]
+IgnoreGuiInset = false
 [[insertable]]
 class = "BindableEvent"
 category = "Events"
