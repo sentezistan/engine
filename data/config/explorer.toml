@@ -12,8 +12,9 @@ service_order = ["Workspace", "Players", "Lighting", "MaterialService", "Replica
 render_only = ["viewport grid", "selection outline", "transform gizmo", "marquee rectangle"]
 
 [marquee]
-intersect = true
-color = [40, 146, 255]
-opacity = 48
-stroke = 1.5
+color = [90, 170, 255]
+opacity = 30
+stroke = 1.0
+# Pointer travel before a press becomes a selection box instead of a click.
+min_drag = 3.0
 label = "Box selection"

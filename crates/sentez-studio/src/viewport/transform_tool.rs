@@ -56,15 +56,11 @@ impl TransformTool {
                     view,
                 );
                 if handle_at(&shapes, pos).is_none() {
-                    if let Some((id, t)) = sentez_render::pick::pick(scene, ray) {
-                        if matches!(
-                            s.dm.borrow().property(id, sentez_types::names::Locked),
-                            Some(sentez_types::Variant::Bool(true))
-                        ) {
-                            return false;
-                        }
+                    let hit = super::selectable::pick(&s.dm.borrow(), ray);
+                    if let Some((id, t)) = hit {
                         if !starts.iter().any(|a| a.id == id) {
-                            s.select(id, false);
+                            let owner = super::selectable::owner(&s.dm.borrow(), id);
+                            s.select(owner, false);
                             starts = selected_starts(s)
                         }
                         self.serial += 1;

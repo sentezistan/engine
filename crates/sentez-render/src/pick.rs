@@ -1,23 +1,27 @@
 use crate::camera::Ray;
 use crate::scene::Scene;
 use sentez_types::glam::Vec3;
-use sentez_types::InstanceId;
+use sentez_types::{CFrame, InstanceId, Vector3};
 
 /// Nearest part hit by `ray`, with distance. Uses each part's oriented bounding box.
 pub fn pick(scene: &Scene, ray: Ray) -> Option<(InstanceId, f32)> {
     let mut best: Option<(InstanceId, f32)> = None;
     for p in scene.cpu_parts() {
-        let inv = p.cframe.inverse().to_affine();
-        let o = inv.transform_point3(ray.origin);
-        let d = inv.transform_vector3(ray.dir);
-        let half = p.size.to_glam() * 0.5;
-        if let Some(t) = slab(o, d, half) {
+        if let Some(t) = hit(&p.cframe, p.size, ray) {
             if best.is_none_or(|(_, bt)| t < bt) {
                 best = Some((p.id, t));
             }
         }
     }
     best
+}
+
+/// Distance along `ray` to an oriented box, if it is hit.
+pub fn hit(cframe: &CFrame, size: Vector3, ray: Ray) -> Option<f32> {
+    let inv = cframe.inverse().to_affine();
+    let o = inv.transform_point3(ray.origin);
+    let d = inv.transform_vector3(ray.dir);
+    slab(o, d, size.to_glam() * 0.5)
 }
 
 fn slab(o: Vec3, d: Vec3, half: Vec3) -> Option<f32> {

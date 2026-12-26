@@ -16,10 +16,10 @@ pub struct ExplorerConfig {
 
 #[derive(serde::Deserialize)]
 pub struct Marquee {
-    pub intersect: bool,
     pub color: (u8, u8, u8),
     pub opacity: u8,
     pub stroke: f32,
+    pub min_drag: f32,
     pub label: String,
 }
 

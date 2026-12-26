@@ -85,6 +85,15 @@ pub fn render(args: &Args) -> Canvas {
             run_frame(&mut app, Vec::new(), &mut textures);
         }
     }
+    if let Some((from, to)) = args.drag {
+        let [moved, press, _] = click_events(Pos2::from(from));
+        for events in [moved, press, vec![Event::PointerMoved(Pos2::from(to))]] {
+            run_frame(&mut app, events, &mut textures);
+        }
+        for _ in 0..3 {
+            run_frame(&mut app, Vec::new(), &mut textures);
+        }
+    }
     let (shapes, ppp) = last.expect("at least one frame ran");
     let primitives = ctx.tessellate(shapes, ppp);
     let mut canvas = Canvas::new(args.size.0 as usize, args.size.1 as usize);

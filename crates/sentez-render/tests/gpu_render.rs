@@ -675,8 +675,9 @@ fn selection_pair() {
         .filter(|(l, r)| l != r)
         .count();
     println!("{}: {diff} changed pixels", gpu.adapter_name);
-    assert!(diff > 0);
-    assert!(b.rgba != c.rgba);
+    // Selection is shown by the editor's outline alone; surfaces keep their colour.
+    assert_eq!(diff, 0);
+    assert!(b.rgba == c.rgba);
     save("selection-off", &a, None);
     save("selection-on", &b, None);
 }

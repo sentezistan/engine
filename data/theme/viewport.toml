@@ -12,7 +12,7 @@ night_ambient = 0.18
 [selection]
 outline = [25, 153, 255]   # Studio's selection blue
 outline_width = 2.0
-fill = 0.045
+fill = 0.0
 hover = 0.48
 aggregate = 0.65
 

@@ -25,17 +25,20 @@ use sentez_render::DrawPart;
 use sentez_types::glam::Mat3;
 #[derive(Clone, Copy)]
 pub(super) struct Bounds {
-    center: Vec3,
+    pub(super) center: Vec3,
     axes: Mat3,
     half: Vec3,
 }
 impl Bounds {
-    pub(super) fn part(p: &DrawPart) -> Self {
+    pub(super) fn new(cframe: &sentez_types::CFrame, size: sentez_types::Vector3) -> Self {
         Self {
-            center: p.cframe.position.to_glam(),
-            axes: p.cframe.rotation,
-            half: p.size.to_glam() / 2.0,
+            center: cframe.position.to_glam(),
+            axes: cframe.rotation,
+            half: size.to_glam() / 2.0,
         }
+    }
+    pub(super) fn part(p: &DrawPart) -> Self {
+        Self::new(&p.cframe, p.size)
     }
     pub(super) fn from_transform(xf: crate::gizmo::frame::PartXf) -> Self {
         Self {
@@ -44,7 +47,7 @@ impl Bounds {
             half: xf.size / 2.,
         }
     }
-    fn union(parts: &[Self]) -> Self {
+    pub(super) fn union(parts: &[Self]) -> Self {
         let mut lo = Vec3::splat(f32::INFINITY);
         let mut hi = -lo;
         for p in parts {
@@ -65,9 +68,6 @@ impl Bounds {
             let sign = |bit: usize| if i & bit == 0 { -1. } else { 1. };
             self.center + self.axes * (Vec3::new(sign(1), sign(2), sign(4)) * self.half)
         })
-    }
-    pub(super) fn corners(self, view: &View) -> [Option<egui::Pos2>; 8] {
-        self.vertices().map(|v| view.project(v))
     }
     fn silhouette(self, view: &View) -> impl Iterator<Item = [egui::Pos2; 2]> {
         let camera = view.camera;

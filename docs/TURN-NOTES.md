@@ -411,3 +411,8 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 
 ## 1c IL-05, IL-06
 - Motor yalnız WalkSpeed ve AutoRotate okuyor. Yürüme/koşu/çömelme hızı ControlModule'da WalkSpeed yazarak (bırakınca geri verir), nişan/strafe dönüşü CameraModule'da. Çömelmede kapsül artık küçülmüyor (Roblox'ta yerleşik çömelme yok). Eski kayıtlı projelerdeki ControlModule hız değiştirmez; kaynak elle veya Restore ile güncellenmeli.
+
+# Viewport turu (başlangıç 6bdc2bd)
+- 0: CI audit işi eski baseline satırı yüzünden kırmızıydı; düşürüldü.
+- 1a: Kutu, merkezi içinde kalan kilitsiz parçayı/üst Model'i alır (arkadakiler ve görünmezler dahil), Locked zeminden başlar, Shift/Ctrl ekler-çıkarır, Esc iptal. Tıklama üst Model'i, Alt+tıklama parçayı seçer. Görüntü `shots/marquee.png` (`--drag`). İskeletli mesh seçimi Size kutusuyladır (poz izlenmez).
+- 1b: Seçim dolgusu `viewport.toml` `fill = 0`; yalnız kontur.

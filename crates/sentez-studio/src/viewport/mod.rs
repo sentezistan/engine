@@ -8,6 +8,7 @@ mod marquee;
 mod outline;
 #[cfg(test)]
 mod parity_tests;
+mod selectable;
 mod stats_overlay;
 mod transform_tool;
 
@@ -102,7 +103,7 @@ impl Viewport {
         };
         let gui = self.gui.update(&resp, s);
         let world = !gui.consumed && self.flag.is_none();
-        self.marquee.update(&resp, s, &view, scene, world);
+        self.marquee.update(&resp, s, &view, world);
         let selected = self
             .marquee
             .preview
@@ -145,7 +146,8 @@ impl Viewport {
             .hover_pos()
             .filter(|_| !playing && !gui.hover && !ui.input(|i| i.pointer.any_down()))
             .and_then(|p| pick(scene, view.ray(p)))
-            .map(|(id, _)| id);
+            .map(|(id, _)| id)
+            .filter(|&id| !selectable::locked(&s.dm.borrow(), id));
         plan.paint(&painter, &view, scene, hover);
         let over_gizmo = self.marquee.preview.is_none()
             && world
@@ -169,9 +171,17 @@ impl Viewport {
                 let size = Vec2::new(rect.width().max(1.0), rect.height().max(1.0));
                 let local = p - rect.min;
                 let ray = camera.ray(Vec2::new(local.x, local.y), size);
-                let additive = ui.input(|i| i.modifiers.command || i.modifiers.shift);
-                match pick(self.scene_cache.scene(), ray) {
-                    Some((id, _)) => {
+                let (additive, single) =
+                    ui.input(|i| (i.modifiers.command || i.modifiers.shift, i.modifiers.alt));
+                let hit = selectable::pick(&s.dm.borrow(), ray).map(|(part, _)| {
+                    if single || self.flag.is_some() {
+                        part
+                    } else {
+                        selectable::owner(&s.dm.borrow(), part)
+                    }
+                });
+                match hit {
+                    Some(id) => {
                         s.select(id, additive && self.flag.is_none());
                         if let Some(prop) = self.flag.filter(|_| !playing) {
                             s.toggle_flag_on_selection(prop);

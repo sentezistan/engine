@@ -1,8 +1,8 @@
-use super::outline::Bounds;
+use super::{outline::Bounds, selectable};
 use crate::{config, gizmo::View, session::EditorSession};
 use egui::{PointerButton, Pos2, Rect, Response};
-use sentez_render::{pick::pick, DrawPart, Scene};
-use sentez_types::{names, InstanceId, Variant};
+use sentez_types::InstanceId;
+use std::collections::{HashMap, HashSet};
 
 struct Drag {
     origin: Pos2,
@@ -16,45 +16,35 @@ pub(super) struct Marquee {
     pub preview: Option<(Rect, Vec<InstanceId>)>,
 }
 
-fn covered(part: &DrawPart, view: &View, area: Rect, intersect: bool) -> bool {
-    let corners = Bounds::part(part).corners(view);
-    if !intersect {
-        return corners.iter().all(|p| p.is_some_and(|v| area.contains(v)));
-    }
-    let mut bounds = Rect::NOTHING;
-    for p in corners.into_iter().flatten() {
-        bounds.extend_with(p);
-    }
-    area.intersects(bounds)
-}
-
-fn selection(
-    s: &EditorSession,
-    scene: &Scene,
-    view: &View,
-    area: Rect,
-    toggle: bool,
-) -> Vec<InstanceId> {
+/// A selectable is boxed when the centre of its bounds is in front of the camera and
+/// inside the rectangle, whatever covers it.
+fn selection(s: &EditorSession, view: &View, area: Rect, toggle: bool) -> Vec<InstanceId> {
     let dm = s.dm.borrow();
-    let mut hits = Vec::new();
-    for p in scene.cpu_parts() {
-        if s.explorer_matches
-            .as_ref()
-            .is_some_and(|set| !set.contains(&p.id))
-            || matches!(dm.property(p.id, names::Locked), Some(Variant::Bool(true)))
-            || !covered(p, view, area, config::explorer().marquee.intersect)
-        {
-            continue;
-        }
-        hits.push(p.id);
+    let mut order = Vec::new();
+    let mut groups: HashMap<InstanceId, Vec<Bounds>> = HashMap::new();
+    for p in selectable::parts(&dm) {
+        let owner = selectable::owner(&dm, p.id);
+        let group = groups.entry(owner).or_insert_with(|| {
+            order.push(owner);
+            Vec::new()
+        });
+        group.push(p.bounds());
     }
+    let hits: Vec<_> = order
+        .into_iter()
+        .filter(|id| {
+            !s.explorer_matches
+                .as_ref()
+                .is_some_and(|set| !set.contains(id))
+                && view
+                    .project(Bounds::union(&groups[id]).center)
+                    .is_some_and(|p| area.contains(p))
+        })
+        .collect();
     if !toggle {
         return hits;
     }
-    let mut added = hits
-        .iter()
-        .copied()
-        .collect::<std::collections::HashSet<_>>();
+    let mut added: HashSet<_> = hits.iter().copied().collect();
     let mut ids = s.selection.clone();
     ids.retain(|id| !added.remove(id));
     ids.extend(hits.into_iter().filter(|id| added.contains(id)));
@@ -62,14 +52,7 @@ fn selection(
 }
 
 impl Marquee {
-    pub fn update(
-        &mut self,
-        resp: &Response,
-        s: &mut EditorSession,
-        view: &View,
-        scene: &Scene,
-        enabled: bool,
-    ) {
+    pub fn update(&mut self, resp: &Response, s: &mut EditorSession, view: &View, enabled: bool) {
         self.preview = None;
         let primary = PointerButton::Primary;
         let (cancel, pressed, down, released, pos, modifiers) = resp.ctx.input(|i| {
@@ -97,7 +80,7 @@ impl Marquee {
                 .filter(|p| {
                     resp.is_pointer_button_down_on()
                         && view.rect.contains(*p)
-                        && pick(scene, view.ray(*p)).is_none()
+                        && selectable::pick(&s.dm.borrow(), view.ray(*p)).is_none()
                         && !super::transform_tool::on_handle(s, view, *p)
                 })
                 .map(|origin| Drag {
@@ -122,7 +105,16 @@ impl Marquee {
             return;
         };
         let area = Rect::from_two_pos(drag.origin, view.rect.clamp(end));
-        let ids = selection(s, scene, view, area, drag.toggle);
+        if (end - drag.origin).length() < config::explorer().marquee.min_drag {
+            if released {
+                if !drag.toggle && !resp.clicked_by(primary) {
+                    s.commit_box(Vec::new());
+                }
+                self.pending = None;
+            }
+            return;
+        }
+        let ids = selection(s, view, area, drag.toggle);
         if released {
             self.pending = None;
             s.commit_box(ids);
@@ -149,19 +141,24 @@ impl Marquee {
 mod tests {
     use super::*;
     use sentez_render::camera::Camera;
-    use sentez_types::glam::Vec3;
-    fn fixture() -> (EditorSession, Scene, Camera) {
+    use sentez_types::{glam::Vec3, names, CFrame, Variant, Vector3};
+    fn fixture() -> (EditorSession, InstanceId, Camera) {
         let s = EditorSession::new();
-        let mut dm = s.dm.borrow_mut();
-        let ws = dm.find_service(names::Workspace).unwrap();
-        let id = dm.create(names::Part).unwrap();
-        dm.set_parent(id, Some(ws)).unwrap();
-        let mut scene = sentez_render::scene::extract(&dm);
-        scene.parts.retain(|p| p.id == id);
-        drop(dm);
+        let id = {
+            let mut dm = s.dm.borrow_mut();
+            let ws = dm.find_service(names::Workspace).unwrap();
+            for old in dm.descendants(ws) {
+                if dm.is_a(old, names::BasePart) {
+                    dm.destroy(old);
+                }
+            }
+            let id = dm.create(names::Part).unwrap();
+            dm.set_parent(id, Some(ws)).unwrap();
+            id
+        };
         (
             s,
-            scene,
+            id,
             Camera {
                 eye: Vec3::Z * 10.,
                 yaw: 0.,
@@ -194,13 +191,8 @@ mod tests {
             camera: &cam,
             rect: Rect::from_min_size(egui::pos2(20., 50.), egui::vec2(400., 400.)),
         };
-        let boxed = selection(&s, &scene, &view, view.rect, false);
-        assert!(boxed.contains(&mesh));
-        let root =
-            s.dm.borrow()
-                .find_first_child(model, &sentez_dom::character::CONFIG.root_name, false)
-                .unwrap();
-        assert!(!boxed.contains(&root));
+        assert!(selection(&s, &view, view.rect, false).contains(&model));
+        assert_eq!(selectable::owner(&s.dm.borrow(), mesh), model);
         let ray = view.ray(view.rect.center());
         let mut only_mesh = scene.clone();
         only_mesh.parts.clear();
@@ -211,52 +203,105 @@ mod tests {
         let plan = Plan::new(&s.dm.borrow(), &[model]);
         assert_eq!(plan.boxes_len(), 1);
     }
-    #[test]
-    fn projected_inside_outside_partial_and_behind() {
-        let (_, scene, cam) = fixture();
-        let view = View {
-            camera: &cam,
-            rect: Rect::from_min_size(egui::pos2(20., 50.), egui::vec2(400., 400.)),
-        };
-        let p = &scene.parts[0];
-        let partial = Rect::from_min_max(view.rect.min, view.rect.center());
-        assert!(covered(p, &view, view.rect, false));
-        assert!(!covered(
-            p,
-            &view,
-            Rect::from_min_size(view.rect.min, egui::vec2(8., 8.)),
-            true
-        ));
-        assert!(covered(p, &view, partial, true));
-        assert!(!covered(p, &view, partial, false));
-        let behind = Camera {
-            yaw: std::f32::consts::PI,
-            ..cam.clone()
-        };
-        assert!(!covered(
-            p,
-            &View {
-                camera: &behind,
-                ..view
-            },
-            view.rect,
-            true
-        ));
+    fn square(camera: &Camera) -> View<'_> {
+        View {
+            camera,
+            rect: Rect::from_min_size(Pos2::ZERO, egui::vec2(400., 400.)),
+        }
     }
+
+    fn add(
+        s: &EditorSession,
+        parent: Option<InstanceId>,
+        class: &str,
+        x: f32,
+        z: f32,
+    ) -> InstanceId {
+        let mut dm = s.dm.borrow_mut();
+        let ws = dm.find_service(names::Workspace).unwrap();
+        let id = dm.create(class).unwrap();
+        dm.set_parent(id, parent.or(Some(ws))).unwrap();
+        if class == names::Part {
+            let cf = CFrame {
+                position: Vector3::new(x, 0., z),
+                ..CFrame::IDENTITY
+            };
+            dm.set_property(id, names::CFrame, Variant::CFrame(cf))
+                .unwrap();
+        }
+        id
+    }
+
+    #[test]
+    fn box_takes_centres_in_front_even_when_hidden_or_invisible() {
+        let (s, front, cam) = fixture();
+        let hidden = add(&s, None, names::Part, 0., -20.);
+        let ghost = add(&s, None, names::Part, 6., 0.);
+        s.dm.borrow_mut()
+            .set_property(ghost, names::Transparency, Variant::Float(1.))
+            .unwrap();
+        add(&s, None, names::Part, 0., 30.);
+        let view = square(&cam);
+        assert_eq!(
+            selection(&s, &view, view.rect, false),
+            vec![front, hidden, ghost]
+        );
+        // Touching the edge of a part without reaching its centre does not take it.
+        let edge = Rect::from_min_max(view.rect.min, view.rect.center() - egui::vec2(2., 2.));
+        assert!(selection(&s, &view, edge, false).is_empty());
+    }
+
+    #[test]
+    fn box_and_click_take_the_top_model_once() {
+        let (s, front, cam) = fixture();
+        let outer = add(&s, None, names::Model, 0., 0.);
+        let inner = add(&s, Some(outer), names::Model, 0., 0.);
+        let a = add(&s, Some(inner), names::Part, -6., 0.);
+        let b = add(&s, Some(outer), names::Part, 6., 0.);
+        let folder = add(&s, None, names::Folder, 0., 0.);
+        let loose = add(&s, Some(folder), names::Part, 0., -20.);
+        let view = square(&cam);
+        assert_eq!(
+            selection(&s, &view, view.rect, false),
+            vec![front, outer, loose]
+        );
+        let dm = s.dm.borrow();
+        for part in [a, b] {
+            assert_eq!(selectable::owner(&dm, part), outer);
+        }
+        assert_eq!(selectable::owner(&dm, loose), loose);
+    }
+
+    #[test]
+    fn locked_parts_are_neither_clicked_nor_boxed() {
+        let (s, front, cam) = fixture();
+        let behind = add(&s, None, names::Part, 0., -20.);
+        let ray = square(&cam).ray(egui::pos2(200., 200.));
+        assert_eq!(
+            selectable::pick(&s.dm.borrow(), ray).map(|h| h.0),
+            Some(front)
+        );
+        s.dm.borrow_mut()
+            .set_property(front, names::Locked, Variant::Bool(true))
+            .unwrap();
+        assert_eq!(
+            selectable::pick(&s.dm.borrow(), ray).map(|h| h.0),
+            Some(behind)
+        );
+        let view = square(&cam);
+        assert_eq!(selection(&s, &view, view.rect, false), vec![behind]);
+    }
+
     #[test]
     fn shift_toggle_locked_filtered_and_single_undo() {
-        let (mut s, scene, cam) = fixture();
-        let view = View {
-            camera: &cam,
-            rect: Rect::from_min_size(Pos2::ZERO, egui::vec2(400., 400.)),
-        };
-        let id = scene.parts[0].id;
+        let (mut s, id, cam) = fixture();
+        let view = square(&cam);
         let root = s.dm.borrow().root();
         s.selection = vec![root];
-        let ids = selection(&s, &scene, &view, view.rect, true);
+        let ids = selection(&s, &view, view.rect, true);
         assert_eq!(ids, vec![root, id]);
         s.commit_box(ids);
-        assert_eq!(selection(&s, &scene, &view, view.rect, true), vec![root]);
+        assert_eq!(selection(&s, &view, view.rect, true), vec![root]);
         s.undo();
         assert_eq!(s.selection, vec![root]);
         assert!(!s.history.can_undo());
@@ -264,11 +309,7 @@ mod tests {
         assert_eq!(s.selection, vec![root, id]);
         assert!(!s.dirty);
         s.explorer_matches = Some(Default::default());
-        assert!(selection(&s, &scene, &view, view.rect, false).is_empty());
+        assert!(selection(&s, &view, view.rect, false).is_empty());
         s.explorer_matches = None;
-        s.dm.borrow_mut()
-            .set_property(id, names::Locked, Variant::Bool(true))
-            .unwrap();
-        assert!(selection(&s, &scene, &view, view.rect, false).is_empty());
     }
 }
