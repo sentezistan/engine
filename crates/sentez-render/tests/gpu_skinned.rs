@@ -185,7 +185,12 @@ fn selection_outline_tints_the_skinned_silhouette() {
     let other = gpu.selection_image(&s, &cam, W, H, &[InstanceId(8)]);
     let outlined = differing(&plain, &selected);
     println!("selection outline pixels: {outlined}");
-    assert!(outlined > 1000);
+    // The surface tint strength is data; at zero Studio draws the outline lines only.
+    if sentez_render::style::style().selection.fill > 0.0 {
+        assert!(outlined > 1000);
+    } else {
+        assert_eq!(outlined, 0);
+    }
     assert_eq!(differing(&plain, &other), 0);
 }
 
