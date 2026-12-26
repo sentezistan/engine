@@ -65,3 +65,4 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - A1–A6 bitti: docs/CODE-MAP.md, AGENTS.md yerleşim kuralları, CLEANUP.md, sınıf adlı dosyalar, 500+ satır bölmeleri, data/config/{studio,engine,player}. Test 757 geçti / 8 atlandı, önce ve sonra aynı.
 - audit: taban 399 → 399 (yollar taşındı). audit-data.py ve sentez-types/build.rs artık classes/ alt klasörlerini tarıyor.
 - Sırada: B1 yön küpü, sonra B2–B5 (gerçek pencere, Xvfb).
+- B1: yön küpü Rustudio ölçülerine alındı (view_cube.toml); Xvfb gerçek penceresinde 3 açı bakıldı. TAMAMLANMADI: yuvarlatılmış köşeli gövde; Windows'ta denenmedi.
