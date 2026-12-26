@@ -20,6 +20,7 @@ name = "Low"
 msaa = 1
 shadow_map = 1024
 shadow_filter = 0
+ao_samples = 0
 bloom = false
 anisotropy = 1
 
@@ -28,6 +29,7 @@ name = "Medium"
 msaa = 4
 shadow_map = 2048
 shadow_filter = 2
+ao_samples = 8
 bloom = true
 anisotropy = 4
 
@@ -36,6 +38,7 @@ name = "High"
 msaa = 4
 shadow_map = 2048
 shadow_filter = 3
+ao_samples = 16
 bloom = true
 anisotropy = 8
 
@@ -44,6 +47,7 @@ name = "Ultra"
 msaa = 4
 shadow_map = 4096
 shadow_filter = 4
+ao_samples = 24
 bloom = true
 anisotropy = 16
 
@@ -76,3 +80,15 @@ normal_bias_texels = 1.2
 depth_bias = 0.0004
 max_plane_slope = 0.02
 fade_start = 0.82
+
+# Screen-space ambient occlusion (`ao_samples` per quality level, 0 = off).
+[ambient_occlusion]
+radius_studs = 1.8
+intensity = 1.0
+bias = 0.06
+max_radius_px = 120.0
+depth_tolerance = 0.02
+# HDR luminance above which surfaces (neon, highlights) are no longer darkened.
+bright_limit = 1.6
+# Share of the sunlight that the ground throws back onto surfaces facing it.
+ground_bounce = 0.07

@@ -114,7 +114,7 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
     let direct = (diffuse / PI + spec_sun) * sun;
     let r = reflect(-v, n);
     let horizon_fade = clamp(r.y * 4.0 + 1.0, 0.0, 1.0);
-    let ambient = diffuse * ambient_at(n.y) + sky_blur(r, rough) * env_brdf(f0, rough, n_dot_v) * mix(0.35, 1.0, horizon_fade);
+    let ambient = diffuse * ambient_light(n) + sky_blur(r, rough) * env_brdf(f0, rough, n_dot_v) * mix(0.35, 1.0, horizon_fade);
 
     var rgb = direct + ambient;
     if kind == 0u && p1.y > 0.0 && has_tex {
@@ -197,7 +197,7 @@ fn fs_skin(in: SOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
     let direct = (diffuse / PI + spec_sun) * sun;
     let r = reflect(-v, n);
     let horizon_fade = clamp(r.y * 4.0 + 1.0, 0.0, 1.0);
-    let ambient = diffuse * ambient_at(n.y) + sky_blur(r, rough) * env_brdf(f0, rough, n_dot_v) * mix(0.35, 1.0, horizon_fade);
+    let ambient = diffuse * ambient_light(n) + sky_blur(r, rough) * env_brdf(f0, rough, n_dot_v) * mix(0.35, 1.0, horizon_fade);
     var premult = direct + ambient;
     let to_eye = in.world - g.eye.xyz;
     let dist = length(to_eye);

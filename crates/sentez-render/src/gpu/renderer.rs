@@ -80,6 +80,7 @@ fn shadow_signature(
     }
     level.shadow_map.hash(&mut h);
     level.shadow_filter.hash(&mut h);
+    level.ao_samples.hash(&mut h);
     for v in light_matrix.to_cols_array() {
         v.to_bits().hash(&mut h);
     }
@@ -203,7 +204,7 @@ impl GpuRenderer {
         if stale {
             self.targets = Some(Targets::new(
                 &self.device,
-                &self.res.layouts.post,
+                &self.res.layouts,
                 &self.res.globals,
                 &self.res.post_sampler,
                 size,

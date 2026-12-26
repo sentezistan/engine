@@ -15,6 +15,12 @@ fn ambient_at(dir_y: f32) -> vec3<f32> {
     return mix(g.ambient_ground.xyz, g.ambient_sky.xyz, dir_y * 0.5 + 0.5);
 }
 
+// Diffuse ambient: sky/ground hemisphere plus sunlight bounced off the ground.
+fn ambient_light(n: vec3<f32>) -> vec3<f32> {
+    let bounce = g.sun_color.xyz * max(g.to_sun.y, 0.0) * g.ambient_ground.w * (0.5 - 0.5 * n.y);
+    return ambient_at(n.y) + bounce;
+}
+
 // Reflection lookup: rough surfaces fall back to the smooth ambient gradient.
 fn sky_blur(dir: vec3<f32>, rough: f32) -> vec3<f32> {
     let k = clamp(rough * 1.5 - 0.15, 0.0, 1.0);

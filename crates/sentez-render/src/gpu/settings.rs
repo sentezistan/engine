@@ -9,6 +9,7 @@ pub struct QualityLevel {
     pub msaa: u32,
     pub shadow_map: u32,
     pub shadow_filter: u32,
+    pub ao_samples: u32,
     pub bloom: bool,
     pub anisotropy: u16,
 }
@@ -58,6 +59,17 @@ pub struct Shadows {
 }
 
 #[derive(Deserialize, Clone, Debug)]
+pub struct AmbientOcclusion {
+    pub radius_studs: f32,
+    pub intensity: f32,
+    pub bias: f32,
+    pub max_radius_px: f32,
+    pub depth_tolerance: f32,
+    pub bright_limit: f32,
+    pub ground_bounce: f32,
+}
+
+#[derive(Deserialize, Clone, Debug)]
 pub struct RenderConfig {
     pub motion_scale: f32,
     pub software_motion_scale: f32,
@@ -70,6 +82,7 @@ pub struct RenderConfig {
     pub level: Vec<QualityLevel>,
     pub atmosphere: Atmosphere,
     pub shadows: Shadows,
+    pub ambient_occlusion: AmbientOcclusion,
 }
 
 pub fn config() -> &'static RenderConfig {

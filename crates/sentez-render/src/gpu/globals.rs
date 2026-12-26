@@ -26,6 +26,8 @@ pub struct Globals {
     pub shadow2: [f32; 4],
     pub post: [f32; 4],
     pub viewport: [f32; 4],
+    pub ao: [f32; 4],
+    pub ao2: [f32; 4],
     /// Selection outline colour (linear rgb, alpha = strength).
     pub celestial: [f32; 4],
     pub sel_color: [f32; 4],
@@ -95,6 +97,7 @@ pub fn build(f: &FrameInputs) -> Globals {
     let st = style();
     let atm = &config().atmosphere;
     let sh = &config().shadows;
+    let occlusion = &config().ambient_occlusion;
     let (w, h) = (f.size.0 as f32, f.size.1 as f32);
     let vp = view_proj(f.camera, w / h);
     let to_sun = (-f.scene.light_dir).normalize();
@@ -128,7 +131,10 @@ pub fn build(f: &FrameInputs) -> Globals {
         sky_horizon: v4(sky.horizon, atm.sun_disc_cos),
         sky_ground: v4(sky.ground, st.render.sun_glow),
         ambient_sky: v4(Vec3::from(st.render.sky_ambient) * ambient_level, 0.0),
-        ambient_ground: v4(Vec3::from(st.render.ground_ambient) * ambient_level, 0.0),
+        ambient_ground: v4(
+            Vec3::from(st.render.ground_ambient) * ambient_level,
+            occlusion.ground_bounce,
+        ),
         shadow: [
             1.0 / f.level.shadow_map as f32,
             f.level.shadow_filter as f32,
@@ -148,6 +154,18 @@ pub fn build(f: &FrameInputs) -> Globals {
             if f.level.bloom { 1.0 } else { 0.0 },
         ],
         viewport: [w, h, 1.0 / w, 1.0 / h],
+        ao: [
+            f.level.ao_samples as f32,
+            occlusion.radius_studs,
+            occlusion.intensity,
+            h / (2.0 * (f.camera.fov_degrees.to_radians() / 2.0).tan()),
+        ],
+        ao2: [
+            occlusion.bias,
+            occlusion.max_radius_px,
+            occlusion.depth_tolerance,
+            occlusion.bright_limit,
+        ],
         celestial: f.scene.sky_settings.celestial,
         sel_color: match f.outline {
             Some(c) => {

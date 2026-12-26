@@ -389,20 +389,6 @@
   "numeric literal: 4",
   "numeric literal: 64",
 ]
-"crates/sentez-render/src/gpu/pipelines.rs" = [
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 4",
-  "numeric literal: 4",
-  "numeric literal: 5",
-  "numeric literal: 5",
-  "numeric literal: 6",
-  "numeric literal: 6",
-  "numeric literal: 6",
-  "numeric literal: 7",
-  "numeric literal: 7",
-  "numeric literal: 8",
-]
 "crates/sentez-render/src/gpu/renderer.rs" = [
   "numeric literal: 0.02",
   "numeric literal: 0.35",

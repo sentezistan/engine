@@ -52,7 +52,7 @@ fn fs_surface(in: SurfaceOut) -> @location(0) vec4<f32> {
     if g.sun_color.w > 0.5 && n_dot_l > 0.0 {
         shadow = sun_visibility(in.world, n, n_dot_l);
     }
-    let rgb = base * (g.sun_color.xyz * n_dot_l * shadow / PI + ambient_at(n.y));
+    let rgb = base * (g.sun_color.xyz * n_dot_l * shadow / PI + ambient_light(n));
     let to_eye = in.world - g.eye.xyz;
     let dist = length(to_eye);
     let fog = 1.0 - exp(-dist * g.eye.w);

@@ -99,7 +99,11 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
             view: &t.depth,
             depth_ops: Some(Operations {
                 load: LoadOp::Clear(0.0),
-                store: StoreOp::Discard,
+                store: if plan.quality.level.ao_samples > 0 {
+                    StoreOp::Store
+                } else {
+                    StoreOp::Discard
+                },
             }),
             stencil_ops: None,
         }),
@@ -154,6 +158,26 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
     }
 }
 
+fn occlusion_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
+    let mut pass = enc.begin_render_pass(&RenderPassDescriptor {
+        label: Some("ambient-occlusion"),
+        color_attachments: &[Some(RenderPassColorAttachment {
+            view: &plan.targets.ao_view,
+            resolve_target: None,
+            ops: Operations {
+                load: LoadOp::Clear(Color::WHITE),
+                store: StoreOp::Store,
+            },
+        })],
+        depth_stencil_attachment: None,
+        timestamp_writes: None,
+        occlusion_query_set: None,
+    });
+    pass.set_pipeline(&plan.quality.pipelines.ao);
+    pass.set_bind_group(0, &plan.targets.ao_bind, &[]);
+    pass.draw(0..3, 0..1);
+}
+
 fn post_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
     let mut pass = enc.begin_render_pass(&RenderPassDescriptor {
         label: Some("post"),
@@ -182,6 +206,9 @@ pub fn encode(device: &Device, plan: &FramePlan) -> CommandBuffer {
         shadow_pass(&mut enc, plan);
     }
     scene_pass(&mut enc, plan);
+    if plan.quality.level.ao_samples > 0 {
+        occlusion_pass(&mut enc, plan);
+    }
     post_pass(&mut enc, plan);
     if let Some(timer) = plan.timer {
         timer.resolve(&mut enc, [plan.shadows && plan.draw_shadows, true, true]);
@@ -194,7 +221,7 @@ pub fn tally(plan: &FramePlan) -> (u32, u64) {
     let b = plan.batches;
     let tris = |shape: usize, n: u64| (plan.res.geometry.ranges[shape].len() as u64 / 3) * n;
     // Full-screen triangle for the sky, full-screen triangle for post.
-    let mut draws = 2u32;
+    let mut draws = 2u32 + u32::from(plan.quality.level.ao_samples > 0);
     draws += plan.batches.selected.len() as u32;
     draws += plan.surfaces.len() as u32;
     let mut triangles = crate::surface::TRIANGLES.len() as u64 * plan.surfaces.len() as u64;

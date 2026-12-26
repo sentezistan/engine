@@ -8,12 +8,15 @@ use wgpu::*;
 
 pub const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 pub const DEPTH_FORMAT: TextureFormat = TextureFormat::Depth32Float;
+pub const AO_FORMAT: TextureFormat = TextureFormat::Rg16Float;
 pub const OUTPUT_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 
 pub struct Layouts {
     pub scene: BindGroupLayout,
     pub shadow: BindGroupLayout,
     pub post: BindGroupLayout,
+    /// Occlusion input, indexed by `multisampled`.
+    pub ao: [BindGroupLayout; 2],
     pub skin: BindGroupLayout,
     pub surface: BindGroupLayout,
 }
@@ -76,7 +79,25 @@ impl Layouts {
                 entry(0, f, uniform()),
                 entry(1, f, texture(TextureViewDimension::D2, float)),
                 entry(2, f, BindingType::Sampler(SamplerBindingType::Filtering)),
+                entry(3, f, texture(TextureViewDimension::D2, float)),
             ],
+        });
+        let ao = [false, true].map(|multisampled| {
+            device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+                label: Some("ao-bgl"),
+                entries: &[
+                    entry(0, f, uniform()),
+                    entry(
+                        1,
+                        f,
+                        BindingType::Texture {
+                            sample_type: TextureSampleType::Depth,
+                            view_dimension: TextureViewDimension::D2,
+                            multisampled,
+                        },
+                    ),
+                ],
+            })
         });
         let skin = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: Some("skin-bgl"),
@@ -94,6 +115,7 @@ impl Layouts {
             scene,
             shadow,
             post,
+            ao,
             skin,
             surface: super::surface::layout(device),
         }
@@ -108,6 +130,7 @@ pub struct Pipelines {
     pub outline: RenderPipeline,
     pub sky: RenderPipeline,
     pub post: RenderPipeline,
+    pub ao: RenderPipeline,
     pub skin: RenderPipeline,
     pub skin_shadow: RenderPipeline,
     pub skin_outline: RenderPipeline,
@@ -426,7 +449,35 @@ impl Pipelines {
             ),
             MultisampleState::default(),
         );
+        let ao_mod = module(device, "ao", shaders::ao_source(samples > 1));
+        let ao_layout = layout("ao-pl", &layouts.ao[usize::from(samples > 1)]);
+        let ao = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some("ambient-occlusion"),
+            layout: Some(&ao_layout),
+            vertex: VertexState {
+                module: &ao_mod,
+                entry_point: "vs_ao",
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            fragment: Some(FragmentState {
+                module: &ao_mod,
+                entry_point: "fs_ao",
+                compilation_options: Default::default(),
+                targets: &[Some(ColorTargetState {
+                    format: AO_FORMAT,
+                    blend: None,
+                    write_mask: ColorWrites::ALL,
+                })],
+            }),
+            primitive: PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: MultisampleState::default(),
+            multiview: None,
+            cache: None,
+        });
         Self {
+            ao,
             surface: super::surface::pipeline(device, &layouts.scene, &layouts.surface, samples),
             skin,
             skin_shadow,

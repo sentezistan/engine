@@ -10,6 +10,7 @@ const LIGHTING: &str = include_str!("shaders/lighting.wgsl");
 const PART: &str = include_str!("shaders/part.wgsl");
 const POST: &str = include_str!("shaders/post.wgsl");
 const OUTLINE: &str = include_str!("shaders/outline.wgsl");
+const AO: &str = include_str!("shaders/ao.wgsl");
 const SURFACE: &str = include_str!("shaders/surface.wgsl");
 
 pub fn shadow_source() -> String {
@@ -26,6 +27,16 @@ pub fn scene_source() -> String {
 /// Separate module: its texture sits in group 1, which the scene module uses for skinning.
 pub fn surface_source() -> String {
     [GLOBALS, ATMOSPHERE, BINDINGS, SKY, LIGHTING, SURFACE].join("\n")
+}
+
+/// `multisampled` matches the scene depth attachment the pass reads.
+pub fn ao_source(multisampled: bool) -> String {
+    let source = [GLOBALS, AO].join("\n");
+    if multisampled {
+        source
+    } else {
+        source.replace("texture_depth_multisampled_2d", "texture_depth_2d")
+    }
 }
 
 pub fn post_source() -> String {
@@ -60,6 +71,12 @@ mod tests {
     #[test]
     fn surface_module_validates() {
         validate("surface", &surface_source());
+    }
+
+    #[test]
+    fn occlusion_module_validates_for_both_sample_counts() {
+        validate("ao", &ao_source(true));
+        validate("ao-single", &ao_source(false));
     }
 
     #[test]

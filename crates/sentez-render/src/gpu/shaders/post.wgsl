@@ -1,6 +1,8 @@
 @group(0) @binding(1) var hdr: texture_2d<f32>;
 @group(0) @binding(2) var hdr_samp: sampler;
 
+@group(0) @binding(3) var occlusion_tex: texture_2d<f32>;
+
 struct PostOut {
     @builtin(position) pos: vec4<f32>,
     @location(0) uv: vec2<f32>,
@@ -40,9 +42,32 @@ fn to_srgb(c: vec3<f32>) -> vec3<f32> {
     return select(hi, lo, c <= vec3<f32>(0.0031308));
 }
 
+// Depth-aware 4x4 average of the occlusion pass.
+fn occlusion(p: vec2<i32>) -> f32 {
+    let size = vec2<i32>(textureDimensions(occlusion_tex));
+    let center = textureLoad(occlusion_tex, p, 0).g;
+    var sum = 0.0;
+    var total = 0.0;
+    for (var y = -2; y < 2; y++) {
+        for (var x = -2; x < 2; x++) {
+            let q = clamp(p + vec2<i32>(x, y), vec2<i32>(0), size - vec2<i32>(1));
+            let s = textureLoad(occlusion_tex, q, 0);
+            let weight = exp(-abs(s.g - center) / max(center * g.ao2.z, 1e-3)) + 1e-4;
+            sum += s.r * weight;
+            total += weight;
+        }
+    }
+    return sum / total;
+}
+
 @fragment
 fn fs_post(in: PostOut) -> @location(0) vec4<f32> {
     var color = textureSampleLevel(hdr, hdr_samp, in.uv, 0.0).rgb;
+    if g.ao.x > 0.5 {
+        let lum = dot(color, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let keep = smoothstep(g.ao2.w * 0.6, g.ao2.w, lum);
+        color *= mix(occlusion(vec2<i32>(in.pos.xy)), 1.0, keep);
+    }
     if g.post.w > 0.5 {
         var glow = vec3<f32>(0.0);
         let radius = g.post.z;
