@@ -185,11 +185,23 @@ pub fn restore(dm: &mut DataModel, parent: InstanceId) -> Result<(), String> {
     }
     Ok(())
 }
+fn ensure_character(dm: &mut DataModel, service: InstanceId) -> Result<(), crate::DomError> {
+    let name = &crate::character::CONFIG.starter_character;
+    if dm.find_first_child(service, name, false).is_none() {
+        let (model, _) = crate::character::mannequin(dm, sentez_types::CFrame::IDENTITY)?;
+        dm.set_property(model, names::Name, Variant::String(name.clone()))?;
+        dm.set_parent(model, Some(service))?;
+    }
+    Ok(())
+}
+
 /// Fills the starter containers of a place that has no player scripts at all (legacy or empty places).
 /// A container that still holds anything is left alone, so a module the user deleted stays deleted.
 pub fn ensure(dm: &mut DataModel) -> Result<Vec<Added>, String> {
     if let Some(player_scripts) = container(dm, false) {
         if !dm.children(player_scripts).is_empty() {
+            let service = dm.get_service(&CONFIG.service).map_err(|e| e.to_string())?;
+            ensure_character(dm, service).map_err(|e| e.to_string())?;
             return Ok(Vec::new());
         }
     }
@@ -198,6 +210,7 @@ pub fn ensure(dm: &mut DataModel) -> Result<Vec<Added>, String> {
 pub fn populate(dm: &mut DataModel) -> Result<Vec<Added>, String> {
     let mut added = Vec::new();
     let service = dm.get_service(&CONFIG.service).map_err(|e| e.to_string())?;
+    ensure_character(dm, service).map_err(|e| e.to_string())?;
     for character in [false, true] {
         if container(dm, character).is_none() {
             let class = if character {

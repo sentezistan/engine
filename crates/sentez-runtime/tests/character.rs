@@ -785,3 +785,66 @@ fn shoulder_camera_releases_and_recovers_mouse_on_subject_change() {
     lua(&g, probe);
     assert_eq!(lines(&g), ["LockCenter", "Default", "LockCenter"]);
 }
+
+#[test]
+fn starter_character_is_editable_saved_and_cloned_on_every_spawn() {
+    for t in templates::builtin() {
+        let mut dm = templates::instantiate(sentez_reflection::embedded(), &t).unwrap();
+        let sp = dm.find_service("StarterPlayer").unwrap();
+        let model = dm
+            .find_first_child(sp, "StarterCharacter", false)
+            .expect("editable character template");
+        assert!(dm.is_a(model, "Model"));
+        let h = dm.find_first_child_of_class(model, "Humanoid").unwrap();
+        dm.set_property(h, "WalkSpeed", sentez_types::Variant::Float(27.))
+            .unwrap();
+        let g = start(&dm);
+        lua(
+            &g,
+            r#"
+local source=game.StarterPlayer.StarterCharacter
+local p=game.Players.LocalPlayer
+local first=p.Character
+assert(first~=source and first.Parent==workspace)
+assert(first.PrimaryPart~=source.PrimaryPart and first.PrimaryPart.Parent==first)
+assert(first.Humanoid.WalkSpeed==27)
+first.Humanoid.WalkSpeed=10
+assert(source.Humanoid.WalkSpeed==27)
+source.Humanoid.WalkSpeed=31
+p:LoadCharacter()
+assert(p.Character~=first and p.Character.Humanoid.WalkSpeed==31)
+assert(source.Parent==game.StarterPlayer)
+print("cloned")
+"#,
+        );
+        assert_eq!(last_line(&g), "cloned");
+    }
+}
+
+#[test]
+fn legacy_play_exposes_a_template_before_first_spawn() {
+    let dm = sentez_dom::DataModel::new(sentez_reflection::embedded());
+    let g = start(&dm);
+    lua(
+        &g,
+        "print(game.StarterPlayer:FindFirstChild('StarterCharacter')~=nil)",
+    );
+    assert_eq!(last_line(&g), "true");
+}
+
+#[test]
+fn invalid_starter_character_preserves_current_player() {
+    let g = start(&baseplate());
+    lua(
+        &g,
+        r#"
+local p=game.Players.LocalPlayer
+local first=p.Character
+local source=game.StarterPlayer.StarterCharacter
+source.Humanoid.Archivable=false
+local ok,why=pcall(function() p:LoadCharacter() end)
+print(ok, string.find(tostring(why),"StarterCharacter")~=nil, p.Character==first, first.Parent==workspace)
+"#,
+    );
+    assert_eq!(last_line(&g), "false true true true");
+}

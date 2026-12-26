@@ -6,6 +6,7 @@ use std::{collections::HashMap, sync::LazyLock};
 
 #[derive(Deserialize)]
 pub struct Character {
+    pub starter_character: String,
     pub rig_attribute: String,
     pub default_rig: String,
     pub primitive_rig: String,

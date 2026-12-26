@@ -148,3 +148,9 @@ Rustudio 1c0e264 fallback controls in `default_scripts.rs` resolve the root inde
 
 - `shoulder_camera_accepts_root_without_primary_part` — clearing PrimaryPart while Humanoid.RootPart remained valid raised a transparency error every render step. Use the local Humanoid root as the fallback fade target.
 - `shoulder_camera_releases_and_recovers_mouse_on_subject_change` — removing CameraSubject left the mouse locked. For the Sentez shoulder preset, release capture without a usable subject and acquire it again when tracking resumes. This is a local input policy.
+
+## StarterCharacter
+
+New places store the editable mannequin under StarterPlayer as StarterCharacter. Rustudio 1c0e264 resolves a named Model with a Humanoid in play.rs. Sentez supplies the model in the template and clones it on spawn. The explicit primitive rig option is retained for the built-in mannequin. An invalid clone previously destroyed the existing character before reporting failure. The replacement is now prepared first.
+
+Regression tests in sentez-runtime/tests/character.rs cover template persistence, clone isolation, edits before respawn and a non-archivable Humanoid.

@@ -104,8 +104,6 @@ fn load(lua: &Lua, p: U) -> Result<()> {
     if !e.get::<bool>("client")? || local(lua)?.as_ref() != Some(&p) {
         return Ok(());
     }
-    remove(lua, &p)?;
-    track(lua, None, false)?;
     let ws = lua.globals().get::<U>("workspace")?;
     let s = pad(&ws, &p)?;
     let cfg = config(lua)?.get::<Table>("spawn")?;
@@ -130,6 +128,8 @@ fn load(lua: &Lua, p: U) -> Result<()> {
         c.call_method::<()>("PivotTo", LCFrame(at))?
     }
     c.set("Name", p.get::<String>("Name")?)?;
+    remove(lua, &p)?;
+    track(lua, None, false)?;
     c.set("Parent", ws)?;
     track(lua, Some(&c), false)?;
     p.set("Character", &c)?;
