@@ -10,6 +10,7 @@ pub struct Defaults {
     module: String,
     client: String,
     animate: String,
+    loader: String,
     pub insert: String,
     pub restore: String,
     pub bootstrap: String,
@@ -69,7 +70,7 @@ impl Defaults {
 pub static CONFIG: LazyLock<Defaults> = LazyLock::new(|| {
     Defaults::load(
         include_str!("../../../data/gameplay/defaults.toml"),
-        SOURCES,
+        &SOURCES,
     )
     .expect("starter schema")
 });
@@ -78,15 +79,56 @@ macro_rules! source {
         include_str!(concat!("../../../data/gameplay/", $file, ".luau"))
     };
 }
-/// Source of the small client bootstrap that requires the PlayerModule found in the tree.
+/// Internal Camera methods, independent of the player scripts.
 pub const BOOTSTRAP_SOURCE: &str = source!("bootstrap");
-const SOURCES: &[(&str, &str)] = &[
-    ("player_module", source!("player_module")),
-    ("control_module", source!("control_module")),
-    ("camera_module", source!("camera_module")),
-    ("camera_projection", source!("camera_projection")),
-    ("config", source!("config")),
-];
+static SOURCES: LazyLock<Vec<(&str, &str)>> = LazyLock::new(|| {
+    vec![
+        ("player_module", source!("player_module")),
+        ("control_module", source!("control_module")),
+        ("camera_module", source!("camera_module")),
+        ("config", SETTINGS.as_str()),
+    ]
+});
+static SETTINGS: LazyLock<String> = LazyLock::new(|| {
+    fn literal(value: &toml::Value) -> String {
+        match value {
+            toml::Value::Table(items) => {
+                let fields: Vec<_> = items
+                    .iter()
+                    .map(|(key, item)| format!("[{key:?}] = {}", literal(item)))
+                    .collect();
+                format!("{{\n{}\n}}", fields.join(",\n"))
+            }
+            toml::Value::Array(items) => format!(
+                "{{{}}}",
+                items.iter().map(literal).collect::<Vec<_>>().join(", ")
+            ),
+            toml::Value::String(s) => format!("{s:?}"),
+            _ => value.to_string(),
+        }
+    }
+    let mut source = source!("config").to_owned();
+    for (key, text) in [
+        ("$PLAYER", include_str!("../../../data/config/player.toml")),
+        ("$CAMERA", include_str!("../../../data/config/camera.toml")),
+        (
+            "$ANIMATE",
+            include_str!("../../../data/config/animate.toml"),
+        ),
+        (
+            "$ANIMATION",
+            include_str!("../../../data/config/animation.toml"),
+        ),
+        (
+            "$MOVEMENT",
+            include_str!("../../../data/characters/default/movement.toml"),
+        ),
+    ] {
+        let doc = toml::from_str(text).expect("valid starter settings");
+        source = source.replace(key, &literal(&doc));
+    }
+    source
+});
 /// Resolve saved pre-bridge-removal defaults at load time without changing the place.
 pub fn current_module(dm: &DataModel, id: InstanceId, source: &str) -> Option<&'static str> {
     let parent = dm.parent(id)?;
@@ -126,6 +168,11 @@ pub fn entries(character: bool) -> Vec<(&'static str, &'static str, &'static str
     cfg.modules
         .iter()
         .map(|m| (cfg.module.as_str(), m.name.as_str(), m.source))
+        .chain(std::iter::once((
+            cfg.client.as_str(),
+            cfg.loader.as_str(),
+            source!("player_scripts_loader"),
+        )))
         .collect()
 }
 /// Names of default scripts the container lacks.
@@ -174,22 +221,30 @@ pub fn insert(dm: &mut DataModel, parent: InstanceId) -> Result<Vec<Added>, Stri
 }
 /// Adds missing default scripts and resets the source of existing ones to the original.
 pub fn restore(dm: &mut DataModel, parent: InstanceId) -> Result<(), String> {
-    write(dm, parent, true)?;
-    // Restoring the player package also restores the per-spawn script.
-    if container(dm, false) == Some(parent) {
-        if let Some(character) = container(dm, true) {
-            write(dm, character, true)?;
-        } else {
-            populate(dm)?;
-        }
+    write(dm, parent, true).map(drop)
+}
+fn ensure_character(dm: &mut DataModel, service: InstanceId) -> Result<(), crate::DomError> {
+    let name = &crate::character::CONFIG.starter_character;
+    if dm.find_first_child(service, name, false).is_none() {
+        let (model, _) = crate::character::mannequin(dm, sentez_types::CFrame::IDENTITY)?;
+        dm.set_property(model, names::Name, Variant::String(name.clone()))?;
+        dm.set_parent(model, Some(service))?;
     }
     Ok(())
 }
-/// Fills the starter containers of a place that has no player scripts at all (legacy or empty places).
-/// A container that still holds anything is left alone, so a module the user deleted stays deleted.
+
+/// Only pre-template places need a compatibility pass. Empty folders can be intentional.
 pub fn ensure(dm: &mut DataModel) -> Result<Vec<Added>, String> {
+    if dm
+        .metadata(&crate::character::CONFIG.starter_metadata)
+        .is_some()
+    {
+        return Ok(Vec::new());
+    }
     if let Some(player_scripts) = container(dm, false) {
         if !dm.children(player_scripts).is_empty() {
+            let service = dm.get_service(&CONFIG.service).map_err(|e| e.to_string())?;
+            ensure_character(dm, service).map_err(|e| e.to_string())?;
             return Ok(Vec::new());
         }
     }
@@ -198,6 +253,7 @@ pub fn ensure(dm: &mut DataModel) -> Result<Vec<Added>, String> {
 pub fn populate(dm: &mut DataModel) -> Result<Vec<Added>, String> {
     let mut added = Vec::new();
     let service = dm.get_service(&CONFIG.service).map_err(|e| e.to_string())?;
+    ensure_character(dm, service).map_err(|e| e.to_string())?;
     for character in [false, true] {
         if container(dm, character).is_none() {
             let class = if character {
@@ -213,6 +269,10 @@ pub fn populate(dm: &mut DataModel) -> Result<Vec<Added>, String> {
             added.extend(insert(dm, parent)?);
         }
     }
+    dm.set_metadata(
+        &crate::character::CONFIG.starter_metadata,
+        Some(CONFIG.service.clone()),
+    );
     Ok(added)
 }
 
@@ -223,7 +283,7 @@ mod tests {
     const SOURCES: &[(&str, &str)] = &[("a", "return 1"), ("b", "return 2")];
     fn text(modules: &str) -> String {
         format!(
-            "service='S'\ncontainer='C'\ncharacter='H'\nmodule='M'\nclient='L'\nanimate='A'\ninsert='i'\nrestore='r'\nbootstrap='b'\nmodules=[{modules}]"
+            "service='S'\ncontainer='C'\ncharacter='H'\nmodule='M'\nclient='L'\nanimate='A'\nloader='L'\ninsert='i'\nrestore='r'\nbootstrap='b'\nmodules=[{modules}]"
         )
     }
     fn load(modules: &str, sources: &[(&'static str, &'static str)]) -> Result<Defaults, String> {
@@ -232,7 +292,7 @@ mod tests {
 
     #[test]
     fn the_shipped_inventory_matches_its_sources() {
-        assert_eq!(entries(false).len(), CONFIG.modules.len());
+        assert_eq!(entries(false).len(), CONFIG.modules.len() + 1);
         assert!(entries(false).iter().all(|e| !e.2.trim().is_empty()));
     }
 

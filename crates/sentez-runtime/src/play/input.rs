@@ -130,13 +130,7 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) -> S
     } else {
         wheel
     };
-    let _ = rt.viewport(
-        rect.width(),
-        rect.height(),
-        look.x,
-        look.y,
-        if resp.hovered() { wheel } else { 0. },
-    );
+    let _ = rt.viewport(rect.width(), rect.height(), look.x, look.y, 0.);
     let phase = |down| if down { "Begin" } else { END };
     let (down, pressed, blocked) = ui.input(|i| {
         let mut down: HashSet<String> = i.keys_down.iter().map(|k| format!("{k:?}")).collect();

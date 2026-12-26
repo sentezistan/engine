@@ -4,13 +4,12 @@
 player = "Player1"
 movement_action = "SentezMovement"
 control_script = "ControlScript"
-loader_script = "PlayerScriptsLoader"
 locomotion_attribute = "LocomotionState"
 blur_input = "Blur"
 player_module = "PlayerModule"
 control_module = "ControlModule"
+camera_module = "CameraModule"
 container_class = "StarterPlayerScripts"
-starter_character = "StarterCharacter"
 
 [input]
 action_priority = 1000          # priority of the default movement binding
@@ -35,10 +34,11 @@ default_height = 10.0           # spawn height when the place has no SpawnLocati
 forward_epsilon = 0.001
 
 [messages]
-player_module_missing = "PlayerModule is not in StarterPlayerScripts; the default player controls were not loaded. Use Restore Default Player Scripts to bring them back."
-player_module_failed = "PlayerModule failed to load, default player controls are off: "
+invalid_character = "StarterPlayer.StarterCharacter must be an archivable Model with an archivable Humanoid and root part."
 
 [character]
+starter_metadata = "starter_content_initialized"
+starter_character = "StarterCharacter"
 rig_attribute = "RigType"
 default_rig = "mannequin"
 primitive_rig = "primitive"

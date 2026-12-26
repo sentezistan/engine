@@ -21,5 +21,5 @@ repeated = "{1} error ({2}): {3} [{4} times so far]"
 
 [defaults]
 added = "Default scripts added to StarterPlayer for this session only ({1}). The place itself is unchanged; right-click StarterPlayerScripts or StarterCharacterScripts and choose \"{2}\" to keep them."
-skipped = "Default scripts missing from StarterPlayer ({1}) are not replaced because the container already holds other scripts. Right-click StarterPlayerScripts or StarterCharacterScripts and choose \"{2}\" to add them."
+skipped = "Default scripts missing from StarterPlayer ({1}) are not replaced automatically. Right-click StarterPlayerScripts or StarterCharacterScripts and choose \"{2}\" to add them."
 separator = ", "

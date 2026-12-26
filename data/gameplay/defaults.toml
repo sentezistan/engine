@@ -4,6 +4,7 @@ character = "StarterCharacterScripts"
 module = "ModuleScript"
 client = "LocalScript"
 animate = "Animate"
+loader = "PlayerScriptsLoader"
 insert = "Insert Default Player Scripts"
 restore = "Restore Default Player Scripts"
 bootstrap = "ClientBootstrap"   # name of the tiny engine bootstrap script (data/gameplay/bootstrap.luau)
@@ -13,6 +14,5 @@ modules = [
   { name = "PlayerModule", file = "player_module", legacy = [860, 3203647194] },
   { name = "ControlModule", file = "control_module", legacy = [3576, 275485413] },
   { name = "CameraModule", file = "camera_module", legacy = [6465, 4244728971] },
-  { name = "CameraProjection", file = "camera_projection", legacy = [1132, 3801395496] },
   { name = "Config", file = "config", legacy = [226, 1648037988] },
 ]

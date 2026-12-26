@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{datatypes::LCFrame, signals};
 use mlua::{AnyUserData as U, Function, Lua, ObjectLike, Result, Table, UserDataRef, Value};
-use sentez_types::{CFrame, Vector3 as V};
+use sentez_types::{names as n, CFrame, Vector3 as V};
 fn local(lua: &Lua) -> Result<Option<U>> {
     service(lua, "Players")?.get("LocalPlayer")
 }
@@ -48,11 +48,9 @@ fn pad(ws: &U, p: &U) -> Result<Option<U>> {
 fn remove(lua: &Lua, p: &U) -> Result<()> {
     if let Some(c) = p.get::<Option<U>>("Character")? {
         let e = engine(lua)?;
-        for key in ["stopCamera", "stopMotion"] {
-            if let Some(stop) = e.get::<Option<Function>>(key)? {
-                e.set(key, Value::Nil)?;
-                stop.call::<()>(())?
-            }
+        if let Some(stop) = e.get::<Option<Function>>("stopMotion")? {
+            e.set("stopMotion", Value::Nil)?;
+            stop.call::<()>(())?;
         }
         fire(lua, p, "CharacterRemoving", &c)?;
         p.set("Character", Value::Nil)?;
@@ -60,20 +58,46 @@ fn remove(lua: &Lua, p: &U) -> Result<()> {
     }
     Ok(())
 }
+fn persistent_gui(item: &U) -> Result<bool> {
+    Ok(
+        item.call_method::<bool>("IsA", n::LayerCollector)?
+            && !item.get::<bool>(n::ResetOnSpawn)?,
+    )
+}
+
 fn refill(lua: &Lua, p: &U, source: &str, class: &str) -> Result<()> {
-    let dest = match find(p, class)? {
+    let gui = class == n::PlayerGui;
+    let starter = service(lua, source)?;
+    let existing = find(p, class)?;
+    let first = gui && (existing.is_none() || !appearance(lua)?.get::<bool>(n::PlayerGui)?);
+    if gui && !first && !starter.get::<bool>(n::ResetPlayerGuiOnSpawn)? {
+        return Ok(());
+    }
+    let dest = match existing {
         Some(o) => o,
         None => create(lua, class, p)?,
     };
-    for item in children(&dest, false)? {
-        item.call_method::<()>("Destroy", ())?
-    }
-    for item in children(&service(lua, source)?, false)? {
-        if item.get::<bool>("Archivable")? {
-            item.call_method::<U>("Clone", ())?.set("Parent", &dest)?
+    if !first {
+        for item in children(&dest, false)? {
+            if !gui || !persistent_gui(&item)? {
+                item.call_method::<()>("Destroy", ())?
+            }
         }
     }
-    scripts(lua, &dest)
+    let mut added = Vec::new();
+    for item in children(&starter, false)? {
+        if !item.get::<bool>("Archivable")? || (gui && !first && persistent_gui(&item)?) {
+            continue;
+        }
+        let copy = item.call_method::<U>("Clone", ())?;
+        copy.set("Parent", &dest)?;
+        added.push(copy.clone());
+        added.extend(children(&copy, true)?);
+    }
+    if gui {
+        appearance(lua)?.set(n::PlayerGui, true)?;
+    }
+    run_scripts(lua, added)
 }
 fn respawn(lua: &Lua, h: &U, p: U, c: U) -> Result<()> {
     let died = lua.create_function(move |lua, ()| {
@@ -104,8 +128,6 @@ fn load(lua: &Lua, p: U) -> Result<()> {
     if !e.get::<bool>("client")? || local(lua)?.as_ref() != Some(&p) {
         return Ok(());
     }
-    remove(lua, &p)?;
-    track(lua, None, false)?;
     let ws = lua.globals().get::<U>("workspace")?;
     let s = pad(&ws, &p)?;
     let cfg = config(lua)?.get::<Table>("spawn")?;
@@ -115,7 +137,9 @@ fn load(lua: &Lua, p: U) -> Result<()> {
         )),
         None => CFrame::from_position(V::Y_AXIS * cfg.get::<f32>("default_height")?),
     };
-    let (c, h) = spawn(lua, cf)?;
+    let Some((c, h)) = spawn(lua, cf)? else {
+        return Ok(());
+    };
     copy(lua, "StarterCharacterScripts", &c)?;
     if let (Some(s), Some(root)) = (&s, c.get::<Option<U>>("PrimaryPart")?) {
         let clearance = h.get::<f32>("HipHeight")? + vec(&root, "Size")?.y / 2.;
@@ -130,6 +154,8 @@ fn load(lua: &Lua, p: U) -> Result<()> {
         c.call_method::<()>("PivotTo", LCFrame(at))?
     }
     c.set("Name", p.get::<String>("Name")?)?;
+    remove(lua, &p)?;
+    track(lua, None, false)?;
     c.set("Parent", ws)?;
     track(lua, Some(&c), false)?;
     p.set("Character", &c)?;
@@ -146,9 +172,6 @@ fn load(lua: &Lua, p: U) -> Result<()> {
         "stopMotion",
         e.call_function::<Function>("motion", (&h, &c))?,
     )?;
-    if let Some(camera) = e.get::<Option<Function>>("camera")? {
-        e.set("stopCamera", camera.call::<Option<Function>>((&c, &h))?)?
-    }
     fire(lua, &p, "CharacterAdded", &c)?;
     refill(lua, &p, "StarterGui", "PlayerGui")?;
     refill(lua, &p, "StarterPack", "Backpack")?;
@@ -172,13 +195,12 @@ fn join(lua: &Lua, (): ()) -> Result<()> {
     p.set("Parent", &players)?;
     e.call_function::<()>("set", (&players, "LocalPlayer", &p))?;
     e.call_function::<()>("inputSetup", &p)?;
+    create(lua, n::PlayerGui, &p)?;
+    appearance(lua)?.set(n::PlayerGui, false)?;
     fire(lua, &players, "PlayerAdded", &p)?;
     let dest = create(lua, "PlayerScripts", &p)?;
     copy(lua, "StarterPlayerScripts", &dest)?;
     scripts(lua, &dest)?;
-    for hook in e.get::<Table>("joinHooks")?.sequence_values::<Function>() {
-        hook?.call::<()>((&p, &dest))?
-    }
     if players.get::<bool>("CharacterAutoLoads")? && p.get::<Option<U>>("Character")?.is_none() {
         load(lua, p)?
     }

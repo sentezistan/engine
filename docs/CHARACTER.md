@@ -34,11 +34,11 @@ Reference property layout filters Hidden, Deprecated, NotBrowsable and read perm
 
 ## Inspecting and replacing defaults
 
-New templates have five ModuleScripts in StarterPlayerScripts and one LocalScript, Animate, in StarterCharacterScripts. PlayerScripts are cloned once per join. Character scripts are cloned on every spawn; ModuleScripts run only when required. The last same-named child wins. For legacy places with no player scripts, Play/Run populate a temporary snapshot. With a nonempty container, intentional deletions remain effective. Stop discards the snapshot.
+New templates have four ModuleScripts and a PlayerScriptsLoader LocalScript in StarterPlayerScripts and one LocalScript, Animate, in StarterCharacterScripts. PlayerScripts are cloned once per join. Character scripts are cloned on every spawn; ModuleScripts run only when required. The last same-named child wins. New templates record initialization in place metadata. Empty containers and deleted models stay that way on save, reopen, Play and Stop. The explicit Insert and Restore commands remain available. Unmarked legacy places still use a temporary compatibility snapshot during Play/Run. An empty legacy place cannot distinguish intentional deletion from never having received defaults.
 
-Insert Default Player Scripts only fills missing entries in the selected container. Restore on StarterPlayerScripts resets all five sources **and Animate**; restore on StarterCharacterScripts resets Animate alone. Back up any edits first. Old serialized places may still contain retired ModuleScripts; native services never require them. Review legacy custom scripts that used private `engine.record` or `methods` patches; restore current controls if necessary. When loading a saved module directly under either player scripts container, the loader recognizes the previous defaults by name, normalized length and CRC32 in `data/gameplay/defaults.toml`. It runs the current version in memory and leaves the saved Source unchanged. Custom versions relying on private arguments need manual migration.
+Insert Default Player Scripts only fills missing entries in the selected container. Restore only resets the selected container. It previously overwrote custom Animate sources when restoring unrelated player scripts. Back up any edits first. Old serialized places may still contain retired ModuleScripts; native services never require them. Review legacy custom scripts that used private `engine.record` or `methods` patches; restore current controls if necessary. When loading a saved module directly under either player scripts container, the loader recognizes the previous defaults by name, normalized length and CRC32 in `data/gameplay/defaults.toml`. It runs the current version in memory and leaves the saved Source unchanged. Custom versions relying on private arguments need manual migration.
 
-Only the embedded ClientBootstrap receives the private service and method tables. All ModuleScripts run with zero arguments. Config supplies data and the shared movement preset. ControlModule sets Humanoid attributes for walking, sprinting and crouching. The native motion controller reads them alongside WalkSpeed. Animate loads tracks through the character's Animator.
+The internal bootstrap installs camera projection methods without executing project code. PlayerScriptsLoader requires the live PlayerModule once. All ModuleScripts run with zero arguments. Config is ordinary editable Luau generated from the TOML settings at template creation. ControlModule sets Humanoid attributes for walking, sprinting and crouching. The native motion controller reads them alongside WalkSpeed. Animate loads tracks through the character's Animator.
 
 Spawn clearance uses HipHeight plus half the root height; horizontal facing avoids inheriting a tilted pad's roll. Camera smoothing snaps over teleports longer than the boom. Stop restores pre-play tabs, history, selection and clipboard in addition to the scene.
 
@@ -73,7 +73,7 @@ Measured by `cargo test -p sentez-runtime --test feel` (headless, 60 Hz frames, 
 | Rust `humanoid.rs`, `motion.rs`, `sentez-physics` | Health clamping, ForceField damage protection, terminal Dead, state enable flags, state and health signals, Move and MoveTo, fixed PreSimulation step, ground ray, capsule sweep, jump and recovery. Crouching lowers the centre by half the height difference to keep the base fixed. |
 | Rust `players.rs`, `avatar.rs` | PlayerAdded, join hooks, LoadCharacter/Async, character removal and spawn, shield, script copies, identity-guarded delayed reload, PlayerRemoving. |
 | Rust `input.rs` | Key state, mouse ray, action priority, most-recent-first ties and Sink. Callbacks receive a snapshot and can unbind themselves. Blur clears held keys and sends End; Studio key_gate remains upstream. |
-| Luau | ClientBootstrap installs CameraProjection in Run/Play and PlayerModule in Play. PlayerModule requires CameraModule and optionally ControlModule. Config exposes data. Animate drives tracks on the spawned character. |
+| Luau | PlayerScriptsLoader starts PlayerModule in Play. PlayerModule requires CameraModule and optionally ControlModule. Config exposes data. Animate drives tracks on the spawned character. |
 
 Camera and control choices remain editable. Without PlayerModule the character and Humanoid still work but no default camera or controls attach. Without ControlModule the camera remains. Without Animate the character moves in bind pose. Verify with `cargo test -p sentez-runtime -p sentez-luau`, including `character`, `starters`, `animate`, `camera`, `feel`, `primitive_rig` and `runtime`.
 
@@ -148,3 +148,25 @@ Rustudio 1c0e264 fallback controls in `default_scripts.rs` resolve the root inde
 
 - `shoulder_camera_accepts_root_without_primary_part` — clearing PrimaryPart while Humanoid.RootPart remained valid raised a transparency error every render step. Use the local Humanoid root as the fallback fade target.
 - `shoulder_camera_releases_and_recovers_mouse_on_subject_change` — removing CameraSubject left the mouse locked. For the Sentez shoulder preset, release capture without a usable subject and acquire it again when tracking resumes. This is a local input policy.
+
+## StarterCharacter
+
+New places store the editable mannequin under StarterPlayer as StarterCharacter. Rustudio 1c0e264 resolves a named Model with a Humanoid in play.rs. Sentez supplies the model in the template and clones it on spawn. The explicit primitive rig option is retained for the built-in mannequin. An invalid clone previously destroyed the existing character before reporting failure. The replacement is now prepared first.
+
+Regression tests in sentez-runtime/tests/character.rs cover template persistence, clone isolation, edits before respawn and a non-archivable Humanoid.
+
+### Optional starter content
+
+- Missing StarterCharacter leaves Player.Character nil. A custom LocalScript can assign its own model. LoadCharacter without a template leaves the current character alone.
+- Clearing both script folders previously restored five modules and Animate. With the template retained the character can spawn without these scripts. A missing or empty Config no longer causes a startup require error. Errors inside nonempty scripts still surface.
+- Regression tests in sentez-runtime/tests/starters.rs cover empty folders, blank module sources and custom players. Studio session tests exercise saving, reopening and repeated Play/Stop after removing every child of StarterPlayer.
+
+### Client startup regressions
+
+Rustudio 1c0e264 uses a PlayerScriptsLoader next to PlayerModule in default_scripts.rs. New places include an editable loader. Removing or disabling it prevents automatic module startup. Existing saved packages without a loader need an explicit update. A custom loader can require the live module itself.
+
+The previous host required the template before LocalPlayer existed, called arbitrary install functions and modified unrelated Config tables. The starters integration suite checks each regression. Camera tracking now uses CharacterAdded, CharacterRemoving, WindowFocusReleased, InputChanged and GetMouseDelta. Viewport size and input remain available without the camera scripts.
+
+### PlayerGui lifetime
+
+Rustudio 1c0e264 distinguishes the first spawn from later resets in play.rs. PlayerGui is available before player scripts run. The first spawn keeps objects made before CharacterAdded. Respawn used to destroy persistent screens and restart their LocalScripts. Direct LayerCollector children with ResetOnSpawn disabled now keep their identities and running scripts. StarterGui.ResetPlayerGuiOnSpawn disabled skips subsequent GUI resets. See the two GUI regression tests in sentez-runtime/tests/character.rs.

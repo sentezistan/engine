@@ -16,18 +16,6 @@ use std::rc::Rc;
 
 pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<()> {
     let engine = lua.create_table()?;
-    let state = shared.clone();
-    engine.set(
-        "mannequin",
-        lua.create_function(move |lua, cf: UserDataRef<crate::datatypes::LCFrame>| {
-            let (model, h) = sentez_dom::character::mannequin(&mut state.dm.borrow_mut(), cf.0)
-                .map_err(mlua::Error::external)?;
-            Ok((
-                instance_to_lua(lua, &state, model)?,
-                instance_to_lua(lua, &state, h)?,
-            ))
-        })?,
-    )?;
     let s = shared.clone();
     engine.set(
         "create",
@@ -70,16 +58,6 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
             Ok(())
         })?,
     )?;
-    engine.set(
-        "assigned",
-        lua.create_function(|_, (o, key): (UserDataRef<InstanceRef>, String)| {
-            Ok(o.shared
-                .dm
-                .borrow()
-                .instance(o.id)
-                .is_some_and(|i| i.props.contains_key(&key)))
-        })?,
-    )?;
     crate::config::install(lua, &engine)?;
     crate::feel::install(lua, &engine)?;
     let native = lua.create_table()?;
@@ -95,6 +73,10 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
     engine.set("client", shared.mode.get() == crate::RunMode::Play)?;
     lua.set_named_registry_value("gameplay", engine.clone())?;
     if shared.mode.get() != crate::RunMode::Edit {
+        let limits = engine
+            .get::<Table>("config")?
+            .get::<Table>("camera")?
+            .get::<Table>("play")?;
         let run = crate::runtime::compile(
             lua,
             shared,
@@ -102,7 +84,7 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
             &starters::CONFIG.bootstrap,
             None,
         )
-        .and_then(|f| f.call::<()>((engine, methods)));
+        .and_then(|f| f.call::<()>((limits, methods)));
         if let Err(e) = run {
             shared.log(crate::LogKind::Error, e.to_string());
         }

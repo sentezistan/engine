@@ -45,7 +45,10 @@ pub(super) fn copy(lua: &Lua, group: &str, dest: &U) -> Result<()> {
     Ok(())
 }
 pub(super) fn scripts(lua: &Lua, dest: &U) -> Result<()> {
-    for o in children(dest, true)? {
+    run_scripts(lua, children(dest, true)?)
+}
+pub(super) fn run_scripts(lua: &Lua, items: Vec<U>) -> Result<()> {
+    for o in items {
         if (o.call_method::<bool>("IsA", "LocalScript")?
             || o.call_method::<bool>("IsA", "Script")?)
             && !o.get::<bool>("Disabled")?
@@ -135,39 +138,54 @@ fn primitive(lua: &Lua, cf: CFrame, layout: &Table) -> Result<(U, U)> {
     create(lua, "Animator", &h)?;
     Ok((model, h))
 }
-pub(super) fn spawn(lua: &Lua, cf: CFrame) -> Result<(U, U)> {
+pub(super) fn spawn(lua: &Lua, cf: CFrame) -> Result<Option<(U, U)>> {
     let starter = service(lua, "StarterPlayer")?;
     let player = config(lua)?;
     let layout = engine(lua)?
         .get::<Table>("config")?
         .get::<Table>("primitive_rig")?;
-    let template = player
-        .get::<Table>("names")?
-        .get::<String>("starter_character")?;
-    if let Some(t) = starter.call_method::<Option<U>>("FindFirstChild", template)? {
-        if t.call_method::<bool>("IsA", "Model")? && find(&t, "Humanoid")?.is_some() {
-            let c = t.call_method::<U>("Clone", ())?;
-            if let Some(root) = c.call_method::<Option<U>>(
-                "FindFirstChild",
-                layout.get::<Table>("root")?.get::<String>("name")?,
-            )? {
-                c.set("PrimaryPart", root)?
-            }
+    let settings = &*sentez_dom::character::CONFIG;
+    let message = player
+        .get::<Table>("messages")?
+        .get::<String>("invalid_character")?;
+    let invalid = || mlua::Error::runtime(message.clone());
+    let Some(t) =
+        starter.call_method::<Option<U>>("FindFirstChild", settings.starter_character.as_str())?
+    else {
+        return Ok(None);
+    };
+    if !t.call_method::<bool>("IsA", "Model")? || !t.get::<bool>("Archivable")? {
+        return Err(invalid());
+    }
+    let source = find(&t, "Humanoid")?.ok_or_else(invalid)?;
+    let key = settings.rig_attribute.as_str();
+    if starter
+        .call_method::<Option<String>>("GetAttribute", key)?
+        .as_ref()
+        == Some(&settings.primitive_rig)
+        && source
+            .call_method::<Option<String>>("GetAttribute", key)?
+            .as_ref()
+            == Some(&settings.default_rig)
+    {
+        let (c, h) = primitive(lua, cf, &layout)?;
+        h.call_method::<()>("SetAttribute", (key, settings.primitive_rig.as_str()))?;
+        return Ok(Some((c, h)));
+    }
+    let c = t.call_method::<U>("Clone", ())?;
+    let h = find(&c, "Humanoid")?;
+    let root = c
+        .call_method::<Option<U>>("FindFirstChild", settings.root_name.as_str())?
+        .or(c.get::<Option<U>>("PrimaryPart")?);
+    if let (Some(h), Some(root)) = (h, root) {
+        if root.call_method::<bool>("IsA", "BasePart")?
+            && root.call_method::<bool>("IsDescendantOf", &c)?
+        {
+            c.set("PrimaryPart", root)?;
             c.call_method::<()>("PivotTo", LCFrame(cf))?;
-            let h = c.call_method::<U>("FindFirstChildOfClass", "Humanoid")?;
-            return Ok((c, h));
+            return Ok(Some((c, h)));
         }
     }
-    let settings = player.get::<Table>("character")?;
-    let key = settings.get::<String>("rig_attribute")?;
-    let selected = starter
-        .call_method::<Option<String>>("GetAttribute", key.as_str())?
-        .unwrap_or(settings.get("default_rig")?);
-    if selected == settings.get::<String>("primitive_rig")? {
-        let (c, h) = primitive(lua, cf, &layout)?;
-        h.call_method::<()>("SetAttribute", (key, selected))?;
-        Ok((c, h))
-    } else {
-        engine(lua)?.call_function("mannequin", LCFrame(cf))
-    }
+    c.call_method::<()>("Destroy", ())?;
+    Err(invalid())
 }

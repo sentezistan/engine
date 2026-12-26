@@ -7,12 +7,12 @@ local function rate(k,dt) return 1-math.exp(-k*dt) end
 local uis=game:GetService('UserInputService')
 local sensitivity=1
 local yaw,pitch,zoom=0,cfg.initial_pitch,cfg.initial_zoom
-function module.view(dx,dy,wheel)
+local function view(dx,dy,wheel)
     yaw-=dx*cfg.yaw_sensitivity*sensitivity
     pitch=math.clamp(pitch+dy*cfg.pitch_sensitivity*sensitivity,cfg.pitch_min,cfg.pitch_max)
     zoom=math.clamp(zoom*math.exp(-wheel*cfg.wheel_sensitivity),cfg.zoom_min,cfg.zoom_max)
 end
-function module.start(c,h)
+local function start(c,h)
     local cam=workspace.CurrentCamera
     cam.CameraSubject=h
     local params=RaycastParams.new()
@@ -27,7 +27,10 @@ function module.start(c,h)
         aiming=value
         h:SetAttribute(Config.feel.aim_attribute,value)
     end
-    module.blur=function() aim(false) end
+    local blur=uis.WindowFocusReleased:Connect(function() aim(false) end)
+    local scroll=uis.InputChanged:Connect(function(item,used)
+        if not used and item.UserInputType==Enum.UserInputType.MouseWheel then view(0,0,item.Position.Z) end
+    end)
     local begin=uis.InputBegan:Connect(function(item,used)
         if used or not shoulder then return end
         if item.KeyCode==Enum.KeyCode[cfg.shoulder_key] then side=-side end
@@ -80,6 +83,8 @@ function module.start(c,h)
         fadeRoot(c.PrimaryPart or h.RootPart,fade)
     end
     local function update(dt)
+        local delta=uis:GetMouseDelta()
+        view(delta.X,delta.Y,0)
         local current=workspace.CurrentCamera
         local kind=current and current.CameraType.Name
         local subject=current and current.CameraSubject
@@ -109,7 +114,28 @@ function module.start(c,h)
     end
     update(0)
     local conn=game:GetService('RunService').RenderStepped:Connect(update)
-    return function() conn:Disconnect();begin:Disconnect();finish:Disconnect();capture(false);module.blur=nil end
+    return function() conn:Disconnect();begin:Disconnect();finish:Disconnect();blur:Disconnect();scroll:Disconnect();capture(false) end
 end
 
+if script.Parent:IsA('PlayerScripts') then
+    local player=game:GetService('Players').LocalPlayer
+    local cleanup
+    local function stop()
+        if cleanup then cleanup();cleanup=nil end
+    end
+    local function follow(character)
+        stop()
+        local humanoid=character:FindFirstChildOfClass('Humanoid')
+        if not humanoid then return end
+        if not workspace.CurrentCamera then
+            local camera=Instance.new('Camera',workspace)
+            camera.CameraType=Enum.CameraType.Custom
+            workspace.CurrentCamera=camera
+        end
+        cleanup=start(character,humanoid)
+    end
+    player.CharacterAdded:Connect(follow)
+    player.CharacterRemoving:Connect(stop)
+    if player.Character then follow(player.Character) end
+end
 return module
