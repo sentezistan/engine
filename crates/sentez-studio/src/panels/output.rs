@@ -1,6 +1,6 @@
 use crate::config;
 use crate::session::EditorSession;
-use crate::ui::widgets::{context_menu_entry, icon_button, LogText};
+use crate::ui::widgets::{icon_button, popup_menu, LogText, MenuEntry};
 use egui::{text_selection::CCursorRange, FontId, TextEdit, Ui};
 use sentez_luau::{LogContext, LogKind};
 
@@ -181,17 +181,23 @@ impl Output {
                             .take(b.index - a.index)
                             .collect::<String>()
                     });
-                let mut clear = false;
-                resp.context_menu(|ui| {
-                    let text = sentez_types::text::get;
-                    if context_menu_entry(ui, text("studio_output.copy"), "", selected.is_some()) {
-                        ui.output_mut(|o| o.copied_text = selected.clone().unwrap_or_default());
-                    }
-                    if context_menu_entry(ui, text("studio_output.copy_all"), "", true) {
-                        ui.output_mut(|o| o.copied_text = buffer.to_owned());
-                    }
-                    clear = context_menu_entry(ui, text("studio_output.clear_output"), "", true);
+                let text = sentez_types::text::get;
+                let chosen = popup_menu(resp, || {
+                    vec![
+                        MenuEntry::item("copy", text("studio_output.copy"), selected.is_some()),
+                        MenuEntry::item("copy_all", text("studio_output.copy_all"), true),
+                        MenuEntry::item("clear", text("studio_output.clear_output"), true),
+                    ]
                 });
+                let copied = match chosen.as_deref() {
+                    Some("copy") => selected.clone(),
+                    Some("copy_all") => Some(buffer.to_owned()),
+                    _ => None,
+                };
+                if let Some(copied) = copied {
+                    ui.output_mut(|o| o.copied_text = copied);
+                }
+                let clear = chosen.as_deref() == Some("clear");
                 if clear {
                     s.log.clear();
                 }

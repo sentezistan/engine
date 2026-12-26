@@ -1,5 +1,6 @@
 use super::*;
-use egui::{Button, ScrollArea, Ui};
+use crate::ui::widgets::{popup_menu, MenuEntry};
+use egui::{ScrollArea, Ui};
 #[derive(serde::Deserialize)]
 pub(super) struct Layout {
     pub min: f32,
@@ -152,30 +153,26 @@ impl Assets {
                     self.select(s, &id);
                 }
                 res.dnd_set_drag_payload(AssetPath(id.clone()));
-                res.context_menu(|ui| {
-                    for (i, label) in L.actions.iter().enumerate() {
-                        if ui
-                            .add_enabled(
-                                i >= 2
-                                    || (!s.is_playing()
-                                        && id.starts_with(sentez_types::text::get(
-                                            "studio_browser.project",
-                                        ))),
-                                Button::new(label),
-                            )
-                            .clicked()
-                        {
-                            self.select(s, &id);
-                            match i {
-                                0 => self.focus_rename = true,
-                                1 => self.confirm = true,
-                                2 => ui.ctx().copy_text(id.clone()),
-                                _ => self.find(s),
-                            }
-                            ui.close_menu();
-                        }
-                    }
+                let chosen = popup_menu(&res, || {
+                    let editable = !s.is_playing()
+                        && id.starts_with(sentez_types::text::get("studio_browser.project"));
+                    L.actions
+                        .iter()
+                        .enumerate()
+                        .map(|(i, label)| {
+                            MenuEntry::item(i.to_string(), label.clone(), i >= 2 || editable)
+                        })
+                        .collect()
                 });
+                if let Some(i) = chosen.and_then(|k| k.parse::<usize>().ok()) {
+                    self.select(s, &id);
+                    match i {
+                        0 => self.focus_rename = true,
+                        1 => self.confirm = true,
+                        2 => ui.ctx().copy_text(id.clone()),
+                        _ => self.find(s),
+                    }
+                }
                 res.on_hover_text(id);
             }
         });

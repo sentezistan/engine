@@ -97,7 +97,7 @@ impl Explorer {
             self.drag = Some(s.selection.clone());
         }
         let id = row.id;
-        resp.context_menu(|ui| context_menu::show(ui, s, id, out));
+        context_menu::show(resp, s, id, out);
         rect
     }
 

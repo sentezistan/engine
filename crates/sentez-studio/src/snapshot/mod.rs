@@ -26,17 +26,17 @@ fn raw_input(args: &Args, time: f64, events: Vec<Event>) -> RawInput {
     }
 }
 
-fn click_events(at: Pos2) -> [Vec<Event>; 3] {
-    let button = |pressed| Event::PointerButton {
+fn click_events(at: Pos2, button: PointerButton) -> [Vec<Event>; 3] {
+    let press = |pressed| Event::PointerButton {
         pos: at,
-        button: PointerButton::Primary,
+        button,
         pressed,
         modifiers: Default::default(),
     };
     [
         vec![Event::PointerMoved(at)],
-        vec![button(true)],
-        vec![button(false)],
+        vec![press(true)],
+        vec![press(false)],
     ]
 }
 
@@ -77,16 +77,30 @@ pub fn render(args: &Args) -> Canvas {
     for _ in 0..4 {
         run_frame(&mut app, Vec::new(), &mut textures);
     }
-    if let Some((x, y)) = args.click {
-        for events in click_events(Pos2::new(x, y)) {
+    for (at, button) in [
+        (args.click, PointerButton::Primary),
+        (args.right_click, PointerButton::Secondary),
+    ] {
+        let Some(at) = at else { continue };
+        for events in click_events(Pos2::from(at), button) {
             run_frame(&mut app, events, &mut textures);
         }
         for _ in 0..3 {
             run_frame(&mut app, Vec::new(), &mut textures);
         }
     }
+    if let Some(at) = args.hover {
+        run_frame(
+            &mut app,
+            vec![Event::PointerMoved(at.into())],
+            &mut textures,
+        );
+        for _ in 0..4 {
+            run_frame(&mut app, Vec::new(), &mut textures);
+        }
+    }
     if let Some((from, to)) = args.drag {
-        let [moved, press, _] = click_events(Pos2::from(from));
+        let [moved, press, _] = click_events(Pos2::from(from), PointerButton::Primary);
         for events in [moved, press, vec![Event::PointerMoved(Pos2::from(to))]] {
             run_frame(&mut app, events, &mut textures);
         }

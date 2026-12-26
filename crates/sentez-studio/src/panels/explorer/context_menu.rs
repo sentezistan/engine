@@ -1,7 +1,7 @@
 use super::actions::TreeAction;
 use crate::session::EditorSession;
-use crate::ui::widgets::context_menu_entry;
-use egui::Ui;
+use crate::ui::widgets::{popup_menu, MenuEntry};
+use egui::Response;
 use sentez_types::{names, InstanceId};
 use std::sync::LazyLock;
 
@@ -115,26 +115,48 @@ impl Target {
         })
     }
 
-    fn entries(&self, ui: &mut Ui, items: &[Item], at: egui::Pos2, out: &mut Vec<TreeAction>) {
-        for item in items {
-            if item.separator {
-                ui.separator();
-            } else if !item.items.is_empty() {
-                ui.menu_button(&item.label, |ui| self.entries(ui, &item.items, at, out));
-            } else if let Some(enabled) = self.state(item) {
-                if context_menu_entry(ui, self.label(item), &item.shortcut, enabled) {
-                    out.extend(self.action(item, at));
+    fn entries(&self, items: &[Item]) -> Vec<MenuEntry> {
+        items
+            .iter()
+            .filter_map(|item| {
+                if item.separator {
+                    Some(MenuEntry::separator())
+                } else if !item.items.is_empty() {
+                    Some(MenuEntry::sub(&item.label, self.entries(&item.items)))
+                } else {
+                    let enabled = self.state(item)?;
+                    let key = if item.id.is_empty() {
+                        &item.label
+                    } else {
+                        &item.id
+                    };
+                    Some(MenuEntry::item(key, self.label(item), enabled).shortcut(&item.shortcut))
                 }
-            }
-        }
+            })
+            .collect()
     }
 }
 
+fn find<'a>(items: &'a [Item], key: &str) -> Option<&'a Item> {
+    items.iter().find_map(|item| {
+        if item.id == key {
+            Some(item)
+        } else {
+            find(&item.items, key)
+        }
+    })
+}
+
 /// Right-click menu of an Explorer row (the row is already part of the selection).
-pub fn show(ui: &mut Ui, s: &EditorSession, id: InstanceId, out: &mut Vec<TreeAction>) {
-    ui.set_min_width(crate::config::theme().metrics.menu_min_width);
-    let at = ui.min_rect().left_top();
-    Target::new(s, id).entries(ui, &MENU.item, at, out);
+pub fn show(row: &Response, s: &EditorSession, id: InstanceId, out: &mut Vec<TreeAction>) {
+    let chosen = popup_menu(row, || Target::new(s, id).entries(&MENU.item));
+    let at = row
+        .ctx
+        .input(|i| i.pointer.interact_pos())
+        .unwrap_or_default();
+    if let Some(item) = chosen.as_deref().and_then(|key| find(&MENU.item, key)) {
+        out.extend(Target::new(s, id).action(item, at));
+    }
 }
 
 #[cfg(test)]

@@ -1,25 +1,38 @@
-# Orientation cube in the top-right corner of the edit viewport.
+# Orientation cube in the viewport's top right corner (points).
 size = 92.0
-margin = 8.0
-half_edge = 21.0
-corner = 0.65          # how far a face reaches towards its corners (1 = square face)
-face = [214, 218, 224]
+right = 100.0
+top = 8.0
+lift = 5.0
+half_edge = 27.0
+body_radius = 0.18
+face_radius = 0.2
+face_inset = 0.11
+corner_segments = 4
+body = [150, 154, 164]
+face = [222, 224, 229]
+face_shade = [158, 162, 172]
 face_hover = [95, 162, 218]
-edge = [70, 74, 84]
-text = [40, 42, 48]
-opacity = 204
-font_size = 9.0
-axis_length = 1.5      # in half edges, from the lower back corner
-axis_stroke = 1.0
-x = [239, 65, 87]
-y = [72, 228, 133]
-z = [50, 94, 248]
+outline = [52, 54, 62]
+outline_stroke = 1.0
+text = [46, 48, 56]
+font_size = 32.0
+text_height = 0.56
+text_width = 1.56
+# Point of the lettering placed on the face centre (0.5 = its middle).
+text_anchor = 0.5
+axis_font_size = 10.0
+axis_start = 1.14
+axis_length = 2.3
+axis_stroke = 1.2
+x = [235, 85, 85]
+y = [120, 200, 80]
+z = [80, 140, 240]
 arrow_offset = 40.0
-arrow_size = 5.0
+arrow_size = 4.0
 arrow_hit = 15.0
 arrow = [190, 190, 190]
-# Seconds the camera takes to turn to a clicked face.
+arrow_hover = [95, 162, 218]
 duration = 0.25
-drift = 0.001
 axes = ["X", "Y", "Z"]
 faces = ["Right", "Left", "Top", "Bottom", "Back", "Front"]
+drift = 0.001

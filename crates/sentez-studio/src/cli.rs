@@ -18,6 +18,9 @@ pub struct Args {
     pub pivot: Option<String>,
     pub play_seconds: f32,
     pub click: Option<(f32, f32)>,
+    pub right_click: Option<(f32, f32)>,
+    /// Where the pointer rests after the clicks.
+    pub hover: Option<(f32, f32)>,
     /// Press at the first point and hold the pointer at the second.
     pub drag: Option<((f32, f32), (f32, f32))>,
 }
@@ -42,6 +45,8 @@ impl Default for Args {
             pivot: None,
             play_seconds: 0.0,
             click: None,
+            right_click: None,
+            hover: None,
             drag: None,
         }
     }
@@ -77,6 +82,8 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
                 out.play_seconds = value("--play")?.parse().map_err(|_| "invalid --play")?
             }
             "--click" => out.click = Some(pair(&value("--click")?, ',')?),
+            "--right-click" => out.right_click = Some(pair(&value("--right-click")?, ',')?),
+            "--hover" => out.hover = Some(pair(&value("--hover")?, ',')?),
             "--drag" => {
                 let text = value("--drag")?;
                 let parts: Vec<_> = text.split(',').collect();

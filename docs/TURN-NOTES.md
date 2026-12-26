@@ -431,3 +431,7 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - 3a: IL-10: kamera projeksiyonu motor API'si (Edit dahil), başlangıç betiği silindi. Eski varsayılan modüller artık sessizce güncel sürümle değiştirilmiyor; kaydedildiği gibi çalışır, Output Restore'u söyler (eski projede karakter, Restore'a kadar hareket etmez).
 - 3b IL-07: Studio eski (işaretsiz) yeri açınca varsayılanları Explorer'a bir kez görünür ekleyip işaretliyor; silinen geri gelmiyor. CLI/Player'da işaretsiz dosya için eski uyumluluk sürüyor.
 - 3b IL-09: blok karakter artık spawn sırasında Rust ile kurulmuyor; StarterPlayer sağ tık "Use Block StarterCharacter" düzenlenebilir model koyar. `RigType=primitive` kullanan eski yer bu menüyü bir kez kullanmalı.
+
+# Arayüz 1:1 turu (başlangıç 6b842a1)
+- 1: Sağ tık menüsü `ui/widgets/popup_menu.rs` (Explorer, Output, Assets): içerik genişliği (min 200), tek sağa hizalı kısayol sütunu, hover alt menü (yana, ilk satır hizalı), testli. `shots/context-menu.png`; ölçüler `widget_metrics.toml` `popup_*`.
+- 2: Yön küpü yeniden: 92×92, sağdan 100, yuvarlatılmış gövde, yüzeyle dönen yazı, hover, eksenler, oklar. `shots/view-cube.png`. İki madde de gerçek pencerede denenmedi.
