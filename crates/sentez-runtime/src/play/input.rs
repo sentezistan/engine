@@ -159,7 +159,7 @@ pub fn update(ui: &Ui, resp: &Response, rt: &LuauRuntime, look: egui::Vec2) -> S
         (
             down,
             pressed,
-            super::key_gate::blocks_movement(&i.modifiers),
+            super::key_gate::blocks_play_input(&i.modifiers),
         )
     });
     let mut pressed = pressed;

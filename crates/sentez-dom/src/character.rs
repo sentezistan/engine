@@ -78,6 +78,23 @@ pub static CONFIG: LazyLock<Character> = LazyLock::new(|| {
         .expect("character configuration")
         .character
 });
+/// Key names bound to the default movement controls.
+pub static MOVEMENT_KEYS: LazyLock<Vec<String>> = LazyLock::new(|| {
+    #[derive(Deserialize)]
+    struct Player {
+        input: Input,
+    }
+    #[derive(Deserialize)]
+    struct Input {
+        keys: std::collections::BTreeMap<String, String>,
+    }
+    toml::from_str::<Player>(include_str!("../../../data/config/player.toml"))
+        .expect("player input keys")
+        .input
+        .keys
+        .into_values()
+        .collect()
+});
 pub static RIG: LazyLock<Rig> = LazyLock::new(|| {
     Rig::parse(include_str!("../../../data/characters/default/rig.toml")).expect("default rig")
 });

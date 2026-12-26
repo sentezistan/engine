@@ -183,3 +183,42 @@ fn captured_press_blocks_camera_motion() {
     assert_eq!(yaw(Some(20.)), baseline);
     assert_ne!(yaw(Some(240.)), baseline);
 }
+
+#[test]
+fn ctrl_held_still_delivers_movement_and_jump() {
+    let game = game();
+    game.runtime
+        .run_source(
+            r#"game:GetService("UserInputService").InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.Keyboard then print(input.KeyCode.Name) end
+            end)"#,
+            "keys",
+            None,
+        )
+        .unwrap();
+    let ctx = Context::default();
+    for key in [egui::Key::W, egui::Key::Space] {
+        let raw = RawInput {
+            focused: true,
+            modifiers: egui::Modifiers::CTRL | egui::Modifiers::COMMAND,
+            events: vec![Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::CTRL | egui::Modifiers::COMMAND,
+            }],
+            ..Default::default()
+        };
+        let _ = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let (resp, _) =
+                    ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+                update(ui, &resp, &game.runtime, egui::Vec2::ZERO);
+            });
+        });
+    }
+    let lines = logs(&game);
+    assert!(lines.iter().any(|l| l == "W"), "{lines:?}");
+    assert!(lines.iter().any(|l| l == "Space"), "{lines:?}");
+}

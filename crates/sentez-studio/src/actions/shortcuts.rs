@@ -35,6 +35,14 @@ fn modifier_count(m: &Modifiers) -> u8 {
     u8::from(m.command) + u8::from(m.shift) + u8::from(m.alt)
 }
 
+/// Ctrl chords over movement keys belong to the running game, not to the editor.
+fn drives_character(shortcut: &KeyboardShortcut) -> bool {
+    let key = format!("{:?}", shortcut.logical_key);
+    !shortcut.modifiers.alt
+        && shortcut.modifiers.command
+        && sentez_dom::character::MOVEMENT_KEYS.contains(&key)
+}
+
 /// First action whose shortcut was pressed this frame; most specific shortcuts win.
 pub fn handle_shortcuts(
     ctx: &egui::Context,
@@ -48,7 +56,8 @@ pub fn handle_shortcuts(
         .iter()
         .filter_map(|(id, k)| {
             let sc = parse_shortcut(k)?;
-            actions.state(id).enabled.then_some((sc, id.as_str()))
+            let usable = actions.state(id).enabled && !(actions.playing && drives_character(&sc));
+            usable.then_some((sc, id.as_str()))
         })
         .collect();
     candidates.sort_by_key(|(s, _)| std::cmp::Reverse(modifier_count(&s.modifiers)));
@@ -73,6 +82,19 @@ mod tests {
             parse_shortcut("Ctrl+]").unwrap().logical_key,
             Key::CloseBracket
         );
+    }
+
+    #[test]
+    fn ctrl_movement_chords_are_left_to_the_running_game() {
+        for chord in ["Ctrl+A", "Ctrl+S", "Ctrl+D", "Ctrl+W"] {
+            assert!(drives_character(&parse_shortcut(chord).unwrap()), "{chord}");
+        }
+        for chord in ["Ctrl+Z", "D", "F5"] {
+            assert!(
+                !drives_character(&parse_shortcut(chord).unwrap()),
+                "{chord}"
+            );
+        }
     }
 
     #[test]

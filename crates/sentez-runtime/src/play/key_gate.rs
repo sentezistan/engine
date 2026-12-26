@@ -6,6 +6,11 @@ pub fn blocks_movement(m: &Modifiers) -> bool {
     m.ctrl || m.command || m.alt || m.mac_cmd
 }
 
+/// In a running game Ctrl is an ordinary held key, so only system chords suspend the controls.
+pub fn blocks_play_input(m: &Modifiers) -> bool {
+    m.alt || m.mac_cmd
+}
+
 /// Filters held keys into the ones that may drive movement. A key that went down while Ctrl/Cmd/Alt
 /// was held, or whose press was consumed by a shortcut, stays out until it is released.
 #[derive(Clone)]
@@ -138,5 +143,7 @@ mod tests {
         assert!(blocks_movement(&Modifiers::COMMAND));
         assert!(!blocks_movement(&Modifiers::SHIFT));
         assert!(!blocks_movement(&Modifiers::NONE));
+        assert!(!blocks_play_input(&Modifiers::CTRL));
+        assert!(blocks_play_input(&Modifiers::ALT));
     }
 }
