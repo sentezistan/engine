@@ -4,6 +4,9 @@ right = 100.0
 top = 8.0
 lift = 5.0
 half_edge = 29.0
+# Rounded edges and corners, as a fraction of half_edge.
+corner_radius = 0.22
+corner_segments = 5
 eye_distance = 1000.0
 light = [-0.25, 0.55, 0.8]
 face = [232, 234, 238]

@@ -74,3 +74,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - Sınıf dosyaları: kısıt sınıfları ayrı dosyada, `common/` ve `extra.rs` kaldırıldı; Backpack, ForceField, CanvasGroup, Tool tutuşu, Lighting, ModuleScript, Decal ayrıldı. 758 test geçti. audit baseline yeni yollara taşındı (399, artmadı). Sırada: CODE-MAP/GAPS.
   TAMAMLANMADI: `Debris.AddItem` hâlâ ortak `prelude.luau` içinde (tek Luau parçası; bölmek yükleme düzenini değiştirir).
 - CODE-MAP güncellendi (ad çakışmasından "kısmi" sayılan AngularVelocity, Rotate, Selection, Studio, Fire düzeltildi); GAPS/ROADMAP/CHARACTER kırık yolları düzeltildi; AGENTS.md `common/` kuralı değişti. clippy ölü kod göstermiyor; silinen davranış yok. Sırada: yön küpü ve arayüz.
+- Yön küpü yuvarlatılmış gövde (`corner_radius` view_cube.toml); gerçek pencerede 3 açı: `shots/view-cube-rounded.png`. Sırada: arayüz.
+  TAMAMLANMADI: Windows'ta görülmedi.

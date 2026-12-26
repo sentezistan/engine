@@ -15,6 +15,9 @@ struct Style {
     /// Raises the cube within its square.
     lift: f32,
     half_edge: f32,
+    /// Radius of the rounded edges and corners, as a fraction of the half edge.
+    corner_radius: f32,
+    corner_segments: u8,
     /// Distance of the eye from the cube's centre in half edges; smaller is stronger perspective.
     eye_distance: f32,
     /// Direction towards the light in view space, used to tell the faces apart.
@@ -138,7 +141,6 @@ fn visible(camera: &Camera, face: usize) -> bool {
     facing(camera, face) > 1. / STYLE.eye_distance
 }
 
-#[cfg(test)]
 fn hull(mut points: Vec<Pos2>) -> Vec<Pos2> {
     points.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
     let turn = |o: Pos2, a: Pos2, b: Pos2| (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
@@ -177,6 +179,68 @@ fn quad(camera: &Camera, center: Pos2, face: usize) -> Vec<Pos2> {
     [-u - v, u - v, u + v, -u + v]
         .map(|corner| project(camera, center, n + corner))
         .to_vec()
+}
+
+/// Grid of one face over the rounded cube: each vertex's position and outward normal. The face
+/// reaches to the middle of its edges, so the six patches close the body.
+fn patch(face: usize) -> (Vec<(Vec3, Vec3)>, usize) {
+    let s = &*STYLE;
+    let (n, u, v) = FACES[face];
+    let radius = s.corner_radius.clamp(0., 1.);
+    let flat = 1. - radius;
+    let steps = s.corner_segments.max(1);
+    // Cube coordinates whose rounded image is spread evenly along the quarter circle.
+    let rim = (0..=steps).map(|k| {
+        let angle = std::f32::consts::FRAC_PI_4 * f32::from(k) / f32::from(steps);
+        flat + radius * angle.tan()
+    });
+    let marks: Vec<f32> = rim.clone().rev().map(|a| -a).chain(rim).collect();
+    let mut grid = Vec::with_capacity(marks.len() * marks.len());
+    for &b in &marks {
+        for &a in &marks {
+            let on_cube = n + u * a + v * b;
+            let core = on_cube.clamp(Vec3::splat(-flat), Vec3::splat(flat));
+            let normal = (on_cube - core).normalize_or(n);
+            grid.push((core + normal * radius, normal));
+        }
+    }
+    (grid, marks.len())
+}
+
+/// Appends the front facing triangles of one face patch. The body is convex, so those never
+/// overlap and need no sorting. Returns the projected points for the silhouette.
+fn shade_patch(
+    mesh: &mut egui::Mesh,
+    camera: &Camera,
+    center: Pos2,
+    face: usize,
+    color: impl Fn(Vec3) -> Color32,
+) -> Vec<Pos2> {
+    let (grid, row) = patch(face);
+    let base = mesh.vertices.len() as u32;
+    let points: Vec<Pos2> = grid
+        .iter()
+        .map(|&(at, _)| project(camera, center, at))
+        .collect();
+    for (&pos, &(_, normal)) in points.iter().zip(&grid) {
+        mesh.colored_vertex(pos, color(camera.view().transform_vector3(normal)));
+    }
+    let front = |i: usize, j: usize, k: usize| {
+        let (a, b) = (points[j] - points[i], points[k] - points[i]);
+        // Screen y points down, so outward faces wind clockwise here.
+        a.x * b.y - a.y * b.x < 0.
+    };
+    for y in 0..row - 1 {
+        for x in 0..row - 1 {
+            let i = y * row + x;
+            for [a, b, c] in [[i, i + 1, i + row + 1], [i, i + row + 1, i + row]] {
+                if front(a, b, c) {
+                    mesh.add_triangle(base + a as u32, base + b as u32, base + c as u32);
+                }
+            }
+        }
+    }
+    points
 }
 
 /// The visible face under `p`.
@@ -279,19 +343,24 @@ impl ViewCube {
             Color32::from_rgb(c(0), c(1), c(2))
         };
         let light = Vec3::from(s.light).normalize_or_zero();
+        let mut body = egui::Mesh::default();
+        let mut silhouette = Vec::new();
+        // Patches of faces turned away still show their rounded rim.
+        for face in 0..FACES.len() {
+            silhouette.extend(shade_patch(&mut body, camera, center, face, |normal| {
+                if over == Some(face) {
+                    rgb(s.face_hover)
+                } else {
+                    mix(s.face_shade, s.face, normal.dot(light).clamp(0., 1.))
+                }
+            }));
+        }
+        painter.add(Shape::mesh(body));
+        painter.add(Shape::closed_line(
+            hull(silhouette),
+            Stroke::new(s.outline_stroke, rgb(s.outline)),
+        ));
         for face in (0..FACES.len()).filter(|&f| visible(camera, f)) {
-            let lit = camera.view().transform_vector3(FACES[face].0).dot(light);
-            let fill = if over == Some(face) {
-                rgb(s.face_hover)
-            } else {
-                mix(s.face_shade, s.face, lit.clamp(0., 1.))
-            };
-            // Full quads share their corners, so the body is closed from every angle.
-            painter.add(Shape::convex_polygon(
-                quad(camera, center, face),
-                fill,
-                Stroke::new(s.outline_stroke, rgb(s.outline)),
-            ));
             painter.add(Shape::mesh(lettering(ui, camera, center, face)));
         }
         if axes_in_front {
@@ -403,6 +472,42 @@ mod tests {
                     "yaw {} pitch {pitch}: {covered} of {outline}",
                     cam.yaw
                 );
+            }
+        }
+    }
+
+    /// The rounded body is closed: its triangles cover exactly the silhouette, once.
+    #[test]
+    fn the_rounded_body_covers_its_outline_without_gaps_or_overlap() {
+        let center = Pos2::new(100., 100.);
+        for step in 0..24 {
+            for pitch in [-1.5, -0.5, 0., 0.5, 1.5] {
+                let cam = camera(step as f32 * 0.27, pitch);
+                let mut mesh = egui::Mesh::default();
+                let points = (0..FACES.len())
+                    .flat_map(|f| shade_patch(&mut mesh, &cam, center, f, |_| Color32::WHITE))
+                    .collect();
+                let outline = polygon_area(&hull(points));
+                let covered: f32 = mesh
+                    .indices
+                    .chunks(3)
+                    .map(|t| {
+                        let p: Vec<Pos2> =
+                            t.iter().map(|&i| mesh.vertices[i as usize].pos).collect();
+                        polygon_area(&p)
+                    })
+                    .sum();
+                assert!(
+                    (covered - outline).abs() < outline * 2e-2,
+                    "yaw {} pitch {pitch}: {covered} of {outline}",
+                    cam.yaw
+                );
+                // Rounded corners cut into the sharp cube.
+                let sharp = (0..FACES.len())
+                    .filter(|&f| visible(&cam, f))
+                    .map(|f| polygon_area(&quad(&cam, center, f)))
+                    .sum::<f32>();
+                assert!(outline < sharp);
             }
         }
     }
