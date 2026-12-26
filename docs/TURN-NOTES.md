@@ -107,3 +107,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - 4 bitti (test): WindowFocused, odak (veya viewport) geri gelince bir kez ateşleniyor. Sırada: 3, 5.
 - 1. GUI basışı UIS.InputBegan olayını gameProcessed=true ile gönderir. Oyun eylemlerine geçmez.
   Basış ve bırakma sırası için regresyon testi eklendi. Windows penceresinde denenmedi.
+- 2. Regex Replace All için $1, geçersiz desen ve tek geri alma testleri eklendi.
+  All Scripts bağlantısı, satır konumu ve aramanın korunması egui girdisiyle sınanıyor. Gerçek pencere denenmedi.

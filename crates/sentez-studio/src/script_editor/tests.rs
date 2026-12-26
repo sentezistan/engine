@@ -19,6 +19,72 @@ fn script(s: &mut EditorSession, source: &str) -> InstanceId {
 }
 
 #[test]
+fn regex_replace_all_expands_captures_and_undoes_once() {
+    let mut s = EditorSession::new();
+    let src = "print(item12)\nprint(item34)";
+    let id = script(&mut s, src);
+    let mut st = EditorState::new();
+    st.buf.set_text(src);
+    st.find.regex = true;
+    st.find.query = "item(".into();
+    st.find.with = "slot$1x".into();
+    assert!(st.find.pattern().is_err());
+    assert!(project_hits(&s, &st.find).is_empty());
+    replace_matches(&mut s, id, &mut st);
+    assert_eq!(source_of(&s, id), src);
+    assert_eq!(st.buf.chars.iter().collect::<String>(), src);
+    st.find.query = r"item(\d+)".into();
+    replace_matches(&mut s, id, &mut st);
+    assert_eq!(source_of(&s, id), "print(slot12x)\nprint(slot34x)");
+    s.undo();
+    assert_eq!(source_of(&s, id), src);
+}
+
+#[test]
+fn all_scripts_link_opens_matching_line_and_keeps_search() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut s = EditorSession::new();
+    let first = script(&mut s, "print(0)");
+    let target = script(&mut s, "-- ç\nprint(item42)");
+    s.open_script(first);
+    let find = FindState {
+        query: r"item\d+".into(),
+        open: true,
+        project: true,
+        regex: true,
+        ..Default::default()
+    };
+    let mut pos = egui::Pos2::ZERO;
+    for press in [None, Some(true), Some(false)] {
+        let mut input = RawInput::default();
+        if let Some(pressed) = press {
+            input.events.push(Event::PointerMoved(pos));
+            input.events.push(Event::PointerButton {
+                pos,
+                pressed,
+                button: egui::PointerButton::Primary,
+                modifiers: Default::default(),
+            });
+        }
+        let _ = ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                pos = ui.next_widget_position() + egui::vec2(5., 6.);
+                project_matches(ui, &mut s, &find);
+            });
+        });
+    }
+    assert!(s.open_scripts.contains(&target));
+    assert_eq!(s.goto_line, Some((target, 2)));
+    frame(&ctx, &mut s, target, vec![]);
+    assert_eq!(s.documents.views[&target].caret, "-- ç\n".chars().count());
+    let key = Id::new(("script_editor", target, s.documents.epoch));
+    let state = ctx.data(|d| d.get_temp::<EditorState>(key)).unwrap();
+    assert!(state.find.open && state.find.project && state.find.regex);
+    assert_eq!(state.find.query, find.query);
+}
+
+#[test]
 fn editor_draws_source_with_errors_and_folds() {
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);

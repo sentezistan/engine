@@ -112,16 +112,7 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
                         .button(config::ui_text().script_editor.replace_all.as_str())
                         .clicked()
                     {
-                        let Some(text) = st.find.replaced(&st.buf.chars) else {
-                            return;
-                        };
-                        st.buf.set_text(&text);
-                        commit(
-                            s,
-                            id,
-                            st,
-                            config::ui_text().script_editor.replace_all.as_str(),
-                        );
+                        replace_matches(s, id, st);
                     }
                 });
             }
@@ -129,6 +120,19 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
 }
 
 /// The code area's search keys while a field of the bar has the keyboard.
+pub(super) fn replace_matches(s: &mut EditorSession, id: InstanceId, st: &mut EditorState) {
+    let Some(text) = st.find.replaced(&st.buf.chars) else {
+        return;
+    };
+    st.buf.set_text(&text);
+    commit(
+        s,
+        id,
+        st,
+        config::ui_text().script_editor.replace_all.as_str(),
+    );
+}
+
 fn field_shortcuts(ui: &mut Ui, st: &mut EditorState) {
     use egui::{Key, Modifiers};
     let (previous, next, find, replace) = ui.input_mut(|i| {
