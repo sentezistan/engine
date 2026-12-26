@@ -48,11 +48,9 @@ fn pad(ws: &U, p: &U) -> Result<Option<U>> {
 fn remove(lua: &Lua, p: &U) -> Result<()> {
     if let Some(c) = p.get::<Option<U>>("Character")? {
         let e = engine(lua)?;
-        for key in ["stopCamera", "stopMotion"] {
-            if let Some(stop) = e.get::<Option<Function>>(key)? {
-                e.set(key, Value::Nil)?;
-                stop.call::<()>(())?
-            }
+        if let Some(stop) = e.get::<Option<Function>>("stopMotion")? {
+            e.set("stopMotion", Value::Nil)?;
+            stop.call::<()>(())?;
         }
         fire(lua, p, "CharacterRemoving", &c)?;
         p.set("Character", Value::Nil)?;
@@ -148,9 +146,6 @@ fn load(lua: &Lua, p: U) -> Result<()> {
         "stopMotion",
         e.call_function::<Function>("motion", (&h, &c))?,
     )?;
-    if let Some(camera) = e.get::<Option<Function>>("camera")? {
-        e.set("stopCamera", camera.call::<Option<Function>>((&c, &h))?)?
-    }
     fire(lua, &p, "CharacterAdded", &c)?;
     refill(lua, &p, "StarterGui", "PlayerGui")?;
     refill(lua, &p, "StarterPack", "Backpack")?;
@@ -178,9 +173,6 @@ fn join(lua: &Lua, (): ()) -> Result<()> {
     let dest = create(lua, "PlayerScripts", &p)?;
     copy(lua, "StarterPlayerScripts", &dest)?;
     scripts(lua, &dest)?;
-    for hook in e.get::<Table>("joinHooks")?.sequence_values::<Function>() {
-        hook?.call::<()>((&p, &dest))?
-    }
     if players.get::<bool>("CharacterAutoLoads")? && p.get::<Option<U>>("Character")?.is_none() {
         load(lua, p)?
     }

@@ -24,6 +24,7 @@ struct Input {
     actions: Vec<Action>,
     mouse: Option<U>,
     position: Vector2,
+    delta: Vector2,
 }
 fn bind(lua: &Lua, name: String, callback: Function, priority: i32, inputs: Variadic<U>) {
     let mut state = lua.app_data_mut::<Input>().unwrap();
@@ -188,9 +189,13 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
             .get::<String>("blur_input")?
     {
         let held = std::mem::take(&mut lua.app_data_mut::<Input>().unwrap().held);
-        if let Some(blur) = engine(lua)?.get::<Option<Function>>("blurCamera")? {
-            blur.call::<()>(())?
-        }
+        reset_delta(lua);
+        fire(
+            lua,
+            &service(lua, "UserInputService")?,
+            "WindowFocusReleased",
+            (),
+        )?;
         for key in held.keys() {
             send(lua, "Keyboard", key, "End", pos)?
         }
@@ -236,13 +241,78 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
     }
     Ok(())
 }
+pub(crate) fn reset_delta(lua: &Lua) {
+    if let Some(mut input) = lua.app_data_mut::<Input>() {
+        input.delta = Vector2::ZERO;
+    }
+}
+
+fn viewport(lua: &Lua, (w, h, dx, dy, wheel): (f32, f32, f32, f32, f32)) -> Result<()> {
+    let pos = {
+        let mut input = lua
+            .app_data_mut::<Input>()
+            .ok_or_else(|| mlua::Error::runtime("UserInputService"))?;
+        input.delta = input.delta + Vector2::new(dx, dy);
+        input.position
+    };
+    let ws = lua.globals().get::<U>("workspace")?;
+    if let Some(cam) = ws.get::<Option<U>>("CurrentCamera")? {
+        let size = Vector2::new(w.max(1.), h.max(1.));
+        engine(lua)?.call_function::<()>("set", (&cam, "ViewportSize", LVector2(size)))?;
+    }
+    if wheel != 0. {
+        send(
+            lua,
+            "MouseWheel",
+            "Unknown",
+            "Change",
+            V::new(pos.x, pos.y, wheel),
+        )?;
+    }
+    Ok(())
+}
+
 pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
     lua.set_app_data(Input::default());
     let uis = lua.create_table()?;
     let cas = lua.create_table()?;
+    e.set("view", lua.create_function(viewport)?)?;
+    uis.set(
+        "GetMouseDelta",
+        lua.create_function(|lua, ()| {
+            Ok(LVector2(
+                lua.app_data_ref::<Input>()
+                    .map(|input| input.delta)
+                    .unwrap_or_default(),
+            ))
+        })?,
+    )?;
     e.set(
         "inputSetup",
         lua.create_function(|lua, ()| {
+            let ws = lua.globals().get::<U>("workspace")?;
+            if let Some(cam) = ws.get::<Option<U>>("CurrentCamera")? {
+                let assigned = {
+                    let o = cam.borrow::<crate::instance::InstanceRef>()?;
+                    let dm = o.shared.dm.borrow();
+                    dm.instance(o.id)
+                        .is_some_and(|i| i.props.contains_key(sentez_types::names::CameraType))
+                };
+                if !assigned {
+                    let kind = lua
+                        .globals()
+                        .get::<U>("Enum")?
+                        .get::<U>("CameraType")?
+                        .get::<U>("Custom")?;
+                    cam.set("CameraType", kind)?;
+                }
+                let cfg = engine(lua)?
+                    .get::<Table>("config")?
+                    .get::<Table>("camera")?
+                    .get::<Table>("play")?;
+                let size = Vector2::new(cfg.get("viewport_width")?, cfg.get("viewport_height")?);
+                engine(lua)?.call_function::<()>("set", (&cam, "ViewportSize", LVector2(size)))?;
+            }
             let mouse = engine(lua)?.call_function::<U>("create", "PlayerMouse")?;
             lua.app_data_mut::<Input>().unwrap().mouse = Some(mouse);
             Ok(())

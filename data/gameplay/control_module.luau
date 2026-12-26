@@ -1,5 +1,6 @@
-if script.Parent:IsA('PlayerScripts') then
-    return require(game:GetService('StarterPlayer').StarterPlayerScripts.ControlModule)
+if script.Parent:IsA('StarterPlayerScripts') then
+    local player=game:GetService('Players').LocalPlayer
+    if player then return require(player.PlayerScripts.ControlModule) end
 end
 local module = {}
 local Config = require(script.Parent.Config)
@@ -16,10 +17,10 @@ function module.Disable()
     if state.unbind then state.unbind() end
 end
 function module.GetMoveVector() return state.moveVector end
-function module.start(p,scripts)
+local function start(p,scripts)
     local settings=Config.player
     local names,input,keys=settings.names,settings.input,settings.input.keys
-    if scripts:FindFirstChild(names.control_script) or scripts:FindFirstChild(names.loader_script) then return end
+    if scripts:FindFirstChild(names.control_script) then return end
     local cas=game:GetService('ContextActionService')
     local held={}
     local active=false
@@ -73,4 +74,5 @@ function module.start(p,scripts)
     end)
 end
 
+if script.Parent:IsA('PlayerScripts') then start(game:GetService('Players').LocalPlayer,script.Parent) end
 return module

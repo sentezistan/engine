@@ -224,15 +224,15 @@ fn broken_player_module_reports_and_does_not_crash() {
     set_source(
         &mut dm,
         "PlayerModule",
-        "function module.install()",
-        "function module.install() error('boom') end local function unused()",
+        "local module = {}",
+        "error('boom') local module = {}",
     );
     let g = start(&dm);
     frames(&g, 10);
     assert!(
         all_lines(&g)
             .iter()
-            .any(|l| l.contains("PlayerModule failed to load") && l.contains("boom")),
+            .any(|l| l.contains("PlayerModule") && l.contains("boom")),
         "{:?}",
         all_lines(&g)
     );
@@ -278,7 +278,7 @@ fn every_default_module_is_required_by_another_and_none_cycle() {
             .iter()
             .any(|(owner, deps)| owner != name && deps.contains(name));
         assert!(
-            used || ["PlayerModule", "CameraProjection"].contains(name),
+            used || ["PlayerModule", "PlayerScriptsLoader"].contains(name),
             "{name} is required by nobody"
         );
     }

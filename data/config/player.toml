@@ -4,14 +4,11 @@
 player = "Player1"
 movement_action = "SentezMovement"
 control_script = "ControlScript"
-loader_script = "PlayerScriptsLoader"
 locomotion_attribute = "LocomotionState"
 blur_input = "Blur"
 player_module = "PlayerModule"
 control_module = "ControlModule"
 camera_module = "CameraModule"
-projection_module = "CameraProjection"
-config_module = "Config"
 container_class = "StarterPlayerScripts"
 
 [input]
@@ -38,7 +35,6 @@ forward_epsilon = 0.001
 
 [messages]
 invalid_character = "StarterPlayer.StarterCharacter must be an archivable Model with an archivable Humanoid and root part."
-player_module_failed = "PlayerModule failed to load, default player controls are off: "
 
 [character]
 starter_metadata = "starter_content_initialized"

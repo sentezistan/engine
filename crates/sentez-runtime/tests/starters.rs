@@ -325,3 +325,82 @@ fn empty_module_sources_do_not_start_default_behaviour() {
     g.tick(0.05);
     assert!(texts(&g).is_empty(), "{:?}", texts(&g));
 }
+
+#[test]
+fn player_module_runs_once_from_the_live_copy_without_private_callbacks() {
+    let mut dm = template("Baseplate");
+    let parent = starters::container(&dm, false).unwrap();
+    let id = starters::existing(&dm, parent, "PlayerModule").unwrap();
+    set_source(
+        &mut dm,
+        id,
+        r#"
+print(script.Parent.ClassName,game.Players.LocalPlayer~=nil)
+return {install=function() print("unexpected install") end}
+"#,
+    );
+    let g = game(&dm);
+    assert!(texts(&g).is_empty(), "{:?}", texts(&g));
+    g.start();
+    g.runtime.run_source("local p=game.Players.LocalPlayer; require(p.PlayerScripts.PlayerModule);p:LoadCharacter()","probe",None).unwrap();
+    assert_eq!(texts(&g), ["PlayerScripts true"]);
+}
+
+#[test]
+fn deleting_the_loader_keeps_modules_inert_and_viewport_usable() {
+    let mut dm = template("Baseplate");
+    let parent = starters::container(&dm, false).unwrap();
+    let loader = starters::existing(&dm, parent, "PlayerScriptsLoader").expect("visible loader");
+    dm.destroy(loader);
+    let id = starters::existing(&dm, parent, "PlayerModule").unwrap();
+    set_source(&mut dm, id, "print('unexpected start');return {}");
+    let g = game(&dm);
+    g.start();
+    g.runtime.viewport(800., 600., 0., 0., 0.).unwrap();
+    assert!(texts(&g).is_empty(), "{:?}", texts(&g));
+}
+
+#[test]
+fn unrelated_config_is_not_loaded_or_modified_by_the_host() {
+    let mut dm = template("Baseplate");
+    let parent = starters::container(&dm, false).unwrap();
+    for id in dm.children(parent).to_vec() {
+        dm.destroy(id);
+    }
+    let chars = starters::container(&dm, true).unwrap();
+    for id in dm.children(chars).to_vec() {
+        dm.destroy(id);
+    }
+    let id = dm.create("ModuleScript").unwrap();
+    dm.set_property(id, "Name", Variant::String("Config".into()))
+        .unwrap();
+    set_source(&mut dm, id, "print(script.Parent.ClassName);return {}");
+    dm.set_parent(id, Some(parent)).unwrap();
+    let g = game(&dm);
+    g.start();
+    g.runtime.run_source("local cfg=require(game.Players.LocalPlayer.PlayerScripts.Config); print(next(cfg)==nil)","probe",None).unwrap();
+    assert_eq!(texts(&g), ["PlayerScripts", "true"]);
+}
+
+#[test]
+fn viewport_and_focus_events_work_without_camera_scripts() {
+    let mut dm = template("Baseplate");
+    let parent = starters::container(&dm, false).unwrap();
+    for id in dm.children(parent).to_vec() {
+        dm.destroy(id);
+    }
+    let g = game(&dm);
+    g.start();
+    g.runtime.run_source(r#"
+local input=game:GetService('UserInputService')
+input.WindowFocusReleased:Connect(function() print('blur') end)
+input.InputChanged:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseWheel then print('wheel',i.Position.Z) end end)
+"#,"probe",None).unwrap();
+    g.runtime.viewport(800., 600., 3., -4., 1.).unwrap();
+    let probe="local d=game:GetService('UserInputService'):GetMouseDelta();print(d.X,d.Y,workspace.CurrentCamera.ViewportSize.X)";
+    g.runtime.run_source(probe, "probe", None).unwrap();
+    g.tick(0.05);
+    g.runtime.run_source(probe, "probe", None).unwrap();
+    g.runtime.input("Blur", "", "End", 0., 0., 0.).unwrap();
+    assert_eq!(texts(&g), ["wheel 1", "3 -4 800", "0 0 800", "blur"]);
+}
