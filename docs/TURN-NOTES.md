@@ -95,3 +95,4 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - 4 bitti (test): birinci şahısta gövde kameraya dönüyor, eldeki Tool görünür, Decal parçayla gizleniyor. Eski kayıttaki CameraModule için Restore gerekir.
 - 5 bitti (test): odak kaybında tek seferlik bırakma; basılı sol düğmeye End. TAMAMLANMADI: UIS.WindowFocused ateşlenmiyor.
 - 6 bitti (test): sürükleme kutusu görünen poza göre; tıklama mesh'in bütün çizimlerine bakıyor. TAMAMLANMADI: kutu eklem sınırlarından hesaplanan yaklaşık AABB.
+- 7 bitti (test): Studio Export assets/ klasörünü hiç kopyalamıyordu; atlanan bağlantı ve eksik project:// asset bildiriliyor. Sırada: taşınan çıktıyı gerçek çalıştırma.

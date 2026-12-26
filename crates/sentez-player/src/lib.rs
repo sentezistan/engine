@@ -170,7 +170,11 @@ pub fn run() -> eframe::Result<()> {
         options,
         Box::new(move |cc| {
             let mut player = Player::new(game);
-            player.assets = Some(sentez_project::pack::assets_beside(&source));
+            let assets = sentez_project::pack::assets_beside(&source);
+            for id in sentez_project::pack::missing_assets(&player.game.dm.borrow(), &assets) {
+                diagnostics::record(&sentez_types::text::fill("player.missing_asset", &[&id]));
+            }
+            player.assets = Some(assets);
             player.viewport = cc.wgpu_render_state.clone().map(viewport::Viewport::new);
             Ok(Box::new(player))
         }),

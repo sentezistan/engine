@@ -150,6 +150,8 @@
 "studio_export.cannot_locate_the_running" = "Cannot locate the running executable."
 "studio_export.export_failed" = "Export failed: {}"
 "studio_export.exported_standalone_game" = "Exported standalone game: {}"
+"studio_export.skipped_link" = "Not exported (symbolic link): {}"
+"player.missing_asset" = "Missing asset: {}"
 "studio_export.save_the_place_before" = "Save the place before exporting."
 "studio_files.invalid_asset_expected_png" = "Invalid asset: expected PNG, JPEG, WAV or OBJ"
 "studio_files.png" = ".png"

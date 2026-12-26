@@ -77,11 +77,39 @@ pub fn assets_beside(file: &Path) -> std::path::PathBuf {
     file.with_file_name("assets")
 }
 
+/// `project://` references of the place with no file under `assets`, sorted and without repeats.
+pub fn missing_assets(dm: &sentez_dom::DataModel, assets: &Path) -> Vec<String> {
+    let scheme = sentez_types::text::get("render_sky_images.project");
+    let mut missing = std::collections::BTreeSet::new();
+    for id in dm.descendants(dm.root()) {
+        let Some(instance) = dm.instance(id) else {
+            continue;
+        };
+        for value in instance.props.values() {
+            let (sentez_types::Variant::String(text) | sentez_types::Variant::Content(text)) =
+                value
+            else {
+                continue;
+            };
+            if let Some(name) = text.strip_prefix(scheme) {
+                if !assets.join(name).is_file() {
+                    missing.insert(text.clone());
+                }
+            }
+        }
+    }
+    missing.into_iter().collect()
+}
+
 /// Copy a project tree without following symlinks or entering the output recursively.
-pub fn copy_assets(place: &Path, output: &Path) -> io::Result<()> {
+/// Returns the symlinks that were left out.
+pub fn copy_assets(place: &Path, output: &Path) -> io::Result<Vec<std::path::PathBuf>> {
     let source = assets_beside(place);
-    if source.is_symlink() || !source.try_exists()? {
-        return Ok(());
+    if source.is_symlink() {
+        return Ok(vec![source]);
+    }
+    if !source.try_exists()? {
+        return Ok(Vec::new());
     }
     let dest = assets_beside(output);
     let source = source.canonicalize()?;
@@ -94,9 +122,9 @@ pub fn copy_assets(place: &Path, output: &Path) -> io::Result<()> {
         return Err(io::ErrorKind::InvalidInput.into());
     }
     if dest.try_exists()? && dest.canonicalize()? == source {
-        return Ok(());
+        return Ok(Vec::new());
     }
-    fn copy_tree(src: &Path, dst: &Path) -> io::Result<()> {
+    fn copy_tree(src: &Path, dst: &Path, skipped: &mut Vec<std::path::PathBuf>) -> io::Result<()> {
         if dst.is_symlink() {
             return Err(io::ErrorKind::InvalidInput.into());
         }
@@ -106,17 +134,21 @@ pub fn copy_assets(place: &Path, output: &Path) -> io::Result<()> {
             let ty = entry.file_type()?;
             let to = dst.join(entry.file_name());
             if ty.is_dir() {
-                copy_tree(&entry.path(), &to)?;
+                copy_tree(&entry.path(), &to, skipped)?;
             } else if ty.is_file() {
                 if to.is_symlink() {
                     return Err(io::ErrorKind::InvalidInput.into());
                 }
                 std::fs::copy(entry.path(), to)?;
+            } else if ty.is_symlink() {
+                skipped.push(entry.path());
             }
         }
         Ok(())
     }
-    copy_tree(&source, &dest)
+    let mut skipped = Vec::new();
+    copy_tree(&source, &dest, &mut skipped)?;
+    Ok(skipped)
 }
 
 #[cfg(test)]
@@ -176,5 +208,36 @@ mod tests {
         );
         assert!(copy_assets(&place, &base.join("assets/game")).is_err());
         std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn moved_export_reports_what_it_cannot_find() {
+        let base = tempfile::tempdir().unwrap();
+        let place = base.path().join("game.snplace");
+        fs::create_dir_all(base.path().join("assets/models")).unwrap();
+        fs::write(base.path().join("assets/models/here.obj"), b"mesh").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("here.obj", base.path().join("assets/models/link.obj")).unwrap();
+        fs::create_dir_all(base.path().join("out")).unwrap();
+        let skipped = copy_assets(&place, &base.path().join("out/game")).unwrap();
+        assert_eq!(skipped.len(), usize::from(cfg!(unix)));
+        let mut dm = sentez_dom::DataModel::new(sentez_reflection::embedded());
+        for file in ["models/here.obj", "models/gone.obj"] {
+            let part = dm.create("MeshPart").unwrap();
+            let workspace = dm.find_service("Workspace").unwrap();
+            dm.set_parent(part, Some(workspace)).unwrap();
+            dm.set_property(
+                part,
+                "MeshId",
+                sentez_types::Variant::String(format!("project://{file}")),
+            )
+            .unwrap();
+        }
+        let moved = base.path().join("moved");
+        fs::rename(base.path().join("out"), &moved).unwrap();
+        assert_eq!(
+            missing_assets(&dm, &moved.join("assets")),
+            ["project://models/gone.obj"]
+        );
     }
 }

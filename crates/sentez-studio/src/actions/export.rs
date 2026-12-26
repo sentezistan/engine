@@ -49,12 +49,21 @@ fn package(s: &EditorSession, place: PathBuf) {
         .and_then(|json| {
             sentez_project::pack::build_executable(&player, json.as_bytes(), &out)
                 .map_err(|e| e.to_string())
-        });
+        })
+        .and_then(|()| sentez_project::pack::copy_assets(&place, &out).map_err(|e| e.to_string()));
     match result {
-        Ok(()) => s.info(sentez_types::text::fill(
-            "studio_export.exported_standalone_game",
-            &[&out.display()],
-        )),
+        Ok(skipped) => {
+            for link in skipped {
+                s.error(sentez_types::text::fill(
+                    "studio_export.skipped_link",
+                    &[&link.display()],
+                ));
+            }
+            s.info(sentez_types::text::fill(
+                "studio_export.exported_standalone_game",
+                &[&out.display()],
+            ));
+        }
         Err(e) => s.error(sentez_types::text::fill(
             "studio_export.export_failed",
             &[&e],
