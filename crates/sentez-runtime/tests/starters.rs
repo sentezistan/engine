@@ -215,9 +215,8 @@ fn the_defaults_report_lists_exactly_the_scripts_that_were_created() {
         empty.destroy(id);
     }
     let added = starters::ensure(&mut empty).unwrap();
-    assert_eq!(added.len(), starters::entries(false).len());
-    assert_eq!(added_names(&added, &empty).len(), added.len());
-    assert!(starters::missing(&empty, player).is_empty());
+    assert!(added.is_empty());
+    assert!(empty.children(player).is_empty());
 
     let mut bare = DataModel::new(sentez_reflection::embedded());
     let added = starters::ensure(&mut bare).unwrap();
@@ -245,11 +244,84 @@ fn output_says_added_for_created_scripts_and_not_replaced_for_deleted_ones() {
     let (rt, dm, _) = headless(empty, RunMode::Play);
     let lines = rt.defaults_lines(&["PlayerModule", "ControlModule"]);
     assert_eq!(lines.len(), 1);
-    assert!(lines[0].1.contains("this session only") && lines[0].1.contains("PlayerModule"));
+    assert!(lines[0].1.contains("not replaced") && lines[0].1.contains("PlayerModule"));
     let dm = dm.borrow();
     let player = starters::container(&dm, false).unwrap();
-    assert!(starters::existing(&dm, player, "PlayerModule").is_some());
+    assert!(starters::existing(&dm, player, "PlayerModule").is_none());
 
     let (rt, _, _) = headless(template("Baseplate"), RunMode::Play);
     assert!(rt.defaults_lines(&[]).is_empty());
+}
+
+#[test]
+fn clearing_starters_survives_save_and_repeated_play() {
+    for remove_model in [false, true] {
+        let mut dm = template("Baseplate");
+        let sp = dm.find_service("StarterPlayer").unwrap();
+        if remove_model {
+            dm.destroy(dm.find_first_child(sp, "StarterCharacter", false).unwrap());
+        }
+        for character in [false, true] {
+            let folder = starters::container(&dm, character).unwrap();
+            for id in dm.children(folder).to_vec() {
+                dm.destroy(id);
+            }
+        }
+        for _ in 0..2 {
+            let g = game(&dm);
+            g.start();
+            g.tick(0.05);
+            g.runtime.run_source(r#"
+local p=game.Players.LocalPlayer
+print(p.Character==nil,#p.PlayerScripts:GetChildren(),#game.StarterPlayer.StarterCharacterScripts:GetChildren())
+p:LoadCharacter()
+print(p.Character==nil)
+"#,"probe",None).unwrap();
+            assert_eq!(
+                texts(&g),
+                if remove_model {
+                    ["true 0 0", "true"]
+                } else {
+                    ["false 0 0", "false"]
+                }
+            );
+        }
+    }
+}
+
+#[test]
+fn missing_character_allows_a_custom_player_script() {
+    let mut dm = template("Baseplate");
+    let sp = dm.find_service("StarterPlayer").unwrap();
+    dm.destroy(dm.find_first_child(sp, "StarterCharacter", false).unwrap());
+    let folder = starters::container(&dm, false).unwrap();
+    for id in dm.children(folder).to_vec() {
+        dm.destroy(id);
+    }
+    let script = dm.create("LocalScript").unwrap();
+    set_source(&mut dm,script,"local p=game.Players.LocalPlayer; print(p.Character==nil); p.Character=Instance.new('Model',workspace)");
+    dm.set_parent(script, Some(folder)).unwrap();
+    let g = game(&dm);
+    g.start();
+    g.runtime
+        .run_source(
+            "print(game.Players.LocalPlayer.Character.ClassName)",
+            "probe",
+            None,
+        )
+        .unwrap();
+    assert_eq!(texts(&g), ["true", "Model"]);
+}
+
+#[test]
+fn empty_module_sources_do_not_start_default_behaviour() {
+    let mut dm = template("Baseplate");
+    let folder = starters::container(&dm, false).unwrap();
+    for id in dm.children(folder).to_vec() {
+        set_source(&mut dm, id, "");
+    }
+    let g = game(&dm);
+    g.start();
+    g.tick(0.05);
+    assert!(texts(&g).is_empty(), "{:?}", texts(&g));
 }

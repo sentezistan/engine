@@ -3,8 +3,12 @@ GetControls() and GetCameras() return the ControlModule and CameraModule. Removi
 turns the default controls and camera off; characters still spawn (the native Players service does that). ]]
 local module = {}
 local Config = require(script.Parent.Config)
-local ControlModule = script.Parent:FindFirstChild(Config.player.names.control_module) and require(script.Parent.ControlModule)
-local CameraModule = require(script.Parent.CameraModule)
+local function available(name)
+    local item=script.Parent:FindFirstChild(name)
+    return item and item:IsA('ModuleScript') and item.Source:find('%S')
+end
+local ControlModule = available(Config.player.names.control_module) and require(script.Parent.ControlModule)
+local CameraModule = available(Config.player.names.camera_module) and require(script.Parent.CameraModule)
 
 function module.install()
     return CameraModule, ControlModule

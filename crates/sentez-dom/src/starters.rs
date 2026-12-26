@@ -195,9 +195,14 @@ fn ensure_character(dm: &mut DataModel, service: InstanceId) -> Result<(), crate
     Ok(())
 }
 
-/// Fills the starter containers of a place that has no player scripts at all (legacy or empty places).
-/// A container that still holds anything is left alone, so a module the user deleted stays deleted.
+/// Only pre-template places need a compatibility pass. Empty folders can be intentional.
 pub fn ensure(dm: &mut DataModel) -> Result<Vec<Added>, String> {
+    if dm
+        .metadata(&crate::character::CONFIG.starter_metadata)
+        .is_some()
+    {
+        return Ok(Vec::new());
+    }
     if let Some(player_scripts) = container(dm, false) {
         if !dm.children(player_scripts).is_empty() {
             let service = dm.get_service(&CONFIG.service).map_err(|e| e.to_string())?;
@@ -226,6 +231,10 @@ pub fn populate(dm: &mut DataModel) -> Result<Vec<Added>, String> {
             added.extend(insert(dm, parent)?);
         }
     }
+    dm.set_metadata(
+        &crate::character::CONFIG.starter_metadata,
+        Some(CONFIG.service.clone()),
+    );
     Ok(added)
 }
 

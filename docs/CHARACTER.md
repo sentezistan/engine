@@ -34,7 +34,7 @@ Reference property layout filters Hidden, Deprecated, NotBrowsable and read perm
 
 ## Inspecting and replacing defaults
 
-New templates have five ModuleScripts in StarterPlayerScripts and one LocalScript, Animate, in StarterCharacterScripts. PlayerScripts are cloned once per join. Character scripts are cloned on every spawn; ModuleScripts run only when required. The last same-named child wins. For legacy places with no player scripts, Play/Run populate a temporary snapshot. With a nonempty container, intentional deletions remain effective. Stop discards the snapshot.
+New templates have five ModuleScripts in StarterPlayerScripts and one LocalScript, Animate, in StarterCharacterScripts. PlayerScripts are cloned once per join. Character scripts are cloned on every spawn; ModuleScripts run only when required. The last same-named child wins. New templates record initialization in place metadata. Empty containers and deleted models stay that way on save, reopen, Play and Stop. The explicit Insert and Restore commands remain available. Unmarked legacy places still use a temporary compatibility snapshot during Play/Run. An empty legacy place cannot distinguish intentional deletion from never having received defaults.
 
 Insert Default Player Scripts only fills missing entries in the selected container. Restore on StarterPlayerScripts resets all five sources **and Animate**; restore on StarterCharacterScripts resets Animate alone. Back up any edits first. Old serialized places may still contain retired ModuleScripts; native services never require them. Review legacy custom scripts that used private `engine.record` or `methods` patches; restore current controls if necessary. When loading a saved module directly under either player scripts container, the loader recognizes the previous defaults by name, normalized length and CRC32 in `data/gameplay/defaults.toml`. It runs the current version in memory and leaves the saved Source unchanged. Custom versions relying on private arguments need manual migration.
 
@@ -154,3 +154,9 @@ Rustudio 1c0e264 fallback controls in `default_scripts.rs` resolve the root inde
 New places store the editable mannequin under StarterPlayer as StarterCharacter. Rustudio 1c0e264 resolves a named Model with a Humanoid in play.rs. Sentez supplies the model in the template and clones it on spawn. The explicit primitive rig option is retained for the built-in mannequin. An invalid clone previously destroyed the existing character before reporting failure. The replacement is now prepared first.
 
 Regression tests in sentez-runtime/tests/character.rs cover template persistence, clone isolation, edits before respawn and a non-archivable Humanoid.
+
+### Optional starter content
+
+- Missing StarterCharacter leaves Player.Character nil. A custom LocalScript can assign its own model. LoadCharacter without a template leaves the current character alone.
+- Clearing both script folders previously restored five modules and Animate. With the template retained the character can spawn without these scripts. A missing or empty Config no longer causes a startup require error. Errors inside nonempty scripts still surface.
+- Regression tests in sentez-runtime/tests/starters.rs cover empty folders, blank module sources and custom players. Studio session tests exercise saving, reopening and repeated Play/Stop after removing every child of StarterPlayer.

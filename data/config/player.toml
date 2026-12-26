@@ -9,6 +9,9 @@ locomotion_attribute = "LocomotionState"
 blur_input = "Blur"
 player_module = "PlayerModule"
 control_module = "ControlModule"
+camera_module = "CameraModule"
+projection_module = "CameraProjection"
+config_module = "Config"
 container_class = "StarterPlayerScripts"
 
 [input]
@@ -35,10 +38,10 @@ forward_epsilon = 0.001
 
 [messages]
 invalid_character = "StarterPlayer.StarterCharacter must be an archivable Model with an archivable Humanoid and root part."
-player_module_missing = "PlayerModule is not in StarterPlayerScripts; the default player controls were not loaded. Use Restore Default Player Scripts to bring them back."
 player_module_failed = "PlayerModule failed to load, default player controls are off: "
 
 [character]
+starter_metadata = "starter_content_initialized"
 starter_character = "StarterCharacter"
 rig_attribute = "RigType"
 default_rig = "mannequin"

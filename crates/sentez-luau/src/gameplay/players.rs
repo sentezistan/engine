@@ -113,7 +113,9 @@ fn load(lua: &Lua, p: U) -> Result<()> {
         )),
         None => CFrame::from_position(V::Y_AXIS * cfg.get::<f32>("default_height")?),
     };
-    let (c, h) = spawn(lua, cf)?;
+    let Some((c, h)) = spawn(lua, cf)? else {
+        return Ok(());
+    };
     copy(lua, "StarterCharacterScripts", &c)?;
     if let (Some(s), Some(root)) = (&s, c.get::<Option<U>>("PrimaryPart")?) {
         let clearance = h.get::<f32>("HipHeight")? + vec(&root, "Size")?.y / 2.;

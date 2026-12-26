@@ -477,3 +477,35 @@ fn destroyed_selection_drops_during_play_and_returns_on_stop() {
     assert_eq!(s.selection, vec![part]);
     assert!(s.dm.borrow().exists(part));
 }
+
+#[test]
+fn empty_starter_player_stays_empty_across_save_and_two_plays() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("empty-starters.snplace");
+    let mut s = EditorSession::new();
+    s.edit("Clear starter content", None, |dm| {
+        let sp = dm.find_service("StarterPlayer").unwrap();
+        for child in dm.children(sp).to_vec() {
+            dm.destroy(child);
+        }
+    });
+    s.save_to(path.clone()).unwrap();
+    s.open(path);
+    for _ in 0..2 {
+        s.play();
+        assert!(s.is_playing());
+        s.tick(1. / 60.);
+        {
+            let dm = s.dm.borrow();
+            let sp = dm.find_service("StarterPlayer").unwrap();
+            assert!(dm.children(sp).is_empty());
+            let ws = dm.find_service("Workspace").unwrap();
+            assert!(!dm.descendants(ws).iter().any(|id| dm.is_a(*id, "Humanoid")));
+        }
+        s.stop();
+        let dm = s.dm.borrow();
+        assert!(dm
+            .children(dm.find_service("StarterPlayer").unwrap())
+            .is_empty());
+    }
+}

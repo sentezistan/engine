@@ -6,19 +6,23 @@ engine.joinHooks = {}
 local container = game:GetService('StarterPlayer'):FindFirstChildOfClass(names.container_class)
 if not container then return end
 
-local config = require(container.Config)
+local function available(name)
+    local item=container:FindFirstChild(name)
+    if item and item:IsA('ModuleScript') and item.Source:find('%S') then return item end
+end
+local settingsModule=available(names.config_module)
+if not settingsModule then return end
+local config = require(settingsModule)
 for key, value in engine.config do
     if config[key] == nil then config[key] = value end
 end
 config.feel = engine.feel
-methods.Camera = require(container.CameraProjection)
+local projection=available(names.projection_module)
+if projection then methods.Camera = require(projection) end
 if not engine.client then return end
 
-local source = container:FindFirstChild(names.player_module)
-if not source then
-    warn(messages.player_module_missing)
-    return
-end
+local source = available(names.player_module)
+if not source then return end
 local function start()
     local player = require(source)
     if type(player) ~= 'table' or type(player.install) ~= 'function' then return end

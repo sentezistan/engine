@@ -135,7 +135,7 @@ fn primitive(lua: &Lua, cf: CFrame, layout: &Table) -> Result<(U, U)> {
     create(lua, "Animator", &h)?;
     Ok((model, h))
 }
-pub(super) fn spawn(lua: &Lua, cf: CFrame) -> Result<(U, U)> {
+pub(super) fn spawn(lua: &Lua, cf: CFrame) -> Result<Option<(U, U)>> {
     let starter = service(lua, "StarterPlayer")?;
     let player = config(lua)?;
     let layout = engine(lua)?
@@ -146,9 +146,11 @@ pub(super) fn spawn(lua: &Lua, cf: CFrame) -> Result<(U, U)> {
         .get::<Table>("messages")?
         .get::<String>("invalid_character")?;
     let invalid = || mlua::Error::runtime(message.clone());
-    let t = starter
-        .call_method::<Option<U>>("FindFirstChild", settings.starter_character.as_str())?
-        .ok_or_else(invalid)?;
+    let Some(t) =
+        starter.call_method::<Option<U>>("FindFirstChild", settings.starter_character.as_str())?
+    else {
+        return Ok(None);
+    };
     if !t.call_method::<bool>("IsA", "Model")? || !t.get::<bool>("Archivable")? {
         return Err(invalid());
     }
@@ -165,7 +167,7 @@ pub(super) fn spawn(lua: &Lua, cf: CFrame) -> Result<(U, U)> {
     {
         let (c, h) = primitive(lua, cf, &layout)?;
         h.call_method::<()>("SetAttribute", (key, settings.primitive_rig.as_str()))?;
-        return Ok((c, h));
+        return Ok(Some((c, h)));
     }
     let c = t.call_method::<U>("Clone", ())?;
     let h = find(&c, "Humanoid")?;
@@ -178,7 +180,7 @@ pub(super) fn spawn(lua: &Lua, cf: CFrame) -> Result<(U, U)> {
         {
             c.set("PrimaryPart", root)?;
             c.call_method::<()>("PivotTo", LCFrame(cf))?;
-            return Ok((c, h));
+            return Ok(Some((c, h)));
         }
     }
     c.call_method::<()>("Destroy", ())?;

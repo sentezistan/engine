@@ -206,13 +206,7 @@ fn deleting_player_module_turns_controls_off_and_restore_brings_them_back() {
     dm.destroy(module);
     let g = start(&dm);
     frames(&g, 10);
-    assert!(
-        all_lines(&g)
-            .iter()
-            .any(|l| l.contains("PlayerModule is not in StarterPlayerScripts")),
-        "{:?}",
-        all_lines(&g)
-    );
+    assert!(all_lines(&g).is_empty(), "{:?}", all_lines(&g));
     lua(&g, "local h=game.Players.LocalPlayer.Character.Humanoid; print(h.Health>0 and workspace.CurrentCamera.CameraSubject~=h)");
     assert_eq!(last_line(&g), "true");
     assert!(
