@@ -30,7 +30,7 @@ Audit bütçesi 400 ihlal / 63 dosya (render 193, luau 74, physics 43, import 33
 | IL-01 (kritik) | sentez-dom/src/character.rs `skinned_mesh`; render character.rs/decal.rs/scene.rs; studio editing.rs | Yalnız hazır karakter MeshId'si iskeletli çizilir. Roblox kemikli her MeshPart'ı çizer. | Dosyadaki skin verisine göre her MeshPart (görev 1f). **Düzeltildi.** |
 | IL-02 | render character.rs `extract` | Mesh saydamlığı modelin PrimaryPart'ının LocalTransparencyModifier'ından okunur. Roblox'ta değer parça başınadır. | Yalnız kendi değeri; kamera betiği tüm parçalara yazar. **Düzeltildi.** |
 | IL-03 | luau gameplay/players/player.rs `spawn` (eski avatar.rs) | Kullanıcının PrimaryPart'ı "HumanoidRootPart" ile ezilir. | Yalnız boşsa yaz. **Düzeltildi.** |
-| IL-04 | luau gameplay/motion.rs `start` | Karakterin bütün parçalarında Anchored=true yazılır. Roblox Anchored'a dokunmaz. | Kinematik kontrolcü fizik tarafında ayrılmalı (büyük değişiklik). |
+| IL-04 | luau gameplay/motion.rs `start` | Kontrolcü karakter parçalarının Anchored değerini değiştiriyordu. | **Düzeltildi.** Fizik katmanı `set_controlled` ile modeli izler. Betiğin Anchored değeri korunur (`controlled_parts_keep_script_anchoring`). |
 | IL-05 | motion.rs `advance` | Walking/Sprinting/Crouching attribute'ları hızı ve kapsülü gizlice değiştirir. Roblox yalnız WalkSpeed kullanır. | Hız ControlModule'da WalkSpeed ile. **Düzeltildi.** |
 | IL-06 | motion.rs `advance` | Aiming/Strafing attribute'u dönüşü kameraya kilitler. Roblox'ta betik AutoRotate/CFrame ile yapar. | Camera betiğine taşı. **Düzeltildi.** |
 | IL-07 | dom starters.rs `ensure` | İşaretsiz eski yerde boş kaplara betik/model geri konur. | Studio açarken bir kez görünür geçiş yapar ve yeri işaretler; kayıtlı dosya Save edilene kadar değişmez. **Düzeltildi (Studio).** Headless/Player işaretsiz dosyada uyumluluk eklemesini korur. |
@@ -43,3 +43,15 @@ Audit bütçesi 400 ihlal / 63 dosya (render 193, luau 74, physics 43, import 33
 İhlal sayılmayanlar: Humanoid durum/hareket hesabı, ClickDetector/ProximityPrompt tetikleme, Starter kaplarının kopyalanması, ayarlanmamış CameraType'ın Custom yapılması (Roblox varsayılanı).
 
 Taranmadı: sentez-physics, sentez-import, sentez-project okuma/yazma, Studio panellerinin çoğu, shader'lar, audit baseline'daki 400 bulgunun tek tek incelemesi.
+
+## TAMAMLANMADI
+
+- Windows'ta ilk Play, ikinci Play ve yeniden doğuşta bildirilen T pozunun nedeni bulunamadı.
+- Kutu seçimi eklem sınırlarından yaklaşık bir AABB hesaplıyor. Görünen yüzeyle birebir örtüşme garanti edilmiyor.
+- Ekran dışında kalan pencerenin konumunu düzeltme yalnız Windows'ta uygulanıyor. Çok monitörlü gerçek pencere denenmedi.
+
+## Dal temizliği önerisi
+
+- Ana dala alınmış `wip/engine-runtime`, `wip/script-editor` ve `wip/studio-screen-gui` silinebilir.
+- `wip/gui-input-began` dalı da arama testlerini içeren `c62ed48` ana dala alındıktan sonra silinebilir.
+- `wip/il-04` bir ayrı commit içeriyor. Farkı incelenene kadar koruyun.

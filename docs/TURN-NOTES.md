@@ -113,3 +113,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Kaynak görsel kaldırıldıktan sonra project:// görseli render katmanında okunuyor. Player penceresi denenmedi.
 - 4. rustudio-org/rustudio 1c0e264, src/output_panel.rs ve crates/rustudio-engine/src/theme.rs salt okunur karşılaştırıldı.
   Output mesaj renkleri, kontrol yüksekliği ve arama genişliği TOML'da güncellendi. Gerçek pencere denenmedi.
+- 5. IL-04 düzeltmesi ve kalan T pozu, kutu seçimi ve monitör sınırlamaları GAPS.md içinde güncellendi.
+  wip dalları için silme önerisi eklendi. Hiçbir dal silinmedi.
