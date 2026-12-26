@@ -38,6 +38,7 @@ impl SceneCache {
         if self.revision == Some(dm.revision()) {
             return false;
         }
+        self.extractor.set_assets(self.assets.clone());
         self.scene = self.extractor.extract(dm);
         self.scene.sky_settings.assets.clone_from(&self.assets);
         match self.extractor.recomputed() {

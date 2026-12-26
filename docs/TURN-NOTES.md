@@ -401,3 +401,10 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 ## 0 ve 0c
 - main CI (52b4b4b) yeşildi. 10 bin Part testi: tek düşen koşu b8e520a, Windows "Microsoft Basic Render Driver", 6661 ms (sınır 5000). Ölçüm (lavapipe, 1280x720, sonraki kare): Low 1 Part 82 ms / 10k 132 ms; High 1 Part 130 ms / 10k 504 ms; Medium 10k 464 ms, msaa=1 ile 312, shadow_filter=0 ile 403, ao_samples=0 ile 458. Maliyet Part sayısından değil yazılım rasterizer'da piksel gölgelemeden (en çok 4x MSAA). Öne-arkaya sıralama denendi, fark yok, alınmadı. Eşik ve test değişmedi; yavaş Windows runner'da yine düşebilir.
 - Logo: `data/brand/brand.toml`; PNG/ICO `tools/gen_icons.mjs` ile (librsvg mask'ı doğru çiziyor, görüntüyle bakıldı). Pencere ikonu, Windows .exe kaynağı (bağımlılıksız .res), üst bar, açılış ekranı. `sentez build ... [ikon.png|jpg]` player içindeki ikon baytlarını yerinde değiştirir. Gerçek Windows'ta görev çubuğu/Explorer ikonu denenmedi.
+
+## 1a küçük ilke ihlalleri
+- IL-02, IL-03, IL-11, IL-12, IL-08 düzeltildi (ayrı commitler). IL-12 ile kamera varsayılanı da `orbital_classic` oldu; omuz kamerası `CameraPreset` attribute'u ile seçiliyor. Eski kayıtlı CameraModule yalnız kök parçayı soldurduğu için kemikli mesh'i artık soldurmaz (kaynak değiştirilmedi).
+
+## 1b IL-01
+- `MeshId` dosyasında skin olan her MeshPart iskeletli çizilir (hazır karakter veya `project://*.glb`); Animator kemik adlarıyla sürer. Testler `render/tests/custom_skin.rs`, `luau/tests/animation.rs`.
+- Sınır: dış buffer'lı `.gltf` kutu çizilir; paketlenmiş oyun `assets/` taşımıyor; yüzey dokusu yok; Studio'da fare seçimi kutu vekilini kullanır. Gerçek pencerede denenmedi.

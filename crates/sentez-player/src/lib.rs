@@ -12,6 +12,8 @@ pub struct Player {
     cursor: Cursor,
     console: bool,
     ended: Option<String>,
+    /// `assets` beside a place opened from disk; packed games carry none.
+    assets: Option<std::path::PathBuf>,
 }
 
 impl Player {
@@ -23,6 +25,9 @@ impl Player {
             cursor: Cursor::default(),
             console: false,
             ended: None,
+            assets: std::env::args()
+                .nth(1)
+                .and_then(|p| std::path::Path::new(&p).parent().map(|d| d.join("assets"))),
         }
     }
 
@@ -71,7 +76,9 @@ impl Player {
                 if ctx.input(|i| i.key_pressed(egui::Key::F9)) {
                     self.console = !self.console;
                 }
-                let scene = sentez_render::extract(&self.game.dm.borrow());
+                let mut scene =
+                    sentez_render::extract_with(&self.game.dm.borrow(), self.assets.as_deref());
+                scene.sky_settings.assets.clone_from(&self.assets);
                 if let Some(viewport) = &mut self.viewport {
                     viewport.paint(&painter, resp.rect, &scene, &self.camera);
                 } else {

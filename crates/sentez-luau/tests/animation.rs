@@ -231,3 +231,26 @@ fn nothing_runs_in_edit_mode() {
     assert_eq!(w.moved(), 0);
     let _ = InstanceId(0);
 }
+
+#[test]
+fn an_animator_drives_the_bones_of_any_skinned_model() {
+    let w = world(RunMode::Server);
+    let mut clip = keyed_clip();
+    clip.bones[0].name = "tip".into();
+    w.rt.register_animation("test://tip", clip);
+    w.run(
+        r#"
+        local model = Instance.new("Model", workspace)
+        local mesh = Instance.new("MeshPart", model)
+        mesh.MeshId = "project://flag.glb"
+        Instance.new("Bone", mesh).Name = "tip"
+        local controller = Instance.new("AnimationController", model)
+        local animator = Instance.new("Animator", controller)
+        local animation = Instance.new("Animation")
+        animation.AnimationId = "test://tip"
+        animator:LoadAnimation(animation):Play(0)
+    "#,
+    );
+    w.steps(0.5);
+    assert_ne!(w.bone("tip"), CFrame::IDENTITY, "{:?}", w.out());
+}

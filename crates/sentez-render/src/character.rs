@@ -12,7 +12,9 @@ use sentez_types::{
 use std::hash::{Hash, Hasher};
 use std::{
     collections::HashMap,
+    path::{Path, PathBuf},
     sync::{Arc, LazyLock, Mutex},
+    time::SystemTime,
 };
 
 pub(crate) const CHARACTER_BYTES: &[u8] = include_bytes!(env!("SENTEZ_CHARACTER"));
@@ -57,7 +59,13 @@ pub fn asset_status() -> Result<(), String> {
 
 /// Per-axis studs per model unit, from the mesh object's `Size` against the bind-pose extent.
 pub(crate) fn scale_of(asset: &SkinnedAsset, size: Vec3) -> Vec3 {
-    size / (asset.bind_max - asset.bind_min)
+    // A flat bind pose has no extent on one axis; leave that axis unscaled.
+    let extent = asset.bind_max - asset.bind_min;
+    Vec3::select(
+        extent.cmpgt(Vec3::splat(f32::EPSILON)),
+        size / extent,
+        Vec3::ONE,
+    )
 }
 
 /// Uniform studs per model unit at the configured character height (clip export).
@@ -102,17 +110,63 @@ fn tinted(asset: &Arc<SkinnedAsset>, tint: Vec3) -> Arc<SkinnedAsset> {
         .clone()
 }
 
-/// Draw for a skinned `MeshPart`; every input comes from that object and its bones.
-pub fn extract(dm: &DataModel, id: InstanceId) -> Option<SkinnedDraw> {
-    if !sentez_dom::character::skinned_mesh(dm, id) {
+/// A project mesh, re-imported when the file changes; `None` when it has no usable skin.
+fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<SkinnedAsset>> {
+    type Stamp = (PathBuf, Option<SystemTime>, u64);
+    static CACHE: LazyLock<Mutex<HashMap<Stamp, Option<Arc<SkinnedAsset>>>>> =
+        LazyLock::new(Default::default);
+    let path = crate::surface::project_file(content, assets)?;
+    let meta = path.metadata().ok()?;
+    let stamp = (path, meta.modified().ok(), meta.len());
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    cache
+        .entry(stamp)
+        .or_insert_with_key(|(path, ..)| import_skinned(path).map(Arc::new))
+        .clone()
+}
+
+fn import_skinned(path: &Path) -> Option<SkinnedAsset> {
+    let name = path.file_name()?.to_str()?;
+    let bytes = std::fs::read(path).ok()?;
+    let model = FormatRegistry::embedded()
+        .import(name, &bytes, &ImportContext::default())
+        .ok()?;
+    let skin = model.nodes.iter().find_map(|n| n.mesh.and(n.skin))?;
+    SkinnedAsset::from_model(&model, skin).ok()
+}
+
+/// The skinned asset behind a `MeshPart`'s `MeshId`, decided by the file's own skin data.
+/// The flag says whether it is the embedded default character.
+pub(crate) fn asset_for(
+    dm: &DataModel,
+    id: InstanceId,
+    assets: Option<&Path>,
+) -> Option<(Arc<SkinnedAsset>, bool)> {
+    if !dm.is_a(id, n::MeshPart) {
         return None;
     }
+    let content = dm.property(id, n::MeshId)?;
+    let content = content.as_str()?;
+    if content == RIG.source {
+        return Some((ASSET.as_ref().ok()?.clone(), true));
+    }
+    Some((project_asset(content, assets)?, false))
+}
+
+/// Draw for a skinned `MeshPart`; every input comes from that object, its asset and its bones.
+pub fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Option<SkinnedDraw> {
+    let (asset, embedded) = asset_for(dm, id, assets)?;
     let cf = dm.property(id, n::CFrame)?.as_cframe()?;
     let size = dm.property(id, n::Size)?.as_vector3()?.to_glam();
-    let asset = ASSET.as_ref().ok()?.clone();
     let scale = scale_of(&asset, size);
+    // `facing_degrees` describes the embedded character file, not meshes in general.
+    let facing = if embedded {
+        CONFIG.facing_degrees.to_radians()
+    } else {
+        0.0
+    };
     let origin = Mat4::from(cf.to_affine())
-        * Mat4::from_rotation_y(CONFIG.facing_degrees.to_radians())
+        * Mat4::from_rotation_y(facing)
         * Mat4::from_scale(scale)
         * Mat4::from_translation(-Vec3::Y * (asset.bind_min.y + asset.bind_max.y) / 2.0);
     let mut locals = asset.rest_locals().to_vec();

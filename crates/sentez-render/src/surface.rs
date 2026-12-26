@@ -4,7 +4,7 @@ use crate::scene::{shape_of, Shape};
 use sentez_dom::DataModel;
 use sentez_types::glam::{Vec2, Vec3};
 use sentez_types::{names, Color3, InstanceId, Variant};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Surface {
@@ -67,14 +67,14 @@ fn number(dm: &DataModel, id: InstanceId, name: &str) -> f32 {
 }
 
 /// The quad `id` draws, or `None` when it is not a visible Decal on a box-shaped Part.
-pub(crate) fn extract(dm: &DataModel, id: InstanceId) -> Option<Surface> {
+pub(crate) fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Option<Surface> {
     if !dm.is_a(id, names::Decal) {
         return None;
     }
     let host = dm.parent(id)?;
     if !dm.is_a(host, names::BasePart)
         || dm.is_a(host, names::Terrain)
-        || sentez_dom::character::skinned_mesh(dm, host)
+        || crate::character::asset_for(dm, host, assets).is_some()
         || shape_of(dm, host) != Shape::Block
     {
         return None;
@@ -138,11 +138,8 @@ pub(crate) fn extract(dm: &DataModel, id: InstanceId) -> Option<Surface> {
     })
 }
 
-/// Decodes an embedded or project image. Unknown schemes and paths leaving `assets` give `None`.
-pub fn load_image(id: &str, assets: Option<&Path>) -> Option<image::DynamicImage> {
-    if let Some(builtin) = crate::BUILTINS.iter().find(|x| x.0 == id) {
-        return image::load_from_memory(builtin.2).ok();
-    }
+/// The file behind `project://…`. Unknown schemes and paths leaving `assets` give `None`.
+pub(crate) fn project_file(id: &str, assets: Option<&Path>) -> Option<PathBuf> {
     let name = id.strip_prefix(sentez_types::text::get("render_sky_images.project"))?;
     let root = assets?;
     if root.is_symlink() {
@@ -150,9 +147,15 @@ pub fn load_image(id: &str, assets: Option<&Path>) -> Option<image::DynamicImage
     }
     let root = root.canonicalize().ok()?;
     let path = root.join(name).canonicalize().ok()?;
-    if !path.starts_with(root) || !path.is_file() {
-        return None;
+    (path.starts_with(root) && path.is_file()).then_some(path)
+}
+
+/// Decodes an embedded or project image. Unknown schemes and paths leaving `assets` give `None`.
+pub fn load_image(id: &str, assets: Option<&Path>) -> Option<image::DynamicImage> {
+    if let Some(builtin) = crate::BUILTINS.iter().find(|x| x.0 == id) {
+        return image::load_from_memory(builtin.2).ok();
     }
+    let path = project_file(id, assets)?;
     let mut reader = image::ImageReader::open(path)
         .ok()?
         .with_guessed_format()
@@ -224,9 +227,9 @@ mod tests {
         let decal = dm.find_first_child_of_class(spawn, names::Decal).unwrap();
         dm.set_property(spawn, names::Transparency, Variant::Float(1.0))
             .unwrap();
-        assert!(extract(&dm, decal).is_some_and(|s| s.late));
+        assert!(extract(&dm, decal, None).is_some_and(|s| s.late));
         dm.set_property(decal, names::Transparency, Variant::Float(1.0))
             .unwrap();
-        assert!(extract(&dm, decal).is_none());
+        assert!(extract(&dm, decal, None).is_none());
     }
 }

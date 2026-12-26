@@ -27,18 +27,18 @@ Audit bütçesi 400 ihlal / 63 dosya (render 193, luau 74, physics 43, import 33
 
 | Kimlik | Yer | Neden aykırı / Roblox | Plan |
 |---|---|---|---|
-| IL-01 (kritik) | sentez-dom/src/character.rs `skinned_mesh`; render character.rs/surface.rs/scene.rs; studio editing.rs | Yalnız hazır karakter MeshId'si iskeletli çizilir. Roblox kemikli her MeshPart'ı çizer. | Dosyadaki skin verisine göre her MeshPart (görev 1f). |
-| IL-02 | render character.rs `extract` | Mesh saydamlığı modelin PrimaryPart'ının LocalTransparencyModifier'ından okunur. Roblox'ta değer parça başınadır. | Yalnız kendi değeri; kamera betiği tüm parçalara yazar. |
-| IL-03 | luau gameplay/avatar.rs `spawn` | Kullanıcının PrimaryPart'ı "HumanoidRootPart" ile ezilir. | Yalnız boşsa yaz. |
+| IL-01 (kritik) | sentez-dom/src/character.rs `skinned_mesh`; render character.rs/surface.rs/scene.rs; studio editing.rs | Yalnız hazır karakter MeshId'si iskeletli çizilir. Roblox kemikli her MeshPart'ı çizer. | Dosyadaki skin verisine göre her MeshPart (görev 1f). **Düzeltildi.** |
+| IL-02 | render character.rs `extract` | Mesh saydamlığı modelin PrimaryPart'ının LocalTransparencyModifier'ından okunur. Roblox'ta değer parça başınadır. | Yalnız kendi değeri; kamera betiği tüm parçalara yazar. **Düzeltildi.** |
+| IL-03 | luau gameplay/avatar.rs `spawn` | Kullanıcının PrimaryPart'ı "HumanoidRootPart" ile ezilir. | Yalnız boşsa yaz. **Düzeltildi.** |
 | IL-04 | luau gameplay/motion.rs `start` | Karakterin bütün parçalarında Anchored=true yazılır. Roblox Anchored'a dokunmaz. | Kinematik kontrolcü fizik tarafında ayrılmalı (büyük değişiklik). |
 | IL-05 | motion.rs `advance` | Walking/Sprinting/Crouching attribute'ları hızı ve kapsülü gizlice değiştirir. Roblox yalnız WalkSpeed kullanır. | Hız ControlModule'da WalkSpeed ile. |
 | IL-06 | motion.rs `advance` | Aiming/Strafing attribute'u dönüşü kameraya kilitler. Roblox'ta betik AutoRotate/CFrame ile yapar. | Camera betiğine taşı. |
 | IL-07 | dom starters.rs `ensure` | İşaretsiz eski yerde boş kaplara betik/model geri konur. | Açık geçiş seçeneği; kayıtlı dosya değişmiyor. |
-| IL-08 | luau runtime/loading.rs + `current_module` | Eski varsayılan modül kaynağı yerine güncel kaynak sessizce çalıştırılır. | En azından Output uyarısı. |
+| IL-08 | luau runtime/loading.rs + `current_module` | Eski varsayılan modül kaynağı yerine güncel kaynak sessizce çalıştırılır. | En azından Output uyarısı. **Düzeltildi.** |
 | IL-09 | gameplay/avatar.rs `primitive` | Blok karakter modeli Rust'ta kurulur. | Düzenlenebilir StarterCharacter modeli olmalı. |
 | IL-10 | gameplay.rs + data/gameplay/bootstrap.luau | Kamera projeksiyon metotları özel başlangıç betiğiyle takılır. | Motor API'sine (prelude) taşı. |
-| IL-11 | runtime play/camera.rs `game_camera` | FOV sınırı Rust'ta sabit. | camera.toml'dan oku. |
-| IL-12 | movement.toml `default_preset` | Varsayılan his Roblox değil (tps_shoulder). | roblox_classic. |
+| IL-11 | runtime play/camera.rs `game_camera` | FOV sınırı Rust'ta sabit. | camera.toml'dan oku. **Düzeltildi.** |
+| IL-12 | movement.toml `default_preset` | Varsayılan his Roblox değil (tps_shoulder). | roblox_classic. **Düzeltildi.** |
 
 İhlal sayılmayanlar: Humanoid durum/hareket hesabı, ClickDetector/ProximityPrompt tetikleme, Starter kaplarının kopyalanması, ayarlanmamış CameraType'ın Custom yapılması (Roblox varsayılanı).
 

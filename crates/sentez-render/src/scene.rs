@@ -1,6 +1,7 @@
 use sentez_dom::DataModel;
 use sentez_types::glam::Vec3;
 use sentez_types::{CFrame, Color3, InstanceId, Vector3};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
@@ -111,20 +112,25 @@ fn draw_part(dm: &DataModel, id: InstanceId) -> Option<DrawPart> {
 }
 
 pub fn extract(dm: &DataModel) -> Scene {
+    extract_with(dm, None)
+}
+
+/// [`extract`] for a project whose meshes live in `assets`.
+pub fn extract_with(dm: &DataModel, assets: Option<&Path>) -> Scene {
     let mut parts = Vec::new();
     let mut proxies = Vec::new();
     let mut skinned = Vec::new();
     let mut surfaces = Vec::new();
     if let Some(ws) = dm.find_service(sentez_types::names::Workspace) {
         for id in dm.descendants(ws) {
-            surfaces.extend(crate::surface::extract(dm, id));
+            surfaces.extend(crate::surface::extract(dm, id, assets));
             if !dm.is_a(id, sentez_types::names::BasePart)
                 || dm.is_a(id, sentez_types::names::Terrain)
             {
                 continue;
             }
-            if sentez_dom::character::skinned_mesh(dm, id) {
-                if let Some(draw) = crate::character::extract(dm, id) {
+            if crate::character::asset_for(dm, id, assets).is_some() {
+                if let Some(draw) = crate::character::extract(dm, id, assets) {
                     if let Some(mut proxy) = draw_part(dm, id) {
                         proxy.transparency = 1.0 - draw.opacity;
                         proxies.push(proxy);
@@ -156,6 +162,7 @@ pub struct Extractor {
     slots: std::collections::HashMap<InstanceId, Slot>,
     recomputed: Vec<InstanceId>,
     all: bool,
+    assets: Option<PathBuf>,
 }
 
 impl Extractor {
@@ -165,7 +172,16 @@ impl Extractor {
         (!self.all).then_some(self.recomputed.as_slice())
     }
 
+    /// Where project meshes live; changing it rebuilds every record.
+    pub fn set_assets(&mut self, assets: Option<PathBuf>) {
+        if self.assets != assets {
+            self.assets = assets;
+            self.revision = None;
+        }
+    }
+
     pub fn extract(&mut self, dm: &DataModel) -> Scene {
+        let assets = self.assets.as_deref();
         let known = self.revision.and_then(|r| dm.changes_since(r));
         self.recomputed.clear();
         match &known {
@@ -191,7 +207,7 @@ impl Extractor {
                     || dm.is_a(id, sentez_types::names::Terrain)
                 {
                     Slot::Skip
-                } else if sentez_dom::character::skinned_mesh(dm, id) {
+                } else if crate::character::asset_for(dm, id, assets).is_some() {
                     Slot::Skinned
                 } else {
                     draw_part(dm, id).map_or(Slot::Skip, Slot::Part)
@@ -200,14 +216,14 @@ impl Extractor {
             match slot {
                 Slot::Part(part) => parts.push(part.clone()),
                 Slot::Skinned => skinned_ids.push(id),
-                Slot::Surface => surfaces.extend(crate::surface::extract(dm, id)),
+                Slot::Surface => surfaces.extend(crate::surface::extract(dm, id, assets)),
                 Slot::Skip => {}
             }
         }
         let (mut proxies, mut skinned) = (Vec::new(), Vec::new());
         for &id in &skinned_ids {
             self.recomputed.push(id);
-            if let Some(draw) = crate::character::extract(dm, id) {
+            if let Some(draw) = crate::character::extract(dm, id, assets) {
                 if let Some(mut proxy) = draw_part(dm, id) {
                     proxy.transparency = 1.0 - draw.opacity;
                     proxies.push(proxy);

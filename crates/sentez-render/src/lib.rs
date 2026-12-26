@@ -41,7 +41,7 @@ pub use character::{
     asset_status as character_asset_status, natural_size as character_natural_size,
 };
 pub use raster::{rasterize, ScreenPoly};
-pub use scene::{extract, DrawPart, Extractor, Scene, Shape};
+pub use scene::{extract, extract_with, DrawPart, Extractor, Scene, Shape};
 pub use style::{style, Style};
 
 pub static BUILTINS: &[(&str, &str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/catalog.rs"));

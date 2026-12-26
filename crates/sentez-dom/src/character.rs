@@ -105,9 +105,6 @@ pub static RIG: LazyLock<Rig> = LazyLock::new(|| {
 pub fn skinned_mesh(dm: &DataModel, id: InstanceId) -> bool {
     dm.is_a(id, n::MeshPart)
         && dm
-            .property(id, n::MeshId)
-            .is_some_and(|v| v.as_str() == Some(RIG.source.as_str()))
-        && dm
             .property(id, n::HasSkinnedMesh)
             .and_then(|v| v.as_bool())
             .unwrap_or_default()
