@@ -92,3 +92,4 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 ## Tur: liste 1-11 (başlangıç 17fc6b3, CI yeşil)
 - 1 bitti: BaseScript.Enabled, kayıtlı Disabled'ın tersi (değer de yanlıştı); test virtual_props. Sırada: 2.
 - 2 kod bitti: $1x grubu, All Scripts aynı eşleştirici, sonuç tıklanınca arama kalıyor, alanlarda F3/Ctrl+F/H; tek undo testli. Sırada: pencere kontrolü.
+- 4 bitti (test): birinci şahısta gövde kameraya dönüyor, eldeki Tool görünür, Decal parçayla gizleniyor. Eski kayıttaki CameraModule için Restore gerekir.

@@ -83,7 +83,10 @@ pub(crate) fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> 
         Some(Variant::Content(v) | Variant::String(v)) if !v.is_empty() => v,
         _ => return None,
     };
-    let alpha = (1.0 - number(dm, id, names::Transparency)).clamp(0.0, 1.0);
+    // A face fades with the part the camera hides.
+    let alpha = ((1.0 - number(dm, id, names::Transparency))
+        * (1.0 - number(dm, host, names::LocalTransparencyModifier)))
+    .clamp(0.0, 1.0);
     if alpha <= 0.0 {
         return None;
     }

@@ -116,3 +116,21 @@ fn locked_first_person_returns_to_limited_classic_zoom() {
     "#,
     );
 }
+
+#[test]
+fn first_person_turns_the_body_and_keeps_scripted_transparency() {
+    let dm =
+        templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
+    g.start();
+    tick(&g, 30);
+    run(&g, "local tool=Instance.new('Tool'); local h=Instance.new('Part'); h.Name='Handle'; h.Parent=tool; tool.Parent=r.Parent; game.Players.LocalPlayer.CameraMode=Enum.CameraMode.LockFirstPerson");
+    tick(&g, 3);
+    g.runtime.viewport(800., 600., 200., 0., 0.).unwrap();
+    tick(&g, 5);
+    run(&g, "local look=c.CFrame.LookVector; local flat=Vector3.new(look.X,0,look.Z).Unit; assert(r.CFrame.LookVector:Dot(flat)>0.99, 'body does not follow'); assert(r.Parent.Tool.Handle.LocalTransparencyModifier==0, 'held tool hidden'); r.LocalTransparencyModifier=0.5");
+    tick(&g, 3);
+    run(&g, "game.Players.LocalPlayer.CameraMode=Enum.CameraMode.Classic; game.Players.LocalPlayer.CameraMinZoomDistance=8");
+    tick(&g, 3);
+    run(&g, "assert(r.LocalTransparencyModifier==0.5, 'script value lost'); assert(r.Parent.Humanoid.AutoRotate, 'rotation not restored')");
+}

@@ -40,7 +40,7 @@ local function start(c,h)
     local finish=uis.InputEnded:Connect(function(item)
         if item.UserInputType==Enum.UserInputType.MouseButton2 then aim(false) end
     end)
-    local locked=false
+    local locked,inFirstPerson=false,false
     local faded={}
     local function fadeCharacter(model, amount)
         for part,entry in pairs(faded) do
@@ -53,7 +53,8 @@ local function start(c,h)
         end
         if not model or amount<=0 then return end
         for _,part in ipairs(model:GetDescendants()) do
-            if part:IsA('BasePart') then
+            -- What the hand holds stays in view in first person.
+            if part:IsA('BasePart') and not part:FindFirstAncestorWhichIsA('Tool') then
                 local current=part.LocalTransparencyModifier
                 local entry=faded[part]
                 if not entry then
@@ -123,6 +124,7 @@ local function start(c,h)
         zoom=math.clamp(zoom,near,math.max(near,far))
         local first=kind=='Custom' and (player.CameraMode==Enum.CameraMode.LockFirstPerson or (not shoulder and zoom<=cfg.first_person_distance))
         capture(custom or first)
+        inFirstPerson=first
         if first then
             local eye=part.Position+V(0,cfg.focus_height,0)
             local back=V(math.sin(yaw)*math.cos(pitch),math.sin(pitch),math.cos(yaw)*math.cos(pitch))
@@ -166,7 +168,7 @@ local function start(c,h)
     end
     local function step(dt)
         update(dt)
-        face(h:GetAttribute(Config.feel.aim_attribute) or h:GetAttribute(Config.feel.strafe_attribute))
+        face(inFirstPerson or h:GetAttribute(Config.feel.aim_attribute) or h:GetAttribute(Config.feel.strafe_attribute))
     end
     step(0)
     local conn=game:GetService('RunService').RenderStepped:Connect(step)
