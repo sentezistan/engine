@@ -12,6 +12,8 @@ mod gui_button;
 const PRIMARY: &str = "MouseButton1";
 const UNKNOWN: &str = "Unknown";
 const END: &str = "End";
+/// `focus_input` in data/config/player/player.toml.
+const FOCUS: &str = "Focus";
 const SHIFT_KEY: &str = "LeftShift";
 
 static KEY_ALIASES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
@@ -31,8 +33,15 @@ fn key_code(key: egui::Key) -> String {
 
 /// End held inputs when a viewport disappears before receiving key-up events.
 pub fn deactivate(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>) {
-    release(ctx, id, runtime, egui::Vec2::ZERO);
-    ctx.data_mut(|d| d.remove::<bool>(id.with("focus_lost")));
+    let lost_id = id.with("focus_lost");
+    if ctx.data(|d| d.get_temp::<bool>(lost_id)).is_none() {
+        release(ctx, id, runtime, egui::Vec2::ZERO);
+    }
+    // A stopped game must not greet the next one with `WindowFocused`.
+    ctx.data_mut(|d| match runtime {
+        Some(_) => d.insert_temp(lost_id, true),
+        None => d.remove::<bool>(lost_id),
+    });
 }
 
 fn release(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>, pt: egui::Vec2) {
@@ -117,7 +126,10 @@ pub fn update_with_tool(
         }
         return screen;
     }
-    ui.data_mut(|d| d.remove::<bool>(lost_id));
+    if ui.data(|d| d.get_temp::<bool>(lost_id)).is_some() {
+        ui.data_mut(|d| d.remove::<bool>(lost_id));
+        send(FOCUS, "", END, 0.);
+    }
     let mut capture = ui
         .data(|d| d.get_temp::<Capture>(resp.id))
         .unwrap_or_default();

@@ -32,11 +32,11 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
     let Some(mouse) = lua.app_data_ref::<Input>().unwrap().mouse.clone() else {
         return Ok(());
     };
-    if kind
-        == config(lua)?
-            .get::<Table>("names")?
-            .get::<String>("blur_input")?
-    {
+    let names = config(lua)?.get::<Table>("names")?;
+    if kind == names.get::<String>("focus_input")? {
+        return fire(lua, &service(lua, "UserInputService")?, "WindowFocused", ());
+    }
+    if kind == names.get::<String>("blur_input")? {
         let held = std::mem::take(&mut lua.app_data_mut::<Input>().unwrap().held);
         reset_delta(lua);
         fire(

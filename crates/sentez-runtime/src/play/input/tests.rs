@@ -233,6 +233,7 @@ fn focus_loss_releases_held_keys_once() {
         local uis=game:GetService("UserInputService")
         uis.InputEnded:Connect(function(i) if i.KeyCode==Enum.KeyCode.W then print("up") end end)
         uis.WindowFocusReleased:Connect(function() print("lost") end)
+        uis.WindowFocused:Connect(function() print("gained") end)
     "#,
             "focus probe",
             None,
@@ -252,4 +253,14 @@ fn focus_loss_releases_held_keys_once() {
         "{lines:?}"
     );
     assert_eq!(lines.iter().filter(|l| *l == "up").count(), 1, "{lines:?}");
+    assert!(!lines.iter().any(|l| l == "gained"), "{lines:?}");
+    for _ in 0..3 {
+        frame(&ctx, &g, 240., None, true);
+    }
+    let lines = logs(&g);
+    assert_eq!(
+        lines.iter().filter(|l| *l == "gained").count(),
+        1,
+        "{lines:?}"
+    );
 }

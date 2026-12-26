@@ -104,3 +104,4 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   TAMAMLANMADI: neden bulunamadı; Windows'ta denenmedi.
 - 2: hata değil: maskesiz, CanvasGroup, iç içe ve ScrollingFrame içi düğme gerçek pencerede `Activated` veriyor (shots/canvasgroup.png); Studio'da GuiInset yok, koordinata 58 eklenmemeli. Sırada: 4.
   TAMAMLANMADI: GUI düğmesine basış UIS.InputBegan'ı (gameProcessed=true) ateşlemiyor.
+- 4 bitti (test): WindowFocused, odak (veya viewport) geri gelince bir kez ateşleniyor. Sırada: 3, 5.
