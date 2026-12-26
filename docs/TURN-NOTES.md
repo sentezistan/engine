@@ -474,3 +474,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   TAMAMLANMADI: Tool tutuş eklemi, otomatik giriş, karakter ve yeniden doğma regresyonlarının çalıştırılması.
 - 4.8 Clippy'nin sabit uzunluklu üçgen dizisi uyarısı için as_chunks kullanıldı.
   4.1–4.5 Studio 320 geçti, 6 mevcut test yok sayıldı. Referans ölçülerinden hesaplanan File tıklaması geçti.
+- 4.8 ControlModule kuşanılan Tool için yapılandırılan girişe, ManualActivationOnly ve odak kaybına bakıyor.
+  Hedefli 14 regresyon geçti. TAMAMLANMADI: Otomatik giriş testi ve tüm çalışma alanı denetimi sürüyor.

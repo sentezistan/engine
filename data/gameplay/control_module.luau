@@ -22,6 +22,26 @@ local function start(p,scripts)
     local names,input,keys=settings.names,settings.input,settings.input.keys
     if scripts:FindFirstChild(names.control_script) then return end
     local cas=game:GetService('ContextActionService')
+    local uis=game:GetService('UserInputService')
+    local activating
+    local function releaseTool()
+        local tool=activating
+        activating=nil
+        if tool and p.Character and tool.Parent==p.Character then tool:Deactivate() end
+    end
+    uis.InputBegan:Connect(function(item,used)
+        if used or not state.enabled or item.UserInputType.Name~=input.tool_input then return end
+        local tool=p.Character and p.Character:FindFirstChildOfClass('Tool')
+        if tool and tool.Enabled and not tool.ManualActivationOnly and not activating then
+            activating=tool
+            tool:Activate()
+        end
+    end)
+    uis.InputEnded:Connect(function(item)
+        if item.UserInputType.Name==input.tool_input then releaseTool() end
+    end)
+    uis.WindowFocusReleased:Connect(releaseTool)
+    p.CharacterRemoving:Connect(releaseTool)
     local held={}
     local active=false
     local function handle(_,state,inputObject)
@@ -68,6 +88,7 @@ local function start(p,scripts)
         cas:BindActionAtPriority(names.movement_action,handle,false,input.action_priority,K[keys.forward],K[keys.left],K[keys.back],K[keys.right],K[keys.jump],K[keys.walk],K[keys.sprint],K[keys.crouch])
     end
     state.unbind=function()
+        releaseTool()
         cas:UnbindAction(names.movement_action)
         table.clear(held)
         active=false

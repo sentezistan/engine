@@ -13,6 +13,7 @@ camera_module = "CameraModule"
 container_class = "StarterPlayerScripts"
 
 [input]
+tool_input = "MouseButton1"
 action_priority = 1000          # priority of the default movement binding
 bind_priority = 2000            # priority ContextActionService:BindAction uses
 dead_zone = 0.001               # smallest camera forward length that still orients movement

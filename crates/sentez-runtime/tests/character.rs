@@ -1010,3 +1010,34 @@ fn pending_respawn_respects_a_departed_player() {
     frames(&g, 15);
     lua(&g, "assert(game.Players.LocalPlayer.Character==_G.before)");
 }
+
+#[test]
+fn default_controls_respect_manual_tool_activation_and_focus_loss() {
+    let g = Game::from_json(&place::to_json(&baseplate()).unwrap()).unwrap();
+    g.start();
+    frames(&g, 3);
+    lua(
+        &g,
+        r#"
+        local p=game.Players.LocalPlayer
+        local t=Instance.new('Tool',p.Backpack)
+        t.RequiresHandle=false
+        p.Character.Humanoid:EquipTool(t)
+        _G.events=''
+        t.Activated:Connect(function() _G.events..='+' end)
+        t.Deactivated:Connect(function() _G.events..='-' end)
+    "#,
+    );
+    let click = |phase| {
+        g.runtime
+            .input("MouseButton1", "Unknown", phase, 0., 0., 0.)
+            .unwrap()
+    };
+    click("Begin");
+    g.runtime.input("Blur", "", "End", 0., 0., 0.).unwrap();
+    click("End");
+    lua(&g,"assert(_G.events=='+-',_G.events);game.Players.LocalPlayer.Character.Tool.ManualActivationOnly=true");
+    click("Begin");
+    click("End");
+    lua(&g, "assert(_G.events=='+-',_G.events)");
+}
