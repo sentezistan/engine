@@ -8,7 +8,7 @@ macro_rules! datatype {
 }
 
 pub static DATATYPES: &[(&str, &[&str])] = &[
-    datatype!(CFrame: LookVector RightVector UpVector ToWorldSpace ToObjectSpace PointToWorldSpace PointToObjectSpace VectorToWorldSpace VectorToObjectSpace Lerp Angles),
+    datatype!(CFrame: LookVector RightVector UpVector ToWorldSpace ToObjectSpace PointToWorldSpace PointToObjectSpace VectorToWorldSpace VectorToObjectSpace Lerp Angles ToOrientation ToEulerAnglesXYZ ToEulerAnglesYXZ fromOrientation fromEulerAnglesXYZ fromEulerAnglesYXZ),
     datatype!(Color3: Lerp ToHex),
     datatype!(Vector3: Cross Lerp Abs Min FuzzyEq),
     datatype!(Ray: Direction),

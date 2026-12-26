@@ -117,7 +117,15 @@ impl UserData for LCFrame {
             sentez_types::names::VectorToObjectSpace,
             |_, t, v: UserDataRef<LVector3>| Ok(LVector3(t.0.inverse().vector_to_world(v.0))),
         );
-        methods.add_method("ToEulerAnglesXYZ", |_, t, ()| Ok(t.0.to_euler_angles_xyz()));
+        for key in [
+            sentez_types::names::ToOrientation,
+            sentez_types::names::ToEulerAnglesYXZ,
+        ] {
+            methods.add_method(key, |_, t, ()| Ok(t.0.to_euler_angles_yxz()));
+        }
+        methods.add_method(sentez_types::names::ToEulerAnglesXYZ, |_, t, ()| {
+            Ok(t.0.to_euler_angles_xyz())
+        });
         methods.add_method(
             sentez_types::names::Lerp,
             |_, t, (g, a): (UserDataRef<LCFrame>, f32)| Ok(t.lerp(&g, a)),
@@ -186,6 +194,11 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     })?;
     t.set(sentez_types::names::Angles, angles.clone())?;
     t.set("fromEulerAnglesXYZ", angles)?;
+    let orientation = lua.create_function(|_, (x, y, z): (f32, f32, f32)| {
+        Ok(LCFrame(CFrame::from_euler_angles_yxz(x, y, z)))
+    })?;
+    t.set("fromOrientation", orientation.clone())?;
+    t.set("fromEulerAnglesYXZ", orientation)?;
     t.set(
         "lookAt",
         lua.create_function(

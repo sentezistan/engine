@@ -460,3 +460,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   4.1–4.5 için Mesa 26.1.6 ile 12 GPU, 10 skin ve 3 performans testi geçti. 10 bin parça eşiği aynı.
 - 4.7 BallSocket salınımı için iki açısal eksen Rapier koni sınırına bağlandı. X ekseni twist ayarları ayrı.
   TAMAMLANMADI: Çapraz salınım ve serbest twist için ball_cone_limits_diagonal_swing_without_locking_twist doğrulaması bekleniyor.
+- 4.8 CFrame XYZ ve YXZ dönüş sıraları, ToOrientation ve eş kurucular. Tekil açılar ve matris çarpımları için Luau testi eklendi.
+  TAMAMLANMADI: Mevcut oyunlarda birleşik açı uyumluluğunun doğrulanması.

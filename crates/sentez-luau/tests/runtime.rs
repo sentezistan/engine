@@ -776,3 +776,28 @@ print(r.Origin,r.Direction)
         assert_eq!(out, ["true 400 300 10", "0, 0, 8 0, 0, -1"], "{mode:?}");
     }
 }
+
+#[test]
+fn cframe_intrinsic_rotation_orders_and_singularities() {
+    let (vm, _) = rt();
+    vm.run_source(
+        r#"
+        for _,x in ipairs({0.3,math.pi/2,-math.pi/2}) do
+            local y,z=-0.7,0.8
+            local a,b,c=CFrame.Angles(x,0,0),CFrame.Angles(0,y,0),CFrame.Angles(0,0,z)
+            local function same(f,g)
+                assert((f.LookVector-g.LookVector).Magnitude<1e-4)
+                assert((f.RightVector-g.RightVector).Magnitude<1e-4)
+            end
+            local xyz,yxz=a*b*c,b*a*c
+            same(xyz,CFrame.Angles(x,y,z))
+            same(xyz,CFrame.fromEulerAnglesXYZ(xyz:ToEulerAnglesXYZ()))
+            same(yxz,CFrame.fromOrientation(yxz:ToOrientation()))
+            same(yxz,CFrame.fromEulerAnglesYXZ(yxz:ToEulerAnglesYXZ()))
+        end
+    "#,
+        "rotations",
+        None,
+    )
+    .unwrap();
+}

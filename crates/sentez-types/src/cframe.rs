@@ -30,9 +30,9 @@ impl CFrame {
         }
     }
 
-    /// `CFrame.Angles(rx, ry, rz)`: Roblox applies rotations in Z * Y * X order (XYZ intrinsic).
+    /// `CFrame.Angles(rx, ry, rz)`: intrinsic XYZ rotations.
     pub fn from_euler_angles_xyz(rx: f32, ry: f32, rz: f32) -> Self {
-        let rotation = Mat3::from_euler(EulerRot::ZYX, rz, ry, rx);
+        let rotation = Mat3::from_euler(EulerRot::XYZ, rx, ry, rz);
         Self {
             position: Vector3::ZERO,
             rotation,
@@ -40,7 +40,18 @@ impl CFrame {
     }
 
     pub fn to_euler_angles_xyz(self) -> (f32, f32, f32) {
-        let (z, y, x) = glam::Quat::from_mat3(&self.rotation).to_euler(EulerRot::ZYX);
+        self.rotation.to_euler(EulerRot::XYZ)
+    }
+
+    pub fn from_euler_angles_yxz(x: f32, y: f32, z: f32) -> Self {
+        Self {
+            rotation: Mat3::from_euler(EulerRot::YXZ, y, x, z),
+            position: Vector3::ZERO,
+        }
+    }
+
+    pub fn to_euler_angles_yxz(self) -> (f32, f32, f32) {
+        let (y, x, z) = self.rotation.to_euler(EulerRot::YXZ);
         (x, y, z)
     }
 
