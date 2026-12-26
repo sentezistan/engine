@@ -39,6 +39,7 @@ impl LuauRuntime {
             physics_step::advance(&self.lua, &self.shared, dt);
         }
         crate::api::animation::step(&self.lua, &self.shared, dt);
+        crate::joints::step(&self.shared);
         fire("Heartbeat", vec![dt]);
         fire("PostSimulation", vec![dt]);
         if self.mode() != RunMode::Server {
@@ -57,6 +58,11 @@ impl LuauRuntime {
             .borrow_mut()
             .clips
             .insert(id.to_owned(), std::sync::Arc::new(clip));
+    }
+
+    /// Supplies the animated frame of bones, so constraints on them can carry parts.
+    pub fn set_bone_pose(&self, pose: crate::joints::BonePose) {
+        self.shared.joints.borrow_mut().set_pose(pose);
     }
 
     /// Delivers pending DOM changes to script signals.

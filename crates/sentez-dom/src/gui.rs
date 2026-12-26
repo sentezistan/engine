@@ -1,6 +1,12 @@
 //! Screen GUI layout: one uncached pass from the DataModel to rectangles in paint order.
 //! Painting and hit testing read the same list.
 
+#[path = "gui_drag.rs"]
+mod drag;
+#[path = "gui_layouts.rs"]
+mod layouts;
+pub use drag::{drag_start, Drag};
+
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Rect, UDim2, Variant, Vector2};
 
@@ -14,6 +20,38 @@ pub struct Element {
     pub radius: [f32; 4],
     /// Set on a `ScrollingFrame`.
     pub scroll: Option<Scroll>,
+    /// Rounded outline of the nearest `CanvasGroup` ancestor, which cuts its descendants.
+    pub mask: Option<Mask>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mask {
+    pub rect: Rect,
+    pub radius: [f32; 4],
+}
+
+impl Mask {
+    /// Whether `point` is inside the rounded outline.
+    pub fn contains(&self, point: Vector2) -> bool {
+        let r = self.rect;
+        if !contains(r, point) {
+            return false;
+        }
+        let corners = [
+            (r.min.x, r.min.y, 1., 1.),
+            (r.max.x, r.min.y, -1., 1.),
+            (r.max.x, r.max.y, -1., -1.),
+            (r.min.x, r.max.y, 1., -1.),
+        ];
+        corners
+            .iter()
+            .zip(self.radius)
+            .all(|(&(x, y, dx, dy), radius)| {
+                let (cx, cy) = (x + dx * radius, y + dy * radius);
+                let (px, py) = ((cx - point.x) * dx, (cy - point.y) * dy);
+                px <= 0. || py <= 0. || px * px + py * py <= radius * radius
+            })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -114,6 +152,9 @@ struct Walk<'a> {
     /// `ZIndexBehavior.Sibling`: `ZIndex` only orders siblings and children stay above parents.
     sibling: bool,
     out: Vec<(i64, Element)>,
+    /// Also lay out invisible objects, which still report their geometry.
+    hidden: bool,
+    mask: Option<Mask>,
 }
 
 impl Walk<'_> {
@@ -121,12 +162,20 @@ impl Walk<'_> {
         let dm = self.dm;
         let mut children = Vec::new();
         collect(dm, parent, names::GuiObject, &mut children);
+        let invisible: Vec<InstanceId> = children
+            .iter()
+            .copied()
+            .filter(|&id| !flag(dm, id, names::Visible))
+            .collect();
         children.retain(|&id| flag(dm, id, names::Visible));
         if self.sibling {
             children.sort_by_key(|&id| integer(dm, id, names::ZIndex));
         }
         let frame = padded(dm, parent, frame);
-        let listed = list(dm, parent, frame, &children, self.preview);
+        let listed = arranged(dm, parent, frame, &children, self.preview);
+        if self.hidden {
+            children.extend(invisible);
+        }
         for id in children {
             let rect = listed
                 .iter()
@@ -141,9 +190,11 @@ impl Walk<'_> {
                 clip,
                 radius: corners(dm, id, rect),
                 scroll,
+                mask: self.mask,
             };
             self.out.push((integer(dm, id, names::ZIndex), element));
-            let inner = if scroll.is_some() || flag(dm, id, names::ClipsDescendants) {
+            let group = dm.is_a(id, names::CanvasGroup);
+            let inner = if group || scroll.is_some() || flag(dm, id, names::ClipsDescendants) {
                 intersect(clip, rect)
             } else {
                 clip
@@ -152,7 +203,15 @@ impl Walk<'_> {
                 let min = Vector2::new(rect.min.x - s.position.x, rect.min.y - s.position.y);
                 Rect::new(min, Vector2::new(min.x + s.canvas.x, min.y + s.canvas.y))
             });
+            let outer = self.mask;
+            if group && element.radius != [0.; 4] {
+                self.mask = Some(Mask {
+                    rect,
+                    radius: element.radius,
+                });
+            }
             self.children(id, content, inner);
+            self.mask = outer;
         }
     }
 
@@ -168,6 +227,8 @@ impl Walk<'_> {
                 dm,
                 sibling: true,
                 out: Vec::new(),
+                hidden: false,
+                mask: None,
             };
             let inner = Rect::new(
                 window.min,
@@ -236,65 +297,21 @@ fn padded(dm: &DataModel, parent: InstanceId, frame: Rect) -> Rect {
     Rect::new(min, Vector2::new(max.x.max(min.x), max.y.max(min.y)))
 }
 
-/// Rectangles the parent's `UIListLayout` gives the visible children; empty without one.
-fn list(
+/// Rectangles the parent's list or grid layout gives the visible children; empty without one.
+fn arranged(
     dm: &DataModel,
     parent: InstanceId,
     frame: Rect,
     children: &[InstanceId],
     preview: Option<Placement>,
 ) -> Vec<(InstanceId, Rect)> {
-    let Some(layout) = dm.find_first_child_of_class(parent, names::UIListLayout) else {
-        return Vec::new();
-    };
-    // Ties keep the tree order, not the painting order.
-    let mut ordered = Vec::new();
-    collect(dm, parent, names::GuiObject, &mut ordered);
-    ordered.retain(|id| children.contains(id));
-    if enum_name(dm, layout, names::SortOrder, "SortOrder") == Some("LayoutOrder") {
-        ordered.sort_by_key(|&id| integer(dm, id, names::LayoutOrder));
+    if let Some(layout) = dm.find_first_child_of_class(parent, names::UIListLayout) {
+        layouts::list(dm, parent, layout, frame, children, preview)
+    } else if let Some(layout) = dm.find_first_child_of_class(parent, names::UIGridLayout) {
+        layouts::grid(dm, parent, layout, frame, children)
     } else {
-        ordered.sort_by_key(|&id| dm.instance(id).map(|i| i.name().to_owned()));
+        Vec::new()
     }
-    let row = enum_name(dm, layout, names::FillDirection, "FillDirection") == Some("Horizontal");
-    let space = extent(frame);
-    let sizes: Vec<Vector2> = ordered
-        .iter()
-        .map(|&id| extent(place(dm, id, frame, preview)))
-        .collect();
-    let main = |v: Vector2| if row { v.x } else { v.y };
-    let gap = udim(dm, layout, names::Padding, main(space));
-    let total: f32 =
-        sizes.iter().map(|&s| main(s)).sum::<f32>() + gap * sizes.len().saturating_sub(1) as f32;
-    let fraction =
-        |property: &str, enumeration: &str| match enum_name(dm, layout, property, enumeration) {
-            Some("Center") => 1. / 2.,
-            Some("Right" | "Bottom") => 1.,
-            _ => 0.,
-        };
-    let across = fraction(names::HorizontalAlignment, "HorizontalAlignment");
-    let down = fraction(names::VerticalAlignment, "VerticalAlignment");
-    let mut cursor = (main(space) - total) * if row { across } else { down };
-    ordered
-        .into_iter()
-        .zip(sizes)
-        .map(|(id, size)| {
-            let min = if row {
-                Vector2::new(
-                    frame.min.x + cursor,
-                    frame.min.y + (space.y - size.y) * down,
-                )
-            } else {
-                Vector2::new(
-                    frame.min.x + (space.x - size.x) * across,
-                    frame.min.y + cursor,
-                )
-            };
-            cursor += main(size) + gap;
-            let max = Vector2::new(min.x + size.x, min.y + size.y);
-            (id, Rect::new(min, max))
-        })
-        .collect()
 }
 
 fn corners(dm: &DataModel, id: InstanceId, rect: Rect) -> [f32; 4] {
@@ -359,6 +376,13 @@ pub fn scroll(dm: &mut DataModel, elements: &[Element], point: Vector2, delta: V
 /// Only changed values are written, so property signals fire on real changes.
 pub fn publish(dm: &mut DataModel, screens: &[InstanceId], elements: &[Element], size: Vector2) {
     let viewport = Rect::new(Vector2::ZERO, size);
+    // Invisible objects report geometry too, so they need their own pass.
+    let all = walk_screens(dm, screens, size, None, true);
+    let elements = if all.len() > elements.len() {
+        &all
+    } else {
+        elements
+    };
     let mut writes = Vec::new();
     for &gui in screens {
         let frame = screen_frame(dm, gui, viewport);
@@ -381,10 +405,15 @@ pub fn publish(dm: &mut DataModel, screens: &[InstanceId], elements: &[Element],
             let at = Vector2::new(rect.min.x, rect.min.y - origin);
             writes.push((id, names::AbsolutePosition, at));
             writes.push((id, names::AbsoluteSize, extent(rect)));
-            if let Some(layout) = dm.find_first_child_of_class(id, names::UIListLayout) {
+            let layout = dm
+                .find_first_child_of_class(id, names::UIListLayout)
+                .or_else(|| dm.find_first_child_of_class(id, names::UIGridLayout));
+            if let Some(layout) = layout {
                 let bounds = owned
                     .iter()
-                    .filter(|(child, _)| dm.parent(*child) == Some(id))
+                    .filter(|(child, _)| {
+                        dm.parent(*child) == Some(id) && flag(dm, *child, names::Visible)
+                    })
                     .map(|(_, r)| *r)
                     .reduce(|a, b| {
                         Rect::new(
@@ -397,6 +426,18 @@ pub fn publish(dm: &mut DataModel, screens: &[InstanceId], elements: &[Element],
                     names::AbsoluteContentSize,
                     bounds.map_or(Vector2::ZERO, extent),
                 ));
+                if dm.is_a(layout, names::UIGridLayout) {
+                    let count = dm
+                        .children(id)
+                        .iter()
+                        .filter(|&&c| dm.is_a(c, names::GuiObject) && flag(dm, c, names::Visible))
+                        .count();
+                    let frame = padded(dm, id, rect);
+                    let (cell, columns, rows) = layouts::grid_shape(dm, layout, frame, count);
+                    writes.push((layout, names::AbsoluteCellSize, cell));
+                    let shape = Vector2::new(columns as f32, rows as f32);
+                    writes.push((layout, names::AbsoluteCellCount, shape));
+                }
             }
         }
     }
@@ -424,6 +465,8 @@ struct Player {
 struct Gui {
     top_inset: f32,
     corner_segments: u16,
+    drag_scroll: f32,
+    layout_slack: f32,
 }
 
 fn settings() -> &'static Player {
@@ -462,11 +505,21 @@ pub fn layout_preview(
     size: Vector2,
     preview: Option<Placement>,
 ) -> Vec<Element> {
+    walk_screens(dm, screens, size, preview, false)
+}
+
+fn walk_screens(
+    dm: &DataModel,
+    screens: &[InstanceId],
+    size: Vector2,
+    preview: Option<Placement>,
+    hidden: bool,
+) -> Vec<Element> {
     let screen = Rect::new(Vector2::ZERO, size);
     let mut screens: Vec<InstanceId> = screens
         .iter()
         .copied()
-        .filter(|&id| flag(dm, id, names::Enabled))
+        .filter(|&id| hidden || flag(dm, id, names::Enabled))
         .collect();
     screens.sort_by_key(|&id| integer(dm, id, names::DisplayOrder));
     let mut out = Vec::new();
@@ -476,6 +529,8 @@ pub fn layout_preview(
             dm,
             sibling: !is_global(dm, gui),
             out: Vec::new(),
+            hidden,
+            mask: None,
         };
         let frame = screen_frame(dm, gui, screen);
         walk.children(gui, frame, frame);
@@ -496,7 +551,11 @@ pub fn hit(elements: &[Element], point: Vector2) -> Option<InstanceId> {
     elements
         .iter()
         .rev()
-        .find(|e| contains(e.rect, point) && contains(e.clip, point))
+        .find(|e| {
+            contains(e.rect, point)
+                && contains(e.clip, point)
+                && e.mask.is_none_or(|m| m.contains(point))
+        })
         .map(|e| e.id)
 }
 

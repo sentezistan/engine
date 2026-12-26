@@ -3,12 +3,29 @@ use egui::{Event, PointerButton, Response, Ui};
 use sentez_dom::gui::{self, Element};
 use sentez_luau::LuauRuntime;
 use sentez_types::{names, InstanceId, Vector2};
+use serde::Deserialize;
 use std::collections::HashSet;
+use std::{collections::HashMap, sync::LazyLock};
 
 const PRIMARY: &str = "MouseButton1";
 const UNKNOWN: &str = "Unknown";
 const END: &str = "End";
 const SHIFT_KEY: &str = "LeftShift";
+
+static KEY_ALIASES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
+    #[derive(Deserialize)]
+    struct File {
+        key_aliases: HashMap<String, String>,
+    }
+    toml::from_str::<File>(include_str!("../../../../data/config/player.toml"))
+        .map(|f| f.key_aliases)
+        .unwrap_or_default()
+});
+
+fn key_code(key: egui::Key) -> String {
+    let name = format!("{key:?}");
+    KEY_ALIASES.get(&name).cloned().unwrap_or(name)
+}
 
 /// End held inputs when a viewport disappears before receiving key-up events.
 pub fn deactivate(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>) {
@@ -18,6 +35,7 @@ pub fn deactivate(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntim
 fn release(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>, pt: egui::Vec2) {
     let released = ctx.data_mut(|d| {
         d.remove::<Capture>(id);
+        d.remove::<gui::Drag>(id.with("scroll_drag"));
         d.get_temp_mut_or_default::<KeyGate<String>>(id.with("key_gate"))
             .reset()
     });
@@ -148,6 +166,44 @@ pub fn update_with_tool(
             true
         }
     });
+    // Dragging a scrolling frame: the press may still be a click until it travels far enough.
+    let drag_id = resp.id.with("scroll_drag");
+    let mut drag: Option<gui::Drag> = ui.data(|d| d.get_temp(drag_id));
+    let (down_now, pressed_at) = ui.input(|i| {
+        (
+            i.pointer.primary_down(),
+            i.events.iter().find_map(|e| match e {
+                Event::PointerButton {
+                    button: PointerButton::Primary,
+                    pressed: true,
+                    pos,
+                    ..
+                } => Some(*pos),
+                _ => None,
+            }),
+        )
+    });
+    if let Some(pos) = pressed_at.filter(|pos| !tool && rect.contains(*pos)) {
+        let local = pos - rect.min;
+        drag = gui::drag_start(
+            &rt.data_model().borrow(),
+            &screen.elements,
+            Vector2::new(local.x, local.y),
+        );
+    }
+    if let Some(active) = drag.as_mut() {
+        let point = Vector2::new(pt.x, pt.y);
+        if active.update(&mut rt.data_model().borrow_mut(), point) {
+            // A scroll is not a click, and must not turn the camera or act in the world.
+            capture.target = None;
+            capture.held = down_now;
+            screen.consumed = true;
+        }
+    }
+    ui.data_mut(|d| match drag.filter(|_| down_now) {
+        Some(drag) => d.insert_temp(drag_id, drag),
+        None => d.remove::<gui::Drag>(drag_id),
+    });
     ui.data_mut(|d| d.insert_temp(resp.id, capture.clone()));
     let look = if screen.consumed {
         egui::Vec2::ZERO
@@ -177,7 +233,7 @@ pub fn update_with_tool(
     let _ = rt.viewport(rect.width(), rect.height(), look.x, look.y, 0.);
     let phase = |down| if down { "Begin" } else { END };
     let (down, pressed, blocked) = ui.input(|i| {
-        let mut down: HashSet<String> = i.keys_down.iter().map(|k| format!("{k:?}")).collect();
+        let mut down: HashSet<String> = i.keys_down.iter().map(|k| key_code(*k)).collect();
         if i.modifiers.shift {
             down.insert(SHIFT_KEY.to_owned());
         }
@@ -190,7 +246,7 @@ pub fn update_with_tool(
                     pressed: true,
                     repeat: false,
                     ..
-                } => Some(format!("{key:?}")),
+                } => Some(key_code(*key)),
                 _ => None,
             })
             .collect();

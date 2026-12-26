@@ -42,6 +42,7 @@ pub struct Shared {
     /// `BasePart:SetNetworkOwner` bookkeeping until real networking exists.
     pub network_owners: RefCell<HashMap<InstanceId, Option<InstanceId>>>,
     pub animation: RefCell<crate::api::animation::AnimationWorld>,
+    pub joints: RefCell<crate::joints::JointWorld>,
     pub meter: Rc<Meter>,
     pub diagnostics: Diagnostics,
     /// Default player scripts the run created because the place held none.
@@ -75,6 +76,7 @@ impl Shared {
             render_steps: RefCell::new(Vec::new()),
             network_owners: RefCell::new(HashMap::new()),
             animation: RefCell::default(),
+            joints: RefCell::default(),
             meter: Meter::new(budget),
             diagnostics: Diagnostics::new(diagnostics),
             defaults_added: RefCell::default(),

@@ -88,6 +88,7 @@ pub(super) fn install(lua: &Lua, native: &Table) -> Result<()> {
                 return Ok(());
             }
             tool.set(n::Parent, &c)?;
+            crate::joints::step(&tool.borrow::<crate::instance::InstanceRef>()?.shared);
             let mouse = player
                 .map(|p| p.call_method::<Option<U>>("GetMouse", ()))
                 .transpose()?

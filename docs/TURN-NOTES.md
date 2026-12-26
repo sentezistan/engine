@@ -486,3 +486,9 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - GUI: ImageLabel/ImageButton (project:// görsel, ScaleType Stretch/Fit/Crop), ScrollingFrame (tekerlek, kırpma, çubuk), UICorner, UIListLayout, UIPadding, AbsolutePosition/Size/ContentSize ortak yerleşimde. X11'de Play: shots/gui-play-x11.png; TextButton tıklaması sayacı artırdı.
   Zemini olmayan denemede sayaç sıfırlanıyordu: karakter boşlukta ölüp ResetOnSpawn GUI'yi yeniliyor (hata değil).
   TAMAMLANMADI: Slice/Tile, liste Wraps/Flex, UIGridLayout, yuvarlak köşeli kırpma, görünmeyen öğelerin Absolute değerleri, sürükleyerek kaydırma.
+
+# Tutuş, GUI ve arayüz turu (başlangıç 272728d)
+- 1 T pozu: tek seferlik iniş/sıçrama klibi bitince yerine geçen olmadan sönüyor, bağlama pozu görünüyordu; Animate klip bitmeden devrediyor, ilk karışım solmadan başlıyor. Test `runtime/tests/grip.rs`. Eski kayıtlı Animate kaynakları Restore ile güncellenir.
+- 2 Tool: `RightGrip` (iskelette RigidConstraint, parça elde Weld), Grip*, bırakma/ölüm temizliği, 1-9 ve Backspace (ControlModule). Kemik üzerindeki RigidConstraint Tool'suz da çalışır (`luau/src/joints.rs`).
+- 3 GUI: Slice/Tile, Wraps/Flex, UIGridLayout, CanvasGroup yuvarlak kırpma, görünmeyenlerin Absolute değerleri, sürükleyerek kaydırma.
+  TAMAMLANMADI: CanvasGroup metni yalnız dikdörtgen kırpar; iç içe maskede yalnız en yakını.

@@ -24,6 +24,7 @@ local function start(p,scripts)
     local cas=game:GetService('ContextActionService')
     local uis=game:GetService('UserInputService')
     local activating
+    local state_order={}
     local function releaseTool()
         local tool=activating
         activating=nil
@@ -42,6 +43,37 @@ local function start(p,scripts)
     end)
     uis.WindowFocusReleased:Connect(releaseTool)
     p.CharacterRemoving:Connect(releaseTool)
+    local function toolInput(name,state,item)
+        if state~=Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
+        local character=p.Character
+        local humanoid=character and character:FindFirstChildOfClass('Humanoid')
+        if not humanoid or humanoid.Health<=0 then return Enum.ContextActionResult.Pass end
+        local tool=character:FindFirstChildOfClass('Tool')
+        if item.KeyCode.Name==keys.drop then
+            if not tool or not tool.CanBeDropped then return Enum.ContextActionResult.Pass end
+            releaseTool()
+            local handle=tool:FindFirstChild(names.tool_handle)
+            tool.Parent=workspace
+            local root=character.PrimaryPart
+            if handle and root then handle.CFrame=root.CFrame*CFrame.new(0,0,-input.drop_distance) end
+            return Enum.ContextActionResult.Sink
+        end
+        local slot=table.find(input.tool_slots,item.KeyCode.Name)
+        local backpack=p:FindFirstChildOfClass('Backpack')
+        if not slot or not backpack then return Enum.ContextActionResult.Pass end
+        -- Slots follow the order tools first appear, so equipping does not renumber them.
+        for _,child in {tool,table.unpack(backpack:GetChildren())} do
+            if child and child:IsA('Tool') and not table.find(state_order,child) then table.insert(state_order,child) end
+        end
+        for i=#state_order,1,-1 do
+            local owned=state_order[i]
+            if owned.Parent~=backpack and owned.Parent~=character then table.remove(state_order,i) end
+        end
+        local wanted=state_order[slot]
+        if not wanted then return Enum.ContextActionResult.Pass end
+        if wanted==tool then humanoid:UnequipTools() else humanoid:EquipTool(wanted) end
+        return Enum.ContextActionResult.Sink
+    end
     local held={}
     local active=false
     local function handle(_,state,inputObject)
@@ -85,11 +117,17 @@ local function start(p,scripts)
         end
     end
     state.bind=function()
+        if input.tool_slots and keys.drop then
+            local bound={K[keys.drop]}
+            for _,key in input.tool_slots do table.insert(bound,K[key]) end
+            cas:BindActionAtPriority(names.tool_action,toolInput,false,input.action_priority,table.unpack(bound))
+        end
         cas:BindActionAtPriority(names.movement_action,handle,false,input.action_priority,K[keys.forward],K[keys.left],K[keys.back],K[keys.right],K[keys.jump],K[keys.walk],K[keys.sprint],K[keys.crouch])
     end
     state.unbind=function()
         releaseTool()
         cas:UnbindAction(names.movement_action)
+        if names.tool_action then cas:UnbindAction(names.tool_action) end
         table.clear(held)
         active=false
         state.moveVector=Vector3.new()

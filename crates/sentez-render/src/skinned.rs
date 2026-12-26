@@ -134,6 +134,11 @@ impl SkinnedAsset {
             .collect()
     }
 
+    /// Model-space matrix of one node for the given locals.
+    pub fn node_world(&self, node: usize, locals: &[Trs]) -> Mat4 {
+        self.world_of(node, locals, &mut vec![None; self.parents.len()])
+    }
+
     fn world_of(&self, node: usize, locals: &[Trs], memo: &mut [Option<Mat4>]) -> Mat4 {
         if let Some(m) = memo[node] {
             return m;

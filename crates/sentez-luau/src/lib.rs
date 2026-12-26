@@ -23,6 +23,7 @@ mod feel;
 mod gameplay;
 mod globals;
 mod instance;
+pub mod joints;
 mod log;
 mod number_format;
 mod physics_step;

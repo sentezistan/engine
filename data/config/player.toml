@@ -4,6 +4,7 @@
 tool_handle = "Handle"
 player = "Player1"
 movement_action = "SentezMovement"
+tool_action = "SentezTools"
 control_script = "ControlScript"
 locomotion_attribute = "LocomotionState"
 blur_input = "Blur"
@@ -13,11 +14,15 @@ camera_module = "CameraModule"
 container_class = "StarterPlayerScripts"
 
 [gui]
+layout_slack = 0.5      # pixels a wrapped line or grid row may overflow by rounding
+drag_scroll = 8.0       # pixels a press must travel before it scrolls the content under it
 top_inset = 58.0
 corner_segments = 8
 
 [input]
 tool_input = "MouseButton1"
+tool_slots = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"]
+drop_distance = 4.0              # studs in front of the character a dropped tool lands
 action_priority = 1000          # priority of the default movement binding
 bind_priority = 2000            # priority ContextActionService:BindAction uses
 dead_zone = 0.001               # smallest camera forward length that still orients movement
@@ -25,6 +30,7 @@ mouse_ray_length = 1000.0
 mouse_button_prefix_length = 6  # "Mouse" + name: strips the device prefix to get the button name
 
 [input.keys]
+drop = "Backspace"
 forward = "W"
 left = "A"
 back = "S"
@@ -38,6 +44,37 @@ crouch = "C"
 lift = 3.0                      # added to the spawn part's half height
 default_height = 10.0           # spawn height when the place has no SpawnLocation
 forward_epsilon = 0.001
+
+# Host key names that differ from Enum.KeyCode.
+[key_aliases]
+Num0 = "Zero"
+Num1 = "One"
+Num2 = "Two"
+Num3 = "Three"
+Num4 = "Four"
+Num5 = "Five"
+Num6 = "Six"
+Num7 = "Seven"
+Num8 = "Eight"
+Num9 = "Nine"
+Enter = "Return"
+ArrowUp = "Up"
+ArrowDown = "Down"
+ArrowLeft = "Left"
+ArrowRight = "Right"
+
+# How a character holds a Tool: a Weld in the first hand part found, otherwise a RigidConstraint
+# on the hand bone. An Attachment with this name in the hand overrides the offsets.
+[grip]
+joint = "RightGrip"
+attachment = "RightGripAttachment"
+handle = "Handle"
+hand_bone = "hand_r"
+hand_parts = ["RightHand", "Right Arm"]
+bone_position = [0.0, 0.35, 0.0]
+bone_degrees = [0.0, 0.0, 0.0]
+part_position = [0.0, -1.0, 0.0]
+part_degrees = [-90.0, 0.0, 0.0]
 
 [messages]
 invalid_character = "StarterPlayer.StarterCharacter must be an archivable Model with an archivable Humanoid and root part."

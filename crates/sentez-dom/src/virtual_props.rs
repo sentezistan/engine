@@ -40,7 +40,36 @@ fn current_camera(dm: &DataModel, id: InstanceId) -> Option<Variant> {
     ))
 }
 
+/// Column of `Tool.Grip` behind each legacy vector property (`None` is the position);
+/// forward is the negated back axis.
+fn grip_axis(name: &str) -> Option<(Option<usize>, f32)> {
+    Some(match name {
+        sentez_types::names::GripRight => (Some(0), 1.0),
+        sentez_types::names::GripUp => (Some(1), 1.0),
+        sentez_types::names::GripForward => (Some(2), -1.0),
+        sentez_types::names::GripPos => (None, 1.0),
+        _ => return None,
+    })
+}
+
+fn grip_of(dm: &DataModel, id: InstanceId) -> CFrame {
+    dm.property(id, sentez_types::names::Grip)
+        .and_then(|v| v.as_cframe())
+        .unwrap_or_default()
+}
+
 pub fn get(dm: &DataModel, id: InstanceId, name: &str) -> Option<Variant> {
+    if let Some((axis, sign)) = grip_axis(name) {
+        if !dm.is_a(id, sentez_types::names::Tool) {
+            return None;
+        }
+        let cf = grip_of(dm, id);
+        let v = match axis {
+            Some(axis) => Vector3::from_glam(cf.rotation.col(axis) * sign),
+            None => cf.position,
+        };
+        return Some(Variant::Vector3(v));
+    }
     if name == sentez_types::names::CurrentCamera && dm.is_a(id, sentez_types::names::Workspace) {
         return current_camera(dm, id);
     }
@@ -68,6 +97,18 @@ pub fn translate_set(
     name: &str,
     value: &Variant,
 ) -> Option<(&'static str, Variant)> {
+    if let Some((axis, sign)) = grip_axis(name) {
+        if !dm.is_a(id, sentez_types::names::Tool) {
+            return None;
+        }
+        let v = value.as_vector3()?;
+        let mut cf = grip_of(dm, id);
+        match axis {
+            Some(axis) => *cf.rotation.col_mut(axis) = v.to_glam() * sign,
+            None => cf.position = v,
+        }
+        return Some((sentez_types::names::Grip, Variant::CFrame(cf)));
+    }
     if !matches!(
         name,
         sentez_types::names::Position

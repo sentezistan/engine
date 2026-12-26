@@ -38,7 +38,7 @@ pub mod surface;
 
 pub use camera::Camera;
 pub use character::{
-    asset_status as character_asset_status, natural_size as character_natural_size,
+    asset_status as character_asset_status, bone_world, natural_size as character_natural_size,
 };
 pub use raster::{rasterize, ScreenPoly};
 pub use scene::{extract, extract_with, DrawPart, Extractor, Scene, Shape};

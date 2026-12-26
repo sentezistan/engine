@@ -9,6 +9,13 @@ use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
 
+/// Lets joints follow the animated bones of skinned meshes, resolved as the renderer poses them.
+pub fn install_bone_pose(runtime: &LuauRuntime, assets: Option<std::path::PathBuf>) {
+    runtime.set_bone_pose(Box::new(move |dm, bone| {
+        sentez_render::bone_world(dm, bone, assets.as_deref())
+    }));
+}
+
 pub struct Game {
     pub dm: Rc<RefCell<DataModel>>,
     pub runtime: LuauRuntime,
@@ -24,6 +31,7 @@ impl Game {
         let log = OutputLog::default();
         let runtime =
             LuauRuntime::new(dm.clone(), log.clone(), RunMode::Play).map_err(|e| e.to_string())?;
+        install_bone_pose(&runtime, None);
         Ok(Self {
             dm,
             runtime,

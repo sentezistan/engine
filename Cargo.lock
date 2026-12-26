@@ -3320,6 +3320,8 @@ dependencies = [
  "sentez-reflection",
  "sentez-render",
  "sentez-types",
+ "serde",
+ "toml",
 ]
 
 [[package]]

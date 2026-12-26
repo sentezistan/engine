@@ -130,7 +130,127 @@ fn rounded(rect: Rect, radius: [f32; 4]) -> Vec<egui::Pos2> {
     points
 }
 
-fn image(painter: &Painter, dm: &DataModel, e: &Element, bounds: Rect) {
+#[derive(Clone, Copy)]
+struct Corner {
+    pos: egui::Pos2,
+    at: egui::Pos2,
+}
+
+/// Cuts a convex polygon by a convex clockwise outline, carrying texture coordinates along.
+fn cut(mut polygon: Vec<Corner>, outline: &[egui::Pos2]) -> Vec<Corner> {
+    for (i, &a) in outline.iter().enumerate() {
+        let edge = outline[(i + 1) % outline.len()] - a;
+        if edge.length_sq() == 0. {
+            continue;
+        }
+        let side = |p: egui::Pos2| edge.x * (p.y - a.y) - edge.y * (p.x - a.x);
+        let mut kept = Vec::with_capacity(polygon.len() + 1);
+        for (k, &current) in polygon.iter().enumerate() {
+            let next = polygon[(k + 1) % polygon.len()];
+            let (d0, d1) = (side(current.pos), side(next.pos));
+            if d0 >= 0. {
+                kept.push(current);
+            }
+            if (d0 >= 0.) != (d1 >= 0.) {
+                let t = d0 / (d0 - d1);
+                kept.push(Corner {
+                    pos: current.pos + (next.pos - current.pos) * t,
+                    at: current.at + (next.at - current.at) * t,
+                });
+            }
+        }
+        polygon = kept;
+    }
+    polygon
+}
+
+fn quad(target: Rect, source: Rect) -> Vec<Corner> {
+    [
+        (target.left_top(), source.left_top()),
+        (target.right_top(), source.right_top()),
+        (target.right_bottom(), source.right_bottom()),
+        (target.left_bottom(), source.left_bottom()),
+    ]
+    .map(|(pos, at)| Corner { pos, at })
+    .to_vec()
+}
+
+/// The pieces of a `ScaleType.Slice` image: fixed corners, stretched edges and centre.
+fn sliced(bounds: Rect, source: Rect, center: Rect, scale: f32) -> Vec<(Rect, Rect)> {
+    let near = (center.min - egui::Pos2::ZERO).max(egui::Vec2::ZERO);
+    let far = (source.size() - center.max.to_vec2()).max(egui::Vec2::ZERO);
+    // Borders that do not fit shrink together so they never overlap.
+    let total = (near + far) * scale;
+    let fit = (bounds.width() / total.x)
+        .min(bounds.height() / total.y)
+        .min(1.);
+    let scale = scale * if fit.is_finite() { fit } else { 1. };
+    let xs = [
+        bounds.left(),
+        bounds.left() + near.x * scale,
+        bounds.right() - far.x * scale,
+        bounds.right(),
+    ];
+    let ys = [
+        bounds.top(),
+        bounds.top() + near.y * scale,
+        bounds.bottom() - far.y * scale,
+        bounds.bottom(),
+    ];
+    let us = [
+        source.left(),
+        source.left() + near.x,
+        source.right() - far.x,
+        source.right(),
+    ];
+    let vs = [
+        source.top(),
+        source.top() + near.y,
+        source.bottom() - far.y,
+        source.bottom(),
+    ];
+    let mut pieces = Vec::new();
+    for y in 0..3 {
+        for x in 0..3 {
+            let target =
+                Rect::from_min_max(egui::pos2(xs[x], ys[y]), egui::pos2(xs[x + 1], ys[y + 1]));
+            let from =
+                Rect::from_min_max(egui::pos2(us[x], vs[y]), egui::pos2(us[x + 1], vs[y + 1]));
+            if target.is_positive() {
+                pieces.push((target, from));
+            }
+        }
+    }
+    pieces
+}
+
+/// Repeats `source` in `tile` sized steps over `bounds`; only tiles inside `visible` are built.
+fn tiled(bounds: Rect, source: Rect, tile: egui::Vec2, visible: Rect) -> Vec<(Rect, Rect)> {
+    let mut pieces = Vec::new();
+    if tile.x < 1. || tile.y < 1. {
+        return pieces;
+    }
+    let shown = bounds.intersect(visible);
+    if !shown.is_positive() {
+        return pieces;
+    }
+    let first = ((shown.min - bounds.min) / tile).floor();
+    let last = ((shown.max - bounds.min) / tile).ceil();
+    for row in first.y as u32..last.y as u32 {
+        for column in first.x as u32..last.x as u32 {
+            let min = bounds.min + tile * egui::vec2(column as f32, row as f32);
+            let whole = Rect::from_min_size(min, tile);
+            let target = whole.intersect(bounds);
+            if target.is_positive() {
+                let part = source.size() * (target.size() / tile);
+                pieces.push((target, Rect::from_min_size(source.min, part)));
+            }
+        }
+    }
+    pieces
+}
+
+fn image(painter: &Painter, dm: &DataModel, e: &Element, bounds: Rect, mask: &[egui::Pos2]) {
     let Some(Variant::Content(id) | Variant::String(id)) = dm.property(e.id, names::Image) else {
         return;
     };
@@ -159,27 +279,63 @@ fn image(painter: &Painter, dm: &DataModel, e: &Element, bounds: Rect) {
         .map(|item| item.name.as_str());
     let ratio = bounds.size() / source.size();
     let mut target = bounds;
-    match scale_type {
-        Some("Fit") => {
-            target = Rect::from_center_size(bounds.center(), source.size() * ratio.min_elem());
+    let pieces = match scale_type {
+        Some("Slice") => {
+            let center = match dm.property(e.id, names::SliceCenter) {
+                Some(Variant::Rect(r)) => {
+                    Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y))
+                }
+                _ => Rect::ZERO,
+            };
+            let scale = dm
+                .property(e.id, names::SliceScale)
+                .and_then(|v| v.as_f64())
+                .unwrap_or_default() as f32;
+            sliced(bounds, source, center, scale.max(0.))
         }
-        Some("Crop") => {
-            source = Rect::from_center_size(source.center(), bounds.size() / ratio.max_elem());
+        Some("Tile") => {
+            let tile = match dm.property(e.id, names::TileSize) {
+                Some(Variant::UDim2(v)) => v.resolve(Vector2::new(bounds.width(), bounds.height())),
+                _ => Vector2::new(bounds.width(), bounds.height()),
+            };
+            tiled(
+                bounds,
+                source,
+                egui::vec2(tile.x, tile.y),
+                painter.clip_rect(),
+            )
         }
-        _ => {}
-    }
-    let mut mesh = egui::Mesh::with_texture(texture.id());
+        other => {
+            if other == Some("Fit") {
+                target = Rect::from_center_size(bounds.center(), source.size() * ratio.min_elem());
+            } else if other == Some("Crop") {
+                source = Rect::from_center_size(source.center(), bounds.size() / ratio.max_elem());
+            }
+            vec![(target, source)]
+        }
+    };
     let radius = if target == bounds { e.radius } else { [0.; 4] };
-    for pos in rounded(target, radius) {
-        let at = source.min + (pos - target.min) / target.size() * source.size();
-        mesh.vertices.push(egui::epaint::Vertex {
-            pos,
-            uv: (at.to_vec2() / pixels).to_pos2(),
-            color: tint,
-        });
-    }
-    for i in 2..mesh.vertices.len() as u32 {
-        mesh.indices.extend([0, i - 1, i]);
+    let outline = (radius != [0.; 4]).then(|| rounded(target, radius));
+    let mut mesh = egui::Mesh::with_texture(texture.id());
+    for (to, from) in pieces {
+        let mut polygon = quad(to, from);
+        if let Some(outline) = &outline {
+            polygon = cut(polygon, outline);
+        }
+        if !mask.is_empty() {
+            polygon = cut(polygon, mask);
+        }
+        let first = mesh.vertices.len() as u32;
+        for c in &polygon {
+            mesh.vertices.push(egui::epaint::Vertex {
+                pos: c.pos,
+                uv: (c.at.to_vec2() / pixels).to_pos2(),
+                color: tint,
+            });
+        }
+        for i in 2..polygon.len() as u32 {
+            mesh.indices.extend([first, first + i - 1, first + i]);
+        }
     }
     painter.add(egui::Shape::mesh(mesh));
 }
@@ -236,8 +392,21 @@ fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
         names::BackgroundColor3,
         names::BackgroundTransparency,
     );
+    let mask = e
+        .mask
+        .map(|m| rounded(screen(m.rect), m.radius))
+        .unwrap_or_default();
     if bounds.is_positive() && fill != Color32::TRANSPARENT {
-        if e.radius == [0.; 4] {
+        if !mask.is_empty() {
+            let outline = rounded(bounds, e.radius);
+            let polygon = outline.iter().map(|&pos| Corner { pos, at: pos }).collect();
+            let points = cut(polygon, &mask).iter().map(|c| c.pos).collect();
+            painter.add(egui::Shape::convex_polygon(
+                points,
+                fill,
+                egui::Stroke::NONE,
+            ));
+        } else if e.radius == [0.; 4] {
             painter.rect_filled(bounds, 0.0, fill);
         } else {
             let outline = rounded(bounds, e.radius);
@@ -249,7 +418,7 @@ fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
         }
     }
     if dm.is_a(e.id, names::ImageLabel) || dm.is_a(e.id, names::ImageButton) {
-        image(&painter, dm, e, bounds);
+        image(&painter, dm, e, bounds, &mask);
     }
     if label {
         text(&painter, dm, e.id, bounds);
