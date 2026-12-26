@@ -5,6 +5,7 @@
 //! undoable change goes through [`DataModel::begin_recording`] / [`History`].
 
 pub mod block_character;
+mod brick_color;
 pub mod character;
 mod coerce;
 mod datamodel;
@@ -16,6 +17,7 @@ mod instance;
 pub mod mesh_part;
 mod services;
 pub mod starters;
+pub use brick_color::{palette as brick_palette, BrickColorChoice};
 mod virtual_props;
 
 pub use datamodel::{Changes, DataModel};

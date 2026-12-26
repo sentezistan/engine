@@ -11,7 +11,7 @@ pub fn brick_color_editor(
     mixed: bool,
     enabled: bool,
 ) -> Option<i64> {
-    let palette = &config::property_editors().brick_color;
+    let palette = sentez_dom::brick_palette();
     let selected = palette.iter().position(|c| c.number == current);
     let names: Vec<String> = palette
         .iter()
@@ -33,7 +33,8 @@ pub fn brick_color_editor(
         Vec2::splat(side),
     );
     let color = selected.map_or(rgb(config::theme().colors.panel_alt), |i| {
-        rgb(palette[i].rgb)
+        let (r, g, b) = palette[i].rgb;
+        egui::Color32::from_rgb(r, g, b)
     });
     ui.painter().rect_filled(swatch, 1.0, color);
     ui.painter().rect_stroke(

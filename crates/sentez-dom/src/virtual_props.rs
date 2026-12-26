@@ -58,7 +58,16 @@ fn grip_of(dm: &DataModel, id: InstanceId) -> CFrame {
         .unwrap_or_default()
 }
 
+/// `BrickColor` is only a palette view of a part's `Color`.
+fn is_brick_color(dm: &DataModel, id: InstanceId, name: &str) -> bool {
+    name == sentez_types::names::BrickColor && dm.is_a(id, sentez_types::names::BasePart)
+}
+
 pub fn get(dm: &DataModel, id: InstanceId, name: &str) -> Option<Variant> {
+    if is_brick_color(dm, id, name) {
+        let color = dm.property(id, sentez_types::names::Color)?.as_color3()?;
+        return crate::brick_color::nearest(color).map(Variant::Int);
+    }
     if let Some((axis, sign)) = grip_axis(name) {
         if !dm.is_a(id, sentez_types::names::Tool) {
             return None;
@@ -97,6 +106,14 @@ pub fn translate_set(
     name: &str,
     value: &Variant,
 ) -> Option<(&'static str, Variant)> {
+    if is_brick_color(dm, id, name) {
+        let number = match value {
+            Variant::Int(n) => *n,
+            _ => return None,
+        };
+        let color = crate::brick_color::color(number)?;
+        return Some((sentez_types::names::Color, Variant::Color3(color)));
+    }
     if let Some((axis, sign)) = grip_axis(name) {
         if !dm.is_a(id, sentez_types::names::Tool) {
             return None;

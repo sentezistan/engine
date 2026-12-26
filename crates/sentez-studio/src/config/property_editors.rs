@@ -7,16 +7,8 @@ pub struct FontChoice {
 }
 
 #[derive(Deserialize)]
-pub struct BrickColorChoice {
-    pub name: String,
-    pub number: i64,
-    pub rgb: crate::config::Rgb,
-}
-
-#[derive(Deserialize)]
 pub struct PropertyEditors {
     pub font: Vec<FontChoice>,
-    pub brick_color: Vec<BrickColorChoice>,
 }
 
 embedded_toml!(
@@ -33,11 +25,12 @@ mod tests {
     #[test]
     fn palette_numbers_and_font_values_are_unique() {
         let config = property_editors();
-        let numbers: HashSet<i64> = config.brick_color.iter().map(|c| c.number).collect();
+        let palette = sentez_dom::brick_palette();
+        let numbers: HashSet<i64> = palette.iter().map(|c| c.number).collect();
         let fonts: HashSet<&str> = config.font.iter().map(|f| f.value.as_str()).collect();
-        assert_eq!(numbers.len(), config.brick_color.len());
+        assert_eq!(numbers.len(), palette.len());
         assert_eq!(fonts.len(), config.font.len());
-        assert!(config.brick_color.len() >= 64);
+        assert!(palette.len() >= 64);
         assert!(config.font.len() >= 16);
     }
 }
