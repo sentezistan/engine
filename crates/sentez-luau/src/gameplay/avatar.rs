@@ -181,7 +181,9 @@ pub(super) fn spawn(lua: &Lua, cf: CFrame) -> Result<Option<(U, U)>> {
         if root.call_method::<bool>("IsA", "BasePart")?
             && root.call_method::<bool>("IsDescendantOf", &c)?
         {
-            c.set("PrimaryPart", root)?;
+            if c.get::<Option<U>>("PrimaryPart")?.is_none() {
+                c.set("PrimaryPart", root)?;
+            }
             c.call_method::<()>("PivotTo", LCFrame(cf))?;
             return Ok(Some((c, h)));
         }
