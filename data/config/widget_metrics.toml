@@ -24,12 +24,12 @@ disabled_opacity = 0.35
 icon_inset_x = 6.0
 icon_inset_y = 4.0
 menu_row_height = 22.0
-menu_label_x = 26.0
+menu_label_x = 24.0
 menu_shortcut_gap = 28.0
 menu_dim_opacity = 0.8
 menu_icon_x = 12.0
 menu_icon_side = 14.0
-menu_end_padding = 14.0
+menu_end_padding = 16.0
 # Right-click menus: content-sized, at least popup_min_width wide.
 popup_min_width = 200.0
 popup_margin = 6.0

@@ -1,7 +1,7 @@
 use super::ActionStateFn;
 use crate::config::{self, MenuItem};
 use crate::ui::{icons, rgb};
-use egui::{Align2, FontId, RichText, Sense, Ui};
+use egui::{Align2, FontId, Sense, Ui};
 
 #[derive(Clone, Copy)]
 pub struct RowStyle {
@@ -104,18 +104,22 @@ pub fn min_menu_width(label_width: f32, shortcut_width: f32) -> f32 {
     )
 }
 
-pub fn menu_bar(ui: &mut Ui, state: ActionStateFn, title: &str) -> Option<String> {
+/// The menus, left to right. Returns the chosen action and where the last menu ends.
+pub fn menu_bar(ui: &mut Ui, state: ActionStateFn) -> (Option<String>, f32) {
     let mut action = None;
-    let c = &config::theme().colors;
+    let w = crate::config::window();
+    let mut end = ui.cursor().left();
     egui::menu::bar(ui, |ui| {
+        ui.spacing_mut().interact_size.y = w.menu_height;
+        ui.spacing_mut().button_padding.x = w.menu_padding;
+        ui.set_min_height(w.menu_height);
         for menu in &config::menus().menu {
-            ui.menu_button(&menu.name, |ui| items(ui, &menu.item, state, &mut action));
+            let response =
+                ui.menu_button(&menu.name, |ui| items(ui, &menu.item, state, &mut action));
+            end = response.response.rect.right();
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(RichText::new(title).color(rgb(c.text_dim)));
-        });
     });
-    action
+    (action, end)
 }
 
 fn items(ui: &mut Ui, list: &[MenuItem], state: ActionStateFn, out: &mut Option<String>) {
@@ -129,7 +133,7 @@ fn items(ui: &mut Ui, list: &[MenuItem], state: ActionStateFn, out: &mut Option<
         .filter_map(|i| i.shortcut.as_deref())
         .map(|s| text_width(ui, s))
         .fold(0.0, f32::max);
-    ui.set_min_width(min_menu_width(label_w, shortcut_w));
+    ui.set_width(min_menu_width(label_w, shortcut_w));
     let style = RowStyle {
         label_width: label_w,
     };
@@ -184,7 +188,7 @@ mod tests {
 
     #[test]
     fn menu_width_accounts_for_shortcuts_and_studio_minimum() {
-        assert!(min_menu_width(100.0, 50.0) >= 233.0);
+        assert!(min_menu_width(10.0, 5.0) >= crate::config::theme().metrics.menu_min_width);
         assert!(min_menu_width(500.0, 50.0) > 500.0);
     }
 }

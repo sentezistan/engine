@@ -28,6 +28,7 @@ mod swatch;
 mod tabs;
 mod tree_drag;
 mod tree_row;
+mod window_controls;
 pub use logo::logo;
 
 use crate::actions::ActionState;
@@ -61,3 +62,4 @@ pub use swatch::swatch_picker;
 pub use tabs::ribbon_tabs;
 pub use tree_drag::{drag_label, drop_marker, zone, Zone};
 pub use tree_row::{tree_row, TreeRowSpec};
+pub use window_controls::{window_buttons, window_buttons_width, window_drag_area, window_resize};

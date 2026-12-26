@@ -6,7 +6,7 @@ use crate::dock::{self, DockCommand, DockTab, LayoutSaver, Viewer};
 use crate::panels::Panels;
 use crate::session::EditorSession;
 use crate::settings::RenderSettings;
-use crate::ui::widgets::{status_bar, StatusBarState};
+use crate::ui::widgets::{status_bar, window_resize, StatusBarState};
 use crate::ui::{dock_style, rgb};
 use crate::ui_state::UiState;
 use crate::viewport::Viewport;
@@ -25,6 +25,7 @@ pub struct StudioApp {
     pub(crate) dock: DockState<DockTab>,
     pub(crate) layout_saver: LayoutSaver,
     caption: String,
+    custom_frame: bool,
     persist_layout: bool,
     pub(crate) ui_state: UiState,
     pub(crate) dialog: Option<Dialog>,
@@ -64,6 +65,7 @@ impl StudioApp {
         viewport.perf.show = prefs.stats;
         let mut commands = crate::command_bar::CommandBar::default();
         commands.open = prefs.commands;
+        let custom_frame = prefs.custom_frame();
         Self {
             commands,
             prefs,
@@ -75,6 +77,7 @@ impl StudioApp {
             dock: dock::default_state(),
             layout_saver: LayoutSaver::default(),
             caption: String::new(),
+            custom_frame,
             persist_layout: false,
             ui_state: UiState::default(),
             dialog: None,
@@ -129,7 +132,14 @@ impl StudioApp {
         crate::ui::begin_frame(ctx);
         let playing = self.session.is_playing();
         self.viewport.controls.seen = false;
+        if self.custom_frame != self.prefs.custom_frame() {
+            self.custom_frame = !self.custom_frame;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(!self.custom_frame));
+        }
         self.editor_frame(ctx);
+        if self.custom_frame {
+            window_resize(ctx);
+        }
         if !self.frozen {
             if let Some(delay) = self.session.autosave_due(std::time::Instant::now()) {
                 ctx.request_repaint_after(delay);
@@ -145,6 +155,14 @@ impl StudioApp {
 
     fn editor_frame(&mut self, ctx: &egui::Context) {
         self.close_guard(ctx);
+        if self.picker.home {
+            chrome::title_bar(
+                ctx,
+                None,
+                &crate::config::editor_defaults().window_title,
+                self.custom_frame,
+            );
+        }
         if self.session.recovery_prompt(ctx) {
             return;
         }
@@ -234,26 +252,24 @@ impl StudioApp {
         let (c, m) = (&t.colors, &t.metrics);
         let margin = |v: [f32; 2]| Margin::symmetric(v[0], v[1]);
         let title = self.session.title();
-        if self.persist_layout {
-            let caption = format!(
-                "{title} — {}",
+        if self.persist_layout && self.caption != title {
+            self.caption.clone_from(&title);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!(
+                "{title} - {}",
                 crate::config::editor_defaults().window_title
-            );
-            if self.caption != caption {
-                self.caption.clone_from(&caption);
-                ctx.send_viewport_cmd(egui::ViewportCommand::Title(caption));
-            }
+            )));
         }
 
-        TopBottomPanel::top("menu")
-            .frame(
-                Frame::none()
-                    .fill(rgb(c.menu_bar))
-                    .inner_margin(margin(m.menu_margin)),
-            )
-            .show(ctx, |ui| {
-                triggered.extend(chrome::menu_bar(ui, &state, &title))
-            });
+        let caption = format!(
+            "{title} - {}",
+            crate::config::editor_defaults().window_title
+        );
+        triggered.extend(chrome::title_bar(
+            ctx,
+            Some(&state),
+            &caption,
+            self.custom_frame,
+        ));
         TopBottomPanel::top("top_row")
             .frame(
                 Frame::none()

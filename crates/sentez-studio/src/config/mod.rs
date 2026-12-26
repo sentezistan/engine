@@ -36,6 +36,7 @@ mod ui_text;
 mod validate;
 mod viewport_metrics;
 mod widget_metrics;
+mod window;
 
 pub use class_icons::class_icon;
 pub use editor_defaults::editor_defaults;
@@ -63,3 +64,4 @@ pub use widget_metrics::widget_metrics;
 
 #[cfg(test)]
 pub use class_icons::all_icon_names;
+pub use window::window;

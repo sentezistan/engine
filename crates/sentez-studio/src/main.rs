@@ -68,7 +68,8 @@ fn main() -> eframe::Result<()> {
     let mut window = egui::ViewportBuilder::default()
         .with_inner_size(config::theme().metrics.main_size)
         .with_min_inner_size(config::theme().metrics.main_min)
-        .with_title(crate::config::editor_defaults().window_title.as_str());
+        .with_title(crate::config::editor_defaults().window_title.as_str())
+        .with_decorations(!studio_settings::Preferences::saved().custom_frame());
     if let Some(icon) = sentez_project::brand::window_icon() {
         window = window.with_icon(egui::IconData {
             rgba: icon.rgba,

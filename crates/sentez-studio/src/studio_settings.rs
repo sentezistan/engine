@@ -10,6 +10,8 @@ pub struct Preferences {
     angle: f32,
     pub stats: bool,
     pub commands: bool,
+    /// Use the operating system's title bar instead of the Studio's own.
+    pub system_frame: bool,
     #[serde(skip)]
     query: String,
 }
@@ -24,6 +26,7 @@ impl Default for Preferences {
             angle: s.rotate_step,
             stats: false,
             commands: false,
+            system_frame: false,
             query: String::new(),
         }
     }
@@ -32,6 +35,14 @@ impl Preferences {
     fn path() -> Option<std::path::PathBuf> {
         RenderSettings::path()
             .map(|p| p.with_file_name(&crate::config::settings_labels().studio_file))
+    }
+    /// Whether the window should draw its own title bar.
+    pub fn custom_frame(&self) -> bool {
+        crate::config::window().custom_frame && !self.system_frame
+    }
+    /// Read before the window exists, so the first frame already has the right decorations.
+    pub fn saved() -> Self {
+        crate::settings::load_file(Self::path(), None)
     }
     pub fn load(s: &EditorSession) -> Self {
         let mut prefs: Self = crate::settings::load_file(Self::path(), Some(s));
@@ -80,6 +91,10 @@ impl Preferences {
             ui.checkbox(
                 &mut self.commands,
                 sentez_types::text::get("studio_studio_settings.show_command_bar_at"),
+            );
+            ui.checkbox(
+                &mut self.system_frame,
+                &crate::config::window().system_frame_setting,
             );
         }
         if matches_terms(&words, &terms.diagnostics) {

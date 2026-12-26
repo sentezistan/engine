@@ -435,3 +435,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 # Arayüz 1:1 turu (başlangıç 6b842a1)
 - 1: Sağ tık menüsü `ui/widgets/popup_menu.rs` (Explorer, Output, Assets): içerik genişliği (min 200), tek sağa hizalı kısayol sütunu, hover alt menü (yana, ilk satır hizalı), testli. `shots/context-menu.png`; ölçüler `widget_metrics.toml` `popup_*`.
 - 2: Yön küpü yeniden: 92×92, sağdan 100, yuvarlatılmış gövde, yüzeyle dönen yazı, hover, eksenler, oklar. `shots/view-cube.png`. İki madde de gerçek pencerede denenmedi.
+- 3: Stüdyonun kendi başlık çubuğu (`chrome/title_bar.rs`, `data/config/window.toml`): menüler, ortada yer adı, küçült/büyüt/kapat (kapat hover kırmızı), sürükle/çift tık, 4 px kenardan boyutlandırma; kapatma kaydedilmemiş uyarısından geçer; Studio Settings "Use the system title bar". `shots/title-bar.png`.
+  TAMAMLANMADI: Windows 11 Snap Layouts açılır kutusu (büyüt düğmesinde hover; Win32 subclass gerekir). Windows'ta hiç denenmedi (snap, DPI, büyütülmüş pencere dahil).

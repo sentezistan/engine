@@ -1,0 +1,21 @@
+# The Studio window's own title bar (points). `custom_frame = false` keeps the system frame;
+# users can also switch it in Settings.
+custom_frame = true
+caption_height = 32.0
+button_width = 46.0
+icon_side = 10.0
+icon_stroke = 1.0
+restore_offset = 2.0
+# Pointer distance from a window edge that resizes it.
+resize_border = 4.0
+margin = [6.0, 4.0]
+menu_height = 24.0
+menu_padding = 7.0
+title_gap = 12.0
+close_hover = [196, 43, 28]
+close_icon_hover = [255, 255, 255]
+minimize = "Minimize"
+maximize = "Maximize"
+restore = "Restore"
+close = "Close"
+system_frame_setting = "Use the system title bar"
