@@ -2,9 +2,9 @@
 
 use super::instances::srgb_to_linear;
 use super::pipelines::{DEPTH_FORMAT, HDR_FORMAT};
+use crate::decal::{load_image, TRIANGLES};
 use crate::scene::Scene;
 use crate::style::style;
-use crate::surface::{load_image, TRIANGLES};
 use bytemuck::{Pod, Zeroable};
 use std::collections::HashMap;
 use std::ops::Range;

@@ -31,7 +31,7 @@ pub struct Scene {
     pub proxies: Vec<DrawPart>,
     pub skinned: Vec<crate::skinned::SkinnedDraw>,
     /// `Decal` / `Texture` quads, lowest `ZIndex` first.
-    pub surfaces: Vec<crate::surface::Surface>,
+    pub surfaces: Vec<crate::decal::Surface>,
     /// Direction light travels (from the sun toward the world).
     pub light_dir: Vec3,
     /// 0 at night, 1 at midday.
@@ -123,7 +123,7 @@ pub fn extract_with(dm: &DataModel, assets: Option<&Path>) -> Scene {
     let mut surfaces = Vec::new();
     if let Some(ws) = dm.find_service(sentez_types::names::Workspace) {
         for id in dm.descendants(ws) {
-            surfaces.extend(crate::surface::extract(dm, id, assets));
+            surfaces.extend(crate::decal::extract(dm, id, assets));
             if !dm.is_a(id, sentez_types::names::BasePart)
                 || dm.is_a(id, sentez_types::names::Terrain)
             {
@@ -216,7 +216,7 @@ impl Extractor {
             match slot {
                 Slot::Part(part) => parts.push(part.clone()),
                 Slot::Skinned => skinned_ids.push(id),
-                Slot::Surface => surfaces.extend(crate::surface::extract(dm, id, assets)),
+                Slot::Surface => surfaces.extend(crate::decal::extract(dm, id, assets)),
                 Slot::Skip => {}
             }
         }
@@ -245,23 +245,17 @@ fn finish(
     parts: Vec<DrawPart>,
     proxies: Vec<DrawPart>,
     skinned: Vec<crate::skinned::SkinnedDraw>,
-    mut surfaces: Vec<crate::surface::Surface>,
+    mut surfaces: Vec<crate::decal::Surface>,
 ) -> Scene {
     surfaces.sort_by_key(|s| s.zindex);
-    let clock = dm
-        .find_service(sentez_types::names::Lighting)
-        .and_then(|l| dm.property(l, sentez_types::names::ClockTime))
-        .and_then(|v| v.as_f64())
-        .unwrap_or(14.0) as f32;
-    let angle = (clock - 6.0) / 12.0 * std::f32::consts::PI; // sunrise 6h, noon 12h, sunset 18h
-    let to_sun = Vec3::new(angle.cos() * 0.8, angle.sin(), 0.35).normalize();
+    let crate::lighting::Sun {
+        to_sun,
+        daylight,
+        global_shadows,
+    } = crate::lighting::read(dm);
     let (sky, sky_settings) = crate::sky::read(dm);
     Scene {
-        global_shadows: dm
-            .find_service(sentez_types::names::Lighting)
-            .and_then(|id| dm.property(id, sentez_types::names::GlobalShadows))
-            .and_then(|v| v.as_bool())
-            .unwrap_or_default(),
+        global_shadows,
         parts,
         proxies,
         skinned,
@@ -269,7 +263,7 @@ fn finish(
         sky,
         sky_settings,
         light_dir: -to_sun,
-        daylight: angle.sin().clamp(0.0, 1.0),
+        daylight,
     }
 }
 

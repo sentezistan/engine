@@ -2,7 +2,7 @@
 //! Each Animator owns one `sentez_anim::Animator`; tracks are parentless `AnimationTrack`
 //! instances whose properties mirror the track state. `step` runs once per frame after physics.
 
-use super::common::*;
+use super::arguments::*;
 use super::{ret, Registry};
 use crate::instance::{instance_to_lua, InstanceRef};
 use crate::log::LogKind;

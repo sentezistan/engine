@@ -1,6 +1,6 @@
 //! `BasePart` physics members: mass, impulses, touching parts, joints, network ownership.
 
-use super::common::*;
+use super::arguments::*;
 use super::{ret, Registry};
 use crate::instance::{instance_to_lua, InstanceRef};
 use mlua::{Lua, MultiValue, Value};

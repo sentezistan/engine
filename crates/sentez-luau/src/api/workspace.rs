@@ -1,6 +1,6 @@
 //! `Workspace`: jump maths, awake parts and server time.
 
-use super::common::*;
+use super::arguments::*;
 use super::{ret, Registry};
 use crate::instance::InstanceRef;
 use mlua::{Lua, MultiValue};

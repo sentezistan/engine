@@ -91,7 +91,7 @@ fn load(s: &Settings, id: &str) -> Option<Vec<u8>> {
         return None;
     }
     Some(
-        crate::surface::load_image(id, s.assets.as_deref())?
+        crate::decal::load_image(id, s.assets.as_deref())?
             .resize_exact(SIDE, SIDE, image::imageops::FilterType::Triangle)
             .into_rgba8()
             .into_raw(),

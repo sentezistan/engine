@@ -4,8 +4,8 @@ mod click_detector;
 mod proximity_prompt;
 
 use super::{
-    common::{children, config, find},
     humanoid::{engine, fire, service},
+    instance_calls::{children, config, find},
     motion::vec,
 };
 use crate::datatypes::{LCFrame, LRay, LVector2, LVector3};

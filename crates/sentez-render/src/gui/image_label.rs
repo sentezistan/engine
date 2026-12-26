@@ -20,7 +20,7 @@ pub(super) fn texture(ctx: &egui::Context, id: &str) -> Option<egui::TextureHand
     if let Some(known) = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(key)) {
         return known;
     }
-    let loaded = crate::surface::load_image(id, assets.as_deref()).map(|image| {
+    let loaded = crate::decal::load_image(id, assets.as_deref()).map(|image| {
         let rgba = image.to_rgba8();
         let size = [rgba.width() as usize, rgba.height() as usize];
         let image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());

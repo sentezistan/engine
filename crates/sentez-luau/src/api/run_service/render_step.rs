@@ -1,6 +1,6 @@
 //! `RunService:BindToRenderStep` / `UnbindFromRenderStep` and their per-frame dispatch.
 
-use super::super::common::*;
+use super::super::arguments::*;
 use super::super::{ret, Registry};
 use crate::instance::InstanceRef;
 use crate::scheduler;

@@ -7,8 +7,11 @@ pub use drag::{drag_start, Drag};
 
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Rect, UDim2, Variant, Vector2};
-mod common;
-use common::*;
+mod canvas_group;
+mod properties;
+mod rect;
+use properties::*;
+use rect::*;
 mod screen_gui;
 use screen_gui::*;
 pub use screen_gui::{corner_segments, screens};
@@ -114,24 +117,22 @@ impl Walk<'_> {
                 scroll,
                 mask: self.mask,
             };
+            let group = dm
+                .is_a(id, names::CanvasGroup)
+                .then(|| canvas_group::mask(&element));
             self.out.push((integer(dm, id, names::ZIndex), element));
-            let group = dm.is_a(id, names::CanvasGroup);
-            let inner = if group || scroll.is_some() || flag(dm, id, names::ClipsDescendants) {
-                intersect(clip, rect)
-            } else {
-                clip
-            };
+            let inner =
+                if group.is_some() || scroll.is_some() || flag(dm, id, names::ClipsDescendants) {
+                    intersect(clip, rect)
+                } else {
+                    clip
+                };
             let content = scroll.map_or(rect, |s| {
                 let min = Vector2::new(rect.min.x - s.position.x, rect.min.y - s.position.y);
                 Rect::new(min, Vector2::new(min.x + s.canvas.x, min.y + s.canvas.y))
             });
             let outer = self.mask;
-            if group && element.radius != [0.; 4] {
-                self.mask = Some(Mask {
-                    rect,
-                    radius: element.radius,
-                });
-            }
+            self.mask = group.flatten().or(outer);
             self.children(id, content, inner);
             self.mask = outer;
         }

@@ -198,7 +198,7 @@ kind = "name/key string"
 reason = "Luau type() result names, defined by the language"
 
 [[allow]]
-file = "crates/sentez-luau/src/runtime/loading.rs"
+file = "crates/sentez-luau/src/runtime/module_script.rs"
 value = "Requested module was required recursively"
 kind = "user-visible text"
 reason = "Roblox's exact error wording for circular require; scripts and users search for this string (AGENTS.md convention)"
@@ -243,7 +243,7 @@ file = "crates/sentez-reflection/src/classes/**"
 reason = "class and enum definitions are code (docs/CLASS-SYSTEM.md): member defaults, parameter defaults, enum values, Properties group names; scripts/test-audit.py rejects any logic in these files"
 
 [[allow]]
-file = "crates/sentez-render/src/surface.rs"
+file = "crates/sentez-render/src/decal.rs"
 value = '[2346]'
 kind = "numeric literal"
 reason = "quad and triangle corner counts, vector components, RGBA channels and shader locations of the textured surface layout; layout facts"
@@ -305,7 +305,7 @@ value = '4'
 reason = "A rectangle has four corners; size of the per-corner radius arrays."
 
 [[allow]]
-file = "crates/sentez-render/src/gui/common/mod.rs"
+file = "crates/sentez-render/src/gui/clip.rs"
 kind = "numeric literal"
 value = '4'
 reason = "A rectangle has four corners; size of the per-corner radius arrays."

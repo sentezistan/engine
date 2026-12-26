@@ -1,6 +1,6 @@
 //! `PVInstance:GetPivot` / `PivotTo` for parts and models.
 
-use super::common::cframe;
+use super::arguments::cframe;
 use super::{ret, Registry};
 use crate::datatypes::LCFrame;
 use crate::instance::InstanceRef;

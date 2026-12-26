@@ -1,5 +1,15 @@
 //! Welds and constraints: reading them from the DataModel and turning them into rapier joints.
 
+mod ball_socket_constraint;
+mod cylindrical_constraint;
+mod hinge_constraint;
+mod prismatic_constraint;
+mod rod_constraint;
+mod rope_constraint;
+mod spring_constraint;
+mod weld;
+mod weld_constraint;
+
 use crate::config::Config;
 use crate::convert::iso;
 use crate::part_state::{float_prop, ref_prop};
@@ -101,8 +111,6 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
     {
         return None;
     }
-    let f = |name: &str, d: f32| float_prop(dm, id, name, d);
-    let rad = |name: &str, d: f32| float_prop(dm, id, name, d).to_radians();
     let (part0, part1, frame0, frame1, params) = match kind {
         JointKind::Weld | JointKind::WeldConstraint => {
             let p0 = ref_prop(dm, id, sentez_types::names::Part0)?;
@@ -121,43 +129,15 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
             let (p0, c0) = attachment(dm, id, sentez_types::names::Attachment0)?;
             let (p1, c1) = attachment(dm, id, sentez_types::names::Attachment1)?;
             let params = match kind {
-                JointKind::Hinge => vec![
-                    flag(dm, id, sentez_types::names::LimitsEnabled) as u8 as f32,
-                    rad(sentez_types::names::LowerAngle, -45.0),
-                    rad(sentez_types::names::UpperAngle, 45.0),
-                    actuator(dm, id),
-                    f(sentez_types::names::AngularVelocity, 0.0),
-                    f(sentez_types::names::MotorMaxTorque, 0.0),
-                    rad(sentez_types::names::TargetAngle, 0.0),
-                    f(sentez_types::names::ServoMaxTorque, 0.0),
-                    f(sentez_types::names::AngularResponsiveness, 45.0),
-                ],
-                JointKind::Ball => vec![
-                    flag(dm, id, sentez_types::names::TwistLimitsEnabled) as u8 as f32,
-                    rad(sentez_types::names::TwistLowerAngle, -45.0),
-                    rad(sentez_types::names::TwistUpperAngle, 45.0),
-                    flag(dm, id, sentez_types::names::LimitsEnabled) as u8 as f32,
-                    rad(sentez_types::names::UpperAngle, 0.0).clamp(0.0, std::f32::consts::PI),
-                ],
-                JointKind::Prismatic | JointKind::Cylindrical => vec![
-                    flag(dm, id, sentez_types::names::LimitsEnabled) as u8 as f32,
-                    f(sentez_types::names::LowerLimit, 0.0),
-                    f(sentez_types::names::UpperLimit, 5.0),
-                    actuator(dm, id),
-                    f(sentez_types::names::Velocity, 0.0),
-                    f(sentez_types::names::MotorMaxForce, 0.0),
-                    f(sentez_types::names::TargetPosition, 0.0),
-                    f(sentez_types::names::ServoMaxForce, 0.0),
-                ],
-                JointKind::Spring => vec![
-                    f(sentez_types::names::FreeLength, 1.0),
-                    f(sentez_types::names::Stiffness, 0.0),
-                    f(sentez_types::names::Damping, 0.0),
-                    flag(dm, id, sentez_types::names::LimitsEnabled) as u8 as f32,
-                    f(sentez_types::names::MinLength, 0.0),
-                    f(sentez_types::names::MaxLength, 5.0),
-                ],
-                JointKind::Rope | JointKind::Rod => vec![f(sentez_types::names::Length, 5.0)],
+                JointKind::Hinge => hinge_constraint::params(dm, id),
+                JointKind::Ball => ball_socket_constraint::params(dm, id),
+                JointKind::Prismatic | JointKind::Cylindrical => {
+                    prismatic_constraint::params(dm, id)
+                }
+                JointKind::Spring => spring_constraint::params(dm, id),
+                JointKind::Rope | JointKind::Rod => {
+                    vec![float_prop(dm, id, sentez_types::names::Length, 5.0)]
+                }
                 JointKind::Weld | JointKind::WeldConstraint => unreachable!(),
             };
             (p0, p1, c0, c1, params)
@@ -188,98 +168,15 @@ fn motor_force(max: f32) -> f32 {
 /// `relative` is `part0.cframe:inverse() * part1.cframe`, used by `WeldConstraint`, which keeps
 /// the offset the parts have when it starts.
 pub fn build(spec: &JointSpec, relative: CFrame) -> GenericJoint {
-    let p = &spec.params;
     match spec.kind {
-        JointKind::Weld => GenericJointBuilder::new(JointAxesMask::LOCKED_FIXED_AXES)
-            .local_frame1(iso(spec.frame0))
-            .local_frame2(iso(spec.frame1))
-            .contacts_enabled(false)
-            .build(),
-        JointKind::WeldConstraint => GenericJointBuilder::new(JointAxesMask::LOCKED_FIXED_AXES)
-            .local_frame1(iso(relative))
-            .local_frame2(iso(CFrame::IDENTITY))
-            .contacts_enabled(false)
-            .build(),
-        JointKind::Hinge => {
-            let mut b = GenericJointBuilder::new(JointAxesMask::LOCKED_REVOLUTE_AXES)
-                .local_frame1(iso(spec.frame0))
-                .local_frame2(iso(spec.frame1));
-            if p[0] > 0.5 {
-                b = b.limits(JointAxis::AngX, [p[1], p[2]]);
-            }
-            if p[3] == 1.0 {
-                b = b
-                    .motor_velocity(JointAxis::AngX, p[4], 1.0)
-                    .motor_max_force(JointAxis::AngX, motor_force(p[5]));
-            } else if p[3] == 2.0 {
-                b = b
-                    .motor_position(JointAxis::AngX, p[6], p[8].max(1.0) * 100.0, 10.0)
-                    .motor_max_force(JointAxis::AngX, motor_force(p[7]));
-            }
-            b.build()
-        }
-        JointKind::Ball => {
-            let mut b = GenericJointBuilder::new(JointAxesMask::LOCKED_SPHERICAL_AXES)
-                .local_frame1(iso(spec.frame0))
-                .local_frame2(iso(spec.frame1));
-            if p[0] > 0.5 {
-                b = b.limits(JointAxis::AngX, [p[1], p[2]]);
-            }
-            if let [_, _, _, enabled, angle] = p.as_slice() {
-                if *enabled > 0.0 {
-                    b = b
-                        .coupled_axes(JointAxesMask::ANG_Y | JointAxesMask::ANG_Z)
-                        .limits(JointAxis::AngY, [0.0, *angle]);
-                }
-            }
-            b.build()
-        }
-        JointKind::Prismatic => {
-            let mut b = GenericJointBuilder::new(JointAxesMask::LOCKED_PRISMATIC_AXES)
-                .local_frame1(iso(spec.frame0))
-                .local_frame2(iso(spec.frame1));
-            if p[0] > 0.5 {
-                b = b.limits(JointAxis::LinX, [p[1], p[2]]);
-            }
-            if p[3] == 1.0 {
-                b = b
-                    .motor_velocity(JointAxis::LinX, p[4], 1.0)
-                    .motor_max_force(JointAxis::LinX, motor_force(p[5]));
-            } else if p[3] == 2.0 {
-                b = b
-                    .motor_position(JointAxis::LinX, p[6], 1000.0, 50.0)
-                    .motor_max_force(JointAxis::LinX, motor_force(p[7]));
-            }
-            b.build()
-        }
-        JointKind::Cylindrical => {
-            let mask = JointAxesMask::LIN_Y
-                | JointAxesMask::LIN_Z
-                | JointAxesMask::ANG_Y
-                | JointAxesMask::ANG_Z;
-            let mut b = GenericJointBuilder::new(mask)
-                .local_frame1(iso(spec.frame0))
-                .local_frame2(iso(spec.frame1));
-            if p[0] > 0.5 {
-                b = b.limits(JointAxis::LinX, [p[1], p[2]]);
-            }
-            b.build()
-        }
-        JointKind::Spring => SpringJointBuilder::new(p[0], p[1], p[2])
-            .local_anchor1(anchor(spec.frame0))
-            .local_anchor2(anchor(spec.frame1))
-            .build()
-            .into(),
-        JointKind::Rope => RopeJointBuilder::new(p[0])
-            .local_anchor1(anchor(spec.frame0))
-            .local_anchor2(anchor(spec.frame1))
-            .build()
-            .into(),
-        JointKind::Rod => GenericJointBuilder::new(JointAxesMask::FREE_FIXED_AXES)
-            .coupled_axes(JointAxesMask::LIN_AXES)
-            .limits(JointAxis::LinX, [p[0], p[0]])
-            .local_frame1(iso(CFrame::from_position(spec.frame0.position)))
-            .local_frame2(iso(CFrame::from_position(spec.frame1.position)))
-            .build(),
+        JointKind::Weld => weld::build(spec),
+        JointKind::WeldConstraint => weld_constraint::build(relative),
+        JointKind::Hinge => hinge_constraint::build(spec),
+        JointKind::Ball => ball_socket_constraint::build(spec),
+        JointKind::Prismatic => prismatic_constraint::build(spec),
+        JointKind::Cylindrical => cylindrical_constraint::build(spec),
+        JointKind::Spring => spring_constraint::build(spec),
+        JointKind::Rope => rope_constraint::build(spec),
+        JointKind::Rod => rod_constraint::build(spec),
     }
 }

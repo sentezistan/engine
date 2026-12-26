@@ -224,7 +224,7 @@ pub fn tally(plan: &FramePlan) -> (u32, u64) {
     let mut draws = 2u32 + u32::from(plan.quality.level.ao_samples > 0);
     draws += plan.batches.selected.len() as u32;
     draws += plan.surfaces.len() as u32;
-    let mut triangles = crate::surface::TRIANGLES.len() as u64 * plan.surfaces.len() as u64;
+    let mut triangles = crate::decal::TRIANGLES.len() as u64 * plan.surfaces.len() as u64;
     for (i, opaque) in b.opaque.iter().enumerate() {
         let n = opaque.len() as u64;
         if n > 0 {

@@ -1,6 +1,6 @@
 //! `Camera` projection between world space and viewport pixels.
 
-use super::common::{number, opt_number, vec3};
+use super::arguments::{number, opt_number, vec3};
 use super::Registry;
 use crate::datatypes::{LRay, LVector3};
 use crate::instance::InstanceRef;

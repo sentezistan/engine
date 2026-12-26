@@ -1,6 +1,6 @@
 //! `Model` extents and movement.
 
-use super::common::*;
+use super::arguments::*;
 use super::{ret, Registry};
 use crate::datatypes::{LCFrame, LVector3};
 use crate::instance::InstanceRef;

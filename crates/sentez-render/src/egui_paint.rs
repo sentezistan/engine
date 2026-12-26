@@ -1,6 +1,6 @@
 //! Shared by the editor viewport and the standalone player so both look identical.
 
-use crate::surface::load_image;
+use crate::decal::load_image;
 use crate::{rasterize, style, Camera, Scene};
 use egui::{
     epaint::Vertex, Color32, ColorImage, Context, Painter, Rect, Shape, Stroke, TextureHandle,

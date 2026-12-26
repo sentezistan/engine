@@ -71,3 +71,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 
 - Studio ve oynatıcı release'te konsolsuz; hata/panik `sentez.log` ve `panic-*.log` dosyasına, açılış hatası pencereye. Terminalden `bench` için üst konsola bağlanılıyor. Sırada: sınıf dosyaları düzeni.
   TAMAMLANMADI: Windows'ta denenmedi (`bench` çıktısı, `start /wait` ihtiyacı).
+- Sınıf dosyaları: kısıt sınıfları ayrı dosyada, `common/` ve `extra.rs` kaldırıldı; Backpack, ForceField, CanvasGroup, Tool tutuşu, Lighting, ModuleScript, Decal ayrıldı. 758 test geçti. audit baseline yeni yollara taşındı (399, artmadı). Sırada: CODE-MAP/GAPS.
+  TAMAMLANMADI: `Debris.AddItem` hâlâ ortak `prelude.luau` içinde (tek Luau parçası; bölmek yükleme düzenini değiştirir).

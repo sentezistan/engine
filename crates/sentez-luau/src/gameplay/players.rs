@@ -1,8 +1,10 @@
 //! The single local player exists only after Play has registered server scripts.
 use super::{
-    common::*,
+    base_script::*,
     humanoid::{engine, fire, service},
+    instance_calls::*,
     motion::{frame, vec},
+    starter_player::*,
 };
 use crate::signals;
 use mlua::{AnyUserData as U, Function, Lua, ObjectLike, Result, Table, UserDataRef, Value};
@@ -11,8 +13,11 @@ mod player;
 use player::*;
 mod spawn_location;
 use spawn_location::*;
+mod force_field;
 mod player_gui;
 use player_gui::*;
+mod starter_refill;
+use starter_refill::*;
 fn join(lua: &Lua, (): ()) -> Result<()> {
     if local(lua)?.is_some() {
         return Ok(());

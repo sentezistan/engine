@@ -1,6 +1,7 @@
 use super::{
-    common::{children, find},
+    backpack,
     humanoid::{fire, service},
+    instance_calls::{children, find},
 };
 use mlua::{AnyUserData as U, Lua, ObjectLike, Result, Table};
 use sentez_types::names as n;
@@ -18,7 +19,7 @@ fn usable(lua: &Lua, tool: &U) -> Result<bool> {
     }
     let Some(handle) = tool.call_method::<Option<U>>(
         "FindFirstChild",
-        super::common::config(lua)?
+        super::instance_calls::config(lua)?
             .get::<Table>("names")?
             .get::<String>("tool_handle")?,
     )?
@@ -39,21 +40,6 @@ fn owner(lua: &Lua, character: &U) -> Result<Option<U>> {
     Ok(None)
 }
 
-fn unequip(lua: &Lua, character: &U, player: &U) -> Result<()> {
-    let Some(pack) = find(player, n::Backpack)? else {
-        return Ok(());
-    };
-    for item in children(character, false)? {
-        if item.call_method::<bool>("IsA", n::Tool)?
-            && item.get::<Option<U>>(n::Parent)?.as_ref() == Some(character)
-        {
-            item.set(n::Parent, &pack)?;
-            fire(lua, &item, n::Unequipped, ())?;
-        }
-    }
-    Ok(())
-}
-
 pub(super) fn install(lua: &Lua, native: &Table) -> Result<()> {
     let humanoid = native.get::<Table>(n::Humanoid)?;
     humanoid.set(
@@ -61,7 +47,7 @@ pub(super) fn install(lua: &Lua, native: &Table) -> Result<()> {
         lua.create_function(|lua, h: U| {
             if let Some(c) = h.get::<Option<U>>(n::Parent)? {
                 if let Some(p) = owner(lua, &c)? {
-                    unequip(lua, &c, &p)?;
+                    backpack::stow(lua, &c, &p)?;
                 }
             }
             Ok(())
@@ -82,7 +68,7 @@ pub(super) fn install(lua: &Lua, native: &Table) -> Result<()> {
             let player = owner(lua, &c)?;
             let previous = tool.get::<Option<U>>(n::Parent)?;
             if let Some(p) = &player {
-                unequip(lua, &c, p)?;
+                backpack::stow(lua, &c, p)?;
             }
             if tool.get::<Option<U>>(n::Parent)? != previous {
                 return Ok(());

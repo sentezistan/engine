@@ -106,8 +106,7 @@ pub(super) fn load(lua: &Lua, p: U) -> Result<()> {
     if let Some(s) = s {
         let duration = s.get::<f64>("Duration")?;
         if duration > 0. {
-            let shield = create(lua, "ForceField", &c)?;
-            service(lua, "Debris")?.call_method::<()>("AddItem", (shield, duration))?
+            force_field::protect(lua, &c, duration)?;
         }
     }
     respawn(lua, &h, p.clone(), c.clone())?;

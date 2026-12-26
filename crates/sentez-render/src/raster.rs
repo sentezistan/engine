@@ -1,8 +1,8 @@
 use crate::camera::Camera;
+use crate::decal::{Surface, TRIANGLES};
 use crate::mesh::unit_mesh;
 use crate::scene::Scene;
 use crate::style::style;
-use crate::surface::{Surface, TRIANGLES};
 use sentez_types::glam::{Vec2, Vec3};
 use sentez_types::InstanceId;
 

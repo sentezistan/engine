@@ -5,11 +5,11 @@
 //! `register`. `cargo run -p sentez-cli -- parity` then shows it as implemented.
 
 pub(crate) mod animation;
+mod arguments;
 mod base_part;
 mod bindable_event;
 mod camera;
 mod collection_service;
-mod common;
 pub mod coverage;
 mod data_model;
 mod http_service;
@@ -69,7 +69,6 @@ pub fn registry() -> &'static Registry {
         workspace::register(&mut r);
         base_part::register(&mut r);
         pv_instance::register(&mut r);
-        instance::extra::register(&mut r);
         model::register(&mut r);
         http_service::register(&mut r);
         run_service::render_step::register(&mut r);

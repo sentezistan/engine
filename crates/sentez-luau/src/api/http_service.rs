@@ -1,7 +1,7 @@
 //! `HttpService`: JSON, GUIDs and URL encoding work locally. Network requests never leave the
 //! machine: with `HttpEnabled` off they fail like Roblox, with it on they fail with `ConnectFail`.
 
-use super::common::*;
+use super::arguments::*;
 use super::{ret, Registry};
 use crate::instance::InstanceRef;
 use mlua::{Lua, MultiValue, Table, Value};

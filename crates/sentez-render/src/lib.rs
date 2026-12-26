@@ -20,6 +20,7 @@ pub mod camera;
 mod character;
 pub mod clip_export;
 pub mod cull;
+pub mod decal;
 pub mod depth;
 #[cfg(feature = "egui")]
 pub mod egui_paint;
@@ -27,6 +28,7 @@ pub mod egui_paint;
 pub mod gpu;
 #[cfg(feature = "egui")]
 pub mod gui;
+mod lighting;
 pub mod mesh;
 pub mod pick;
 pub mod raster;
@@ -34,7 +36,6 @@ pub mod scene;
 pub mod skinned;
 pub mod sky;
 pub mod style;
-pub mod surface;
 
 pub use camera::Camera;
 pub use character::{

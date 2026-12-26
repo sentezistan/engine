@@ -1,8 +1,11 @@
 //! Private bindings shared only with embedded gameplay modules.
-mod common;
+mod backpack;
+mod base_script;
 pub(crate) mod humanoid;
+mod instance_calls;
 mod motion;
 mod players;
+mod starter_player;
 mod tool;
 pub(crate) mod user_input_service;
 use crate::{

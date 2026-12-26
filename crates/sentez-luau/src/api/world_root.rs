@@ -1,6 +1,6 @@
 //! `WorldRoot`: spatial queries, bulk moves and manual stepping.
 
-use super::common::*;
+use super::arguments::*;
 use super::{ret, Registry};
 use crate::datatypes::LRaycastResult;
 use crate::instance::InstanceRef;

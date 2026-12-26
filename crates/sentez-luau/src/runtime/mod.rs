@@ -19,10 +19,11 @@ use std::rc::Rc;
 mod frame;
 mod input;
 mod loading;
+mod module_script;
 mod scripts;
 
 pub(crate) use loading::compile;
-pub use loading::run_module;
+pub use module_script::run_module;
 
 const PRELUDE: &str = include_str!("../luau/prelude.luau");
 
