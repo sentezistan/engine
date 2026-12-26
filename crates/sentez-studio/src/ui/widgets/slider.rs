@@ -31,7 +31,10 @@ pub fn number_slider(
             "studio_slider.drag_to_change_double",
         ))
     });
-    response.inner.changed().then_some(value)
+    // The slider snaps what it shows to `step` and calls that a change; only the user may write.
+    let r = response.inner;
+    let touched = r.dragged() || r.clicked() || r.drag_stopped() || r.has_focus() || r.lost_focus();
+    (touched && r.changed()).then_some(value)
 }
 
 #[cfg(test)]

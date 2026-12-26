@@ -76,3 +76,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - CODE-MAP güncellendi (ad çakışmasından "kısmi" sayılan AngularVelocity, Rotate, Selection, Studio, Fire düzeltildi); GAPS/ROADMAP/CHARACTER kırık yolları düzeltildi; AGENTS.md `common/` kuralı değişti. clippy ölü kod göstermiyor; silinen davranış yok. Sırada: yön küpü ve arayüz.
 - Yön küpü yuvarlatılmış gövde (`corner_radius` view_cube.toml); gerçek pencerede 3 açı: `shots/view-cube-rounded.png`. Sırada: arayüz.
   TAMAMLANMADI: Windows'ta görülmedi.
+- Arayüz (gerçek pencere, Xvfb + lavapipe; `shots/ui-window-*.png`): Dosya menüsünde içe/dışa aktarma Exit'in altındaydı, referans sırasına alındı. Lighting'i yalnız seçmek projeyi kirletiyordu (kaydırıcı `GeographicLatitude`'ü yuvarlayıp yazıyordu), düzeltildi + test.
+  TAMAMLANMADI: 1:1 piksel karşılaştırması bitmedi. BrickColor satırı "0" gösteriyor (palet yok). Referanstaki Plugins/Help/Terrain/Character/Toolbox yok. Xvfb yakalaması bir kare geriden gelebiliyor.

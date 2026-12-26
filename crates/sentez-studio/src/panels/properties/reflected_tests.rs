@@ -83,3 +83,30 @@ fn sky_images_are_editable() {
         }
     }
 }
+
+/// Sliders snap what they show; looking at a value off the step grid must not write it.
+#[test]
+fn showing_properties_never_edits_the_place() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut session = EditorSession::new();
+    let lighting = session.dm.borrow().find_service("Lighting");
+    session.selection = lighting.into_iter().collect();
+    assert_eq!(session.selection.len(), 1);
+    let revision = session.dm.borrow().revision();
+    let mut panel = super::Properties::default();
+    for _ in 0..4 {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(360., 3000.),
+            )),
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| panel.show(ui, &mut session));
+        });
+    }
+    assert_eq!(session.dm.borrow().revision(), revision);
+    assert!(!session.dirty);
+}

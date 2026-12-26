@@ -33,6 +33,21 @@ action = "file.close"
 separator = true
 
 [[menu.item]]
+label = "Import Asset…"
+action = "file.import"
+
+[[menu.item]]
+label = "Export OBJ…"
+action = "file.obj"
+
+[[menu.item]]
+label = "Export glTF…"
+action = "file.gltf"
+
+[[menu.item]]
+separator = true
+
+[[menu.item]]
 label = "Save to File"
 shortcut = "Ctrl+S"
 action = "file.save"
@@ -78,21 +93,6 @@ separator = true
 [[menu.item]]
 label = "Exit"
 action = "file.exit"
-
-[[menu.item]]
-separator = true
-
-[[menu.item]]
-label = "Import Asset…"
-action = "file.import"
-
-[[menu.item]]
-label = "Export OBJ…"
-action = "file.obj"
-
-[[menu.item]]
-label = "Export glTF…"
-action = "file.gltf"
 
 [[menu]]
 name = "Edit"
