@@ -7,7 +7,7 @@ Current work follows the [Studio roadmap](ROADMAP.md). See [capabilities](GAPS.m
 ```
 sentez-types        Vector3, CFrame, Color3, UDim2, EnumValue, InstanceId, Variant        (no deps but glam/serde)
 sentez-reflection   ClassDb from the class definitions in src/classes/ (docs/CLASS-SYSTEM.md): members, enums, defaults
-sentez-import       glTF 2.0 / OBJ importers -> ImportedModel (nodes, meshes, skins, clips); data/config/import_formats.toml (no deps on the DOM yet)
+sentez-import       glTF 2.0 / OBJ importers -> ImportedModel (nodes, meshes, skins, clips); data/config/engine/import_formats.toml (no deps on the DOM yet)
 sentez-dom          DataModel: Instance tree, services, change events (DomEvent), undo History, virtual props
 sentez-physics      Rapier world, joints, collision groups and spatial queries
 sentez-anim         Animation sampling and blending

@@ -27,7 +27,7 @@
 | G3 · G2 | Studio içinde GUI seçme, taşıma, boyutlandırma | Sabit kenar kaymasın. Escape başlangıç değerini geri getirsin. Bir sürükleme tek Undo adımı olsun. Properties, Explorer ve çizim eşleşsin. [Seçim ve sürükleme testleri](../crates/sentez-studio/src/viewport/gui_edit.rs) tek öğeyi kapsıyor. Windows ve gerçek pencerede panel eşleşmesi açık. |
 | G4 · G2 | UIListLayout, UIPadding ve ScrollingFrame | Listedeki düğme üzerinden başlayan kaydırma tıklama üretmesin. Bir öğeyi iki kök arasında taşımak eski ve yeni görünümü güncellesin. |
 
-İlk uygulamada yerleşim için basit, önbelleksiz bir yol tut. [GUI tanımlarını](../crates/sentez-reflection/src/classes/gui.rs) ve [PlayerGui oluşturma akışını](../crates/sentez-luau/src/gameplay/players.rs) kullan. Yerleşim sonuçları çizim ve isabet testinin ortak girdisi olsun. DOM içine egui veya Luau bağımlılığı ekleme. Olayları mevcut sinyal sistemi üzerinden ilet.
+İlk uygulamada yerleşim için basit, önbelleksiz bir yol tut. [GUI tanımlarını](../crates/sentez-reflection/src/classes/gui/mod.rs) ve [PlayerGui oluşturma akışını](../crates/sentez-luau/src/gameplay/players.rs) kullan. Yerleşim sonuçları çizim ve isabet testinin ortak girdisi olsun. DOM içine egui veya Luau bağımlılığı ekleme. Olayları mevcut sinyal sistemi üzerinden ilet.
 
 ## 3 · Yerel içerik ve örnek oyun
 

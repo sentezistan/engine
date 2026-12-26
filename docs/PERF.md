@@ -77,7 +77,7 @@ A Play frame (106-137 ms) is far above the standalone physics step (12.75 ms). A
 
 ## Incremental physics sync (after the 10,000 Part probes above)
 
-`DataModel` now keeps a journal of property sets (`property_changes_since`, limit in `data/config/default_services.toml`) and `PhysicsWorld::sync` re-reads only the Parts whose properties were set. It walks the whole Workspace instead when anything structural happened (parenting, creation, destruction, attributes, tags, place metadata), when joints or no-collision pairs exist, when the journal no longer reaches the last sync, or when the model is a different one than the world last saw. Same machine, same commands, median of 3 runs.
+`DataModel` now keeps a journal of property sets (`property_changes_since`, limit in `data/config/engine/default_services.toml`) and `PhysicsWorld::sync` re-reads only the Parts whose properties were set. It walks the whole Workspace instead when anything structural happened (parenting, creation, destruction, attributes, tags, place metadata), when joints or no-collision pairs exist, when the journal no longer reaches the last sync, or when the model is a different one than the world last saw. Same machine, same commands, median of 3 runs.
 
 | Case | Before | After |
 |---|---:|---:|

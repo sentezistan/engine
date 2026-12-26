@@ -25,7 +25,7 @@ A default is the property's zero value unless written with `=`; a class that dif
 `default Name = …;` line. These are code, not settings: the audit exempts only `classes/*.rs`, and
 `scripts/test-audit.py` rejects functions, impls, constants and control flow there.
 
-Panel order and category order are data in `data/config/properties.toml`; class icons are in
+Panel order and category order are data in `data/config/studio/properties.toml`; class icons are in
 `data/theme/class_icons.toml`.
 
 ## Files from other versions

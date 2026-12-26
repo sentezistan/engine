@@ -18,7 +18,7 @@ The reference `runtime_ext.rs` projection tests distinguish full viewport and in
 
 ## Input
 
-Reference input probes enumerate held keys as input objects. `gameplay/input.rs` tracks pressed keys, releases on blur and evaluates context bindings by descending priority then newest first. Input records are Luau tables. Studio text focus blocks viewport dispatch. Mouse queries exclude the local character; prompts currently support immediate interaction on a nearby part.
+Reference input probes enumerate held keys as input objects. `gameplay/user_input_service.rs` tracks pressed keys, releases on blur and evaluates context bindings by descending priority then newest first. Input records are Luau tables. Studio text focus blocks viewport dispatch. Mouse queries exclude the local character; prompts currently support immediate interaction on a nearby part.
 
 ## Controls
 
@@ -71,7 +71,7 @@ Measured by `cargo test -p sentez-runtime --test feel` (headless, 60 Hz frames, 
 | Owner | Responsibilities |
 |---|---|
 | Rust `humanoid.rs`, `motion.rs`, `sentez-physics` | Health clamping, ForceField damage protection, terminal Dead, state enable flags, state and health signals, Move and MoveTo, fixed PreSimulation step, ground ray, capsule sweep, jump and recovery. Crouching lowers the centre by half the height difference to keep the base fixed. |
-| Rust `players.rs`, `avatar.rs` | PlayerAdded, join hooks, LoadCharacter/Async, character removal and spawn, shield, script copies, identity-guarded delayed reload, PlayerRemoving. |
+| Rust `players/`, `common/` | PlayerAdded, join hooks, LoadCharacter/Async, character removal and spawn, shield, script copies, identity-guarded delayed reload, PlayerRemoving. |
 | Rust `input.rs` | Key state, mouse ray, action priority, most-recent-first ties and Sink. Callbacks receive a snapshot and can unbind themselves. Blur clears held keys and sends End; Studio key_gate remains upstream. |
 | Luau | PlayerScriptsLoader starts PlayerModule in Play. PlayerModule requires CameraModule and optionally ControlModule. Config exposes data. Animate drives tracks on the spawned character. |
 
@@ -119,19 +119,19 @@ Tests: `sentez-render/tests/character_object.rs` (tree, property to render input
 `viewport/marquee.rs` (click, box and outline on a placed mannequin), `scene_texture.rs` (CPU key).
 
 Audit of other state that is drawn or runs without a DOM instance: the viewport grid, the selection outline, the transform gizmo and
-(F3) the marquee are Studio overlays, declared in `data/config/explorer.toml` `render_only`. Sky and lighting are read from the `Lighting`/`Sky`
+(F3) the marquee are Studio overlays, declared in `data/config/studio/explorer.toml` `render_only`. Sky and lighting are read from the `Lighting`/`Sky`
 instances; the Play camera is `Workspace.CurrentCamera`; the editor camera is mirrored into `Workspace.Camera`. No other render-only
 objects were found.
 
 ### Movement bindings (P3)
 
-`data/characters/default/movement.toml` is the single movement profile. `third_person` and `roblox` are aliases for `tps_shoulder` and `roblox_classic`. Speeds scale with Humanoid.WalkSpeed relative to `reference_walk_speed`. Default TPS walk/jog/sprint/crouch: 6/16/20/5 studs per second. `data/config/player.toml` binds walk to LeftShift, sprint to X and crouch to C. Crouch shortens the movement collision probe, not the visual rig. `Aiming` or `Strafing` on the Humanoid aligns yaw with the camera if AutoRotate is on. Otherwise rotation follows displacement with exponential `rotation_rate`. Ground friction is an additional braking acceleration. Disable unbinds the action and clears movement. Physical keyboard feel has not been verified.
+`data/characters/default/movement.toml` is the single movement profile. `third_person` and `roblox` are aliases for `tps_shoulder` and `roblox_classic`. Speeds scale with Humanoid.WalkSpeed relative to `reference_walk_speed`. Default TPS walk/jog/sprint/crouch: 6/16/20/5 studs per second. `data/config/player/player.toml` binds walk to LeftShift, sprint to X and crouch to C. Crouch shortens the movement collision probe, not the visual rig. `Aiming` or `Strafing` on the Humanoid aligns yaw with the camera if AutoRotate is on. Otherwise rotation follows displacement with exponential `rotation_rate`. Ground friction is an additional braking acceleration. Disable unbinds the action and clears movement. Physical keyboard feel has not been verified.
 
 ## Live animation overrides
 
 On a new character, add a StringValue named `idle` under `Animate` and parent an Animation with AnimationId `sentez://anim/Dance_Loop` to that value. Each Animation may contain a NumberValue named `Weight`. Missing weights count as one. Entries with zero or negative weight are excluded. Changing AnimationId or removing the slot updates playback on the next heartbeat with the configured fade. The default clip returns when the slot has no eligible choices.
 
-Use `StarterCharacterScripts.Animate` to keep overrides across spawns. See the slot fields in `data/config/animate.toml` for the other names. Existing places with the old Animate source keep their own script.
+Use `StarterCharacterScripts.Animate` to keep overrides across spawns. See the slot fields in `data/config/player/animate.toml` for the other names. Existing places with the old Animate source keep their own script.
 
 ## ControlModule regressions
 

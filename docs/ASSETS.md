@@ -14,7 +14,7 @@ Rustudio v0.10.4 asset_manager/ui.rs separates scope, search, grid/list and deta
 
 Status: **importer layer done and tested; Studio integration not done** (see the table).
 
-* Formats are data: `data/config/import_formats.toml` (`glTF 2.0` `.gltf/.glb`, `Wavefront OBJ`) plus size/vertex/node limits. `FormatRegistry` maps a file name to an importer implementing `ModelImporter`.
+* Formats are data: `data/config/engine/import_formats.toml` (`glTF 2.0` `.gltf/.glb`, `Wavefront OBJ`) plus size/vertex/node limits. `FormatRegistry` maps a file name to an importer implementing `ModelImporter`.
 * Output is the neutral `ImportedModel`: node tree with TRS, meshes with primitives (positions, normals — generated when absent — UV0, indices, joints, weights), materials (base colour, metallic, roughness, encoded base-colour texture bytes), skins (joint nodes, inverse bind matrices) and animation clips (translation / rotation / scale channels, step / linear / cubic-spline sampling, `ImportedModel::pose` and `joint_matrices`).
 * glTF: triangles, strips and fans; GLB chunk, `data:` URIs and external files through `ImportContext::resolver`. OBJ: `o`/`g` groups become nodes, `usemtl` splits primitives, `.mtl` `Kd`/`d`/`map_Kd` through the resolver, negative indices, polygon fan triangulation, vertex de-duplication.
 * Robustness: `validate` rejects out-of-range indices, joints, material and node references, non-finite positions, unsorted keys; the registry converts importer panics into `Malformed` errors. Messages are sentences naming the format and cause ("Malformed OBJ file: line 2: index 4 is out of range").

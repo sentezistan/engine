@@ -18,7 +18,7 @@
 * **Roughness & normal loading**:
   * `build.rs` reads `<Name>.color.png` (1ch L, 2ch LA, 3ch RGB, 4ch RGBA), `<Name>.roughness.png` (placed into `albedo_tex.a`, multiplied by `roughness_scale` in `part.wgsl`), and `<Name>.normal.png` (OpenGL Y+, X/Y packed into `normal_tex.rg` `Rg8Unorm`).
   * Authoring schema for adding or replacing textures with zero Rust changes: `data/materials/README.md`.
-* **GPU sampling**: `512 × 512` `D2Array` textures, linear-space RGB mip chains (10 levels), `Linear` mip filtering, and quality-driven anisotropic filtering (`1x`–`16x` from `data/config/render_quality.toml`).
+* **GPU sampling**: `512 × 512` `D2Array` textures, linear-space RGB mip chains (10 levels), `Linear` mip filtering, and quality-driven anisotropic filtering (`1x`–`16x` from `data/config/engine/render_quality.toml`).
 
 ## Embedded size & compression measurements
 

@@ -60,3 +60,8 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - 2 Tool: `RightGrip` (iskelette RigidConstraint, parça elde Weld), Grip*, bırakma/ölüm temizliği, 1-9 ve Backspace (ControlModule). Kemik üzerindeki RigidConstraint Tool'suz da çalışır (`luau/src/joints.rs`).
 - 3 GUI: Slice/Tile, Wraps/Flex, UIGridLayout, CanvasGroup yuvarlak kırpma, görünmeyenlerin Absolute değerleri, sürükleyerek kaydırma.
   TAMAMLANMADI: CanvasGroup metni yalnız dikdörtgen kırpar; iç içe maskede yalnız en yakını.
+
+# Düzen turu (başlangıç 42a6bea)
+- A1–A6 bitti: docs/CODE-MAP.md, AGENTS.md yerleşim kuralları, CLEANUP.md, sınıf adlı dosyalar, 500+ satır bölmeleri, data/config/{studio,engine,player}. Test 757 geçti / 8 atlandı, önce ve sonra aynı.
+- audit: taban 399 → 399 (yollar taşındı). audit-data.py ve sentez-types/build.rs artık classes/ alt klasörlerini tarıyor.
+- Sırada: B1 yön küpü, sonra B2–B5 (gerçek pencere, Xvfb).

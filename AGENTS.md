@@ -15,6 +15,15 @@ Read this first. It is short on purpose. Architecture: `docs/ARCHITECTURE.md`. P
 4. **Nothing talks to Roblox.** No Roblox URLs at runtime, no Roblox assets in the repo.
 5. **Every change ships with a test.** Prefer a Luau script test in `crates/sentez-luau/tests/`.
 
+## Layout and naming (new code follows this; update `docs/CODE-MAP.md`)
+* A class with behaviour keeps its own code in a file named after the class (`snake_case`):
+  `ScrollingFrame` → `scrolling_frame.rs`. Code shared by several classes lives in a `common/` folder.
+* Class *definitions* stay in `sentez-reflection/src/classes/<group>/<topic>.rs`.
+* A file past about 500 lines is split by responsibility, never just to shrink a number. No empty files, no copied code.
+* `data/config/studio/` (editor), `data/config/engine/` (simulation, rendering), `data/config/player/` (player-facing).
+  `audit_*.toml` stay in `data/config/`.
+* Tests take the name of the code they cover (`foo.rs` → `foo/tests.rs`; integration suites are `tests/<area>/main.rs` + one file per topic).
+
 ## Verify
 ```sh
 scripts/check.sh                                   # fmt + check + all tests
@@ -27,41 +36,41 @@ SENTEZ_SHOTS_DIR=shots cargo test -p sentez-render --features gpu --test gpu_ren
 ## Recipes
 | I want to…                           | Edit                                                                             |
 |--------------------------------------|----------------------------------------------------------------------------------|
-| Implement a method (`Part:GetMass`)   | `crates/sentez-luau/src/api/<class>.rs`: write `fn(&Lua,&InstanceRef,MultiValue)`, add to `register` |
+| Implement a method (`Part:GetMass`)   | `crates/sentez-luau/src/api/<class_name>.rs`: write `fn(&Lua,&InstanceRef,MultiValue)`, add to `register` |
 | …that must yield (`WaitForChild`)     | `crates/sentez-luau/src/luau/prelude.luau`, under `methods.<Class>.<Name>`           |
 | Add a global (`TweenInfo.new`)        | `crates/sentez-luau/src/globals.rs` or a new `datatypes/*.rs` for userdata types     |
 | Add a datatype (`Rect`, `Ray`)        | `sentez-types` struct + `Variant` arm → `sentez-luau/src/datatypes/` + `convert.rs`      |
 | Computed property (`Position`↔CFrame) | `crates/sentez-dom/src/virtual_props.rs`                                             |
 | Fire a script event from Rust         | `sentez_luau::signals::fire(lua, shared, owner_id, "EventName", args)`               |
-| Change the menu bar                   | `data/config/menus.toml` (+ a handler arm in `sentez-studio/src/actions/dispatch.rs`) |
-| Change the top row / ribbon buttons   | `data/config/ribbon.toml`; icon tints in `data/theme/icon_colors.toml`           |
+| Change the menu bar                   | `data/config/studio/menus.toml` (+ a handler arm in `sentez-studio/src/actions/dispatch.rs`) |
+| Change the top row / ribbon buttons   | `data/config/studio/ribbon.toml`; icon tints in `data/theme/icon_colors.toml`           |
 | Verify a central script tab | `cargo run -p sentez-studio -- examples/hello-world/game.snplace --open-script ServerScriptService.Main --screenshot shots/ours-script.png`; navigation and snapshots in `dock/documents.rs` |
-| Change the default dock layout        | `data/config/layout.toml`                                                         |
+| Change the default dock layout        | `data/config/studio/layout.toml`                                                         |
 | Change an Explorer class icon         | `data/theme/class_icons.toml` (Tabler glyph name + colour)                        |
 | Add an editor panel                   | file in `sentez-studio/src/panels/`, field + arm in `panels/mod.rs`, `[[panel]]` in `layout.toml` |
 | Add a property editor type            | `sentez-studio/src/panels/properties/editors.rs` (+ `components.rs` for compound values) |
-| Change Properties order / categories  | `data/config/properties.toml`                                                    |
-| Change gizmo look, sizes, snap defaults | `data/config/gizmo.toml`; logic in `sentez-studio/src/gizmo/`                       |
-| Change which classes the Insert Object popup offers where | `data/config/insertables.toml` (`restrict` / `only` / `category_rule`); logic in `sentez-studio/src/parenting.rs` |
-| Change Explorer order / drag timings | `data/config/explorer.toml` |
-| Change script editor metrics, popup glyph colours, marker sizes | `data/config/script_editor.toml` (typed in `sentez-studio/src/config/script_editor.rs`) |
-| Change any Studio UI string | `data/config/ui_text.toml` (one section per surface, typed in `config/ui_text.rs`) |
-| Script editor completion data the API dump lacks (libraries, globals, signatures) | `data/config/script_types.toml`; editor colours in `data/theme/luau_syntax.toml` |
-| Add a 3D import format / limit | `data/config/import_formats.toml` + an importer in `crates/sentez-import/` |
+| Change Properties order / categories  | `data/config/studio/properties.toml`                                                    |
+| Change gizmo look, sizes, snap defaults | `data/config/studio/gizmo.toml`; logic in `sentez-studio/src/gizmo/`                       |
+| Change which classes the Insert Object popup offers where | `data/config/studio/insertables.toml` (`restrict` / `only` / `category_rule`); logic in `sentez-studio/src/parenting.rs` |
+| Change Explorer order / drag timings | `data/config/studio/explorer.toml` |
+| Change script editor metrics, popup glyph colours, marker sizes | `data/config/studio/script_editor.toml` (typed in `sentez-studio/src/config/script_editor.rs`) |
+| Change any Studio UI string | `data/config/studio/ui_text.toml` (one section per surface, typed in `config/ui_text.rs`) |
+| Script editor completion data the API dump lacks (libraries, globals, signatures) | `data/config/studio/script_types.toml`; editor colours in `data/theme/luau_syntax.toml` |
+| Add a 3D import format / limit | `data/config/engine/import_formats.toml` + an importer in `crates/sentez-import/` |
 | Change the default character rig table | `data/characters/default/rig.toml` (generated by `tools/gen_rig_toml.py`) |
 | Add/reorder a default player-script module | `data/gameplay/<file>.luau`, entry in `data/gameplay/defaults.toml` `modules`, a line in `sentez-dom/src/starters.rs` `SOURCES`; load order is the Luau `require` graph (`docs/CHARACTER.md`), never a Rust list |
-| Change player names, keys, camera or spawn constants | `data/config/player.toml` (surfaced as `Config.player`); block `StarterCharacter`: `data/characters/primitive/rig.toml` + `sentez-dom/src/block_character.rs` |
+| Change player names, keys, camera or spawn constants | `data/config/player/player.toml` (surfaced as `Config.player`); block `StarterCharacter`: `data/characters/primitive/rig.toml` + `sentez-dom/src/block_character.rs` |
 | Tune character movement feel (accel, coyote, jump buffer, presets) | `data/characters/default/movement.toml`; consumed by `crates/sentez-luau/src/gameplay/motion.rs` (`advance`) through `engine.feel` |
 | Change a material's look / behaviour | `data/materials/materials.toml`; textures: `data/materials/README.md` + `tools/gen_textures.py` |
 | Update the offline sky | `data/skies/`, `CREDITS.md`, `docs/RENDERER.md`; run GPU test `panorama_times` with `SENTEZ_REQUIRE_GPU=1` |
 | Change placement constraints | `gizmo/part_drag.rs`, `viewport/transform_tool.rs` |
 | Change command input, key bindings, editor preferences or new-place flow | Studio `command_bar.rs`, `shortcuts.rs`, `studio_settings.rs`, `template_picker.rs` |
-| Change render quality levels / atmosphere | `data/config/render_quality.toml`; shaders in `sentez-render/src/gpu/shaders/` |
-| Tune physics, material density/friction, joint class mapping | `data/config/physics.toml`; engine in `crates/sentez-physics/` (world, joints, queries, groups) |
-| Add a physics-facing Luau member | `sentez-luau/src/api/physics_world.rs` (WorldRoot / PhysicsService) or `physics_part.rs` (BasePart) |
-| Fix a default / add a class or property | `crates/sentez-reflection/src/classes/parts.rs` and the other group files, `docs/SCHEMA.md` |
+| Change render quality levels / atmosphere | `data/config/engine/render_quality.toml`; shaders in `sentez-render/src/gpu/shaders/` |
+| Tune physics, material density/friction, joint class mapping | `data/config/engine/physics.toml`; engine in `crates/sentez-physics/` (world, joints, queries, groups) |
+| Add a physics-facing Luau member | `sentez-luau/src/api/world_root.rs`, `physics_service.rs`, `workspace.rs` or `base_part.rs` |
+| Fix a default / add a class or property | `crates/sentez-reflection/src/classes/parts.rs` and the other group files or folders, `docs/SCHEMA.md` |
 | Add a shared control                  | `sentez-studio/src/ui/widgets/` (never hand-draw controls in a panel)                |
-| Add a shortcut without a menu entry   | `data/config/shortcuts.toml`                                                     |
+| Add a shortcut without a menu entry   | `data/config/studio/shortcuts.toml`                                                     |
 | Add a new-place template              | `data/templates/<name>.toml` + list it in `sentez-project/src/templates.rs`               |
 | Change theme / viewport look          | `data/theme/*.toml` (palette and every UI metric live in `studio_dark.toml`)     |
 | See what the editor looks like        | `sentez-studio [place] --screenshot out.png [--tool move|scale|rotate|transform] [--pivot local|world|selection] [--tab Model] [--click x,y] [--select Name] [--expand A,B] [--play s]` |
@@ -89,8 +98,8 @@ SENTEZ_SHOTS_DIR=shots cargo test -p sentez-render --features gpu --test gpu_ren
 - Geometry exports consume the renderer's unit meshes. Verify topology and undoable modeling in `actions/geometry.rs` and `actions/model.rs`.
 
 ## Viewport regression checklist
-- Tune `data/config/camera.toml` for navigation and `data/theme/viewport.toml` for selection. Raw device travel is not a velocity. Keep Play and Edit capture cleanup together, including focus loss and hidden tabs.
-- Configure graph history in `data/config/frame_graph.toml`, pacing in `render_quality.toml`. Test both render backends with GlobalShadows on and off. Static panels must not trigger camera draft scale.
+- Tune `data/config/engine/camera.toml` for navigation and `data/theme/viewport.toml` for selection. Raw device travel is not a velocity. Keep Play and Edit capture cleanup together, including focus loss and hidden tabs.
+- Configure graph history in `data/config/studio/frame_graph.toml`, pacing in `render_quality.toml`. Test both render backends with GlobalShadows on and off. Static panels must not trigger camera draft scale.
 - For native X11 measurements build `CARGO_PROFILE_DEV_DEBUG=0 cargo build -p sentez-studio`, then `xvfb-run -a /usr/bin/python3 scripts/window-profile.py` (XTest, Python Xlib, Vulkan). Compare frame and isolated input distributions separately, never as hardware numbers. See `docs/PERF.md`.
 - Use `SENTEZ_REQUIRE_GPU=1 SENTEZ_SHOTS_DIR=$PWD/shots cargo test -p sentez-render --features gpu --test gpu_render selection_pair -- --nocapture`. Compare identical views and count pixels, not file bytes. Also check Studio overlay lines separately.
 

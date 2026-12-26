@@ -18,7 +18,7 @@ write thumbnails into a project. GPU-only effects may look different in the view
 ## Recovery copies
 
 Studio schedules a separate snapshot after 120 seconds of unsaved editing in a named place.
-The interval and suffix live in `data/config/editor_defaults.toml`. A file such as
+The interval and suffix live in `data/config/studio/editor_defaults.toml`. A file such as
 `game.snplace.sentez-recovery-<timestamp>` sits beside the original. The timestamp identifies
 the copy, and its modification time identifies the latest write. Further writes in the same
 session reuse it. Historical copies are retained. Play, unnamed documents and unchanged

@@ -10,7 +10,7 @@ Two backends consume the same contract (`sentez_render::Scene` + `sentez_render:
 
 | File | Responsibility |
 |---|---|
-| `settings.rs` | quality levels, mesh detail, atmosphere constants from `data/config/render_quality.toml` |
+| `settings.rs` | quality levels, mesh detail, atmosphere constants from `data/config/engine/render_quality.toml` |
 | `material_table.rs` | per-material behaviour from `data/materials/materials.toml` (kind, roughness, metalness, tile size, emissive) |
 | `texture_pack.rs` | embedded CC0 textures -> two texture arrays with CPU-built mip chains |
 | `geometry.rs` | unit meshes (Block / Ball / Cylinder / Wedge) with normals |
@@ -110,7 +110,7 @@ GPU parts, skinned meshes and glass sample the same rotated cloud panorama and s
 
 ## Lighting and post chain
 
-Studio and Player share this GPU path; all tunables are in `data/config/render_quality.toml`.
+Studio and Player share this GPU path; all tunables are in `data/config/engine/render_quality.toml`.
 
 * Sun shadows: one texel-snapped cascade, tent-weighted PCF with a fixed world-space penumbra and receiver-plane bias (`[shadows]`).
 * Ambient: sky/ground hemisphere, ground-bounced sunlight and screen-space occlusion (`[ambient_occlusion]`, `ao_samples` per level).
