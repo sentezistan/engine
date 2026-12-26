@@ -32,6 +32,7 @@ fn key_code(key: egui::Key) -> String {
 /// End held inputs when a viewport disappears before receiving key-up events.
 pub fn deactivate(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>) {
     release(ctx, id, runtime, egui::Vec2::ZERO);
+    ctx.data_mut(|d| d.remove::<bool>(id.with("focus_lost")));
 }
 
 fn release(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>, pt: egui::Vec2) {
@@ -101,10 +102,22 @@ pub fn update_with_tool(
     let send = |kind: &str, key: &str, state: &str, z: f32| {
         let _ = rt.input(kind, key, state, pt.x, pt.y, z);
     };
+    // Releasing once per loss keeps `WindowFocusReleased` from firing every frame.
+    let lost_id = resp.id.with("focus_lost");
     if blocked || !focus {
-        release(ui.ctx(), resp.id, Some(rt), pt);
+        if ui.data(|d| d.get_temp::<bool>(lost_id)).is_none() {
+            if ui
+                .data(|d| d.get_temp::<Capture>(resp.id))
+                .is_some_and(|c| c.game_down)
+            {
+                send(PRIMARY, UNKNOWN, END, 0.);
+            }
+            release(ui.ctx(), resp.id, Some(rt), pt);
+            ui.data_mut(|d| d.insert_temp(lost_id, true));
+        }
         return screen;
     }
+    ui.data_mut(|d| d.remove::<bool>(lost_id));
     let mut capture = ui
         .data(|d| d.get_temp::<Capture>(resp.id))
         .unwrap_or_default();

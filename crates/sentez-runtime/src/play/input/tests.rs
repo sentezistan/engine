@@ -222,3 +222,34 @@ fn ctrl_held_still_delivers_movement_and_jump() {
     assert!(lines.iter().any(|l| l == "W"), "{lines:?}");
     assert!(lines.iter().any(|l| l == "Space"), "{lines:?}");
 }
+
+#[test]
+fn focus_loss_releases_held_keys_once() {
+    let ctx = Context::default();
+    let g = game();
+    g.runtime
+        .run_source(
+            r#"
+        local uis=game:GetService("UserInputService")
+        uis.InputEnded:Connect(function(i) if i.KeyCode==Enum.KeyCode.W then print("up") end end)
+        uis.WindowFocusReleased:Connect(function() print("lost") end)
+    "#,
+            "focus probe",
+            None,
+        )
+        .unwrap();
+    frame(&ctx, &g, 240., None, true);
+    g.runtime
+        .input("Keyboard", "W", "Begin", 0., 0., 0.)
+        .unwrap();
+    for _ in 0..3 {
+        frame(&ctx, &g, 240., None, false);
+    }
+    let lines = logs(&g);
+    assert_eq!(
+        lines.iter().filter(|l| *l == "lost").count(),
+        1,
+        "{lines:?}"
+    );
+    assert_eq!(lines.iter().filter(|l| *l == "up").count(), 1, "{lines:?}");
+}
