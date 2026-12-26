@@ -10,11 +10,9 @@ roblox = "roblox_classic"
 
 [base]
 max_walk = 8.0
-max_jog = 16.0
 reference_walk_speed = 16.0
 max_sprint = 16.0
 max_crouch = 5.0
-crouch_height = 2.4
 ground_friction = 0.0
 orient_to_movement = true
 walk_attribute = "Walking"

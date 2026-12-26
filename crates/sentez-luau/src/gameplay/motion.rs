@@ -1,4 +1,4 @@
-//! Fixed-step controller. Only the requested direction and attributes come from scripts.
+//! Fixed-step controller. Speed is `WalkSpeed` and facing `AutoRotate`; scripts own both.
 use super::humanoid::*;
 use crate::{
     datatypes::{LCFrame, LVector3},
@@ -32,9 +32,6 @@ struct Body {
     ws: U,
     f: Table,
     q: QueryParams,
-    crouch: String,
-    walk: String,
-    sprint: String,
 }
 impl Body {
     fn advance(&self, lua: &Lua, m: &mut Motion, dt: f64) -> Result<()> {
@@ -86,21 +83,8 @@ impl Body {
                     1.
                 }
         };
-        let attr = |key: &str| h.call_method::<bool>("GetAttribute", key);
-        let full = a("capsule_height")?;
-        let crouching = attr(&self.crouch)?;
-        let capsule = if crouching { a("crouch_height")? } else { full };
-        let lower = (full - capsule) / 2.;
-        let gait = if crouching {
-            a("max_crouch")?
-        } else if attr(&self.walk)? {
-            a("max_walk")?
-        } else if attr(&self.sprint)? {
-            a("max_sprint")?
-        } else {
-            a("max_jog")?
-        };
-        let want = vec(h, "MoveDirection")? * speed as f32 * (gait / a("reference_walk_speed")?);
+        let capsule = a("capsule_height")?;
+        let want = vec(h, "MoveDirection")? * speed as f32;
         let rate = match (m.grounded, want.magnitude() > 0.) {
             (true, true) => n("ground_accel")?,
             (true, false) => n("ground_decel")? + n("ground_friction")?,
@@ -120,7 +104,7 @@ impl Body {
         if offset.magnitude() > 0. {
             let wall = shared.physics.borrow_mut().capsulecast(
                 &mut shared.dm.borrow_mut(),
-                pos - UP * lower,
+                pos,
                 a("capsule_width")?,
                 capsule,
                 offset,
@@ -219,7 +203,7 @@ impl Body {
                 dy = speed * dt * n("climb_speed_scale")?;
                 m.vertical = 0.
             }
-            if dy > 0. && ray(next, UP * (a("ceiling_probe")? - lower * 2. + dy as f32)).is_some() {
+            if dy > 0. && ray(next, UP * (a("ceiling_probe")? + dy as f32)).is_some() {
                 dy = 0.;
                 m.vertical = 0.
             }
@@ -227,21 +211,13 @@ impl Body {
         }
         let mut cf = frame(&root)?;
         cf.position = next;
-        let aim = attr(&f.get::<String>("aim_attribute")?)?
-            || attr(&f.get::<String>("strafe_attribute")?)?;
-        let mut facing = offset;
-        if aim {
-            if let Some(cam) = ws.get::<Option<U>>("CurrentCamera")? {
-                facing = flat(frame(&cam)?.look_vector())
-            }
-        }
         let turn = h.get::<bool>("AutoRotate")?
-            && (aim || f.get::<bool>("orient_to_movement")?)
-            && facing.magnitude() > a("turn_min_offset")?;
+            && f.get::<bool>("orient_to_movement")?
+            && offset.magnitude() > a("turn_min_offset")?;
         if turn {
-            let target = CFrame::look_at(next, next + facing, UP);
+            let target = CFrame::look_at(next, next + offset, UP);
             let rate = n("rotation_rate")?;
-            cf = if aim || rate <= 0. {
+            cf = if rate <= 0. {
                 target
             } else {
                 LCFrame(cf)
@@ -264,10 +240,6 @@ pub(super) fn start(lua: &Lua, (h, c): (U, U)) -> Result<Function> {
     let chosen = service(lua, "StarterPlayer")?
         .call_method::<Option<String>>("GetAttribute", f.get::<String>("preset_attribute")?)?;
     e.call_function::<()>("applyFeel", chosen.unwrap_or(f.get("default_preset")?))?;
-    let crouch = e
-        .get::<Table>("config")?
-        .get::<Table>("animate")?
-        .get("crouch_attribute")?;
     let id = h.borrow::<InstanceRef>()?.id;
     let mut q = sentez_physics::default_params(&h.borrow::<InstanceRef>()?.shared.physics.borrow());
     q.respect_can_collide = true;
@@ -286,9 +258,6 @@ pub(super) fn start(lua: &Lua, (h, c): (U, U)) -> Result<Function> {
         c,
         ws: lua.globals().get("workspace")?,
         q,
-        crouch,
-        walk: f.get("walk_attribute")?,
-        sprint: f.get("sprint_attribute")?,
         f: f.clone(),
     };
     let mut m = Motion {

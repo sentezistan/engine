@@ -122,9 +122,29 @@ local function start(c,h)
         current.Focus=CFrame.new(focus)
         current.CFrame=CFrame.lookAt(focus+arm,focus)
     end
-    update(0)
-    local conn=game:GetService('RunService').RenderStepped:Connect(update)
-    return function() conn:Disconnect();begin:Disconnect();finish:Disconnect();blur:Disconnect();scroll:Disconnect();capture(false) end
+    -- Aiming or strafing turns the character with the camera, as shift lock does.
+    local autoRotate
+    local function face(on)
+        if not on then
+            if autoRotate~=nil then h.AutoRotate=autoRotate; autoRotate=nil end
+            return
+        end
+        if autoRotate==nil then autoRotate=h.AutoRotate; h.AutoRotate=false end
+        local root,current=c.PrimaryPart or h.RootPart,workspace.CurrentCamera
+        if not autoRotate or not root or not current or h.Health<=0 or h.Sit then return end
+        local look=current.CFrame.LookVector
+        local flat=V(look.X,0,look.Z)
+        if flat.Magnitude>0 then
+            c:PivotTo(CFrame.lookAt(root.Position,root.Position+flat.Unit))
+        end
+    end
+    local function step(dt)
+        update(dt)
+        face(h:GetAttribute(Config.feel.aim_attribute) or h:GetAttribute(Config.feel.strafe_attribute))
+    end
+    step(0)
+    local conn=game:GetService('RunService').RenderStepped:Connect(step)
+    return function() conn:Disconnect();begin:Disconnect();finish:Disconnect();blur:Disconnect();scroll:Disconnect();capture(false);face(false) end
 end
 
 if script.Parent:IsA('PlayerScripts') then

@@ -5,4 +5,5 @@ return {
     animate = $ANIMATE,
     animation = $ANIMATION,
     feel = movement.base,
+    movement = movement,
 }

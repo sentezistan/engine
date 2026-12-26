@@ -408,3 +408,6 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 ## 1b IL-01
 - `MeshId` dosyasında skin olan her MeshPart iskeletli çizilir (hazır karakter veya `project://*.glb`); Animator kemik adlarıyla sürer. Testler `render/tests/custom_skin.rs`, `luau/tests/animation.rs`.
 - Sınır: dış buffer'lı `.gltf` kutu çizilir; paketlenmiş oyun `assets/` taşımıyor; yüzey dokusu yok; Studio'da fare seçimi kutu vekilini kullanır. Gerçek pencerede denenmedi.
+
+## 1c IL-05, IL-06
+- Motor yalnız WalkSpeed ve AutoRotate okuyor. Yürüme/koşu/çömelme hızı ControlModule'da WalkSpeed yazarak (bırakınca geri verir), nişan/strafe dönüşü CameraModule'da. Çömelmede kapsül artık küçülmüyor (Roblox'ta yerleşik çömelme yok). Eski kayıtlı projelerdeki ControlModule hız değiştirmez; kaynak elle veya Restore ile güncellenmeli.

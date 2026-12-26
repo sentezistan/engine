@@ -315,3 +315,15 @@ p.Position=Vector3.new(r.Position.X,floor+{height}/2,r.Position.Z-8)"#
     let (low, high) = (distance(0.6), distance(1.6));
     assert!(low > 6. && high < 3.2, "low {low}, high {high}");
 }
+
+#[test]
+fn speed_is_walk_speed_alone_and_attributes_change_nothing_in_the_engine() {
+    let g = spawn("tps_shoulder");
+    key(&g, "W", true);
+    lua(
+        &g,
+        "local h=game.Players.LocalPlayer.Character.Humanoid; h.WalkSpeed=10
+         _G.c=game:GetService('RunService').PreSimulation:Connect(function() h:SetAttribute('Sprinting',true) end)",
+    );
+    assert!((steady_speed(&g) - 10.).abs() < 0.01);
+}

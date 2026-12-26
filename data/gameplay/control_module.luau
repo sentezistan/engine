@@ -32,6 +32,17 @@ local function start(p,scripts)
     end
     local K=Enum.KeyCode
     local f=Config.feel
+    -- The speed written for a held gait, and the WalkSpeed to give back afterwards.
+    local boost
+    -- Gait speeds of the preset named on StarterPlayer, over the base table.
+    local function speeds()
+        local movement=Config.movement
+        if not movement then return f end
+        local name=game:GetService('StarterPlayer'):GetAttribute(movement.preset_attribute) or movement.default_preset
+        name=movement.aliases[name] or name
+        local preset=movement.presets[name] or {}
+        return setmetatable(table.clone(preset),{__index=movement.base})
+    end
     local function gait(h,walking,sprinting,crouching)
         local function flag(name,value)
             if h:GetAttribute(name)~=value then h:SetAttribute(name,value) end
@@ -39,6 +50,19 @@ local function start(p,scripts)
         flag(Config.animate.crouch_attribute,crouching)
         flag(f.walk_attribute,walking and not crouching)
         flag(f.sprint_attribute,sprinting and not crouching and not walking)
+        -- Another script's WalkSpeed becomes the new base.
+        if boost and (boost.humanoid~=h or h.WalkSpeed~=boost.written) then boost=nil end
+        local s=speeds()
+        local target=crouching and s.max_crouch or walking and s.max_walk or sprinting and s.max_sprint
+        if target then
+            local base=boost and boost.base or h.WalkSpeed
+            local speed=base*target/s.reference_walk_speed
+            if h.WalkSpeed~=speed then h.WalkSpeed=speed end
+            boost={humanoid=h,base=base,written=h.WalkSpeed}
+        elseif boost then
+            h.WalkSpeed=boost.base
+            boost=nil
+        end
     end
     state.bind=function()
         cas:BindActionAtPriority(names.movement_action,handle,false,input.action_priority,K[keys.forward],K[keys.left],K[keys.back],K[keys.right],K[keys.jump],K[keys.walk],K[keys.sprint],K[keys.crouch])
