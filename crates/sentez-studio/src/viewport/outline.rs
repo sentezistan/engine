@@ -136,7 +136,7 @@ impl Plan {
             let mut direct = false;
             for p in scene
                 .cpu_parts()
-                .filter(|p| p.transparency < 1. && (p.id == *id || dm.is_descendant_of(p.id, *id)))
+                .filter(|p| p.id == *id || dm.is_descendant_of(p.id, *id))
             {
                 let b = Bounds::part(p);
                 group.push(b);
@@ -175,7 +175,7 @@ impl Plan {
     }
 }
 #[test]
-fn model_and_parts() {
+fn invisible_parts_keep_their_outline() {
     let mut dm = DataModel::new(sentez_reflection::embedded());
     let ws = dm.get_service(sentez_types::names::Workspace).unwrap();
     let m = dm.create(sentez_types::names::Model).unwrap();
@@ -194,10 +194,10 @@ fn model_and_parts() {
     let scene = sentez_render::extract(&dm);
     let model = Plan::new(&dm, &scene, &[m]);
     assert_eq!(model.boxes.len(), 1);
-    assert_eq!(model.ids.len(), 2);
+    assert_eq!(model.ids.len(), 3);
     assert!(model.total.is_none());
     let parts = Plan::new(&dm, &scene, &ids);
-    assert_eq!(parts.boxes.len(), 2);
+    assert_eq!(parts.boxes.len(), 3);
     assert!(parts.total.is_some());
 }
 

@@ -455,3 +455,25 @@ fn legacy_place_play_suggests_inserting_default_scripts() {
     s.stop();
     assert_eq!(s.missing_defaults(), ["PlayerModule"]);
 }
+
+#[test]
+fn destroyed_selection_drops_during_play_and_returns_on_stop() {
+    use sentez_types::names;
+    let mut s = EditorSession::new();
+    let part = {
+        let mut dm = s.dm.borrow_mut();
+        let p = dm.create(names::Part).unwrap();
+        let ws = dm.get_service(names::Workspace).unwrap();
+        dm.set_parent(p, Some(ws)).unwrap();
+        p
+    };
+    s.select(part, false);
+    s.play();
+    assert!(s.is_playing());
+    s.dm.borrow_mut().destroy(part);
+    s.prune();
+    assert!(s.selection.is_empty());
+    s.stop();
+    assert_eq!(s.selection, vec![part]);
+    assert!(s.dm.borrow().exists(part));
+}
