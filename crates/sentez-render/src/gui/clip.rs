@@ -63,6 +63,31 @@ pub(super) fn cut(mut polygon: Vec<Corner>, outline: &[egui::Pos2]) -> Vec<Corne
     polygon
 }
 
+/// The part of a convex outline that lies inside another.
+pub(super) fn within(shape: Vec<egui::Pos2>, outline: &[egui::Pos2]) -> Vec<egui::Pos2> {
+    let polygon = shape
+        .into_iter()
+        .map(|pos| Corner { pos, at: pos })
+        .collect();
+    cut(polygon, outline).iter().map(|c| c.pos).collect()
+}
+
+/// Whether every corner of `rect` lies inside the convex clockwise outline.
+pub(super) fn encloses(outline: &[egui::Pos2], rect: Rect) -> bool {
+    let corners = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.right_bottom(),
+        rect.left_bottom(),
+    ];
+    outline.iter().enumerate().all(|(i, &a)| {
+        let edge = outline[(i + 1) % outline.len()] - a;
+        corners
+            .iter()
+            .all(|&p| edge.x * (p.y - a.y) - edge.y * (p.x - a.x) >= 0.)
+    })
+}
+
 pub(super) fn quad(target: Rect, source: Rect) -> Vec<Corner> {
     [
         (target.left_top(), source.left_top()),

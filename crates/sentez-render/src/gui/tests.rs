@@ -44,3 +44,72 @@ fn a_clipped_child_is_never_drawn_outside_its_parent_on_two_screens() {
         assert_eq!(drawn, [parent]);
     }
 }
+
+#[test]
+fn nested_canvas_groups_round_off_text_with_every_ancestor_mask() {
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let starter = dm.get_service(names::StarterGui).unwrap();
+    let mut add = |class: &str, parent| {
+        let id = dm.create(class).unwrap();
+        dm.set_parent(id, Some(parent)).unwrap();
+        id
+    };
+    let gui = add(names::ScreenGui, starter);
+    let outer = add(names::CanvasGroup, gui);
+    let outer_corner = add(names::UICorner, outer);
+    let inner = add(names::CanvasGroup, outer);
+    let inner_corner = add(names::UICorner, inner);
+    let label = add(names::TextLabel, inner);
+    for (id, size) in [
+        (outer, UDim2::new(0.0, 200, 0.0, 200)),
+        (inner, UDim2::new(1.0, 0, 1.0, 0)),
+        (label, UDim2::new(1.0, 0, 1.0, 0)),
+    ] {
+        dm.set_property(id, names::Size, Variant::UDim2(size))
+            .unwrap();
+    }
+    for (id, radius) in [(outer_corner, 100), (inner_corner, 10)] {
+        let radius = sentez_types::UDim {
+            scale: 0.0,
+            offset: radius,
+        };
+        dm.set_property(id, names::CornerRadius, Variant::UDim(radius))
+            .unwrap();
+    }
+    for (name, value) in [
+        (names::Text, Variant::String("W".repeat(40))),
+        (names::TextSize, Variant::Float(24.0)),
+        (names::TextWrapped, Variant::Bool(true)),
+    ] {
+        dm.set_property(label, name, value).unwrap();
+    }
+    let elements = layout(&dm, &screens(&dm, false), Vector2::new(800.0, 600.0));
+    let label = elements.iter().find(|e| e.id == label).unwrap();
+    assert_eq!(label.masks.len(), 2);
+    // Only the outer group itself still answers in its cut-off corner.
+    let corner = sentez_dom::gui::hit(&elements, Vector2::new(3.0, 3.0));
+    assert_eq!(corner, Some(outer));
+    let ctx = egui::Context::default();
+    let screen = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+    let output = ctx.run(egui::RawInput::default(), |ctx| {
+        let painter = ctx.layer_painter(egui::LayerId::background());
+        paint(&painter, screen, &dm, false);
+    });
+    let drawn: Vec<egui::Pos2> = output
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Mesh(mesh) => Some(mesh.vertices.iter().map(|v| v.pos)),
+            egui::Shape::Text(_) => panic!("text escaped the mask"),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert!(!drawn.is_empty());
+    for point in drawn {
+        assert!(
+            point.distance(egui::pos2(100.0, 100.0)) <= 100.01,
+            "{point:?} is outside the outer corner"
+        );
+    }
+}

@@ -45,7 +45,7 @@ pub fn hit(elements: &[Element], point: Vector2) -> Option<InstanceId> {
         .find(|e| {
             contains(e.rect, point)
                 && contains(e.clip, point)
-                && e.mask.is_none_or(|m| m.contains(point))
+                && e.masks.iter().all(|m| m.contains(point))
         })
         .map(|e| e.id)
 }

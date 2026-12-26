@@ -31,7 +31,7 @@ fn screen(r: sentez_types::Rect, origin: Pos2) -> Rect {
         origin + egui::vec2(r.max.x, r.max.y),
     )
 }
-fn handles(e: Element, origin: Pos2) -> impl Iterator<Item = (Pos2, Vec2)> {
+fn handles(e: &Element, origin: Pos2) -> impl Iterator<Item = (Pos2, Vec2)> {
     let rect = screen(e.rect, origin);
     let clip = screen(e.clip, origin);
     [-1., 0., 1.]
@@ -118,7 +118,7 @@ impl Drag {
 impl Overlay {
     fn selected(&self, s: &EditorSession) -> Option<Element> {
         let id = s.primary()?;
-        self.elements.iter().copied().find(|e| e.id == id)
+        self.elements.iter().find(|e| e.id == id).cloned()
     }
     pub fn paint(&self, painter: &Painter, rect: Rect, s: &EditorSession) {
         sentez_render::gui::paint_elements(painter, rect, &s.dm.borrow(), &self.elements);
@@ -127,7 +127,7 @@ impl Overlay {
             let stroke = Stroke::new(st.outline_width, rgb(st.outline));
             let clipped = painter.with_clip_rect(screen(e.clip, rect.min));
             clipped.rect_stroke(screen(e.rect, rect.min), 0., stroke);
-            for (p, _) in handles(e, rect.min) {
+            for (p, _) in handles(&e, rect.min) {
                 painter.circle(
                     p,
                     viewport_metrics().gui_handle_radius,
@@ -183,7 +183,7 @@ impl Editor {
         let Some(p) = pos else { return out };
         if !cancel && (resp.hovered() || resp.is_pointer_button_down_on() || resp.clicked()) {
             let grip = out.selected(s).and_then(|e| {
-                handles(e, rect.min)
+                handles(&e, rect.min)
                     .find(|(a, _)| a.distance(p) <= viewport_metrics().gui_hit_radius)
                     .map(|(_, d)| (e, d))
             });
@@ -193,7 +193,7 @@ impl Editor {
                 out.elements
                     .iter()
                     .find(|e| e.id == id)
-                    .map(|e| (*e, Vec2::ZERO))
+                    .map(|e| (e.clone(), Vec2::ZERO))
             });
             if let Some((e, edge)) = hit {
                 out.hover = true;

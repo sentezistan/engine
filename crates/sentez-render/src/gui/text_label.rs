@@ -2,7 +2,13 @@
 
 use super::*;
 
-pub(super) fn text(painter: &Painter, dm: &DataModel, id: InstanceId, bounds: Rect) {
+pub(super) fn text(
+    painter: &Painter,
+    dm: &DataModel,
+    id: InstanceId,
+    bounds: Rect,
+    mask: &[egui::Pos2],
+) {
     let Some(value) = dm.property(id, names::Text) else {
         return;
     };
@@ -33,5 +39,58 @@ pub(super) fn text(painter: &Painter, dm: &DataModel, id: InstanceId, bounds: Re
     let galley = painter.ctx().fonts(|f| f.layout_job(job));
     let height = galley.size().y;
     let y = along(vertical, bounds.top(), bounds.bottom() - height);
-    painter.galley(egui::pos2(x, y), galley, tint);
+    let at = egui::pos2(x, y);
+    if mask.is_empty() || encloses(mask, galley.mesh_bounds.translate(at.to_vec2())) {
+        painter.galley(at, galley, tint);
+    } else {
+        painter.add(egui::Shape::mesh(cut_glyphs(
+            painter.ctx(),
+            &galley,
+            at,
+            mask,
+        )));
+    }
+}
+
+/// The galley as a mesh over the font atlas, each triangle cut to `mask`.
+fn cut_glyphs(
+    ctx: &egui::Context,
+    galley: &egui::Galley,
+    at: egui::Pos2,
+    mask: &[egui::Pos2],
+) -> egui::Mesh {
+    let atlas = ctx.fonts(|f| f.font_image_size());
+    let atlas = egui::vec2(atlas[0] as f32, atlas[1] as f32);
+    let mut out = egui::Mesh::default();
+    for row in &galley.rows {
+        let mesh = &row.visuals.mesh;
+        let mut indices = mesh.indices.iter().copied();
+        while let (Some(a), Some(b), Some(c)) = (indices.next(), indices.next(), indices.next()) {
+            let mut color = Color32::TRANSPARENT;
+            let polygon = [a, b, c]
+                .into_iter()
+                .map(|i| {
+                    let vertex = mesh.vertices[i as usize];
+                    color = vertex.color;
+                    Corner {
+                        pos: at + vertex.pos.to_vec2(),
+                        at: (vertex.uv.to_vec2() / atlas).to_pos2(),
+                    }
+                })
+                .collect();
+            let polygon = cut(polygon, mask);
+            let first = out.vertices.len() as u32;
+            for c in &polygon {
+                out.vertices.push(egui::epaint::Vertex {
+                    pos: c.pos,
+                    uv: c.at,
+                    color,
+                });
+            }
+            for i in 2..polygon.len() as u32 {
+                out.indices.extend([first, first + i - 1, first + i]);
+            }
+        }
+    }
+    out
 }

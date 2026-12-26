@@ -37,17 +37,18 @@ fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
         names::BackgroundColor3,
         names::BackgroundTransparency,
     );
-    let mask = e
-        .mask
-        .map(|m| rounded(screen(m.rect), m.radius))
-        .unwrap_or_default();
+    let mut outlines = e.masks.iter().map(|m| rounded(screen(m.rect), m.radius));
+    let mask = outlines.next().map_or_else(Vec::new, |first| {
+        outlines.fold(first, |shape, outline| within(shape, &outline))
+    });
+    if !e.masks.is_empty() && mask.is_empty() {
+        return;
+    }
     if bounds.is_positive() && fill != Color32::TRANSPARENT {
         if !mask.is_empty() {
             let outline = rounded(bounds, e.radius);
-            let polygon = outline.iter().map(|&pos| Corner { pos, at: pos }).collect();
-            let points = cut(polygon, &mask).iter().map(|c| c.pos).collect();
             painter.add(egui::Shape::convex_polygon(
-                points,
+                within(outline, &mask),
                 fill,
                 egui::Stroke::NONE,
             ));
@@ -66,7 +67,7 @@ fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
         image(&painter, dm, e, bounds, &mask);
     }
     if label {
-        text(&painter, dm, e.id, bounds);
+        text(&painter, dm, e.id, bounds, &mask);
     }
 }
 

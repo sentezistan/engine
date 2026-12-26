@@ -7,6 +7,7 @@ pub use drag::{drag_start, Drag};
 
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Rect, UDim2, Variant, Vector2};
+use std::sync::Arc;
 mod canvas_group;
 mod properties;
 mod rect;
@@ -27,7 +28,7 @@ use ui_corner::*;
 mod publish;
 pub use publish::publish;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Element {
     pub id: InstanceId,
     pub rect: Rect,
@@ -37,8 +38,8 @@ pub struct Element {
     pub radius: [f32; 4],
     /// Set on a `ScrollingFrame`.
     pub scroll: Option<Scroll>,
-    /// Rounded outline of the nearest `CanvasGroup` ancestor, which cuts its descendants.
-    pub mask: Option<Mask>,
+    /// Rounded outlines of the `CanvasGroup` ancestors, outermost first; each cuts its descendants.
+    pub masks: Arc<[Mask]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -79,7 +80,7 @@ struct Walk<'a> {
     out: Vec<(i64, Element)>,
     /// Also lay out invisible objects, which still report their geometry.
     hidden: bool,
-    mask: Option<Mask>,
+    masks: Arc<[Mask]>,
 }
 
 impl Walk<'_> {
@@ -115,7 +116,7 @@ impl Walk<'_> {
                 clip,
                 radius: corners(dm, id, rect),
                 scroll,
-                mask: self.mask,
+                masks: self.masks.clone(),
             };
             let group = dm
                 .is_a(id, names::CanvasGroup)
@@ -131,10 +132,12 @@ impl Walk<'_> {
                 let min = Vector2::new(rect.min.x - s.position.x, rect.min.y - s.position.y);
                 Rect::new(min, Vector2::new(min.x + s.canvas.x, min.y + s.canvas.y))
             });
-            let outer = self.mask;
-            self.mask = group.flatten().or(outer);
+            let outer = self.masks.clone();
+            if let Some(mask) = group.flatten() {
+                self.masks = outer.iter().copied().chain([mask]).collect();
+            }
             self.children(id, content, inner);
-            self.mask = outer;
+            self.masks = outer;
         }
     }
 }
@@ -193,7 +196,7 @@ fn walk_screens(
             sibling: !is_global(dm, gui),
             out: Vec::new(),
             hidden,
-            mask: None,
+            masks: Arc::default(),
         };
         let frame = screen_frame(dm, gui, screen);
         walk.children(gui, frame, frame);

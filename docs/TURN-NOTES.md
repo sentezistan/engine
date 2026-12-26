@@ -83,3 +83,8 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 
 ## Tur: sınıf dosyaları, gerçek pencere, doğrulama (başlangıç 0454a39, CI yeşil)
 - Bölüm 1 bitti: Attachment, Bone, Debris, GuiButton, MeshPart, NoCollisionConstraint, PlayerScripts, UIFlexItem, WedgePart sınıf dosyasında; kalan 15'i CODE-MAP'te "kendi kodu yok". Linux'ta 762 test geçti / 8 atlandı. Sırada: Script Editor gerçek pencerede.
+
+## Tur: gerçek pencere ve doğrulama (başlangıç 042099a, CI yeşil)
+- Gezgin oku "Baseplate seçiyor" hatası gerçek değil: ok yalnız açıp kapatıyor. Seçim, küçültülmüş ekran görüntüsünden alınan koordinatla viewport'a (gri zemin = Baseplate) tıklanınca oluyordu. Kod değişmedi.
+- BrickColor "0": `BasePart.BrickColor` artık `Color`'a en yakın palet numarası, yazınca `Color` değişir; palet `data/config/engine/brick_colors.toml`.
+- CanvasGroup: iç içe tüm maskeler uygulanıyor, metin de yuvarlak kırpılıyor. Sırada: gerçek pencere kontrolü, Script Editor.

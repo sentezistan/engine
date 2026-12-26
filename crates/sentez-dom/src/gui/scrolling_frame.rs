@@ -23,7 +23,7 @@ impl Walk<'_> {
                 sibling: true,
                 out: Vec::new(),
                 hidden: false,
-                mask: None,
+                masks: Default::default(),
             };
             let inner = Rect::new(
                 window.min,

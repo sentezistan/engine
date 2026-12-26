@@ -7,7 +7,6 @@ use sentez_dom::DataModel;
 pub(super) fn clickable(dm: &DataModel, elements: &[Element]) -> Vec<Element> {
     elements
         .iter()
-        .copied()
         .filter(|e| {
             dm.is_a(e.id, names::GuiButton)
                 && [names::Active, names::Interactable].iter().all(|key| {
@@ -16,6 +15,7 @@ pub(super) fn clickable(dm: &DataModel, elements: &[Element]) -> Vec<Element> {
                         .unwrap_or_default()
                 })
         })
+        .cloned()
         .collect()
 }
 
