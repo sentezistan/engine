@@ -98,3 +98,9 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - 7 bitti (test): Studio Export assets/ klasörünü hiç kopyalamıyordu; atlanan bağlantı ve eksik project:// asset bildiriliyor. Sırada: taşınan çıktıyı gerçek çalıştırma.
 - 8 bitti (test): negatif konum korunuyor, monitör dışı pencere ana pencerenin yanına; bozuk/eski dosya testli. TAMAMLANMADI: monitör denetimi yalnız Windows'ta (MonitorFromRect), orada denenmedi.
 - 9 bitti (test, 50 respawn sabit): yok edilen script'in bağlantı ve beklemeleri düşüyor, Animator track'leri yok ediliyor. Sırada: 3, pencere kontrolleri.
+
+## Tur: liste 1-6 (başlangıç fd04d90, CI yeşil)
+- 1: T pozu güncel main'de Linux gerçek penceresinde üretilemedi (ilk/ikinci Play, Output boş); respawn ve havada doğma testleri eklendi (grip.rs). Eski kayıtlı projede eski Animate kopyası olabilir. Sırada: 2.
+  TAMAMLANMADI: neden bulunamadı; Windows'ta denenmedi.
+- 2: hata değil: maskesiz, CanvasGroup, iç içe ve ScrollingFrame içi düğme gerçek pencerede `Activated` veriyor (shots/canvasgroup.png); Studio'da GuiInset yok, koordinata 58 eklenmemeli. Sırada: 4.
+  TAMAMLANMADI: GUI düğmesine basış UIS.InputBegan'ı (gameProcessed=true) ateşlemiyor.

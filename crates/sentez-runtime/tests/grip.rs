@@ -258,3 +258,37 @@ fn a_script_can_carry_any_part_on_a_bone_without_a_tool() {
     let y: f32 = ask(&g, "c.Hat.Position.Y").parse().unwrap();
     assert!((y - bone_y(&g, "Head")).abs() < 0.1, "{y}");
 }
+
+#[test]
+fn a_respawned_character_does_not_return_to_the_bind_pose() {
+    let g = game();
+    for life in 0..3 {
+        lua(&g, "game.Players.RespawnTime = 0.1 c.Humanoid.Health = 0");
+        frames(&g, 90);
+        lua(&g, "_G.c = game.Players.LocalPlayer.Character");
+        assert_eq!(ask(&g, "c.Humanoid.Health > 0"), "true");
+        assert_arms_down(&g, &format!("respawn {life}"));
+    }
+}
+
+/// No floor: the character spawns falling and never passes through a locomotion blend first.
+#[test]
+fn a_character_that_spawns_in_the_air_is_posed_from_the_first_frames() {
+    let dm =
+        templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
+    g.runtime
+        .run_source(
+            "for _, p in workspace:GetDescendants() do if p:IsA('BasePart') then p:Destroy() end end",
+            "probe",
+            None,
+        )
+        .unwrap();
+    g.start();
+    // The Animate script starts on the first step; from the next one the body must be posed.
+    frames(&g, 2);
+    for i in 0..30 {
+        frames(&g, 1);
+        assert_arms_down(&g, &format!("falling, frame {i}"));
+    }
+}
