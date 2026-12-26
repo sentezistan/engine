@@ -126,7 +126,13 @@ if script.Parent:IsA('PlayerScripts') then
     local function follow(character)
         stop()
         local humanoid=character:FindFirstChildOfClass('Humanoid')
-        if humanoid and workspace.CurrentCamera then cleanup=start(character,humanoid) end
+        if not humanoid then return end
+        if not workspace.CurrentCamera then
+            local camera=Instance.new('Camera',workspace)
+            camera.CameraType=Enum.CameraType.Custom
+            workspace.CurrentCamera=camera
+        end
+        cleanup=start(character,humanoid)
     end
     player.CharacterAdded:Connect(follow)
     player.CharacterRemoving:Connect(stop)
