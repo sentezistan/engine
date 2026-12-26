@@ -17,7 +17,7 @@ Read this first. It is short on purpose. Architecture: `docs/ARCHITECTURE.md`. P
 
 ## Layout and naming (new code follows this; update `docs/CODE-MAP.md`)
 * A class with behaviour keeps its own code in a file named after the class (`snake_case`):
-  `ScrollingFrame` → `scrolling_frame.rs`. Code shared by several classes lives in a `common/` folder.
+  `ScrollingFrame` → `scrolling_frame.rs`. Code shared by several classes lives in the common superclass file, or a file named after its topic (no `common/` folders).
 * Class *definitions* stay in `sentez-reflection/src/classes/<group>/<topic>.rs`.
 * A file past about 500 lines is split by responsibility, never just to shrink a number. No empty files, no copied code.
 * `data/config/studio/` (editor), `data/config/engine/` (simulation, rendering), `data/config/player/` (player-facing).

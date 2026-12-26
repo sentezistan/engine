@@ -4,7 +4,7 @@ rustudio v0.10.4 (`play.rs`, `mech.rs`) allows manual LoadCharacter with automat
 
 ## Rig
 
-The reference keeps custom StarterCharacter motors and copies starter scripts at two distinct lifetimes. We clone player scripts once per join and character scripts per load. `gameplay/avatar.rs` builds an original segmented teal and amber block rig with 15 visible parts, invisible root and no remote appearance requests. The default mannequin uses the Animate script; the primitive rig is an alternative.
+The reference keeps custom StarterCharacter motors and copies starter scripts at two distinct lifetimes. We clone player scripts once per join and character scripts per load. `gameplay/players/player.rs` builds an original segmented teal and amber block rig with 15 visible parts, invisible root and no remote appearance requests. The default mannequin uses the Animate script; the primitive rig is an alternative.
 
 ## Humanoid
 
@@ -136,7 +136,7 @@ Use `StarterCharacterScripts.Animate` to keep overrides across spawns. See the s
 ## ControlModule regressions
 
 Reference: Rustudio `1c0e264`, `crates/rustudio-core/src/default_scripts.rs`, keyboard controls.
-Each case below failed in `crates/sentez-runtime/tests/character.rs` before the fix.
+Each case below failed in `crates/sentez-runtime/tests/character/` before the fix.
 
 - `controls_enable_false_stops_input_and_can_rebind` — `Enable(false)` ignored the argument and left movement active. Disabling clears held input. `IsEnabled()` reports the current state.
 - `controls_repeated_disable_preserves_scripted_motion` — another `Disable()` reset movement issued by a script while controls were already off. Only the transition to disabled should unbind.

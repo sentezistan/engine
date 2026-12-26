@@ -8,10 +8,10 @@ Yollar `crates/sentez-<crate>/src/` yerine `<crate>/` diye kısaltılır (`tests
 |---|---|
 | Sınıf/enum tanımları | `reflection/classes/` (grup başına dosya; `gui/`, `services/` konuya göre) |
 | Veri modeli, geçmiş, yer açma | `dom/datamodel/`, `dom/history.rs`, `dom/starters.rs` |
-| 2D GUI yerleşimi | `dom/gui/` (`screen_gui`, `gui_object`, `scrolling_frame`, `ui_corner`, `ui_padding`, `layouts/`, `publish`, `drag`; ortak `common/`) |
-| 2D GUI çizimi | `render/gui/` (`text_label`, `image_label`, `scrolling_frame`; ortak `common/`) |
-| Luau sınıf üyeleri | `luau/api/` (sınıf adlı dosya; ortak `common/`) |
-| Oyuncu, karakter, girdi | `luau/gameplay/` (`players/`, `humanoid`, `motion`, `tool`, `user_input_service/`; ortak `common/`) |
+| 2D GUI yerleşimi | `dom/gui/` (`screen_gui`, `gui_object`, `canvas_group`, `scrolling_frame`, `ui_corner`, `ui_padding`, `layouts/`, `publish`, `drag`; ortak `properties`, `rect`) |
+| 2D GUI çizimi | `render/gui/` (`text_label`, `image_label`, `scrolling_frame`; ortak `gui_object`, `clip`) |
+| Luau sınıf üyeleri | `luau/api/` (sınıf adlı dosya; ortak `arguments.rs`) |
+| Oyuncu, karakter, girdi | `luau/gameplay/` (`players/`, `humanoid`, `motion`, `tool`, `backpack`, `starter_player`, `base_script`, `user_input_service/`; ortak `instance_calls.rs`) |
 | Script çalıştırma, zamanlayıcı, sinyaller | `luau/runtime/`, `luau/scheduler.rs`, `luau/signals.rs` |
 | Veri türleri | `luau/datatypes/`, `types/` |
 | Fizik | `physics/` (`world/`, `joints.rs`, `queries.rs`, `groups.rs`) |
@@ -36,7 +36,7 @@ Durum, koddan mekanik olarak çıkarılır; davranışın Roblox ile eşliğini 
 - **kısmi**: kod var ama test yok ya da `sentez-cli parity` eksik işlev sayıyor (Luau tarafında yazılanları saymaz).
 - **yalnız tanım**: yansıma tanımı dışında başvuru yok (soyut tabandan miras alınan davranış ayrıca gösterilmez).
 
-Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
+Toplam 299: yalnız tanım 217, çalışıyor 44, kısmi 38. Kısmi/çalışıyor satırlarında kod başka sınıfla paylaşılan bir dosyada görünüyorsa sınıfa özgü davranış yoktur (ör. `Folder`, `Frame`, `Part`).
 
 | Sınıf | Durum | Tanım | Kod | Kanıt |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | AdGui | yalnız tanım | `gui/containers.rs` | — | tanım dışında başvuru yok |
 | AlignOrientation | yalnız tanım | `joints.rs` | — | tanım dışında başvuru yok |
 | AlignPosition | yalnız tanım | `joints.rs` | — | tanım dışında başvuru yok |
-| AngularVelocity | kısmi | `joints.rs` | `physics/joints.rs` | test yok; kod: `physics/joints.rs` |
+| AngularVelocity | yalnız tanım | `joints.rs` | — | tanım dışında kod yok; eski kayıt `HingeConstraint.AngularVelocity` özelliğiyle karışmıştı |
 | Animation | çalışıyor | `characters.rs` | `luau/api/animation.rs`, `luau/api/animation/animator.rs` | test: `luau/tests/animation.rs` |
 | AnimationClip | yalnız tanım | `characters.rs` | — | tanım dışında başvuru yok |
 | AnimationConstraint | yalnız tanım | `joints.rs` | — | tanım dışında başvuru yok |
@@ -58,10 +58,10 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | AssetSoundEffect | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
 | Atmosphere | yalnız tanım | `effects.rs` | — | test: `project/templates.rs` |
 | Attachment | çalışıyor | `joints.rs` | `luau/joints.rs`, `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
-| Backpack | kısmi | `other.rs` | `luau/gameplay/players/player.rs`, `luau/gameplay/tool.rs` | test yok; kod: `luau/gameplay/players/player.rs` |
+| Backpack | kısmi | `other.rs` | `luau/gameplay/backpack.rs`, `luau/gameplay/players/starter_refill.rs` | test yok; kod: `luau/gameplay/players/player.rs` |
 | BackpackItem | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
 | BadgeService | yalnız tanım | `services/social.rs` | — | tanım dışında başvuru yok |
-| BallSocketConstraint | yalnız tanım | `joints.rs` | — | test: `physics/tests/constraints.rs` |
+| BallSocketConstraint | çalışıyor | `joints.rs` | `physics/joints/ball_socket_constraint.rs` | test: `physics/tests/constraints.rs` |
 | BasePart | kısmi | `parts.rs` | `luau/api/base_part.rs`, `luau/api/model.rs`, `luau/api/pv_instance.rs` | API 18/24; test: `luau/tests/runtime/language.rs` |
 | BasePlayerGui | yalnız tanım | `other.rs` | — | tanım dışında başvuru yok |
 | BaseRemoteEvent | yalnız tanım | `scripting.rs` | — | tanım dışında başvuru yok |
@@ -89,7 +89,7 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | BrickColorValue | yalnız tanım | `scripting.rs` | — | tanım dışında başvuru yok |
 | CFrameValue | yalnız tanım | `scripting.rs` | — | tanım dışında başvuru yok |
 | Camera | kısmi | `parts.rs` | `luau/api/camera.rs`, `dom/virtual_props.rs`, `studio/actions/model.rs` | API 4/10; test: `dom/virtual_props.rs` |
-| CanvasGroup | çalışıyor | `gui/objects.rs` | `dom/gui/mod.rs` | test: `dom/tests/gui_layouts.rs` |
+| CanvasGroup | çalışıyor | `gui/objects.rs` | `dom/gui/canvas_group.rs` | test: `dom/tests/gui_layouts.rs` |
 | ChangeHistoryService | yalnız tanım | `services/studio.rs` | — | tanım dışında başvuru yok |
 | ChannelSelectorSoundEffect | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
 | CharacterAppearance | yalnız tanım | `characters.rs` | — | tanım dışında başvuru yok |
@@ -111,12 +111,12 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | CornerWedgePart | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
 | CustomSoundEffect | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
 | CylinderMesh | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
-| CylindricalConstraint | yalnız tanım | `joints.rs` | — | test: `physics/tests/constraints.rs` |
+| CylindricalConstraint | kısmi | `joints.rs` | `physics/joints/cylindrical_constraint.rs` | test: `physics/tests/constraints.rs` |
 | DataModel | kısmi | `services/containers.rs` | `luau/api/data_model.rs`, `dom/datamodel/mod.rs` | API 1/6; test yok; kod: `luau/api/data_model.rs` |
 | DataModelMesh | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
 | DataStoreService | yalnız tanım | `services/runtime.rs` | — | tanım dışında başvuru yok |
 | Debris | kısmi | `services/world.rs` | `luau/gameplay/players/player.rs` | API 1/1; test yok; kod: `luau/gameplay/players/player.rs` |
-| Decal | çalışıyor | `effects.rs` | `render/scene.rs`, `render/surface.rs` | test: `project/templates.rs` |
+| Decal | çalışıyor | `effects.rs` | `render/decal.rs` | test: `project/templates.rs` |
 | DepthOfFieldEffect | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
 | Dialog | yalnız tanım | `other.rs` | — | tanım dışında başvuru yok |
 | DialogChoice | yalnız tanım | `other.rs` | — | tanım dışında başvuru yok |
@@ -132,10 +132,10 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | FaceInstance | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
 | File | yalnız tanım | `other.rs` | — | tanım dışında başvuru yok |
 | FileMesh | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
-| Fire | kısmi | `effects.rs` | `luau/api/bindable_event.rs` | test yok; kod: `luau/api/bindable_event.rs` |
+| Fire | yalnız tanım | `effects.rs` | — | tanım dışında kod yok; eski kayıt `BindableEvent:Fire` ile karışmıştı |
 | FlangeSoundEffect | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
 | Folder | çalışıyor | `scripting.rs` | `studio/actions/dispatch.rs`, `studio/panels/explorer/context_menu.rs`, `studio/template_picker.rs` | test: `dom/datamodel/tests.rs` |
-| ForceField | çalışıyor | `effects.rs` | `luau/gameplay/humanoid.rs`, `luau/gameplay/players/player.rs` | test: `render/tests/gpu_render/lighting.rs` |
+| ForceField | çalışıyor | `effects.rs` | `luau/gameplay/players/force_field.rs`, `luau/gameplay/humanoid.rs` | test: `render/tests/gpu_render/lighting.rs` |
 | FormFactorPart | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
 | Frame | çalışıyor | `gui/objects.rs` | `studio/tree_ops/insert.rs`, `studio/tree_ops/structure.rs` | test: `dom/gui/tests.rs` |
 | Geometry | yalnız tanım | `services/world.rs` | — | tanım dışında başvuru yok |
@@ -152,7 +152,7 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | HandlesBase | yalnız tanım | `gui/adornments.rs` | — | tanım dışında başvuru yok |
 | Hat | yalnız tanım | `characters.rs` | — | tanım dışında başvuru yok |
 | Highlight | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
-| HingeConstraint | yalnız tanım | `joints.rs` | — | test: `physics/tests/world.rs` |
+| HingeConstraint | çalışıyor | `joints.rs` | `physics/joints/hinge_constraint.rs` | test: `physics/tests/constraints.rs` |
 | HopperBin | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
 | HttpService | kısmi | `services/runtime.rs` | `luau/api/http_service.rs` | API 10/12; test: `luau/tests/runtime/physics.rs` |
 | Humanoid | çalışıyor | `characters.rs` | `luau/gameplay/humanoid.rs`, `luau/api/animation.rs`, `luau/api/animation/animator.rs` | test: `luau/tests/animation.rs` |
@@ -161,7 +161,7 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | ImageLabel | kısmi | `gui/objects.rs` | `render/gui/image_label.rs`, `render/gui/mod.rs`, `studio/tree_ops/insert.rs` | test yok; kod: `render/gui/image_label.rs` |
 | InputActionLabel | yalnız tanım | `gui/objects.rs` | — | tanım dışında başvuru yok |
 | InsertService | yalnız tanım | `services/assets.rs` | — | tanım dışında başvuru yok |
-| Instance | kısmi | `core.rs` | `luau/api/instance.rs`, `luau/api/common/mod.rs`, `luau/api/instance/extra.rs` | API 28/31; test: `luau/tests/runtime/language.rs` |
+| Instance | kısmi | `core.rs` | `luau/api/instance.rs` | API 28/31; test: `luau/tests/runtime/language.rs` |
 | InstanceAdornment | yalnız tanım | `gui/adornments.rs` | — | tanım dışında başvuru yok |
 | IntConstrainedValue | yalnız tanım | `scripting.rs` | — | tanım dışında başvuru yok |
 | IntValue | yalnız tanım | `scripting.rs` | — | tanım dışında başvuru yok |
@@ -169,12 +169,12 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | JointInstance | yalnız tanım | `joints.rs` | — | tanım dışında başvuru yok |
 | Keyframe | yalnız tanım | `characters.rs` | — | tanım dışında başvuru yok |
 | KeyframeSequence | yalnız tanım | `characters.rs` | — | tanım dışında başvuru yok |
-| LayerCollector | kısmi | `gui/containers.rs` | `luau/gameplay/players/player_gui.rs`, `dom/gui/common/mod.rs` | test yok; kod: `luau/gameplay/players/player_gui.rs` |
+| LayerCollector | kısmi | `gui/containers.rs` | `luau/gameplay/players/player_gui.rs`, `dom/gui/properties.rs` | test yok; kod: `luau/gameplay/players/player_gui.rs` |
 | Light | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
-| Lighting | çalışıyor | `services/world.rs` | `render/scene.rs` | test: `dom/services.rs` |
+| Lighting | çalışıyor | `services/world.rs` | `render/lighting.rs` | test: `dom/services.rs` |
 | LineForce | yalnız tanım | `joints.rs` | — | tanım dışında başvuru yok |
 | LinearVelocity | yalnız tanım | `joints.rs` | — | tanım dışında başvuru yok |
-| LocalScript | çalışıyor | `scripting.rs` | `luau/gameplay/common/mod.rs` | test: `runtime/tests/animate.rs` |
+| LocalScript | çalışıyor | `scripting.rs` | `luau/gameplay/base_script.rs` | test: `runtime/tests/animate.rs` |
 | LocalizationService | yalnız tanım | `services/social.rs` | — | tanım dışında başvuru yok |
 | LocalizationTable | yalnız tanım | `other.rs` | — | tanım dışında başvuru yok |
 | LuaSourceContainer | kısmi | `scripting.rs` | `studio/panels/explorer/row.rs`, `studio/script_editor/project_search.rs`, `studio/script_links.rs` | test yok; kod: `studio/panels/explorer/row.rs` |
@@ -186,8 +186,8 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | MeshPart | çalışıyor | `parts.rs` | `dom/character.rs`, `render/character.rs` | test: `luau/tests/animation.rs` |
 | MessagingService | yalnız tanım | `services/social.rs` | — | tanım dışında başvuru yok |
 | Model | kısmi | `parts.rs` | `luau/api/model.rs`, `luau/api/animation.rs`, `luau/api/pv_instance.rs` | API 4/9; test: `dom/datamodel/tests.rs` |
-| ModuleScript | çalışıyor | `scripting.rs` | `luau/runtime/loading.rs` | test: `luau/tests/runtime/language.rs` |
-| Motor | kısmi | `joints.rs` | `physics/joints.rs` | test yok; kod: `physics/joints.rs` |
+| ModuleScript | çalışıyor | `scripting.rs` | `luau/runtime/module_script.rs` | test: `luau/tests/runtime/language.rs` |
+| Motor | kısmi | `joints.rs` | `physics/joints/weld.rs` | test yok; kod: `physics/joints.rs` |
 | Motor6D | çalışıyor | `joints.rs` | `dom/block_character.rs`, `luau/joints.rs` | test: `studio/panels/properties/reflected_tests.rs` |
 | Mouse | kısmi | `other.rs` | `luau/gameplay/user_input_service/mouse.rs` | test yok; kod: `luau/gameplay/user_input_service/mouse.rs` |
 | NegateOperation | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
@@ -221,7 +221,7 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | Pose | yalnız tanım | `characters.rs` | — | tanım dışında başvuru yok |
 | PoseBase | yalnız tanım | `characters.rs` | — | tanım dışında başvuru yok |
 | PostEffect | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
-| PrismaticConstraint | yalnız tanım | `joints.rs` | — | test: `physics/tests/constraints.rs` |
+| PrismaticConstraint | kısmi | `joints.rs` | `physics/joints/prismatic_constraint.rs` | test: `physics/tests/constraints.rs` |
 | ProceduralModel | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
 | ProximityPrompt | kısmi | `other.rs` | `luau/gameplay/user_input_service/proximity_prompt.rs` | test yok; kod: `luau/gameplay/user_input_service/proximity_prompt.rs` |
 | ProximityPromptService | yalnız tanım | `services/world.rs` | — | tanım dışında başvuru yok |
@@ -234,16 +234,16 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | ReplicatedFirst | yalnız tanım | `services/containers.rs` | — | tanım dışında başvuru yok |
 | ReplicatedStorage | yalnız tanım | `services/containers.rs` | — | test: `luau/tests/runtime/language.rs` |
 | ReverbSoundEffect | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
-| RigidConstraint | çalışıyor | `joints.rs` | `luau/joints.rs` | test: `runtime/tests/grip.rs` |
-| RodConstraint | yalnız tanım | `joints.rs` | — | test: `physics/tests/constraints.rs` |
-| RopeConstraint | çalışıyor | `joints.rs` | `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
-| Rotate | kısmi | `joints.rs` | `studio/gizmo/settings.rs`, `studio/studio_settings.rs` | test yok; kod: `studio/gizmo/settings.rs` |
+| RigidConstraint | çalışıyor | `joints.rs` | `luau/joints/rigid_constraint.rs` | test: `runtime/tests/grip.rs` |
+| RodConstraint | kısmi | `joints.rs` | `physics/joints/rod_constraint.rs` | test: `physics/tests/constraints.rs` |
+| RopeConstraint | çalışıyor | `joints.rs` | `physics/joints/rope_constraint.rs`, `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
+| Rotate | yalnız tanım | `joints.rs` | — | tanım dışında kod yok; eski kayıt araç adıyla karışmıştı |
 | RunService | kısmi | `services/runtime.rs` | `luau/api/run_service.rs`, `luau/api/run_service/render_step.rs`, `luau/gameplay/motion.rs` | API 11/20; test: `luau/tests/budget.rs` |
 | ScreenGui | çalışıyor | `gui/containers.rs` | `dom/gui/screen_gui.rs`, `studio/tree_ops/insert.rs` | test: `dom/gui/tests.rs` |
-| Script | çalışıyor | `scripting.rs` | `luau/gameplay/common/mod.rs`, `studio/snapshot/setup.rs` | test: `luau/tests/diagnostics.rs` |
+| Script | çalışıyor | `scripting.rs` | `luau/gameplay/base_script.rs`, `studio/snapshot/setup.rs` | test: `luau/tests/diagnostics.rs` |
 | ScrollingFrame | çalışıyor | `gui/objects.rs` | `render/gui/scrolling_frame.rs`, `dom/gui/scrolling_frame.rs`, `dom/gui/mod.rs` | test: `dom/gui/tests.rs` |
 | Seat | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
-| Selection | kısmi | `services/studio.rs` | `studio/gizmo/settings.rs`, `studio/studio_settings.rs` | test yok; kod: `studio/gizmo/settings.rs` |
+| Selection | yalnız tanım | `services/studio.rs` | — | tanım dışında kod yok; eski kayıt çizim/ayar adıyla karışmıştı |
 | SelectionBox | yalnız tanım | `gui/adornments.rs` | — | tanım dışında başvuru yok |
 | SelectionSphere | yalnız tanım | `gui/adornments.rs` | — | tanım dışında başvuru yok |
 | ServerScriptService | yalnız tanım | `services/containers.rs` | — | test: `luau/tests/diagnostics.rs` |
@@ -265,15 +265,15 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | SpawnLocation | çalışıyor | `parts.rs` | `luau/gameplay/players/spawn_location.rs` | test: `project/templates.rs` |
 | SpecialMesh | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
 | SpotLight | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
-| SpringConstraint | yalnız tanım | `joints.rs` | — | test: `physics/tests/constraints.rs` |
+| SpringConstraint | kısmi | `joints.rs` | `physics/joints/spring_constraint.rs` | test: `physics/tests/constraints.rs` |
 | StarterCharacterScripts | çalışıyor | `other.rs` | `luau/gameplay/players/player.rs` | test: `studio/panels/properties/reflected_tests.rs` |
 | StarterGui | çalışıyor | `services/containers.rs` | `luau/gameplay/players/player.rs`, `dom/gui/screen_gui.rs`, `studio/tree_ops/insert.rs` | test: `dom/gui/tests.rs` |
 | StarterPack | kısmi | `services/containers.rs` | `luau/gameplay/players/player.rs` | test yok; kod: `luau/gameplay/players/player.rs` |
-| StarterPlayer | çalışıyor | `services/containers.rs` | `luau/gameplay/common/mod.rs`, `luau/gameplay/motion.rs`, `luau/gameplay/players/player.rs` | test: `dom/datamodel/tests.rs` |
+| StarterPlayer | çalışıyor | `services/containers.rs` | `luau/gameplay/starter_player.rs`, `luau/gameplay/motion.rs`, `luau/gameplay/players/player.rs` | test: `dom/datamodel/tests.rs` |
 | StarterPlayerScripts | çalışıyor | `other.rs` | `luau/gameplay/players.rs` | test: `studio/panels/properties/reflected_tests.rs` |
 | Stats | yalnız tanım | `services/studio.rs` | — | tanım dışında başvuru yok |
 | StringValue | yalnız tanım | `scripting.rs` | — | tanım dışında başvuru yok |
-| Studio | kısmi | `services/studio.rs` | `studio/panels/output.rs`, `studio/studio_settings.rs` | test yok; kod: `studio/panels/output.rs` |
+| Studio | yalnız tanım | `services/studio.rs` | — | tanım dışında kod yok; eski kayıt `LogContext.Studio` ile karışmıştı |
 | SunRaysEffect | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
 | SurfaceAppearance | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
 | SurfaceGui | yalnız tanım | `gui/containers.rs` | — | tanım dışında başvuru yok |
@@ -282,7 +282,7 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | Team | yalnız tanım | `other.rs` | — | tanım dışında başvuru yok |
 | Teams | yalnız tanım | `services/social.rs` | — | tanım dışında başvuru yok |
 | TeleportService | yalnız tanım | `services/social.rs` | — | tanım dışında başvuru yok |
-| Terrain | çalışıyor | `parts.rs` | `render/scene.rs`, `render/surface.rs`, `studio/actions/model.rs` | test: `dom/virtual_props.rs` |
+| Terrain | çalışıyor | `parts.rs` | `render/scene.rs`, `render/decal.rs`, `studio/actions/model.rs` | test: `dom/virtual_props.rs` |
 | TerrainDetail | yalnız tanım | `other.rs` | — | tanım dışında başvuru yok |
 | TestService | yalnız tanım | `services/studio.rs` | — | tanım dışında başvuru yok |
 | TextBox | kısmi | `gui/objects.rs` | `render/gui/mod.rs` | test yok; kod: `render/gui/mod.rs` |
@@ -290,8 +290,8 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | TextChannelWindow | yalnız tanım | `gui/objects.rs` | — | tanım dışında başvuru yok |
 | TextChatService | yalnız tanım | `services/social.rs` | — | tanım dışında başvuru yok |
 | TextLabel | kısmi | `gui/objects.rs` | `render/gui/text_label.rs`, `render/gui/mod.rs`, `studio/tree_ops/insert.rs` | test yok; kod: `render/gui/text_label.rs` |
-| Texture | çalışıyor | `effects.rs` | `render/surface.rs` | test: `project/templates.rs` |
-| Tool | kısmi | `parts.rs` | `luau/gameplay/tool.rs`, `dom/virtual_props.rs`, `luau/joints.rs` | test yok; kod: `luau/gameplay/tool.rs` |
+| Texture | çalışıyor | `effects.rs` | `render/decal.rs` (üst sınıf `Decal`) | test: `project/templates.rs` |
+| Tool | kısmi | `parts.rs` | `luau/gameplay/tool.rs`, `luau/joints/tool.rs` | test yok; kod: `luau/gameplay/tool.rs` |
 | Torque | yalnız tanım | `joints.rs` | — | tanım dışında başvuru yok |
 | TorsionSpringConstraint | yalnız tanım | `joints.rs` | — | tanım dışında başvuru yok |
 | Trail | yalnız tanım | `effects.rs` | — | tanım dışında başvuru yok |
@@ -332,8 +332,8 @@ Toplam 299: yalnız tanım 218, çalışıyor 42, kısmi 39.
 | ViewportFrame | yalnız tanım | `gui/objects.rs` | — | tanım dışında başvuru yok |
 | VoiceChatService | yalnız tanım | `services/social.rs` | — | tanım dışında başvuru yok |
 | WedgePart | çalışıyor | `parts.rs` | `render/scene.rs` | test: `studio/panels/explorer/insert_popup.rs` |
-| Weld | çalışıyor | `joints.rs` | `luau/joints.rs` | test: `physics/tests/query_sync.rs` |
-| WeldConstraint | çalışıyor | `joints.rs` | `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
+| Weld | çalışıyor | `joints.rs` | `physics/joints/weld.rs`, `luau/joints.rs` | test: `physics/tests/query_sync.rs` |
+| WeldConstraint | çalışıyor | `joints.rs` | `physics/joints/weld_constraint.rs`, `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
 | Workspace | kısmi | `services/world.rs` | `luau/api/workspace.rs`, `luau/api/base_part.rs`, `dom/virtual_props.rs` | API 5/12; test: `dom/datamodel/tests.rs` |
 | WorldModel | yalnız tanım | `parts.rs` | — | tanım dışında başvuru yok |
 | WorldRoot | kısmi | `parts.rs` | `luau/api/world_root.rs`, `luau/api/physics_service.rs` | API 18/20; test yok; kod: `luau/api/world_root.rs` |
