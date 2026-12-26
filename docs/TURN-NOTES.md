@@ -88,3 +88,6 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - Gezgin oku "Baseplate seçiyor" hatası gerçek değil: ok yalnız açıp kapatıyor. Seçim, küçültülmüş ekran görüntüsünden alınan koordinatla viewport'a (gri zemin = Baseplate) tıklanınca oluyordu. Kod değişmedi.
 - BrickColor "0": `BasePart.BrickColor` artık `Color`'a en yakın palet numarası, yazınca `Color` değişir; palet `data/config/engine/brick_colors.toml`.
 - CanvasGroup: iç içe tüm maskeler uygulanıyor, metin de yuvarlak kırpılıyor. Sırada: gerçek pencere kontrolü, Script Editor.
+
+## Tur: liste 1-11 (başlangıç 17fc6b3, CI yeşil)
+- 1 bitti: BaseScript.Enabled, kayıtlı Disabled'ın tersi (değer de yanlıştı); test virtual_props. Sırada: 2.

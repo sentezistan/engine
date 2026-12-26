@@ -63,7 +63,19 @@ fn is_brick_color(dm: &DataModel, id: InstanceId, name: &str) -> bool {
     name == sentez_types::names::BrickColor && dm.is_a(id, sentez_types::names::BasePart)
 }
 
+/// `BaseScript.Enabled` is the inverse of the saved `Disabled`, so older files read as enabled.
+fn is_script_enabled(dm: &DataModel, id: InstanceId, name: &str) -> bool {
+    name == sentez_types::names::Enabled && dm.is_a(id, sentez_types::names::BaseScript)
+}
+
 pub fn get(dm: &DataModel, id: InstanceId, name: &str) -> Option<Variant> {
+    if is_script_enabled(dm, id, name) {
+        let disabled = dm
+            .property(id, sentez_types::names::Disabled)
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        return Some(Variant::Bool(!disabled));
+    }
     if is_brick_color(dm, id, name) {
         let color = dm.property(id, sentez_types::names::Color)?.as_color3()?;
         return crate::brick_color::nearest(color).map(Variant::Int);
@@ -106,6 +118,10 @@ pub fn translate_set(
     name: &str,
     value: &Variant,
 ) -> Option<(&'static str, Variant)> {
+    if is_script_enabled(dm, id, name) {
+        let enabled = value.as_bool()?;
+        return Some((sentez_types::names::Disabled, Variant::Bool(!enabled)));
+    }
     if is_brick_color(dm, id, name) {
         let number = match value {
             Variant::Int(n) => *n,
@@ -196,5 +212,21 @@ mod tests {
         );
         let o = dm.property(p, "Orientation").unwrap().as_vector3().unwrap();
         assert!((o.y - 90.0).abs() < 1e-3, "{o:?}");
+    }
+
+    #[test]
+    fn script_enabled_is_the_inverse_of_disabled() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        for class in ["Script", "LocalScript"] {
+            let s = dm.create(class).unwrap();
+            assert_eq!(dm.property(s, "Enabled"), Some(Variant::Bool(true)));
+            dm.set_property(s, "Enabled", Variant::Bool(false)).unwrap();
+            assert_eq!(dm.property(s, "Disabled"), Some(Variant::Bool(true)));
+            dm.set_property(s, "Disabled", Variant::Bool(false))
+                .unwrap();
+            assert_eq!(dm.property(s, "Enabled"), Some(Variant::Bool(true)));
+        }
+        let module = dm.create("ModuleScript").unwrap();
+        assert_eq!(dm.property(module, "Enabled"), None);
     }
 }
