@@ -499,9 +499,6 @@
   "numeric literal: 3",
   "numeric literal: 3",
 ]
-"crates/sentez-runtime/src/play/camera.rs" = [
-  "numeric literal: 120.",
-]
 "crates/sentez-types/src/color3.rs" = [
   "numeric literal: 255.0",
   "numeric literal: 255.0",
