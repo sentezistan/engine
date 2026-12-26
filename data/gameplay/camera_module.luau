@@ -43,17 +43,27 @@ local function start(c,h)
     local locked=false
     local faded={}
     local function fadeCharacter(model, amount)
-        for part in pairs(faded) do
-            if not model or not part:IsDescendantOf(model) then
-                part.LocalTransparencyModifier=0
+        for part,entry in pairs(faded) do
+            if not model or amount<=0 or not part:IsDescendantOf(model) then
+                if part.LocalTransparencyModifier==entry.applied then
+                    part.LocalTransparencyModifier=entry.original
+                end
                 faded[part]=nil
             end
         end
-        if not model then return end
+        if not model or amount<=0 then return end
         for _,part in ipairs(model:GetDescendants()) do
-            if part:IsA('BasePart') and (amount>0 or faded[part]) then
-                part.LocalTransparencyModifier=amount
-                faded[part]=amount>0 or nil
+            if part:IsA('BasePart') then
+                local current=part.LocalTransparencyModifier
+                local entry=faded[part]
+                if not entry then
+                    entry={original=current,applied=current}
+                    faded[part]=entry
+                end
+                if current==entry.applied then
+                    part.LocalTransparencyModifier=math.max(entry.original,amount)
+                    entry.applied=part.LocalTransparencyModifier
+                end
             end
         end
     end

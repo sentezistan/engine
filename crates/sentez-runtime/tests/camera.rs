@@ -90,7 +90,7 @@ fn locked_first_person_returns_to_limited_classic_zoom() {
     tick(&g, 5);
     run(
         &g,
-        "game.Players.LocalPlayer.CameraMode=Enum.CameraMode.LockFirstPerson",
+        "r.LocalTransparencyModifier=0.25;game.Players.LocalPlayer.CameraMode=Enum.CameraMode.LockFirstPerson",
     );
     tick(&g, 3);
     run(
@@ -99,6 +99,7 @@ fn locked_first_person_returns_to_limited_classic_zoom() {
         local p=game.Players.LocalPlayer
         assert(game:GetService("UserInputService").MouseBehavior==Enum.MouseBehavior.LockCenter)
         assert((workspace.CurrentCamera.CFrame.Position-p.Character.PrimaryPart.Position).Magnitude<2)
+        assert(r.LocalTransparencyModifier==1)
         p.CameraMode=Enum.CameraMode.Classic
         p.CameraMaxZoomDistance=6
         p.CameraMinZoomDistance=6
@@ -108,6 +109,7 @@ fn locked_first_person_returns_to_limited_classic_zoom() {
     run(
         &g,
         r#"
+        assert(r.LocalTransparencyModifier==0.25)
         local cam=workspace.CurrentCamera
         assert(math.abs((cam.CFrame.Position-cam.Focus.Position).Magnitude-6)<0.01)
         assert(game:GetService("UserInputService").MouseBehavior==Enum.MouseBehavior.Default)

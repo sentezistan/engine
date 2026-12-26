@@ -480,3 +480,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   TAMAMLANMADI: Birleşik sürümün fizik, çalışma zamanı ve Studio testleri bitmeden main'e alınmayacak.
 - 4.4 Rustudio mech.rs üst boşluğu 58. Studio Insert, IgnoreGuiInset=false yazar. Açık false ortak düzen ve isabet alanını küçültür, eski kayıtlarda eksik değer tam ekran kalır.
   TAMAMLANMADI: Yeni ölçek, tıklama ve Insert testleri ile yerel pencerede inset doğrulaması bekleniyor.
+- 4.8 Kamera, saydamlık değiştiricisini ilk değere geri alır. Betiğin kamera geçişi sırasında yazdığı farklı değer korunur.
+  Kilitli birinci şahıs testi önceki değerin korunmasını da denetliyor. Karakter ve GUI davranışları CHARACTER.md içinde güncellendi.
