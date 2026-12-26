@@ -124,8 +124,12 @@ fn cursor_commands(output: &egui::FullOutput) -> Vec<String> {
 }
 
 fn place_json() -> String {
-    let dm =
+    let mut dm =
         templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    // These scenarios exercise the cursor lock, which the over-the-shoulder preset takes.
+    let players = dm.find_service("StarterPlayer").unwrap();
+    let preset = sentez_types::Variant::String("tps_shoulder".into());
+    dm.set_attribute(players, "CameraPreset", Some(preset));
     place::to_json(&dm).unwrap()
 }
 
