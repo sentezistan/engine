@@ -1,6 +1,6 @@
 //! Panels popped out of the dock into their own operating-system windows.
 
-use super::DockTab;
+use super::{screen, DockTab};
 use crate::config;
 use crate::panels::Panels;
 use crate::session::EditorSession;
@@ -18,6 +18,8 @@ pub fn show_popped(
     panels: &mut Panels,
     session: &mut EditorSession,
 ) {
+    let ppp = ctx.pixels_per_point();
+    let main = ctx.input(|i| i.viewport().outer_rect);
     popped.retain(|id, bounds| {
         let theme = config::theme();
         let title = panels.title(id, session);
@@ -26,6 +28,7 @@ pub fn show_popped(
             .with_inner_size(theme.metrics.float_size)
             .with_min_inner_size(theme.metrics.float_min);
         if let Some(rect) = bounds {
+            *rect = screen::placed(*rect, main, |r| screen::on_monitor(r, ppp));
             builder = builder.with_position(rect.min).with_inner_size(rect.size());
         }
         let frame = Frame::none()
@@ -41,6 +44,7 @@ pub fn show_popped(
                         .open(&mut open)
                         .show(ctx, |ui| panels.show(id, ui, session));
                 } else {
+                    let minimized = ctx.input(|i| i.viewport().minimized) == Some(true);
                     if let Some(rect) = ctx
                         .input(|i| {
                             let v = i.viewport();
@@ -49,7 +53,7 @@ pub fn show_popped(
                                 v.inner_rect?.size(),
                             ))
                         })
-                        .filter(|r| r.is_finite() && r.is_positive())
+                        .filter(|r| !minimized && r.is_finite() && r.is_positive())
                     {
                         *bounds = Some(rect);
                     }

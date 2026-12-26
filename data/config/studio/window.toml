@@ -19,3 +19,7 @@ maximize = "Maximize"
 restore = "Restore"
 close = "Close"
 system_frame_setting = "Use the system title bar"
+# Where a popped-out panel goes when its saved place is on no monitor, from the main window.
+popout_rescue_offset = [60.0, 60.0]
+# Positions at or beyond this are the ones Windows gives minimized windows.
+parked_position = -30000.0

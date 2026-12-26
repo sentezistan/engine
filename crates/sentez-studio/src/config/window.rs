@@ -22,6 +22,8 @@ pub struct WindowFrame {
     pub restore: String,
     pub close: String,
     pub system_frame_setting: String,
+    pub popout_rescue_offset: [f32; 2],
+    pub parked_position: f32,
 }
 
 embedded_toml!(

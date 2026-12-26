@@ -333,3 +333,29 @@ mod tests {
         assert!(strip(&super::super::default_state()).is_some());
     }
 }
+
+#[test]
+fn damaged_or_old_layouts_load_without_a_crash() {
+    let mut s = EditorSession::new();
+    let mut windows = super::Windows::new();
+    let good = serialize(&State::new(vec![DockTab::Viewport]), &s, &windows).unwrap();
+    for bad in [
+        "",
+        "{",
+        "[]",
+        "null",
+        "{\"surfaces\":5}",
+        &good[..good.len() / 2],
+    ] {
+        assert!(restore(bad, &mut s, &mut windows).is_none(), "{bad}");
+    }
+    let mut value: serde_json::Value = serde_json::from_str(&good).unwrap();
+    let old = value.as_object_mut().unwrap();
+    old.remove("windows");
+    old.remove("documents");
+    assert!(restore(&value.to_string(), &mut s, &mut windows).is_some());
+    value["windows"] = serde_json::json!({"nope": 3});
+    value["documents"] = serde_json::json!("x");
+    assert!(restore(&value.to_string(), &mut s, &mut windows).is_some());
+    assert!(windows.is_empty());
+}

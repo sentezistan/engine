@@ -7,6 +7,7 @@ pub mod documents;
 pub mod persist;
 mod popout;
 mod saver;
+mod screen;
 mod sync;
 mod tabs;
 mod viewer;
