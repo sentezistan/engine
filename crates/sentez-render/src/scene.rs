@@ -27,7 +27,7 @@ pub struct DrawPart {
 pub struct Scene {
     pub global_shadows: bool,
     pub parts: Vec<DrawPart>,
-    /// Boxes standing in for skinned meshes on backends that cannot skin (CPU raster and pick).
+    /// Boxes standing in for skinned meshes on backends that cannot skin (CPU raster).
     pub proxies: Vec<DrawPart>,
     pub skinned: Vec<crate::skinned::SkinnedDraw>,
     /// `Decal` / `Texture` quads, lowest `ZIndex` first.
@@ -62,7 +62,7 @@ pub(crate) fn shape_of(dm: &DataModel, id: InstanceId) -> Shape {
 }
 
 impl Scene {
-    /// Everything the CPU backend and picking can see: real boxes plus skinned-mesh proxies.
+    /// Everything the CPU backend can see: real boxes plus skinned-mesh proxies.
     pub fn cpu_parts(&self) -> impl Iterator<Item = &DrawPart> {
         self.parts.iter().chain(&self.proxies)
     }

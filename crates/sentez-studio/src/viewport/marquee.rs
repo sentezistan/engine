@@ -52,7 +52,14 @@ fn selection(s: &EditorSession, view: &View, area: Rect, toggle: bool) -> Vec<In
 }
 
 impl Marquee {
-    pub fn update(&mut self, resp: &Response, s: &mut EditorSession, view: &View, enabled: bool) {
+    pub fn update(
+        &mut self,
+        resp: &Response,
+        s: &mut EditorSession,
+        view: &View,
+        enabled: bool,
+        skins: &[sentez_render::skinned::SkinnedDraw],
+    ) {
         self.preview = None;
         let primary = PointerButton::Primary;
         let (cancel, pressed, down, released, pos, modifiers) = resp.ctx.input(|i| {
@@ -80,7 +87,7 @@ impl Marquee {
                 .filter(|p| {
                     resp.is_pointer_button_down_on()
                         && view.rect.contains(*p)
-                        && selectable::pick(&s.dm.borrow(), view.ray(*p)).is_none()
+                        && selectable::pick(&s.dm.borrow(), skins, view.ray(*p)).is_none()
                         && !super::transform_tool::on_handle(s, view, *p)
                 })
                 .map(|origin| Drag {
@@ -278,14 +285,14 @@ mod tests {
         let behind = add(&s, None, names::Part, 0., -20.);
         let ray = square(&cam).ray(egui::pos2(200., 200.));
         assert_eq!(
-            selectable::pick(&s.dm.borrow(), ray).map(|h| h.0),
+            selectable::pick(&s.dm.borrow(), &[], ray).map(|h| h.0),
             Some(front)
         );
         s.dm.borrow_mut()
             .set_property(front, names::Locked, Variant::Bool(true))
             .unwrap();
         assert_eq!(
-            selectable::pick(&s.dm.borrow(), ray).map(|h| h.0),
+            selectable::pick(&s.dm.borrow(), &[], ray).map(|h| h.0),
             Some(behind)
         );
         let view = square(&cam);

@@ -126,7 +126,7 @@ impl Viewport {
             });
         let has_tool = s.tool != crate::gizmo::Tool::None;
         let world = has_tool && !gui.consumed && self.flag.is_none() && !over_cube;
-        self.marquee.update(&resp, s, &view, world);
+        self.marquee.update(&resp, s, &view, world, &scene.skinned);
         let selected = self
             .marquee
             .preview
@@ -204,7 +204,7 @@ impl Viewport {
                 let ray = camera.ray(Vec2::new(local.x, local.y), size);
                 let (additive, single) =
                     ui.input(|i| (i.modifiers.command || i.modifiers.shift, i.modifiers.alt));
-                let hit = selectable::pick(&s.dm.borrow(), ray).map(|(part, _)| {
+                let hit = selectable::pick(&s.dm.borrow(), &scene.skinned, ray).map(|(part, _)| {
                     if single || self.flag.is_some() {
                         part
                     } else {

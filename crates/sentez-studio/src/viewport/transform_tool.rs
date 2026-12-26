@@ -56,7 +56,7 @@ impl TransformTool {
                     view,
                 );
                 if handle_at(&shapes, pos).is_none() {
-                    let hit = super::selectable::pick(&s.dm.borrow(), ray);
+                    let hit = super::selectable::pick(&s.dm.borrow(), &scene.skinned, ray);
                     if let Some((id, t)) = hit {
                         if !starts.iter().any(|a| a.id == id) {
                             let owner = super::selectable::owner(&s.dm.borrow(), id);

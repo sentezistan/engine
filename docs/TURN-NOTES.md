@@ -464,3 +464,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   TAMAMLANMADI: Mevcut oyunlarda birleşik açı uyumluluğunun doğrulanması.
 - 4.8 Paketleme, assets ağacını alt dizinlerle hedefin yanına kopyalar. Player, gömülü oyun için yürütülebilir dosyanın klasörünü kullanır.
   TAMAMLANMADI: Paketleme testi çalıştırılacak. Sembolik bağlantılar taşınmaz.
+- 4.8 İskeletli seçimde shader ile aynı kemik matrislerinden üçgen testi kullanılıyor. Tıklama, sürükleme ve hover poz verisi alıyor.
+  TAMAMLANMADI: pick_tracks_palette_motion ile eski ve yeni konumu ve gerçek pencere davranışını doğrula.

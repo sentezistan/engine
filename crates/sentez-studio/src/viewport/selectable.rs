@@ -58,9 +58,20 @@ pub(super) fn owner(dm: &DataModel, part: InstanceId) -> InstanceId {
 }
 
 /// Nearest unlocked part hit by `ray`, with its distance.
-pub(super) fn pick(dm: &DataModel, ray: Ray) -> Option<(InstanceId, f32)> {
+pub(super) fn pick(
+    dm: &DataModel,
+    skins: &[sentez_render::skinned::SkinnedDraw],
+    ray: Ray,
+) -> Option<(InstanceId, f32)> {
     parts(dm)
         .iter()
-        .filter_map(|p| Some((p.id, sentez_render::pick::hit(&p.cframe, p.size, ray)?)))
+        .filter_map(|p| {
+            let t = if let Some(skin) = skins.iter().find(|d| d.id == p.id) {
+                sentez_render::pick::hit_skin(skin, ray)?
+            } else {
+                sentez_render::pick::hit(&p.cframe, p.size, ray)?
+            };
+            Some((p.id, t))
+        })
         .min_by(|a, b| a.1.total_cmp(&b.1))
 }

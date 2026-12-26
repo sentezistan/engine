@@ -7,7 +7,8 @@ use sentez_types::InstanceId;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
-const INDICES_PER_TRIANGLE: usize = std::mem::size_of::<UVec3>() / std::mem::size_of::<u32>();
+pub(crate) const INDICES_PER_TRIANGLE: usize =
+    std::mem::size_of::<UVec3>() / std::mem::size_of::<u32>();
 
 static NEXT_KEY: AtomicU64 = AtomicU64::new(1);
 
@@ -230,5 +231,37 @@ mod tests {
             }
             assert!(p.cmpge(lo - Vec3::splat(1e-3)).all() && p.cmple(hi + Vec3::splat(1e-3)).all());
         }
+    }
+
+    #[test]
+    fn pick_tracks_palette_motion() {
+        use crate::{camera::Ray, pick::hit_skin};
+        let a = asset();
+        let mut draw = SkinnedDraw {
+            opacity: 1.,
+            id: InstanceId(1),
+            palette: vec![Mat4::IDENTITY; a.joint_count()],
+            asset: Arc::new(a),
+        };
+        let tri = &draw.asset.indices[..3];
+        let point = |i: usize| draw.asset.vertices[tri[i] as usize].position;
+        let center = (point(0) + point(1) + point(2)) / 3.;
+        let dir = (point(1) - point(0)).cross(point(2) - point(0)).normalize();
+        let ray = Ray {
+            origin: center - dir,
+            dir,
+        };
+        assert!(hit_skin(&draw, ray).is_some());
+        let shift = dir.any_orthonormal_vector() * 100.;
+        draw.palette.fill(Mat4::from_translation(shift));
+        assert!(hit_skin(&draw, ray).is_none());
+        assert!(hit_skin(
+            &draw,
+            Ray {
+                origin: ray.origin + shift,
+                dir
+            }
+        )
+        .is_some());
     }
 }
