@@ -39,6 +39,10 @@ pub struct RotateStyle {
     pub segments: usize,
     pub width: f32,
     pub width_hover: f32,
+    pub sector_alpha: f32,
+    pub spoke_width: f32,
+    pub tick_inner: f32,
+    pub unit: String,
 }
 
 #[derive(Deserialize)]

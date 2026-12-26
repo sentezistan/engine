@@ -4,7 +4,8 @@ use super::settings::Tool;
 use super::view::View;
 use crate::config;
 use crate::ui::rgb;
-use egui::{Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, Vec2};
+use egui::{Color32, FontId, Mesh, Painter, Pos2, Rect, Shape, Stroke, Vec2};
+use sentez_types::glam::Mat3;
 
 fn color(handle: &Handle, active: bool) -> Color32 {
     let c = &config::gizmo().colors;
@@ -30,11 +31,55 @@ fn arrow(painter: &Painter, pts: &[Pos2], c: Color32) {
     ));
 }
 
-fn readout(painter: &Painter, tip: Pos2, amount: f32) {
+/// Swept sector, start and current spokes and snap ticks of an active rotation.
+fn protractor(painter: &Painter, view: &View, d: &Drag, step: Option<f32>, c: Color32) {
+    let g = config::gizmo();
+    let style = &g.rotate;
+    let axis = d.frame.axes.col(d.handle.axis);
+    let radius = style.ring_px * view.world_per_px(d.frame.origin);
+    let at = |degrees: f32, scale: f32| {
+        let dir = Mat3::from_axis_angle(axis, degrees.to_radians()) * d.grab;
+        view.project(d.frame.origin + dir * radius * scale)
+    };
+    let Some(center) = view.project(d.frame.origin) else {
+        return;
+    };
+    let turn = std::f32::consts::TAU.to_degrees();
+    let sweep = d.amount.clamp(-turn, turn);
+    let steps = (sweep.abs() / turn * style.segments as f32).ceil() as usize;
+    let rim: Vec<Pos2> = (0..=steps)
+        .filter_map(|i| at(sweep * i as f32 / steps.max(1) as f32, 1.0))
+        .collect();
+    let mut mesh = Mesh::default();
+    mesh.colored_vertex(center, c.gamma_multiply(style.sector_alpha));
+    for p in &rim {
+        mesh.colored_vertex(*p, c.gamma_multiply(style.sector_alpha));
+    }
+    for i in 1..rim.len() as u32 {
+        mesh.add_triangle(0, i, i + 1);
+    }
+    painter.add(Shape::mesh(mesh));
+    if let Some(step) = step.filter(|s| turn / s <= style.segments as f32) {
+        let mut angle = 0.0;
+        while angle < turn {
+            if let (Some(a), Some(b)) = (at(angle, style.tick_inner), at(angle, 1.0)) {
+                painter.line_segment([a, b], Stroke::new(style.spoke_width, c));
+            }
+            angle += step;
+        }
+    }
+    for (degrees, color) in [(0.0, rgb(g.colors.guide)), (d.amount, c)] {
+        if let Some(end) = at(degrees, 1.0) {
+            painter.line_segment([center, end], Stroke::new(style.spoke_width, color));
+        }
+    }
+}
+
+fn readout(painter: &Painter, tip: Pos2, amount: f32, unit: &str) {
     let r = &config::gizmo().readout;
     let c = &config::gizmo().colors;
     let text = format!(
-        "{}",
+        "{}{unit}",
         (amount * crate::config::viewport_metrics().readout_precision).round()
             / crate::config::viewport_metrics().readout_precision
     );
@@ -65,6 +110,7 @@ pub fn paint(
     hover: Option<Handle>,
     drag: Option<&Drag>,
     pivot: Option<Pos2>,
+    tick_step: Option<f32>,
 ) {
     let g = config::gizmo();
     let painter = painter.with_clip_rect(view.rect);
@@ -78,9 +124,14 @@ pub fn paint(
             painter.line_segment([a, b], Stroke::new(1.0_f32, rgb(g.colors.guide)));
         }
     }
+    let rotating = drag.filter(|d| d.handle.tool == Tool::Rotate);
+    if let Some(d) = rotating {
+        let held = color(&d.handle, true);
+        protractor(&painter, view, d, tick_step, held);
+    }
     for shape in shapes {
         let h = shape.handle;
-        if moving.is_some_and(|d| d.handle != h) {
+        if moving.or(rotating).is_some_and(|d| d.handle != h) {
             continue;
         }
         let c = color(&h, hover == Some(h) && drag.is_none());
@@ -110,7 +161,15 @@ pub fn paint(
             .find(|s| moving.is_some_and(|d| d.handle == s.handle)),
     ) {
         if let Some(tip) = shape.points.last() {
-            readout(&painter, *tip, d.amount);
+            readout(&painter, *tip, d.amount, "");
+        }
+    }
+    if let Some(d) = rotating {
+        let axis = d.frame.axes.col(d.handle.axis);
+        let end = Mat3::from_axis_angle(axis, d.amount.to_radians()) * d.grab;
+        let radius = g.rotate.ring_px * view.world_per_px(d.frame.origin);
+        if let Some(tip) = view.project(d.frame.origin + end * radius) {
+            readout(&painter, tip, d.amount, &g.rotate.unit);
         }
     }
     if let Some(c) = pivot {

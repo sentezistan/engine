@@ -32,6 +32,10 @@ ring_px = 160
 segments = 96
 width = 5
 width_hover = 6.5
+sector_alpha = 0.28
+spoke_width = 2
+tick_inner = 0.9
+unit = "°"
 
 [hit]
 center_px = 22

@@ -127,7 +127,8 @@ impl TransformTool {
                 });
                 let mut snap = s.snap;
                 if shift {
-                    snap.move_on = false
+                    snap.move_on = false;
+                    snap.rotate_on = false;
                 }
                 let mut updates = d.update(view, p, mods, &snap);
                 if matches!(d.handle.tool, Tool::Move | Tool::Scale) {
@@ -157,7 +158,16 @@ impl TransformTool {
         }
         let first_tool = s.tool.handle_tools().first().copied().unwrap_or(s.tool);
         let pivot = frame(&xfs, s.pivot, first_tool).and_then(|f| view.project(f.origin));
-        paint::paint(painter, view, &shapes, hover, self.drag.as_ref(), pivot);
+        let ticks = (s.snap.rotate_on && !shift).then_some(s.snap.rotate_step);
+        paint::paint(
+            painter,
+            view,
+            &shapes,
+            hover,
+            self.drag.as_ref(),
+            pivot,
+            ticks,
+        );
         active || hover.is_some()
     }
 }

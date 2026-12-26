@@ -38,6 +38,8 @@ pub struct Drag {
     last_angle: f32,
     turned: f32,
     facing: f32,
+    /// Unit direction in the rotation plane from the pivot to where the ring was grabbed.
+    pub grab: Vec3,
     /// Applied studs or degrees, for the on-screen readout.
     pub amount: f32,
 }
@@ -85,7 +87,15 @@ impl Drag {
         } else {
             1.0
         };
+        let along = ray.dir.dot(dir);
+        let grab = (along.abs() > crate::config::viewport_metrics().parallel_epsilon)
+            .then(|| {
+                ray.origin + ray.dir * ((frame.origin - ray.origin).dot(dir) / along) - frame.origin
+            })
+            .and_then(Vec3::try_normalize)
+            .unwrap_or_else(|| dir.any_orthonormal_vector());
         Some(Drag {
+            grab,
             handle,
             frame,
             parts,
@@ -409,6 +419,7 @@ mod tests {
         d.update(&v, c + egui::vec2(60.0, 60.0), Modifiers::default(), &snap);
         let out = d.update(&v, c + egui::vec2(0.0, 80.0), Modifiers::default(), &snap);
         assert_eq!(d.amount.abs(), 90.0);
+        assert!(d.grab.y.abs() < 1e-4 && (d.grab.length() - 1.0).abs() < 1e-4);
         let turned = out[0].rotation * Vec3::X;
         assert!(turned.x.abs() < 1e-4 && (turned.z.abs() - 1.0).abs() < 1e-4);
     }
