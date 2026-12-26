@@ -1,6 +1,6 @@
 # Sentez Engine — sonraki geliştiriciye görev
 
-Bu dosyayı çalışma talimatı olarak kullan. Depo sentezistan/engine. Amaç, geliştiricinin neyin çalıştığını Explorer’dan anlayabildiği, varsayılanları kaldırabildiği, kendi oyun sistemini yazabildiği bir motor.
+Bu dosyayı çalışma talimatı olarak kullan. Depo solidsoldi/lele. Amaç, geliştiricinin neyin çalıştığını Explorer’dan anlayabildiği, varsayılanları kaldırabildiği, kendi oyun sistemini yazabildiği bir motor.
 
 ## 1. Önce doğru sürümü bul
 
@@ -38,4 +38,4 @@ Aşağıdaki maddeler sınanacak risklerdir. Kanıt olmadan hata veya tamamland�
 - Script Editor tamamlama, imza, çift kapama, end/until, girinti, yorum, bul/değiştir, tanı ve geri alma. Ardından Explorer sağ tık menüsü, Output seçim/kopyalama ve filtreler, üst bar ve aynı ölçüde önce/sonra görüntüleri.
 - LocalScript CFrame:ToOrientation, ToEulerAnglesYXZ ve XYZ için dönüşü tekrar kurarak test et. Sonra kalan grafik farkları.
 
-Yalnız motor. examples/ ve .github/ değiştirme. Yeni sabitleri data içindeki TOML dosyalarında tek kaynaktan yönet. DOM’a Luau veya egui ekleme. unwrap yalnız testte. audit_baseline yükseltme. Her alt maddeyi test edip ayrı commit yap. Author ve committer sentezistan <371982302+sentezistan@users.noreply.github.com>. Ek imza, force push veya doğrudan main push yok. PR ile ilerle. Süre azalırsa yeni işe başlama. docs/TURN-NOTES.md sonuna TAMAMLANMADI kaydı ekle. Kısa Türkçe raporda geçti, başarısız, çalıştırılmadı ve elle denenmesi gerekenleri ayrı yaz.
+Yalnız motor. examples/ ve .github/ değiştirme. Yeni sabitleri data içindeki TOML dosyalarında tek kaynaktan yönet. DOM’a Luau veya egui ekleme. unwrap yalnız testte. audit_baseline yükseltme. Her alt maddeyi test edip ayrı commit yap. Author ve committer solidsoldi <371982302+solidsoldi@users.noreply.github.com>. Ek imza, force push veya doğrudan main push yok. PR ile ilerle. Süre azalırsa yeni işe başlama. docs/TURN-NOTES.md sonuna TAMAMLANMADI kaydı ekle. Kısa Türkçe raporda geçti, başarısız, çalıştırılmadı ve elle denenmesi gerekenleri ayrı yaz.
