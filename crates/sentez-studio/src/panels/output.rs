@@ -103,7 +103,10 @@ impl Output {
                 ui.add(
                     TextEdit::singleline(&mut self.filter)
                         .hint_text(text("studio_output.filter"))
-                        .desired_width(config::panel_metrics().output_search_width),
+                        .desired_width(
+                            ui.available_width()
+                                .min(config::panel_metrics().output_search_width),
+                        ),
                 );
             });
         });

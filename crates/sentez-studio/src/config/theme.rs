@@ -22,6 +22,9 @@ pub struct Colors {
     pub stop: crate::config::Rgb,
     pub output_time: crate::config::Rgb,
     pub output_link: crate::config::Rgb,
+    pub output_print: crate::config::Rgb,
+    pub output_warning: crate::config::Rgb,
+    pub output_error: crate::config::Rgb,
 }
 
 #[derive(Deserialize)]

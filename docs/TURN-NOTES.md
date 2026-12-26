@@ -111,3 +111,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   All Scripts bağlantısı, satır konumu ve aramanın korunması egui girdisiyle sınanıyor. Gerçek pencere denenmedi.
 - 3. Paketlenen test programı assets ile taşınıyor ve başka çalışma dizininden açılıyor.
   Kaynak görsel kaldırıldıktan sonra project:// görseli render katmanında okunuyor. Player penceresi denenmedi.
+- 4. rustudio-org/rustudio 1c0e264, src/output_panel.rs ve crates/rustudio-engine/src/theme.rs salt okunur karşılaştırıldı.
+  Output mesaj renkleri, kontrol yüksekliği ve arama genişliği TOML'da güncellendi. Gerçek pencere denenmedi.

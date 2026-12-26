@@ -11,6 +11,7 @@ pub fn apply(ctx: &egui::Context) {
     ctx.set_theme(egui::Theme::Dark);
     let mut style = (*ctx.style()).clone();
     let mut v = egui::Visuals::dark();
+    v.warn_fg_color = rgb(c.warn);
     v.panel_fill = rgb(c.panel);
     v.window_fill = rgb(c.panel);
     v.extreme_bg_color = rgb(c.panel_dark);

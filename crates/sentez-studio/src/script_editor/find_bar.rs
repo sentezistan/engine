@@ -119,7 +119,6 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
         });
 }
 
-/// The code area's search keys while a field of the bar has the keyboard.
 pub(super) fn replace_matches(s: &mut EditorSession, id: InstanceId, st: &mut EditorState) {
     let Some(text) = st.find.replaced(&st.buf.chars) else {
         return;
@@ -133,6 +132,7 @@ pub(super) fn replace_matches(s: &mut EditorSession, id: InstanceId, st: &mut Ed
     );
 }
 
+/// The code area's search keys while a field of the bar has the keyboard.
 fn field_shortcuts(ui: &mut Ui, st: &mut EditorState) {
     use egui::{Key, Modifiers};
     let (previous, next, find, replace) = ui.input_mut(|i| {

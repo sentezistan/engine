@@ -37,10 +37,10 @@ impl LogText {
             self.append(&prefix, format(c.text));
         }
         let color = match line.kind {
-            LogKind::Print => c.text,
+            LogKind::Print => c.output_print,
             LogKind::Info => c.output_link,
-            LogKind::Warning => c.warn,
-            LogKind::Error => c.error,
+            LogKind::Warning => c.output_warning,
+            LogKind::Error => c.output_error,
         };
         self.append(&line.text, format(color));
     }
@@ -53,5 +53,27 @@ impl LogText {
     /// The row holding the character at `index`.
     pub fn row(&self, index: usize) -> Option<usize> {
         self.starts.partition_point(|&s| s <= index).checked_sub(1)
+    }
+}
+
+#[test]
+fn message_kinds_use_the_output_palette() {
+    let c = &config::theme().colors;
+    let font = FontId::monospace(config::theme().metrics.output_font_size);
+    for (kind, color) in [
+        (LogKind::Print, c.output_print),
+        (LogKind::Info, c.output_link),
+        (LogKind::Warning, c.output_warning),
+        (LogKind::Error, c.output_error),
+    ] {
+        let mut log = LogText::default();
+        let line = LogLine {
+            kind,
+            text: "sample".into(),
+            time: 0.,
+            context: LogContext::Studio,
+        };
+        log.push(&line, &font, false, false);
+        assert_eq!(log.job.sections[0].format.color, rgb(color));
     }
 }
