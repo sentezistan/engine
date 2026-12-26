@@ -29,6 +29,8 @@ pub struct Globals {
     pub ao: [f32; 4],
     pub ao2: [f32; 4],
     pub grade: [f32; 4],
+    pub haze: [f32; 4],
+    pub tone: [f32; 4],
     /// Selection outline colour (linear rgb, alpha = strength).
     pub celestial: [f32; 4],
     pub sel_color: [f32; 4],
@@ -155,7 +157,19 @@ pub fn build(f: &FrameInputs) -> Globals {
             if f.level.bloom { 1.0 } else { 0.0 },
         ],
         viewport: [w, h, 1.0 / w, 1.0 / h],
-        grade: [atm.bloom_threshold, 0.0, 0.0, 0.0],
+        grade: [
+            atm.bloom_threshold,
+            atm.saturation,
+            atm.contrast,
+            atm.dither,
+        ],
+        haze: [
+            atm.haze_start_studs,
+            atm.haze_height_falloff,
+            atm.haze_inscatter,
+            atm.horizon_exponent,
+        ],
+        tone: [atm.tonemap_start, atm.tonemap_desaturation, 0.0, 0.0],
         ao: [
             f.level.ao_samples as f32,
             occlusion.radius_studs,

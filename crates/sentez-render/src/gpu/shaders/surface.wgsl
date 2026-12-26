@@ -55,7 +55,7 @@ fn fs_surface(in: SurfaceOut) -> @location(0) vec4<f32> {
     let rgb = base * (g.sun_color.xyz * n_dot_l * shadow / PI + ambient_light(n));
     let to_eye = in.world - g.eye.xyz;
     let dist = length(to_eye);
-    let fog = 1.0 - exp(-dist * g.eye.w);
+    let fog = haze_amount(in.world);
     let premult = mix(rgb * alpha, fog_color(to_eye / max(dist, 1e-4)) * alpha, fog);
     return vec4<f32>(premult, alpha);
 }

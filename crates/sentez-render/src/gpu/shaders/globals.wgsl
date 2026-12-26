@@ -4,7 +4,8 @@
 // shadow2 = (depth bias, penumbra radius texels, edge fade start, max receiver slope), post = (exposure, bloom strength, bloom radius px, bloom on).
 // ao = (samples, radius studs, intensity, pixels per stud at unit distance),
 // ao2 = (bias, max radius px, blur depth tolerance, bright limit), ambient_ground.w = ground bounce,
-// grade.x = bloom threshold.
+// grade = (bloom threshold, saturation, contrast, dither),
+// haze = (start studs, height falloff, sun inscatter, horizon exponent), tone = (start, desaturation).
 struct Globals {
     view_proj: mat4x4<f32>,
     light_view_proj: mat4x4<f32>,
@@ -25,6 +26,8 @@ struct Globals {
     ao: vec4<f32>,
     ao2: vec4<f32>,
     grade: vec4<f32>,
+    haze: vec4<f32>,
+    tone: vec4<f32>,
     celestial: vec4<f32>,
     sel_color: vec4<f32>,
 };

@@ -52,7 +52,21 @@ bloom = true
 anisotropy = 16
 
 [atmosphere]
-fog_density = 0.00045
+# Aerial perspective: nothing before `haze_start_studs`, then exponential; thinner with altitude.
+fog_density = 0.0011
+haze_start_studs = 30.0
+haze_height_falloff = 0.012
+# Extra haze brightness looking towards the sun.
+haze_inscatter = 0.22
+# Lower values pull the horizon colour higher into the sky.
+horizon_exponent = 0.55
+# Khronos PBR Neutral: highlight compression start and how fast compressed colours desaturate.
+tonemap_start = 0.76
+tonemap_desaturation = 0.15
+saturation = 1.12
+contrast = 1.07
+# Output noise in 8-bit steps that hides banding in sky gradients.
+dither = 0.75
 exposure = 1.0
 bloom_strength = 0.35
 bloom_radius = 0.012
@@ -70,7 +84,7 @@ night_horizon_gain = 1.6
 twilight_center = 0.04
 twilight_width = 0.3
 twilight_strength = 0.75
-ground_dim = 0.35
+ground_dim = 0.6
 
 # Sun shadows. The penumbra has a fixed world size, so it looks the same at every map resolution;
 # `shadow_filter` of the quality level is the half width of the tent filter in samples.

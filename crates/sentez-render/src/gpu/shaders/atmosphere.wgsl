@@ -1,7 +1,7 @@
 // Analytic sky: zenith / horizon / ground gradient, Mie-like sun glow and a bright sun disc.
 fn sky_radiance(dir: vec3<f32>) -> vec3<f32> {
     let up = dir.y;
-    var c = mix(g.sky_horizon.xyz, g.sky_zenith.xyz, pow(clamp(up, 0.0, 1.0), 0.5));
+    var c = mix(g.sky_horizon.xyz, g.sky_zenith.xyz, pow(clamp(up, 0.0, 1.0), g.haze.w));
     c = mix(g.sky_ground.xyz, c, smoothstep(-0.25, 0.0, up));
     let sd = max(dot(dir, g.to_sun.xyz), 0.0);
     let glow = pow(sd, 8.0) * 0.06 + pow(sd, 64.0) * 0.22 + pow(sd, 512.0) * g.sky_ground.w;
@@ -21,6 +21,13 @@ fn ambient_light(n: vec3<f32>) -> vec3<f32> {
     return ambient_at(n.y) + bounce;
 }
 
+// Share of a surface replaced by haze: starts a little away from the eye and thins with altitude.
+fn haze_amount(world: vec3<f32>) -> f32 {
+    let dist = max(length(world - g.eye.xyz) - g.haze.x, 0.0);
+    let height = max((world.y + g.eye.y) * 0.5, 0.0);
+    return 1.0 - exp(-dist * g.eye.w * exp(-height * g.haze.y));
+}
+
 // Reflection lookup: rough surfaces fall back to the smooth ambient gradient.
 fn sky_blur(dir: vec3<f32>, rough: f32) -> vec3<f32> {
     let k = clamp(rough * 1.5 - 0.15, 0.0, 1.0);
@@ -30,5 +37,7 @@ fn sky_blur(dir: vec3<f32>, rough: f32) -> vec3<f32> {
 }
 
 fn fog_color(dir: vec3<f32>) -> vec3<f32> {
-    return mix(g.sky_horizon.xyz, g.sky_zenith.xyz, pow(clamp(dir.y, 0.0, 1.0), 0.5));
+    let base = mix(g.sky_horizon.xyz, g.sky_zenith.xyz, pow(clamp(dir.y, 0.0, 1.0), g.haze.w));
+    let toward_sun = pow(max(dot(dir, g.to_sun.xyz), 0.0), 6.0);
+    return base + g.sun_color.xyz * toward_sun * g.haze.z * g.to_sun.w * 0.25;
 }

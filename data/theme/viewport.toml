@@ -1,8 +1,8 @@
 # 3D viewport look. Values are 0-255 sRGB. Mirrors Studio's default sky and lighting.
 
 [sky]
-top = [100, 150, 215]
-bottom = [185, 215, 240]
+top = [74, 128, 212]
+bottom = [196, 221, 243]
 
 [lighting]
 ambient = 0.52

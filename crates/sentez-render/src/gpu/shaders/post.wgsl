@@ -20,8 +20,8 @@ fn vs_post(@builtin(vertex_index) i: u32) -> PostOut {
 
 // Khronos PBR Neutral: keeps base colours intact and rolls highlights off.
 fn tonemap(color: vec3<f32>) -> vec3<f32> {
-    let start = 0.76;
-    let desat = 0.15;
+    let start = g.tone.x;
+    let desat = g.tone.y;
     let x = min(color.r, min(color.g, color.b));
     let offset = select(0.04, x - 6.25 * x * x, x < 0.08);
     var c = color - vec3<f32>(offset);
@@ -82,5 +82,13 @@ fn fs_post(in: PostOut) -> @location(0) vec4<f32> {
         color += glow / 24.0 * g.post.y;
     }
     let mapped = tonemap(max(color * g.post.x, vec3<f32>(0.0)));
-    return vec4<f32>(to_srgb(clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0))), 1.0);
+    // Grade in display space: contrast pivots on mid grey, then saturation around luma.
+    var display = to_srgb(clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0)));
+    display = (display - vec3<f32>(0.5)) * g.grade.z + vec3<f32>(0.5);
+    let grey = dot(display, vec3<f32>(0.2126, 0.7152, 0.0722));
+    display = mix(vec3<f32>(grey), display, g.grade.y);
+    // Interleaved gradient noise, fixed to the pixel grid.
+    let noise = fract(52.9829189 * fract(dot(in.pos.xy, vec2<f32>(0.06711056, 0.00583715))));
+    display += vec3<f32>((noise - 0.5) * g.grade.w / 255.0);
+    return vec4<f32>(clamp(display, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }

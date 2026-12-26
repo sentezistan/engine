@@ -160,7 +160,7 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
 
     let to_eye = in.world - g.eye.xyz;
     let dist = length(to_eye);
-    let fog = 1.0 - exp(-dist * g.eye.w);
+    let fog = haze_amount(in.world);
     premult = mix(premult, fog_color(to_eye / max(dist, 1e-4)) * out_alpha, fog);
     return vec4<f32>(premult, out_alpha);
 }
@@ -221,7 +221,7 @@ fn fs_skin(in: SOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
     var premult = direct + ambient;
     let to_eye = in.world - g.eye.xyz;
     let dist = length(to_eye);
-    let fog = 1.0 - exp(-dist * g.eye.w);
+    let fog = haze_amount(in.world);
     premult = mix(premult, fog_color(to_eye / max(dist, 1e-4)), fog);
     return vec4<f32>(premult, in.opacity);
 }

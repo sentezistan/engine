@@ -107,3 +107,15 @@ Reference lighting.rs uses back, down, front, left, right, up order, 3000 stars 
 GPU parts, skinned meshes and glass sample the same rotated cloud panorama and sky faces as the background. Roughness selects progressively coarser mip levels and blends toward diffuse ambient light. The reflection excludes local geometry and separate celestial sprites. The CPU preview still uses the analytic atmosphere. The GPU test `polished_surface_reflects_the_rotated_sky` compares floor pixels after a quarter turn of the sky.
 
 [Polished floor with the rotated sky](../shots/sky-reflection.png)
+
+## Lighting and post chain
+
+Studio and Player share this GPU path; all tunables are in `data/config/render_quality.toml`.
+
+* Sun shadows: one texel-snapped cascade, tent-weighted PCF with a fixed world-space penumbra and receiver-plane bias (`[shadows]`).
+* Ambient: sky/ground hemisphere, ground-bounced sunlight and screen-space occlusion (`[ambient_occlusion]`, `ao_samples` per level).
+* Materials: `bevel_studs` in `data/materials/materials.toml` shades block edges as rounded without changing geometry.
+* Post: haze, Khronos PBR Neutral, contrast, saturation and dither (`[atmosphere]`).
+
+`cargo test -p sentez-render --features gpu --test gpu_compare` with `SENTEZ_SHOTS_DIR` set renders the fixed
+comparison views (`shots/gfx-*`).
