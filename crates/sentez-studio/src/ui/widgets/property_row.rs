@@ -92,9 +92,9 @@ pub fn property_row(
                 Vec2::splat(crate::config::widget_metrics().property_arrow_side),
             ),
             if open {
-                "chevron-down"
+                "caret-down-filled"
             } else {
-                "chevron-right"
+                "caret-right-filled"
             },
             rgb(c.text_dim),
         );

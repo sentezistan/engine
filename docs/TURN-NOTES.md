@@ -437,3 +437,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - 2: Yön küpü yeniden: 92×92, sağdan 100, yuvarlatılmış gövde, yüzeyle dönen yazı, hover, eksenler, oklar. `shots/view-cube.png`. İki madde de gerçek pencerede denenmedi.
 - 3: Stüdyonun kendi başlık çubuğu (`chrome/title_bar.rs`, `data/config/window.toml`): menüler, ortada yer adı, küçült/büyüt/kapat (kapat hover kırmızı), sürükle/çift tık, 4 px kenardan boyutlandırma; kapatma kaydedilmemiş uyarısından geçer; Studio Settings "Use the system title bar". `shots/title-bar.png`.
   TAMAMLANMADI: Windows 11 Snap Layouts açılır kutusu (büyüt düğmesinde hover; Win32 subclass gerekir). Windows'ta hiç denenmedi (snap, DPI, büyütülmüş pencere dahil).
+- 4: Gezgin/Properties okları dolu üçgen, Properties yazısı 12.5, Output başlığı çöp + dişli (kopyala sağ tıkta), panel başlığında "ayrı pencerede aç" (`dock/popout.rs`, işletim sistemi penceresi; kapatınca yerine döner). `shots/ui-panels.png`.
+  TAMAMLANMADI: ayrılmış pencereler yerleşim dosyasına kaydedilmiyor; Toolbox/Terrain/Character panelleri yok (motor özelliği gerekir); ayrı pencere gerçek pencerede denenmedi.

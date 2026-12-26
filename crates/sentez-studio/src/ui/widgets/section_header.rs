@@ -26,9 +26,9 @@ pub fn section_header(ui: &mut Ui, label: &str, open: bool) -> bool {
             Vec2::splat(crate::config::widget_metrics().section_arrow_side),
         ),
         if open {
-            "chevron-down"
+            "caret-down-filled"
         } else {
-            "chevron-right"
+            "caret-right-filled"
         },
         rgb(c.text_dim),
     );

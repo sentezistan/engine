@@ -8,6 +8,8 @@ pub enum DockCommand {
     Float(DockTab),
     Redock(DockTab),
     Close(DockTab),
+    /// Removes a panel from the dock; the app then shows it in its own window.
+    PopOut(DockTab),
 }
 
 fn bounded(rect: Rect, screen: Rect) -> Rect {
@@ -78,7 +80,7 @@ pub fn apply(state: &mut DockState<DockTab>, command: DockCommand, screen: Rect)
                 }
             }
         }
-        DockCommand::Close(tab) => {
+        DockCommand::Close(tab) | DockCommand::PopOut(tab) => {
             if let Some(location) = state.find_tab(&tab) {
                 state.remove_tab(location);
             }

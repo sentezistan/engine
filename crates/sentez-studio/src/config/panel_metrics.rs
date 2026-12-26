@@ -1,5 +1,6 @@
 #[derive(serde::Deserialize)]
 pub struct PanelMetrics {
+    pub pop_out_label: String,
     pub top_row_gap: f32,
     pub top_row_width: f32,
     pub command_history_limit: usize,

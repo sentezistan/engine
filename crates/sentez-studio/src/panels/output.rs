@@ -77,19 +77,28 @@ impl Output {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let size = config::panel_metrics().output_button_size;
                 let text = sentez_types::text::get;
-                ui.menu_button(text("studio_output.options"), |ui| {
-                    ui.checkbox(&mut self.timestamps, text("studio_output.show_timestamp"));
-                    ui.checkbox(&mut self.show_context, text("studio_output.show_context"));
-                    ui.checkbox(
-                        &mut s.clear_output_on_play,
-                        text("studio_output.clear_on_play"),
-                    );
-                });
+                let options = icon_button(ui, "settings", size, text("studio_output.options"));
+                let popup = ui.make_persistent_id("output_options");
+                if options.clicked() {
+                    ui.memory_mut(|m| m.toggle_popup(popup));
+                }
+                egui::popup_below_widget(
+                    ui,
+                    popup,
+                    &options,
+                    egui::PopupCloseBehavior::CloseOnClickOutside,
+                    |ui| {
+                        ui.set_min_width(config::widget_metrics().popup_min_width);
+                        ui.checkbox(&mut self.timestamps, text("studio_output.show_timestamp"));
+                        ui.checkbox(&mut self.show_context, text("studio_output.show_context"));
+                        ui.checkbox(
+                            &mut s.clear_output_on_play,
+                            text("studio_output.clear_on_play"),
+                        );
+                    },
+                );
                 if icon_button(ui, "trash", size, text("studio_output.clear_output")).clicked() {
                     s.log.clear();
-                }
-                if icon_button(ui, "copy", size, text("studio_output.copy_all")).clicked() {
-                    ui.output_mut(|o| o.copied_text = self.text.job.text.clone());
                 }
                 ui.add(
                     TextEdit::singleline(&mut self.filter)

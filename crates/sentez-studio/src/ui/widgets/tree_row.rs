@@ -53,9 +53,9 @@ pub fn tree_row(ui: &mut Ui, spec: &TreeRowSpec) -> TreeRowResponse {
             &painter,
             arrow.shrink(2.0),
             if spec.open {
-                "chevron-down"
+                "caret-down-filled"
             } else {
-                "chevron-right"
+                "caret-right-filled"
             },
             rgb(c.text_dim),
         );

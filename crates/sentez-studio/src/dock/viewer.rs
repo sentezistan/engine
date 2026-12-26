@@ -12,6 +12,8 @@ pub struct Viewer<'a> {
     pub panels: &'a mut Panels,
     pub viewport: &'a mut Viewport,
     pub commands: &'a mut Vec<DockCommand>,
+    /// Tabs already in an in-app floating window, which has its own header buttons.
+    pub floating: Vec<DockTab>,
 }
 
 impl egui_dock::TabViewer for Viewer<'_> {
@@ -49,6 +51,15 @@ impl egui_dock::TabViewer for Viewer<'_> {
             DockTab::Viewport => self.viewport.show(ui, self.session),
             DockTab::Script(id) => script_editor::show(ui, self.session, *id),
             DockTab::Panel(id) => {
+                if !self
+                    .floating
+                    .iter()
+                    .any(|t| matches!(t, DockTab::Panel(f) if f == id))
+                    && pop_out_button(ui)
+                {
+                    self.commands
+                        .push(DockCommand::PopOut(DockTab::Panel(id.clone())));
+                }
                 let margin = Margin::same(config::theme().metrics.dock_body_margin);
                 Frame::none()
                     .inner_margin(margin)
@@ -94,4 +105,23 @@ impl egui_dock::TabViewer for Viewer<'_> {
     fn scroll_bars(&self, _tab: &Self::Tab) -> [bool; 2] {
         [false, false]
     }
+}
+
+/// The header button left of the panel's close button.
+fn pop_out_button(ui: &mut Ui) -> bool {
+    let side = config::theme().metrics.dock_tab_bar_height;
+    let body = ui.max_rect();
+    let rect = egui::Rect::from_min_size(
+        egui::pos2(body.right() - side - side, body.top() - side),
+        egui::Vec2::splat(side),
+    );
+    let mut header = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+    header.set_clip_rect(rect);
+    crate::ui::widgets::icon_button(
+        &mut header,
+        "external-link",
+        side,
+        &config::panel_metrics().pop_out_label,
+    )
+    .clicked()
 }

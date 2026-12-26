@@ -1,3 +1,4 @@
+pop_out_label = "Open in its own window"
 top_row_gap = 4.0
 top_row_width = 80.0
 command_history_limit = 100

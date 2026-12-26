@@ -18,7 +18,7 @@ impl StudioApp {
             tool: s.tool,
             open_panels: config::layout()
                 .iter()
-                .filter(|p| dock::panel_open(&self.dock, &p.id))
+                .filter(|p| dock::panel_open(&self.dock, &p.id) || self.popped.contains(&p.id))
                 .map(|p| p.id.clone())
                 .chain(self.commands.open.then(|| "command_bar".to_string()))
                 .collect(),
@@ -157,7 +157,11 @@ impl StudioApp {
                     .strip_prefix("window.")
                     .filter(|p| config::layout().iter().any(|l| l.id == *p))
                 {
-                    dock::toggle_panel(&mut self.dock, panel);
+                    if let Some(at) = self.popped.iter().position(|p| p == panel) {
+                        self.popped.remove(at);
+                    } else {
+                        dock::toggle_panel(&mut self.dock, panel);
+                    }
                 } else {
                     s.error(sentez_types::text::fill(
                         "studio_dispatch.unknown_action",

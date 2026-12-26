@@ -26,6 +26,8 @@ pub struct StudioApp {
     pub(crate) layout_saver: LayoutSaver,
     caption: String,
     custom_frame: bool,
+    /// Panels shown in their own windows.
+    pub(crate) popped: Vec<String>,
     persist_layout: bool,
     pub(crate) ui_state: UiState,
     pub(crate) dialog: Option<Dialog>,
@@ -78,6 +80,7 @@ impl StudioApp {
             layout_saver: LayoutSaver::default(),
             caption: String::new(),
             custom_frame,
+            popped: Vec::new(),
             persist_layout: false,
             ui_state: UiState::default(),
             dialog: None,
@@ -332,6 +335,12 @@ impl StudioApp {
 
         self.commands.show(ctx, &mut self.session);
         dock::constrain(&mut self.dock, ctx.screen_rect());
+        let floating = self
+            .dock
+            .iter_all_tabs()
+            .filter(|((surface, _), _)| !surface.is_main())
+            .map(|(_, tab)| tab.clone())
+            .collect();
         CentralPanel::default()
             .frame(Frame::none().fill(rgb(c.bg)))
             .show(ctx, |ui| {
@@ -341,6 +350,7 @@ impl StudioApp {
                     panels: &mut self.panels,
                     viewport: &mut self.viewport,
                     commands: &mut dock_commands,
+                    floating,
                 };
                 DockArea::new(&mut self.dock)
                     .style(style)
@@ -354,8 +364,18 @@ impl StudioApp {
             });
         let screen = ctx.screen_rect();
         for command in dock_commands {
+            if let DockCommand::PopOut(DockTab::Panel(id)) = &command {
+                self.popped.push(id.clone());
+            }
             dock::apply_command(&mut self.dock, command, screen);
         }
+        dock::show_popped(
+            ctx,
+            &mut self.popped,
+            &mut self.dock,
+            &mut self.panels,
+            &mut self.session,
+        );
         if self.persist_layout {
             self.layout_saver.tick(ctx, &self.dock, &self.session);
         }

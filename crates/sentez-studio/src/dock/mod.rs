@@ -5,6 +5,7 @@ mod build;
 mod commands;
 pub mod documents;
 pub mod persist;
+mod popout;
 mod saver;
 mod sync;
 mod tabs;
@@ -12,6 +13,7 @@ mod viewer;
 
 pub use build::default_state;
 pub use commands::{apply as apply_command, constrain, DockCommand};
+pub use popout::show_popped;
 pub use saver::LayoutSaver;
 pub use sync::{panel_open, sync_scripts, toggle_panel};
 pub use tabs::DockTab;
