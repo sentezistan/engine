@@ -17,7 +17,7 @@ Yollar `crates/sentez-<crate>/src/` yerine `<crate>/` diye kısaltılır (`tests
 | Fizik | `physics/` (`world/`, `joints.rs`, `queries.rs`, `groups.rs`) |
 | 3D çizim | `render/gpu/`, `render/depth/` (CPU referansı), `render/scene.rs` |
 | Animasyon | `anim/` (`animator.rs`, `track.rs`), `luau/api/animation/` |
-| Kayıt/açma, paketleme | `project/place/`, `project/pack.rs` |
+| Kayıt/açma, paketleme | `project/place/`, `project/pack.rs`, `runtime/tests/pack.rs` |
 | İçe aktarma | `import/` |
 | Oynatıcı, CLI | `player/`, `cli/` |
 | Studio | `studio/` (`panels/`, `viewport/`, `gizmo/`, `script_editor/`, `dock/`, `session/`, `ui/`, `chrome/`) |

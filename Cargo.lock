@@ -3322,6 +3322,7 @@ dependencies = [
  "sentez-render",
  "sentez-types",
  "serde",
+ "tempfile",
  "toml",
 ]
 

@@ -109,3 +109,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Basış ve bırakma sırası için regresyon testi eklendi. Windows penceresinde denenmedi.
 - 2. Regex Replace All için $1, geçersiz desen ve tek geri alma testleri eklendi.
   All Scripts bağlantısı, satır konumu ve aramanın korunması egui girdisiyle sınanıyor. Gerçek pencere denenmedi.
+- 3. Paketlenen test programı assets ile taşınıyor ve başka çalışma dizininden açılıyor.
+  Kaynak görsel kaldırıldıktan sonra project:// görseli render katmanında okunuyor. Player penceresi denenmedi.
