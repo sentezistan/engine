@@ -375,3 +375,12 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - Rustudio'da F, bakış, kaydırma, tekerlek ve uçuş yumuşatmasız; bizde de kaldırıldı. Bakış 0.25°/px. Tekerleğin yüzeyde durma sınırı korundu.
 - Görünmez (Transparency=1) seçili parça konturunu ve gizmosunu korur. Yok edilen parça seçimden düşer, Stop sonrası geri gelir. Rotate sürüklemede açı dilimi, adım çizgileri, "°" etiketi; Shift adımı kapatır.
 - runtime/studio/player/dom testleri ve clippy yerelde geçti; gerçek pencerede denenmedi.
+
+## 4c0039b sonrası — Windows CI ve karakter kontrolleri
+
+- Başlangıçta Rust kurulu değildi. Kurulumdan sonra Linux'ta ilk tam kontrol Player testinde durdu (GL, vertex storage buffer sınırı 0). Windows CI #75 hatası ayrı olarak Linux'ta da üretildi. `invisible_parts_keep_their_outline` üç yerine iki parça buluyordu.
+- 786fb89 ile Workspace seçim sınırları gizmo ile aynı dönüşümlerden hesaplanıyor. Tam saydam parça çizim ve fareyle seçim listesine girmiyor. Rustudio 1c0e264 kaynaklarında `walk_selected_parts` ve `draw_selection_outline` incelendi.
+- 1edeff1 ile ControlModule'da üç hata önce testle üretildi, sonra düzeltildi. Ayrıntılar CHARACTER.md içinde. Varsayımımız mevcut kullanıcı betiklerini değiştirmeden varsayılan kaynağı düzeltmek. Önceden kaydedilmiş kaynaklar otomatik yenilenmedi.
+- Linux x86_64, Rust 1.101.0, Mesa 22.3.6 Lavapipe ile SENTEZ_REQUIRE_GPU=1 bash scripts/check.sh geçti (678 başarılı, 8 atlanan, denetim bütçesi 400). Ayrı testlerde viewport 26/26, character 25/25 ve gpu_render 12/12 geçti. Mesa 25.0.7 ile MSAA ve saydamlık testleri başarısız oldu. SwiftShader gökyüzü testinde takıldı. Windows'ta yeni sürüm ve gerçek pencere doğrulanmadı.
+- Sınıf kaynağı crates/sentez-reflection/src/classes. Etiket ve üst nesne kurallarına göre 299 tanımdan 171'i eklenebilir. parity bunların 37'sinde en az bir eksik sınıf metodu gösterdi. Özellik, olay ve görsel davranış kapsamı ölçülmedi.
+- TAMAMLANMADI: 1a'nın kalan modül ve çağrı yollarının ayrıntılı hata taraması. 1b–e için özel başlangıç kancalarının kaldırılması, Roblox modül hiyerarşisi, hareket, kamera, animasyon ve yeniden doğma kapsamı. 2–8 için viewport ve ViewCube, betik editörü, Explorer menüsü, Output, üst bar ve görüntüler, CFrame ve isteğe bağlı grafik turu. Sırayı korumak için bu işlere geçilmedi.

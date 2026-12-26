@@ -125,24 +125,33 @@ impl Plan {
     pub(super) fn boxes_len(&self) -> usize {
         self.boxes.len()
     }
-    pub fn new(dm: &DataModel, scene: &Scene, selection: &[InstanceId]) -> Self {
+    pub fn new(dm: &DataModel, selection: &[InstanceId]) -> Self {
         let mut plan = Self::default();
-        if selection.is_empty() {
+        let Some(workspace) = dm.find_service(sentez_types::names::Workspace) else {
             return plan;
-        }
+        };
         let mut all = Vec::new();
-        for id in selection {
+        let mut seen = std::collections::HashSet::new();
+        for &id in selection {
+            if id != workspace && !dm.is_descendant_of(id, workspace) {
+                continue;
+            }
             let mut group = Vec::new();
             let mut direct = false;
-            for p in scene
-                .cpu_parts()
-                .filter(|p| p.id == *id || dm.is_descendant_of(p.id, *id))
-            {
-                let b = Bounds::part(p);
+            for part in std::iter::once(id).chain(dm.descendants(id)) {
+                if !dm.is_a(part, sentez_types::names::BasePart)
+                    || dm.is_a(part, sentez_types::names::Terrain)
+                {
+                    continue;
+                }
+                let Some(xf) = crate::gizmo::apply::part_transform(dm, part) else {
+                    continue;
+                };
+                let b = Bounds::from_transform(xf);
                 group.push(b);
-                direct |= p.id == *id;
-                if !plan.ids.contains(&p.id) {
-                    plan.ids.push(p.id);
+                direct |= part == id;
+                if seen.insert(part) {
+                    plan.ids.push(part);
                     all.push(b);
                 }
             }
@@ -192,13 +201,18 @@ fn invisible_parts_keep_their_outline() {
     )
     .unwrap();
     let scene = sentez_render::extract(&dm);
-    let model = Plan::new(&dm, &scene, &[m]);
+    assert!(!scene.cpu_parts().any(|part| part.id == ids[2]));
+    assert_eq!(Plan::new(&dm, &ids[2..]).ids, [ids[2]]);
+    assert_eq!(Plan::new(&dm, &[m, ids[2]]).ids.len(), 3);
+    let model = Plan::new(&dm, &[m]);
     assert_eq!(model.boxes.len(), 1);
     assert_eq!(model.ids.len(), 3);
     assert!(model.total.is_none());
-    let parts = Plan::new(&dm, &scene, &ids);
+    let parts = Plan::new(&dm, &ids);
     assert_eq!(parts.boxes.len(), 3);
     assert!(parts.total.is_some());
+    dm.set_parent(m, None).unwrap();
+    assert!(Plan::new(&dm, &ids).ids.is_empty());
 }
 
 #[test]

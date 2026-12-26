@@ -112,7 +112,7 @@ impl Viewport {
         self.perf.playing = playing;
         self.perf.selected = selected.len();
         self.perf.gpu_path = self.gpu.is_some();
-        let plan = outline::Plan::new(&s.dm.borrow(), scene, selected);
+        let plan = outline::Plan::new(&s.dm.borrow(), selected);
         let outline = !plan.ids.is_empty();
         match &mut self.gpu {
             Some(gpu) => gpu.paint(&painter, rect, &self.scene_cache.view(), &camera, &plan.ids),

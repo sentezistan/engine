@@ -679,3 +679,81 @@ return engine.config
     let edited = old.replacen("every", "other", 1);
     assert!(sentez_dom::starters::current_module(&dm, id, &edited).is_none());
 }
+
+#[test]
+fn controls_enable_false_stops_input_and_can_rebind() {
+    let g = start(&baseplate());
+    key(&g, "W", true);
+    frames(&g, 2);
+    lua(
+        &g,
+        r#"
+local p = game.Players.LocalPlayer
+local c = require(p.PlayerScripts.PlayerModule):GetControls()
+print(c:GetMoveVector().Magnitude > 0)
+c:Enable(false)
+print(c:GetMoveVector().Magnitude == 0, p.Character.Humanoid.MoveDirection.Magnitude == 0)
+"#,
+    );
+    assert_eq!(lines(&g), ["true", "true true"]);
+    key(&g, "W", false);
+    key(&g, "D", true);
+    frames(&g, 2);
+    lua(
+        &g,
+        r#"
+local p = game.Players.LocalPlayer
+local c = require(p.PlayerScripts.PlayerModule):GetControls()
+print(c:IsEnabled(), c:GetMoveVector().Magnitude == 0)
+c:Enable()
+"#,
+    );
+    assert_eq!(last_line(&g), "false true");
+    key(&g, "D", false);
+    key(&g, "W", true);
+    frames(&g, 2);
+    lua(&g, "local c=require(game.Players.LocalPlayer.PlayerScripts.PlayerModule):GetControls(); print(c:IsEnabled(), c:GetMoveVector().Z < 0)");
+    assert_eq!(last_line(&g), "true true");
+}
+
+#[test]
+fn controls_report_input_separately_from_world_direction() {
+    let g = start(&baseplate());
+    lua(
+        &g,
+        r#"
+local cam = workspace.CurrentCamera
+cam.CameraType = Enum.CameraType.Scriptable
+cam.CFrame = CFrame.lookAt(Vector3.new(), Vector3.new(1,0,0))
+"#,
+    );
+    key(&g, "W", true);
+    frames(&g, 2);
+    lua(
+        &g,
+        r#"
+local p = game.Players.LocalPlayer
+local c = require(p.PlayerScripts.PlayerModule):GetControls()
+print(c:GetMoveVector().Z < -0.99, p.Character.Humanoid.MoveDirection.X > 0.99)
+"#,
+    );
+    assert_eq!(last_line(&g), "true true");
+}
+
+#[test]
+fn controls_repeated_disable_preserves_scripted_motion() {
+    let g = start(&baseplate());
+    lua(
+        &g,
+        r#"
+local p = game.Players.LocalPlayer
+local c = require(p.PlayerScripts.PlayerModule):GetControls()
+c:Disable()
+local h = p.Character.Humanoid
+h:Move(Vector3.new(1,0,0))
+c:Disable()
+print(h.MoveDirection.X > 0.99)
+"#,
+    );
+    assert_eq!(last_line(&g), "true");
+}
