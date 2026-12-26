@@ -391,3 +391,7 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - Yeni proje şablonlarında StarterPlayer.StarterCharacter düzenlenebilir. Play ve LoadCharacter kopya kullanır. Geçersiz kopya önceki karakteri yok etmez. Model silinirse oyuncu oluşur, Character boş kalabilir veya kullanıcı betiği tarafından atanabilir.
 - Yeni projelerde başlangıç içeriğinin eklendiği dosyada saklanır. Boş klasörler, boş modül kaynakları, özel LocalScript ve yeniden doğma test edildi. İşaretsiz eski projeler geçici uyumluluk davranışını korur. Açıkça seçilen primitive rig seçeneği korundu.
 - TAMAMLANMADI: Eski işaretsiz projelerde geçmiş silme niyetini belirleme, gerçek pencerede elle doğrulama, 1a kalan hata taraması, 1b–e ve 2–8. Özel bootstrap hâlâ mevcut.
+
+## PR #4 son devir
+- PlayerScriptsLoader, bağımsız Config, seçili klasöre sınırlı Restore ve kalıcı PlayerGui düzeltmeleri yapıldı. 32 karakter ve 17 başlangıç testi geçti. Son tam Linux kontrolü kamerasız eski dosyada captured_press_blocks_camera_motion testinde durdu. Düzeltmeden sonra bu test geçti.
+- TAMAMLANMADI: Son kamera düzeltmesi sonrası tam scripts/check.sh, Windows sonucu, gerçek pencere ve docs/DEVIR.md içindeki kalan işler. Önce PR #4 başını doğrula.
