@@ -179,6 +179,8 @@ fn restore_keeps_engine_services_native() {
     let character = starters::container(&dm, true).unwrap();
     dm.destroy(starters::existing(&dm, character, "Animate").unwrap());
     starters::restore(&mut dm, parent).unwrap();
+    assert!(starters::existing(&dm, character, "Animate").is_none());
+    starters::restore(&mut dm, character).unwrap();
     assert!(starters::existing(&dm, character, "Animate").is_some());
     for name in ["Humanoid", "Movement", "Players", "Avatar", "Input"] {
         assert!(starters::existing(&dm, parent, name).is_none());
@@ -403,4 +405,15 @@ input.InputChanged:Connect(function(i) if i.UserInputType==Enum.UserInputType.Mo
     g.runtime.run_source(probe, "probe", None).unwrap();
     g.runtime.input("Blur", "", "End", 0., 0., 0.).unwrap();
     assert_eq!(texts(&g), ["wheel 1", "3 -4 800", "0 0 800", "blur"]);
+}
+
+#[test]
+fn restoring_player_scripts_preserves_custom_animate() {
+    let mut dm = template("Baseplate");
+    let player = starters::container(&dm, false).unwrap();
+    let character = starters::container(&dm, true).unwrap();
+    let animate = starters::existing(&dm, character, "Animate").unwrap();
+    set_source(&mut dm, animate, "print('custom animation')");
+    starters::restore(&mut dm, player).unwrap();
+    assert!(dm.property(animate, "Source").unwrap().as_str() == Some("print('custom animation')"));
 }

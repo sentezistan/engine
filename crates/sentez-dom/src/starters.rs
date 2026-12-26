@@ -221,16 +221,7 @@ pub fn insert(dm: &mut DataModel, parent: InstanceId) -> Result<Vec<Added>, Stri
 }
 /// Adds missing default scripts and resets the source of existing ones to the original.
 pub fn restore(dm: &mut DataModel, parent: InstanceId) -> Result<(), String> {
-    write(dm, parent, true)?;
-    // Restoring the player package also restores the per-spawn script.
-    if container(dm, false) == Some(parent) {
-        if let Some(character) = container(dm, true) {
-            write(dm, character, true)?;
-        } else {
-            populate(dm)?;
-        }
-    }
-    Ok(())
+    write(dm, parent, true).map(drop)
 }
 fn ensure_character(dm: &mut DataModel, service: InstanceId) -> Result<(), crate::DomError> {
     let name = &crate::character::CONFIG.starter_character;
