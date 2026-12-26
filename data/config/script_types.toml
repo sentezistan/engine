@@ -2,7 +2,6 @@
 # methods map a string argument to a class. Class members, enums and services always come from the API dump.
 class_from_string_arg = ["GetService", "FindFirstChildOfClass", "FindFirstChildWhichIsA", "FindFirstAncestorOfClass", "FindFirstAncestorWhichIsA"]
 same_type_methods = ["Clone"]
-indent_openers = ["then", "do", "else", "repeat", "{", "(", "["]
 
 [[global]]
 name = "game"

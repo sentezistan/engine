@@ -6,6 +6,8 @@ use serde::Deserialize;
 pub struct ScriptEditorText {
     pub find_hint: String,
     pub match_case: String,
+    pub whole_word: String,
+    pub whole_word_label: String,
     pub previous_match: String,
     pub next_match: String,
     pub no_results: String,

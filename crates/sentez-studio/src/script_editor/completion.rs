@@ -227,12 +227,26 @@ fn score(label: &str, prefix: &str) -> Option<u8> {
     }
 }
 
+/// A name being introduced is not completed.
+fn declares_name(before: &[char]) -> bool {
+    let line = before.rsplit(|c| *c == '\n').next().unwrap_or_default();
+    let line: String = line.iter().collect();
+    let mut words = line.split_whitespace().rev();
+    line.ends_with(' ') && matches!(words.next(), Some("local" | "function"))
+}
+
 pub fn complete(a: &Analysis, caret: usize, db: &ClassDb, forced: bool) -> Option<Completion> {
     let mut ws = caret;
     while ws > 0 && is_word(a.chars[ws - 1]) {
         ws -= 1;
     }
     let prefix: String = a.chars[ws..caret].iter().collect();
+    if prefix.starts_with(|c: char| c.is_ascii_digit())
+        || config::syntax().keywords.contains(&prefix) && !forced
+        || declares_name(&a.chars[..ws])
+    {
+        return None;
+    }
     let before = if ws > 0 { Some(a.chars[ws - 1]) } else { None };
     let (mut items, need_prefix) = match before {
         Some(q) if q == '"' || q == '\'' => (string_arg_items(a, ws - 1, db)?, false),

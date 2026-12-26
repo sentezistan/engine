@@ -1,4 +1,5 @@
 use super::*;
+use crate::script_editor::blocks::{self, Open};
 
 impl Buffer {
     pub(super) fn apply(&mut self, edits: Vec<Edit>) {
@@ -36,17 +37,20 @@ impl Buffer {
     }
 
     pub fn type_char(&mut self, ch: char) {
+        let cfg = &config::script_editor().editing;
+        let is_quote = matches!(ch, '"' | '\'' | '`');
+        let enabled = if is_quote {
+            cfg.close_quotes
+        } else {
+            cfg.close_brackets
+        };
         self.per_cursor(|b, c| {
             let (a, e) = c.range();
             let next = b.chars.get(e).copied();
-            let prev = if a > 0 {
-                b.chars.get(a - 1).copied()
-            } else {
-                None
-            };
-            let is_quote = ch == '"' || ch == '\'';
+            let prev = a.checked_sub(1).and_then(|i| b.chars.get(i).copied());
+            let pair = closer(ch).filter(|_| enabled);
             if a != e {
-                if let Some(close) = closer(ch) {
+                if let Some(close) = pair {
                     let mut text = vec![ch];
                     text.extend_from_slice(&b.chars[a..e]);
                     text.push(close);
@@ -58,18 +62,26 @@ impl Buffer {
                         caret,
                     };
                 }
-            } else if (ch == ')' || ch == ']' || ch == '}' || is_quote) && next == Some(ch) {
+            } else if (matches!(ch, ')' | ']' | '}') || is_quote)
+                && next == Some(ch)
+                && prev != Some('\\')
+            {
                 return Edit {
                     start: a,
                     end: a + 1,
                     text: vec![ch],
                     caret: 1,
                 };
-            } else if let Some(close) = closer(ch) {
+            } else if let Some(close) = pair {
                 let boundary = next
                     .is_none_or(|n| n.is_whitespace() || ")]}".contains(n) || n == ',' || n == ';');
                 let word_before = prev.is_some_and(|p| is_word(p) || p == ch);
-                if boundary && !(is_quote && word_before) {
+                let plain = match blocks::in_text(&b.chars, a) {
+                    None => true,
+                    Some(interpolated) => interpolated && ch == '{',
+                };
+                let interpolation = ch == '{' && next == Some('`');
+                if (boundary || interpolation) && plain && !(is_quote && word_before) {
                     return Edit {
                         start: a,
                         end: e,
@@ -85,91 +97,211 @@ impl Buffer {
                 caret: 1,
             }
         });
+        if cfg.format_on_type {
+            self.format_closer(ch);
+        }
+    }
+
+    /// Moves a line that now starts with a block closer back to its opener's indentation.
+    fn format_closer(&mut self, typed: char) {
+        if self.cursors.len() != 1 || !self.cursors[0].is_empty() {
+            return;
+        }
+        let head = self.cursors[0].head;
+        let start = self.line_start(head);
+        let indent = self.indent_of_line(start);
+        let word: String = self.chars[(start + indent.len()).min(head)..head]
+            .iter()
+            .collect();
+        let wanted: &[Open] = match (word.as_str(), typed) {
+            ("end", 'd') => &[Open::Function, Open::If, Open::Do],
+            ("else", 'e') | ("elseif", 'f') => &[Open::If],
+            ("until", 'l') => &[Open::Repeat],
+            ("}", '}') => &[Open::Brace],
+            (")", ')') => &[Open::Paren],
+            _ => return,
+        };
+        let Some(opener) = blocks::unclosed(&self.chars[..start])
+            .into_iter()
+            .rev()
+            .find(|o| wanted.contains(&o.kind))
+        else {
+            return;
+        };
+        let target = self.indent_of_line(opener.pos);
+        if target.len() >= indent.len() {
+            return;
+        }
+        let head = head - indent.len() + target.len();
+        self.chars.splice(start..start + indent.len(), target);
+        self.cursors = vec![Cursor::at(head)];
+    }
+
+    /// One indentation step: the script's own style, else the configured one.
+    pub fn indent_unit(&self) -> Vec<char> {
+        let cfg = &config::script_editor().editing;
+        for line in self.chars.split(|c| *c == '\n') {
+            let spaces = line.iter().take_while(|c| **c == ' ').count();
+            if line.first() == Some(&'\t') {
+                return vec!['\t'];
+            }
+            if spaces >= 2 && spaces < line.len() {
+                return vec![' '; spaces.min(cfg.indent_width)];
+            }
+        }
+        if cfg.use_tabs {
+            vec!['\t']
+        } else {
+            vec![' '; cfg.indent_width]
+        }
     }
 
     pub fn newline(&mut self) {
-        let openers = &config::script_types().indent_openers;
-        self.per_cursor(|b, c| {
-            let (a, e) = c.range();
-            let mut indent = b.indent_of_line(a);
-            let before: String = b.chars[b.line_start(a)..a].iter().collect();
-            let trimmed = before.trim_end();
-            let opens = openers.iter().any(|o| {
-                trimmed.ends_with(o.as_str())
-                    && (!o.chars().all(is_word)
-                        || !trimmed[..trimmed.len() - o.len()].ends_with(is_word))
-            }) || (trimmed.contains("function") && trimmed.ends_with(')'));
-            let between = a > 0
-                && matches!(
-                    (b.chars[a - 1], b.chars.get(e)),
-                    ('{', Some('}')) | ('(', Some(')')) | ('[', Some(']'))
-                );
+        let unit = self.indent_unit();
+        self.per_cursor(|b, c| b.newline_edit(c, &unit));
+    }
+
+    fn newline_edit(&self, c: Cursor, unit: &[char]) -> Edit {
+        let cfg = &config::script_editor().editing;
+        let (a, e) = c.range();
+        let start = self.line_start(a);
+        let mut base = self.indent_of_line(a);
+        base.truncate(a - start);
+        let line_end = self.line_end(e);
+        let after: String = self.chars[e..line_end].iter().collect();
+        let after = after.trim();
+        let before: String = self.chars[start..a].iter().collect();
+        let before = before.trim();
+        if cfg.clean_empty_line && a == e && before.is_empty() && after.is_empty() {
             let mut text = vec!['\n'];
-            text.extend(&indent);
-            if opens {
-                text.extend(INDENT.chars());
-            }
+            text.extend(&base);
             let caret = text.len();
-            if between {
-                text.push('\n');
-                text.append(&mut indent);
-            }
-            Edit {
-                start: a,
-                end: e,
+            return Edit {
+                start,
+                end: line_end,
                 text,
                 caret,
-            }
+            };
+        }
+        let open = blocks::unclosed(&self.chars[..a]);
+        let on_line: Vec<_> = open.iter().filter(|o| o.pos >= start).collect();
+        let words: Vec<&str> = before
+            .split(|c: char| !c.is_alphanumeric() && c != '_')
+            .filter(|w| !w.is_empty())
+            .collect();
+        let opens = !on_line.is_empty()
+            || words.last() == Some(&"else")
+            || (matches!(words.first(), Some(&"else" | &"elseif"))
+                && words.last() == Some(&"then"));
+        let mut text = vec!['\n'];
+        text.extend(&base);
+        if opens {
+            text.extend(unit);
+        }
+        let caret = text.len();
+        let closes_first = after.starts_with([')', ']', '}']);
+        let closers_only = after.chars().all(|c| ")]} ,;".contains(c));
+        let block = on_line.iter().rev().find(|o| o.kind.is_block());
+        let complete = block.is_some_and(|o| match o.kind {
+            Open::If => words.last() == Some(&"then"),
+            Open::Do => words.last() == Some(&"do"),
+            Open::Repeat => true,
+            Open::Function => !on_line
+                .iter()
+                .any(|p| p.kind == Open::Paren && p.pos > o.pos),
+            _ => false,
         });
+        if cfg.auto_end && a == e && complete && closers_only && self.lacks_closer(line_end, &base)
+        {
+            let block = block.map(|o| (o.kind, o.pos));
+            let (kind, pos) = block.unwrap_or((Open::Do, a));
+            text.push('\n');
+            text.extend(&base);
+            match kind {
+                Open::Repeat => text.extend("until ".chars()),
+                _ => text.extend("end".chars()),
+            }
+            if after.is_empty() {
+                let parens = on_line
+                    .iter()
+                    .filter(|o| o.kind == Open::Paren && o.pos < pos)
+                    .count();
+                text.extend(std::iter::repeat_n(')', parens));
+            } else {
+                text.extend(after.chars());
+            }
+            return Edit {
+                start: a,
+                end: line_end,
+                text,
+                caret,
+            };
+        }
+        if closes_first && opens {
+            text.push('\n');
+            text.extend(&base);
+        }
+        Edit {
+            start: a,
+            end: e,
+            text,
+            caret,
+        }
+    }
+
+    /// Whether the document is short of a block closer and the next line does not supply it.
+    fn lacks_closer(&self, line_end: usize, base: &[char]) -> bool {
+        if !blocks::unclosed(&self.chars)
+            .iter()
+            .any(|o| o.kind.is_block())
+        {
+            return false;
+        }
+        let mut at = line_end + 1;
+        while at < self.chars.len() {
+            let end = self.line_end(at);
+            let line: String = self.chars[at..end].iter().collect();
+            if !line.trim().is_empty() {
+                let indent = self.indent_of_line(at).len();
+                let closes = ["end", "until", "else"]
+                    .iter()
+                    .any(|w| line.trim_start().starts_with(w));
+                return indent < base.len() || (indent == base.len() && !closes);
+            }
+            at = end + 1;
+        }
+        true
     }
 
     pub fn backspace(&mut self) {
+        let unit = self.indent_unit();
         self.per_cursor(|b, c| {
             let (a, e) = c.range();
+            let cut = |start: usize, end: usize| Edit {
+                start,
+                end,
+                text: vec![],
+                caret: 0,
+            };
             if a != e {
-                return Edit {
-                    start: a,
-                    end: e,
-                    text: vec![],
-                    caret: 0,
-                };
+                return cut(a, e);
             }
             if a == 0 {
-                return Edit {
-                    start: 0,
-                    end: 0,
-                    text: vec![],
-                    caret: 0,
-                };
+                return cut(0, 0);
             }
-            let pair = closer(b.chars[a - 1]).is_some_and(|cl| b.chars.get(a) == Some(&cl));
-            if pair {
-                return Edit {
-                    start: a - 1,
-                    end: a + 1,
-                    text: vec![],
-                    caret: 0,
-                };
+            if closer(b.chars[a - 1]).is_some_and(|cl| b.chars.get(a) == Some(&cl)) {
+                return cut(a - 1, a + 1);
             }
             let ls = b.line_start(a);
             let col = a - ls;
-            if col >= INDENT.len()
-                && col % INDENT.len() == 0
+            if unit[0] == ' '
+                && col >= unit.len()
+                && col % unit.len() == 0
                 && b.chars[ls..a].iter().all(|c| *c == ' ')
             {
-                return Edit {
-                    start: a - INDENT.len(),
-                    end: a,
-                    text: vec![],
-                    caret: 0,
-                };
+                return cut(a - unit.len(), a);
             }
-            Edit {
-                start: a - 1,
-                end: a,
-                text: vec![],
-                caret: 0,
-            }
+            cut(a - 1, a)
         });
     }
 
@@ -242,13 +374,14 @@ impl Buffer {
             .cursors
             .iter()
             .any(|c| !c.is_empty() && self.line_of(c.range().0) != self.line_of(c.range().1));
+        let unit = self.indent_unit();
         if outdent || multi {
             let starts = self.lines_touched();
             if outdent {
                 self.edit_lines(starts, |line| {
                     let n = line
                         .iter()
-                        .take(INDENT.len())
+                        .take(config::script_editor().editing.indent_width)
                         .take_while(|c| **c == ' ')
                         .count();
                     let n = if n == 0 && line.first() == Some(&'\t') {
@@ -259,18 +392,23 @@ impl Buffer {
                     (n, vec![])
                 });
             } else {
-                self.edit_lines(starts, |_| (0, INDENT.chars().collect()));
+                self.edit_lines(starts, |_| (0, unit.clone()));
             }
         } else {
             self.per_cursor(|b, c| {
                 let (a, e) = c.range();
                 let col = a - b.line_start(a);
-                let n = INDENT.len() - col % INDENT.len();
+                let text = if unit[0] == '\t' {
+                    unit.clone()
+                } else {
+                    vec![' '; unit.len() - col % unit.len()]
+                };
+                let caret = text.len();
                 Edit {
                     start: a,
                     end: e,
-                    text: vec![' '; n],
-                    caret: n,
+                    text,
+                    caret,
                 }
             });
         }

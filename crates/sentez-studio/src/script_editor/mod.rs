@@ -4,6 +4,9 @@
 
 mod actions;
 mod analysis;
+#[cfg(test)]
+mod behaviour_tests;
+mod blocks;
 mod buffer;
 mod completion;
 mod find;
@@ -117,7 +120,7 @@ pub fn show(ui: &mut Ui, s: &mut EditorSession, id: InstanceId) {
             ui.memory_mut(|m| m.request_focus(key));
         }
     }
-    find_bar(ui, &mut st);
+    find_bar(ui, s, id, &mut st);
     code_area(ui, s, id, &mut st, key);
     if let Some(c) = st.buf.cursors.first() {
         s.documents.views.entry(id).or_default().caret = c.head;
@@ -125,7 +128,7 @@ pub fn show(ui: &mut Ui, s: &mut EditorSession, id: InstanceId) {
     ui.data_mut(|d| d.insert_temp(key, st));
 }
 
-fn find_bar(ui: &mut Ui, st: &mut EditorState) {
+fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut EditorState) {
     if !st.find.open {
         return;
     }
@@ -144,23 +147,14 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                     r.request_focus();
                     st.find.focus = false;
                 }
-                let found = find::matches(&st.buf.chars, &st.find.query, st.find.case_sensitive);
+                let found = st.find.matches(&st.buf.chars);
                 ui.toggle_value(&mut st.find.case_sensitive, "Aa")
                     .on_hover_text(config::ui_text().script_editor.match_case.as_str());
-                let step = |st: &mut EditorState, forward: bool| {
-                    let found =
-                        find::matches(&st.buf.chars, &st.find.query, st.find.case_sensitive);
-                    let head = st.buf.cursors[0].range();
-                    let from = if forward { head.1 } else { head.0 };
-                    if let Some(i) = find::next_from(&found, from, forward) {
-                        st.find.current = i;
-                        st.buf.cursors = vec![Cursor {
-                            anchor: found[i].0,
-                            head: found[i].1,
-                        }];
-                        st.reveal = true;
-                    }
-                };
+                ui.toggle_value(
+                    &mut st.find.whole_word,
+                    config::ui_text().script_editor.whole_word_label.as_str(),
+                )
+                .on_hover_text(config::ui_text().script_editor.whole_word.as_str());
                 if widgets::icon_button(
                     ui,
                     "chevron-up",
@@ -169,7 +163,7 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                 )
                 .clicked()
                 {
-                    step(st, false);
+                    find_step(st, false);
                 }
                 if widgets::icon_button(
                     ui,
@@ -179,11 +173,11 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                 )
                 .clicked()
                 {
-                    step(st, true);
+                    find_step(st, true);
                 }
                 if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     let back = ui.input(|i| i.modifiers.shift);
-                    step(st, !back);
+                    find_step(st, !back);
                     r.request_focus();
                 }
                 ui.label(if found.is_empty() {
@@ -211,27 +205,96 @@ fn find_bar(ui: &mut Ui, st: &mut EditorState) {
                             .hint_text(config::ui_text().script_editor.replace_hint.as_str())
                             .desired_width(config::script_editor().find.field_width),
                     );
-                    if ui.button("Replace").clicked() {
-                        let found =
-                            find::matches(&st.buf.chars, &st.find.query, st.find.case_sensitive);
-                        let sel = st.buf.cursors[0].range();
-                        if let Some(m) = found.iter().find(|m| **m == sel) {
-                            let with = st.find.with.clone();
-                            st.buf.replace_range(m.0, m.1, &with);
-                        }
+                    if ui.button("Replace").clicked() && replace_current(st) {
+                        commit(
+                            s,
+                            id,
+                            st,
+                            config::ui_text().script_editor.replace_all.as_str(),
+                        );
                     }
                     if ui
                         .button(config::ui_text().script_editor.replace_all.as_str())
                         .clicked()
                     {
-                        let found =
-                            find::matches(&st.buf.chars, &st.find.query, st.find.case_sensitive);
+                        let found = st.find.matches(&st.buf.chars);
                         let text = find::replace_all(&st.buf.chars, &found, &st.find.with);
                         st.buf.set_text(&text);
+                        commit(
+                            s,
+                            id,
+                            st,
+                            config::ui_text().script_editor.replace_all.as_str(),
+                        );
                     }
                 });
             }
         });
+}
+
+/// Selects the next or previous match from the caret, wrapping around.
+fn find_step(st: &mut EditorState, forward: bool) {
+    let found = st.find.matches(&st.buf.chars);
+    let head = st.buf.cursors[0].range();
+    let from = if forward { head.1 } else { head.0 };
+    if let Some(i) = find::next_from(&found, from, forward) {
+        st.find.current = i;
+        st.buf.cursors = vec![Cursor {
+            anchor: found[i].0,
+            head: found[i].1,
+        }];
+        st.reveal = true;
+    }
+}
+
+/// Replaces the selected match and moves to the next one; with no match selected it only moves.
+fn replace_current(st: &mut EditorState) -> bool {
+    let selected = st.buf.cursors[0].range();
+    let hit = st.find.matches(&st.buf.chars).contains(&selected);
+    if hit {
+        let with = st.find.with.clone();
+        st.buf.replace_range(selected.0, selected.1, &with);
+    }
+    find_step(st, true);
+    hit
+}
+
+/// Writes the buffer to the script as its own undo step.
+fn commit(s: &mut EditorSession, id: InstanceId, st: &mut EditorState, label: &str) {
+    st.text = st.buf.text();
+    let text = st.text.clone();
+    if let Err(e) = s.edit(label, None, |dm| {
+        dm.set_property(id, sentez_types::names::Source, Variant::String(text))
+    }) {
+        s.error(e.to_string());
+    }
+    st.reanalyze();
+    st.reveal = true;
+}
+
+/// After undo or redo, shows the restored text with the caret at the end of the change.
+fn follow_history(s: &EditorSession, id: InstanceId, st: &mut EditorState) {
+    let text = source_of(s, id);
+    if text == st.text {
+        return;
+    }
+    let new: Vec<char> = text.chars().collect();
+    let old = &st.buf.chars;
+    let prefix = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
+    let limit = old.len().min(new.len()) - prefix;
+    let suffix = old
+        .iter()
+        .rev()
+        .zip(new.iter().rev())
+        .take(limit)
+        .take_while(|(a, b)| a == b)
+        .count();
+    let caret = new.len() - suffix;
+    st.buf.set_text(&text);
+    st.buf.cursors = vec![Cursor::at(caret)];
+    st.text = text;
+    st.completion = None;
+    st.reanalyze();
 }
 
 fn sync_source(s: &mut EditorSession, id: InstanceId, st: &mut EditorState) {
@@ -256,11 +319,17 @@ fn code_area(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut Editor
     if focused {
         for event in ui.input(|i| i.events.clone()) {
             let mut out = input::handle(ui, &mut st.buf, st.completion.is_some(), page, event);
-            if out.undo {
-                s.undo();
+            if out.undo || out.redo {
+                if out.undo {
+                    s.undo();
+                } else {
+                    s.redo();
+                }
+                follow_history(s, id, st);
+                out.moved = true;
             }
-            if out.redo {
-                s.redo();
+            if let Some(forward) = out.find_step {
+                find_step(st, forward);
             }
             if let Some(replace) = out.open_find.take() {
                 st.find.open = true;
@@ -377,7 +446,7 @@ fn code_area(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &mut Editor
         .max()
         .unwrap_or(0);
     let found = if st.find.open {
-        find::matches(&st.buf.chars, &st.find.query, st.find.case_sensitive)
+        st.find.matches(&st.buf.chars)
     } else {
         Vec::new()
     };
@@ -580,22 +649,27 @@ fn accept(
             .take_while(|ch| ch.is_alphanumeric() || **ch == '_')
             .count();
     st.buf.replace_range(c.completion.start, end, &item.label);
-    st.text = st.buf.text();
-    if let Err(e) = s.edit(
-        config::ui_text().script_editor.accept_completion.as_str(),
-        None,
-        |dm| {
-            dm.set_property(
-                id,
-                sentez_types::names::Source,
-                Variant::String(st.text.clone()),
-            )
-        },
-    ) {
-        s.error(e.to_string());
+    let callable = matches!(
+        item.kind,
+        completion::ItemKind::Function | completion::ItemKind::Method
+    );
+    let next = st.buf.chars.get(st.buf.cursors[0].head).copied();
+    if callable
+        && config::script_editor().editing.auto_parentheses
+        && !matches!(next, Some('(' | '"' | '\'' | '{'))
+    {
+        let at = st.buf.cursors[0].head;
+        st.buf.replace_range(at, at, "()");
+        if !item.detail.contains("()") {
+            st.buf.cursors = vec![Cursor::at(at + 1)];
+        }
     }
-    st.reanalyze();
-    st.reveal = true;
+    commit(
+        s,
+        id,
+        st,
+        config::ui_text().script_editor.accept_completion.as_str(),
+    );
 }
 
 fn scroll_markers(

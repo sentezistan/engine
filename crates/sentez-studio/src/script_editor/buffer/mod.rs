@@ -8,8 +8,6 @@ mod lines;
 #[cfg(test)]
 mod tests;
 
-pub const INDENT: &str = "    ";
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Cursor {
     pub anchor: usize,
@@ -71,6 +69,7 @@ fn closer(open: char) -> Option<char> {
         '{' => '}',
         '"' => '"',
         '\'' => '\'',
+        '`' => '`',
         _ => return None,
     })
 }

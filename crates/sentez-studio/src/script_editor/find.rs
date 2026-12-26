@@ -7,8 +7,22 @@ pub struct FindState {
     pub query: String,
     pub with: String,
     pub case_sensitive: bool,
+    pub whole_word: bool,
     pub focus: bool,
     pub current: usize,
+}
+
+impl FindState {
+    pub fn matches(&self, chars: &[char]) -> Vec<(usize, usize)> {
+        let mut found = matches(chars, &self.query, self.case_sensitive);
+        if self.whole_word {
+            let word = |c: &char| c.is_alphanumeric() || *c == '_';
+            found.retain(|(a, b)| {
+                !(*a > 0 && word(&chars[a - 1])) && !chars.get(*b).is_some_and(word)
+            });
+        }
+        found
+    }
 }
 
 pub fn matches(chars: &[char], query: &str, case_sensitive: bool) -> Vec<(usize, usize)> {

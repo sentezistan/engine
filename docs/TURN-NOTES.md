@@ -424,3 +424,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 
 # Editör, arayüz ve karakter turu (başlangıç 0b7e1b7)
 - 0: Windows CI kırmızısı `gpu_skinned` seçim testiydi (`fill = 0` sonrası boya yok). Test boya gücüne göre bekliyor; yerelde lavapipe ile 10/10.
+- 1: Script editör: otomatik `end`/`until`, girinti (sekme), closer geri alma, yorum/dize içinde eşleme yok, `()` ile tamamlama, tam kelime bul, Replace ilerler, F3, Shift+Alt+ok, undo imleci değişikliğe götürür. Testli.
+  TAMAMLANMADI: bul/değiştirde regex, tüm betiklerde arama, snippet; gerçek pencere.

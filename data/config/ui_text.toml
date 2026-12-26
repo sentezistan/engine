@@ -11,6 +11,8 @@ failed = "Could not write recovery copy"
 [script_editor]
 find_hint = "Find"
 match_case = "Match case"
+whole_word = "Match Whole Word"
+whole_word_label = "W"
 previous_match = "Previous match (Shift+Enter)"
 next_match = "Next match (Enter)"
 no_results = "No results"

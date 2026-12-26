@@ -25,7 +25,6 @@ pub struct Function {
 pub struct ScriptTypes {
     pub class_from_string_arg: Vec<String>,
     pub same_type_methods: Vec<String>,
-    pub indent_openers: Vec<String>,
     pub global: Vec<Global>,
     pub string_arg: Vec<StringArg>,
     pub function: Vec<Function>,

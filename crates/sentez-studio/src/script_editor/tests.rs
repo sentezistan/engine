@@ -151,7 +151,7 @@ mod acceptance {
     }
     #[test]
     fn method() {
-        Rig::typed("game:GetS").check("game:GetService");
+        Rig::typed("game:GetS").check("game:GetService()");
     }
     #[test]
     fn service() {
@@ -173,7 +173,7 @@ mod acceptance {
         let mut r = Rig::typed("game:Get");
         let items = r.state().completion.unwrap().completion.items;
         r.send(vec![key(ArrowDown), key(ArrowDown), key(ArrowUp)]);
-        r.check(&format!("game:{}", items[1].label));
+        r.check(&format!("game:{}()", items[1].label));
     }
     #[test]
     fn filtering() {
@@ -197,7 +197,7 @@ mod acceptance {
     }
     #[test]
     fn indent() {
-        Rig::new("").check("    ");
+        Rig::new("").check("\t");
     }
     #[test]
     fn multi() {
@@ -207,20 +207,20 @@ mod acceptance {
         let id = Id::new(("script_editor", r.2, r.1.documents.epoch));
         r.0.data_mut(|d| d.insert_temp(id, st));
         r.send(vec![text("wor")]);
-        r.check("wor a\nwor a");
+        r.check("wor\ta\nwor\ta");
     }
     #[test]
     fn comment() {
-        Rig::typed("-- wor").check("-- wor  ");
+        Rig::typed("-- wor").check("-- wor\t");
     }
     #[test]
     fn string() {
-        Rig::typed("\"wor").check("\"wor    \"");
+        Rig::typed("\"wor").check("\"wor\t\"");
     }
     #[test]
     fn rapid() {
         let mut r = Rig::typed("wor");
-        assert_eq!(r.send(vec![key(Tab), key(Tab)]), "workspace   ");
+        assert_eq!(r.send(vec![key(Tab), key(Tab)]), "workspace\t");
     }
     #[test]
     fn undo() {

@@ -58,3 +58,13 @@ caret_width = 1.5
 line_number_right = 24.0
 fold_icon_right = 10.0
 fold_icon_size = 11.0
+
+[editing]
+use_tabs = true            # Studio indents with tabs; an indented script keeps its own style
+indent_width = 4
+close_brackets = true
+close_quotes = true
+auto_end = true
+format_on_type = true
+clean_empty_line = true
+auto_parentheses = true

@@ -83,7 +83,20 @@ pub struct View {
 }
 
 #[derive(Deserialize)]
+pub struct Editing {
+    pub use_tabs: bool,
+    pub indent_width: usize,
+    pub close_brackets: bool,
+    pub close_quotes: bool,
+    pub auto_end: bool,
+    pub format_on_type: bool,
+    pub clean_empty_line: bool,
+    pub auto_parentheses: bool,
+}
+
+#[derive(Deserialize)]
 pub struct ScriptEditor {
+    pub editing: Editing,
     pub popup: Popup,
     pub find: Find,
     pub layout: Layout,

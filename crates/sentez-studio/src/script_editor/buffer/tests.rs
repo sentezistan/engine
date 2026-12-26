@@ -38,11 +38,11 @@ fn newline_keeps_and_adds_indentation() {
     assert_eq!(b.text(), "  local x = 1\n  ");
     let mut b = buf("if x then", 9);
     b.newline();
-    assert_eq!(b.text(), "if x then\n    ");
+    assert_eq!(b.text(), "if x then\n\t\nend");
     let mut b = buf("t = {}", 5);
     b.newline();
-    assert_eq!(b.text(), "t = {\n    \n}");
-    assert_eq!(b.cursors[0].head, 10);
+    assert_eq!(b.text(), "t = {\n\t\n}");
+    assert_eq!(b.cursors[0].head, 7);
 }
 
 #[test]
@@ -67,12 +67,12 @@ fn tab_indents_selection_and_shift_tab_outdents() {
     let mut b = buf("a\nb", 0);
     b.cursors = vec![Cursor { anchor: 0, head: 3 }];
     b.tab(false);
-    assert_eq!(b.text(), "    a\n    b");
+    assert_eq!(b.text(), "\ta\n\tb");
     b.tab(true);
     assert_eq!(b.text(), "a\nb");
     let mut b = buf("x", 1);
     b.tab(false);
-    assert_eq!(b.text(), "x   ");
+    assert_eq!(b.text(), "x\t");
 }
 
 #[test]

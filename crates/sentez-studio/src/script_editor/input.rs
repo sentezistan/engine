@@ -11,6 +11,7 @@ pub struct Outcome {
     pub typed_trigger: bool,
     pub forced_completion: bool,
     pub open_find: Option<bool>,
+    pub find_step: Option<bool>,
     pub undo: bool,
     pub redo: bool,
     pub fold: Option<bool>,
@@ -103,6 +104,11 @@ fn key_event(
             buf,
             out,
         ),
+        Key::ArrowUp | Key::ArrowDown if m.alt && m.shift => {
+            super::actions::duplicate_lines(buf, key == Key::ArrowDown);
+            out.edited = true;
+        }
+        Key::F3 => out.find_step = Some(!m.shift),
         Key::ArrowUp if m.alt => {
             super::actions::move_lines(buf, true);
             out.edited = true;
