@@ -429,3 +429,4 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - 2: Üst bar/paneller Rustudio düzeninde: Home'da Import, Material, Color, Group; panel başlıkları ortalı (`dock_fill_tabs`); alt durum şeridi kapalı (`layout.toml` `status_bar`). `shots/ui-before.png`, `shots/ui-after.png`.
   TAMAMLANMADI: Toolbox, Terrain, Character, panel ayırma (pop-out) yok.
 - 3a: IL-10: kamera projeksiyonu motor API'si (Edit dahil), başlangıç betiği silindi. Eski varsayılan modüller artık sessizce güncel sürümle değiştirilmiyor; kaydedildiği gibi çalışır, Output Restore'u söyler (eski projede karakter, Restore'a kadar hareket etmez).
+- 3b IL-07: Studio eski (işaretsiz) yeri açınca varsayılanları Explorer'a bir kez görünür ekleyip işaretliyor; silinen geri gelmiyor. CLI/Player'da işaretsiz dosya için eski uyumluluk sürüyor.

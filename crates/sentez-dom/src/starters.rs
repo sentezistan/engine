@@ -236,6 +236,14 @@ fn ensure_character(dm: &mut DataModel, service: InstanceId) -> Result<(), crate
     Ok(())
 }
 
+/// Records that the starter content now belongs to the place, so deletions stick.
+fn mark(dm: &mut DataModel) {
+    dm.set_metadata(
+        &crate::character::CONFIG.starter_metadata,
+        Some(CONFIG.service.clone()),
+    );
+}
+
 /// Only pre-template places need a compatibility pass. Empty folders can be intentional.
 pub fn ensure(dm: &mut DataModel) -> Result<Vec<Added>, String> {
     if dm
@@ -248,6 +256,7 @@ pub fn ensure(dm: &mut DataModel) -> Result<Vec<Added>, String> {
         if !dm.children(player_scripts).is_empty() {
             let service = dm.get_service(&CONFIG.service).map_err(|e| e.to_string())?;
             ensure_character(dm, service).map_err(|e| e.to_string())?;
+            mark(dm);
             return Ok(Vec::new());
         }
     }
@@ -272,10 +281,7 @@ pub fn populate(dm: &mut DataModel) -> Result<Vec<Added>, String> {
             added.extend(insert(dm, parent)?);
         }
     }
-    dm.set_metadata(
-        &crate::character::CONFIG.starter_metadata,
-        Some(CONFIG.service.clone()),
-    );
+    mark(dm);
     Ok(added)
 }
 

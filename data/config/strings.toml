@@ -203,6 +203,7 @@
 "studio_perf.gpu_timestamp_queries_unavailable" = "GPU  timestamp queries unavailable"
 "studio_perf.shadow_map_outline" = "Shadow map: {}   outline: {}"
 "studio_persist.library_application_support" = "Library/Application Support"
+"studio_persistence.adopted_defaults" = "Old place: added the default player content to the Explorer ({}). Delete what you do not want; nothing is written until you save."
 "studio_persistence.could_not_open" = "Could not open {}: {}"
 "studio_persistence.save_failed" = "Save failed: {}"
 "studio_persistence.stop_play_before_saving" = "Stop Play before saving"

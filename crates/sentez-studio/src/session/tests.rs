@@ -509,3 +509,36 @@ fn empty_starter_player_stays_empty_across_save_and_two_plays() {
             .is_empty());
     }
 }
+
+#[test]
+fn opening_an_old_place_adopts_defaults_once_and_deletions_stick() {
+    use sentez_dom::starters;
+    let db = sentez_reflection::embedded();
+    let dir = std::env::temp_dir().join(format!("sentez-legacy-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("old.snplace");
+    sentez_project::place::save(&sentez_dom::DataModel::new(db), &path).unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    let mut s = EditorSession::new();
+    s.open(path.clone());
+    let folder = starters::container(&s.dm.borrow(), false).unwrap();
+    assert!(starters::missing(&s.dm.borrow(), folder).is_empty());
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        bytes,
+        "opening writes nothing"
+    );
+    let scripts = s.dm.borrow().children(folder).to_vec();
+    for id in scripts {
+        s.dm.borrow_mut().destroy(id);
+    }
+    s.play();
+    s.tick(1. / 60.);
+    s.stop();
+    assert!(s.dm.borrow().children(folder).is_empty());
+    sentez_project::place::save(&s.dm.borrow(), &path).unwrap();
+    s.open(path);
+    let folder = starters::container(&s.dm.borrow(), false).unwrap();
+    assert!(s.dm.borrow().children(folder).is_empty());
+    std::fs::remove_dir_all(dir).ok();
+}

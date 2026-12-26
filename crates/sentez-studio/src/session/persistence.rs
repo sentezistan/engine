@@ -49,11 +49,32 @@ impl EditorSession {
                 self.log = log;
                 self.info(format!("Opened {}", path.display()));
                 self.report_load(path, warnings);
+                self.adopt_legacy_starters();
             }
             Err(e) => self.error(sentez_types::text::fill(
                 "studio_persistence.could_not_open",
                 &[&path.display(), &e],
             )),
+        }
+    }
+
+    /// A pre-template place gets its default content here, visibly and once, so that Play never
+    /// restores what the user later deletes. Nothing reaches the file until it is saved.
+    fn adopt_legacy_starters(&mut self) {
+        if self.recovery.is_some() {
+            return;
+        }
+        let added = sentez_dom::starters::ensure(&mut self.dm.borrow_mut());
+        match added {
+            Ok(added) if !added.is_empty() => {
+                let names: Vec<&str> = added.iter().map(|a| a.name).collect();
+                self.info(sentez_types::text::fill(
+                    "studio_persistence.adopted_defaults",
+                    &[&names.join(", ")],
+                ));
+            }
+            Ok(_) => {}
+            Err(e) => self.error(e),
         }
     }
 
