@@ -4,6 +4,7 @@ pub(crate) mod humanoid;
 pub(crate) mod input;
 mod motion;
 mod players;
+mod tools;
 use crate::{
     convert::lua_to_variant,
     instance::{instance_to_lua, InstanceRef},
@@ -63,6 +64,7 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
     let native = lua.create_table()?;
     lua.set_named_registry_value("native_services", native.clone())?;
     humanoid::install(lua, &native, &engine)?;
+    tools::install(lua, &native)?;
     players::install(lua, &native, &engine)?;
     input::install(lua, &native, &engine)?;
     if shared.mode.get() != crate::RunMode::Edit {

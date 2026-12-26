@@ -105,7 +105,8 @@ fn respawn(lua: &Lua, h: &U, p: U, c: U) -> Result<()> {
         if players.get::<bool>("CharacterAutoLoads")? {
             let (p, c) = (p.clone(), c.clone());
             let reload = lua.create_function(move |lua, ()| {
-                if local(lua)?.as_ref() == Some(&p)
+                if p.get::<Option<U>>(n::Parent)?.as_ref() == Some(&service(lua, n::Players)?)
+                    && local(lua)?.as_ref() == Some(&p)
                     && p.get::<Option<U>>("Character")?.as_ref() == Some(&c)
                     && service(lua, "Players")?.get::<bool>("CharacterAutoLoads")?
                 {

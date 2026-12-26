@@ -48,6 +48,9 @@ impl Body {
         let a = |key: &str| f.get::<f32>(key);
         let pos = vec(&root, "Position")?;
         let record = record(lua, h)?;
+        if record.borrow().state == "Physics" {
+            return Ok(());
+        }
         let goal = record.borrow_mut().goal.take();
         if let Some(mut goal) = goal {
             let point = match &goal.part {
@@ -163,7 +166,13 @@ impl Body {
                 change(lua, h, "PlatformStanding")?
             } else if sit {
                 change(lua, h, "Seated")?
-            } else if matches!(state.as_str(), "PlatformStanding" | "Seated") {
+            } else if matches!(
+                state.as_str(),
+                "PlatformStanding"
+                    | "Seated"
+                    | sentez_types::names::FallingDown
+                    | sentez_types::names::Ragdoll
+            ) {
                 change(lua, h, "GettingUp")?
             } else if wants {
                 launch(m)?

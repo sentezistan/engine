@@ -77,6 +77,11 @@ pub(super) fn change(lua: &Lua, h: &U, next: &str) -> Result<()> {
         (state(lua, &old)?, state(lua, next)?),
     )?;
     for (kind, event) in [
+        (
+            sentez_types::names::FallingDown,
+            sentez_types::names::FallingDown,
+        ),
+        (sentez_types::names::Ragdoll, sentez_types::names::Ragdoll),
         ("Jumping", "Jumping"),
         ("Freefall", "FreeFalling"),
         ("GettingUp", "GettingUp"),

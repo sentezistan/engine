@@ -939,3 +939,74 @@ print(before~=nil,p.PlayerGui:FindFirstChild('Before')==before,p.PlayerGui:FindF
     );
     assert_eq!(last_line(&g), "true true true");
 }
+
+#[test]
+fn tool_equip_switch_activation_and_unequip() {
+    let g = Game::from_json(&place::to_json(&baseplate()).unwrap()).unwrap();
+    g.start();
+    lua(
+        &g,
+        r#"
+        local p=game.Players.LocalPlayer
+        local h=p.Character.Humanoid
+        local a=Instance.new('Tool',p.Backpack)
+        local b=Instance.new('Tool',p.Backpack)
+        h:EquipTool(a)
+        assert(a.Parent==p.Backpack)
+        a.RequiresHandle=false
+        b.RequiresHandle=false
+        local events={}
+        a.Equipped:Connect(function(m) assert(m==p:GetMouse()) table.insert(events,'equip') end)
+        a.Activated:Connect(function() table.insert(events,'activate') end)
+        a.Deactivated:Connect(function() table.insert(events,'stop') end)
+        a.Unequipped:Connect(function() table.insert(events,'away') end)
+        h:EquipTool(a)
+        a.Enabled=false
+        a:Activate()
+        a.Enabled=true
+        a:Activate()
+        a:Deactivate()
+        h:EquipTool(b)
+        assert(a.Parent==p.Backpack and b.Parent==p.Character)
+        h:UnequipTools()
+        assert(b.Parent==p.Backpack)
+        assert(table.concat(events,',')=='equip,activate,stop,away')
+    "#,
+    );
+}
+
+#[test]
+fn falling_state_emits_enter_and_exit() {
+    let g = Game::from_json(&place::to_json(&baseplate()).unwrap()).unwrap();
+    g.start();
+    lua(
+        &g,
+        r#"
+        local h=game.Players.LocalPlayer.Character.Humanoid
+        local states=Enum.HumanoidStateType
+        local values={}
+        h.FallingDown:Connect(function(on) table.insert(values,on) end)
+        h:ChangeState(states.FallingDown)
+        h:ChangeState(states.GettingUp)
+        assert(#values==2 and values[1] and not values[2])
+    "#,
+    );
+}
+
+#[test]
+fn pending_respawn_respects_a_departed_player() {
+    let g = Game::from_json(&place::to_json(&baseplate()).unwrap()).unwrap();
+    g.start();
+    lua(
+        &g,
+        r#"
+        local p=game.Players.LocalPlayer
+        game.Players.RespawnTime=0.05
+        _G.before=p.Character
+        p.Character.Humanoid.Health=0
+        p.Parent=nil
+    "#,
+    );
+    frames(&g, 15);
+    lua(&g, "assert(game.Players.LocalPlayer.Character==_G.before)");
+}

@@ -1,6 +1,7 @@
 # Default player scripts: names, input bindings and camera behaviour. Units: studs, radians, seconds.
 
 [names]
+tool_handle = "Handle"
 player = "Player1"
 movement_action = "SentezMovement"
 control_script = "ControlScript"

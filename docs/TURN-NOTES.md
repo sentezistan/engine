@@ -470,3 +470,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   TAMAMLANMADI: Negatif koordinat dönüş testi ve çok monitörlü gerçek pencere kontrolü.
 - 4.8 Kamera betiği oyuncunun mesafe sınırlarını ve birinci şahıs kilidini kullanır. Animate geçişlerinde bitiş geri çağrıları oynatım kimliğini denetler.
   TAMAMLANMADI: Birinci şahıs ve kısa düşüş testleri ile fare hissi doğrulaması.
+- 4.8 Humanoid düşme ve ragdoll olayları, ayağa kalkış, ayrılan oyuncunun yeniden doğma iptali ve Tool kuşanma, bırakma, etkinleştirme API'leri eklendi.
+  TAMAMLANMADI: Tool tutuş eklemi, otomatik giriş, karakter ve yeniden doğma regresyonlarının çalıştırılması.
