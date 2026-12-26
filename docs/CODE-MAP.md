@@ -143,7 +143,7 @@ Toplam 299: yalnız tanım 217, çalışıyor 44, kısmi 38. “Kendi kodu yok�
 | GuiBase | yalnız tanım | `gui/base.rs` | — | tanım dışında başvuru yok |
 | GuiBase2d | yalnız tanım | `gui/base.rs` | — | tanım dışında başvuru yok |
 | GuiBase3d | yalnız tanım | `gui/base.rs` | — | tanım dışında başvuru yok |
-| GuiButton | kısmi | `gui/objects.rs` | `runtime/play/input/gui_button.rs` | test yok; kod: `runtime/play/input/gui_button.rs` |
+| GuiButton | kısmi | `gui/objects.rs` | `runtime/play/input/gui_button.rs` | test: `runtime/play/input/tests.rs` |
 | GuiLabel | yalnız tanım | `gui/objects.rs` | — | tanım dışında başvuru yok |
 | GuiObject | kısmi | `gui/objects.rs` | `dom/gui/gui_object.rs`, `dom/gui/layouts/mod.rs`, `dom/gui/mod.rs` | test yok; kod: `dom/gui/gui_object.rs` |
 | GuiService | yalnız tanım | `services/runtime.rs` | — | tanım dışında başvuru yok |

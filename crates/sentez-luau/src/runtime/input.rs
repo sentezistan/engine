@@ -31,6 +31,19 @@ impl LuauRuntime {
         result
     }
 
+    /// Notify input listeners without dispatching gameplay actions for a GUI press.
+    pub fn button_press(&self, kind: &str, key: &str, phase: &str, point: sentez_types::Vector2) {
+        use crate::gameplay::user_input_service::{input_item, notify_input};
+        let result = self.entered_result(|| {
+            let pos = sentez_types::Vector3::new(point.x, point.y, 0.);
+            let (item, _) = input_item(&self.lua, kind, key, phase, pos)?;
+            notify_input(&self.lua, item, phase, true)
+        });
+        if let Err(e) = result {
+            self.shared.report_bridge(Bridge::Input, kind, &e);
+        }
+    }
+
     pub fn button_click(
         &self,
         id: InstanceId,

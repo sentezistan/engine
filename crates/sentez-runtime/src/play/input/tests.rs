@@ -12,7 +12,7 @@ fn game() -> Game {
         local b=game.Players.LocalPlayer.PlayerGui.ScreenGui.Counter
         b.MouseButton1Click:Connect(function() print("click") end)
         b.Activated:Connect(function(input,n) if input.UserInputType==Enum.UserInputType.MouseButton1 and n==1 then print("activate") end end)
-        game:GetService("UserInputService").InputBegan:Connect(function() print("world") end)
+        game:GetService("UserInputService").InputBegan:Connect(function(_, used) if not used then print("world") end end)
     "#,"probe",None).unwrap();
     game
 }
@@ -74,6 +74,25 @@ fn count(g: &Game) -> String {
         .unwrap()
         .to_owned()
 }
+#[test]
+fn gui_press_is_processed_before_release() {
+    let g = game();
+    let ctx = Context::default();
+    script(
+        &g,
+        r#"
+        game:GetService("UserInputService").InputBegan:Connect(function(input, used)
+            if used == true and input.UserInputType == Enum.UserInputType.MouseButton1
+                and input.UserInputState == Enum.UserInputState.Begin then print("processed") end
+        end)"#,
+    );
+    frame(&ctx, &g, 20., None, true);
+    assert!(frame(&ctx, &g, 20., Some(true), true));
+    assert_eq!(logs(&g), ["processed"]);
+    frame(&ctx, &g, 20., Some(false), true);
+    assert_eq!(logs(&g), ["processed", "click", "activate"]);
+}
+
 #[test]
 fn counter_once_per_play() {
     let ctx = Context::default();

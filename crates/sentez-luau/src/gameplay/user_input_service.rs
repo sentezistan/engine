@@ -74,6 +74,17 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
         pointer(lua, &mouse, kind, phase, pos)?
     }
     let consumed = dispatch(lua, &item)?;
+    notify_input(lua, item, phase, consumed)?;
+    if !consumed && phase == "Begin" {
+        match kind {
+            "MouseButton1" => click_detector::interact(lua, &mouse)?,
+            "Keyboard" => proximity_prompt::interact(lua, &code)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+pub(crate) fn notify_input(lua: &Lua, item: Table, phase: &str, consumed: bool) -> Result<()> {
     let event = match phase {
         "Begin" => "InputBegan",
         "End" => "InputEnded",
@@ -84,16 +95,9 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
         &service(lua, "UserInputService")?,
         event,
         (item, consumed),
-    )?;
-    if !consumed && phase == "Begin" {
-        match kind {
-            "MouseButton1" => click_detector::interact(lua, &mouse)?,
-            "Keyboard" => proximity_prompt::interact(lua, &code)?,
-            _ => {}
-        }
-    }
-    Ok(())
+    )
 }
+
 /// The local player and its root position, when a character exists.
 fn local_root(lua: &Lua) -> Result<Option<(U, V)>> {
     let p = service(lua, "Players")?.get::<U>("LocalPlayer")?;

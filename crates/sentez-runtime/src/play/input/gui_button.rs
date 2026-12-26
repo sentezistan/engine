@@ -46,6 +46,9 @@ pub(super) fn take(
         capture.target = hit.filter(|_| inside());
         capture.held = capture.target.is_some();
         *consumed |= capture.held;
+        if capture.held {
+            rt.button_press(PRIMARY, UNKNOWN, "Begin", point);
+        }
         capture.held
     } else if capture.held {
         if let Some(id) = capture.target.filter(|id| Some(*id) == hit) {
