@@ -181,8 +181,45 @@ fn snippets_and_project_navigation() {
         !st.snippet_key(&tab),
         "Tab indents again after the last stop"
     );
-    let re = regex::Regex::new(r"local function \(").unwrap();
-    assert!(project_hits(&s, &re)
+    let find = super::find::FindState {
+        query: "local function ".into(),
+        ..Default::default()
+    };
+    assert!(project_hits(&s, &find)
         .iter()
         .any(|(script, line, _)| *script == id && *line == 1));
+}
+
+#[test]
+fn replace_all_is_one_undo_step_and_search_spans_scripts() {
+    use super::{commit::commit, find::FindState, project_hits, source_of, EditorSession};
+    let mut s = EditorSession::new();
+    let mut ids = Vec::new();
+    for source in ["local çiçek = 1\nprint(çiçek)", "-- ÇİÇEK\nreturn çiçek"] {
+        s.insert("Script");
+        let id = s.primary().unwrap();
+        s.set_property(id, "Source", sentez_types::Variant::String(source.into()));
+        ids.push(id);
+    }
+    let mut st = EditorState::new();
+    st.buf = buffer("|");
+    st.buf.set_text(&source_of(&s, ids[0]));
+    st.find = FindState {
+        query: "çiçek".into(),
+        with: "gül".into(),
+        ..Default::default()
+    };
+    let hits: Vec<_> = project_hits(&s, &st.find)
+        .into_iter()
+        .map(|(id, line, _)| (id, line))
+        .collect();
+    for hit in [(ids[0], 1), (ids[0], 2), (ids[1], 2)] {
+        assert!(hits.contains(&hit), "{hits:?}");
+    }
+    let text = st.find.replaced(&st.buf.chars).unwrap();
+    st.buf.set_text(&text);
+    commit(&mut s, ids[0], &mut st, "Replace All");
+    assert_eq!(source_of(&s, ids[0]), "local gül = 1\nprint(gül)");
+    s.undo();
+    assert_eq!(source_of(&s, ids[0]), "local çiçek = 1\nprint(çiçek)");
 }

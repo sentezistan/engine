@@ -121,6 +121,9 @@ pub fn show(ui: &mut Ui, s: &mut EditorSession, id: InstanceId) {
             st.buf.cursors = vec![Cursor::at(view.caret.min(st.text.chars().count()))];
         }
     }
+    if let Some(find) = ui.data_mut(|d| d.remove_temp::<FindState>(carried_find(id))) {
+        st.find = find;
+    }
     if let Some((target, line)) = s.goto_line {
         if target == id {
             s.goto_line = None;

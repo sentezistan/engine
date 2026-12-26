@@ -40,7 +40,7 @@ impl FindState {
         let at = chars[..selected.0].iter().map(|c| c.len_utf8()).sum();
         let caps = self.pattern().ok()?.captures_at(&text, at)?;
         let mut out = String::new();
-        caps.expand(&self.with, &mut out);
+        caps.expand(&braced(&self.with), &mut out);
         Some(out)
     }
 
@@ -55,7 +55,7 @@ impl FindState {
         Some(
             self.pattern()
                 .ok()?
-                .replace_all(&text, self.with.as_str())
+                .replace_all(&text, braced(&self.with).as_str())
                 .into_owned(),
         )
     }
@@ -87,6 +87,28 @@ impl FindState {
         }
         found
     }
+}
+
+/// Writes `$1x` as `${1}x`, so a group number is not read together with the text after it.
+fn braced(with: &str) -> String {
+    let mut out = String::new();
+    let mut chars = with.chars().peekable();
+    while let Some(c) = chars.next() {
+        out.push(c);
+        if c != '$' {
+            continue;
+        }
+        if chars.next_if_eq(&'$').is_some() {
+            out.push('$');
+        } else if chars.peek().is_some_and(char::is_ascii_digit) {
+            out.push('{');
+            while let Some(d) = chars.next_if(char::is_ascii_digit) {
+                out.push(d);
+            }
+            out.push('}');
+        }
+    }
+    out
 }
 
 pub fn matches(chars: &[char], query: &str, case_sensitive: bool) -> Vec<(usize, usize)> {
@@ -181,4 +203,23 @@ fn unicode_capture_replacement() {
     assert_eq!(state.replaced(&chars).unwrap(), "ş key_42 key_7");
     state.query = "(".into();
     assert!(state.replaced(&chars).is_none());
+}
+
+#[test]
+fn group_number_followed_by_text_and_turkish_words() {
+    let mut state = FindState {
+        regex: true,
+        query: r"(\w+)=(\w+)".into(),
+        with: "$2_x=$1 $$1".into(),
+        ..Default::default()
+    };
+    let chars: Vec<_> = "ağ=çöp".chars().collect();
+    assert_eq!(state.replaced(&chars).unwrap(), "çöp_x=ağ $1");
+    state.regex = false;
+    state.query = "ÇÖP".into();
+    state.whole_word = true;
+    let chars: Vec<_> = "çöp çöpçü Çöp".chars().collect();
+    assert_eq!(state.matches(&chars), [(0, 3), (10, 13)]);
+    state.case_sensitive = true;
+    assert!(state.matches(&chars).is_empty());
 }

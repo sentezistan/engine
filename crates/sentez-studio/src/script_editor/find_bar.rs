@@ -52,6 +52,9 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
                 {
                     find_step(st, true);
                 }
+                if r.has_focus() {
+                    field_shortcuts(ui, st);
+                }
                 if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     let back = ui.input(|i| i.modifiers.shift);
                     find_step(st, !back);
@@ -83,17 +86,20 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
                             e.to_string(),
                         );
                     }
-                    Ok(re) if st.find.project => project_matches(ui, s, &re),
+                    Ok(_) if st.find.project => project_matches(ui, s, &st.find),
                     _ => {}
                 }
             }
             if st.find.replace {
                 ui.horizontal(|ui| {
-                    ui.add(
+                    let field = ui.add(
                         TextEdit::singleline(&mut st.find.with)
                             .hint_text(config::ui_text().script_editor.replace_hint.as_str())
                             .desired_width(config::script_editor().find.field_width),
                     );
+                    if field.has_focus() {
+                        field_shortcuts(ui, st);
+                    }
                     if ui.button("Replace").clicked() && replace_current(st) {
                         commit(
                             s,
@@ -120,6 +126,28 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
                 });
             }
         });
+}
+
+/// The code area's search keys while a field of the bar has the keyboard.
+fn field_shortcuts(ui: &mut Ui, st: &mut EditorState) {
+    use egui::{Key, Modifiers};
+    let (previous, next, find, replace) = ui.input_mut(|i| {
+        (
+            i.consume_key(Modifiers::SHIFT, Key::F3),
+            i.consume_key(Modifiers::NONE, Key::F3),
+            i.consume_key(Modifiers::COMMAND, Key::F),
+            i.consume_key(Modifiers::COMMAND, Key::H),
+        )
+    });
+    if previous || next {
+        find_step(st, !previous);
+    }
+    if find {
+        st.find.focus = true;
+    }
+    if replace {
+        st.find.replace = true;
+    }
 }
 
 /// Selects the next or previous match from the caret, wrapping around.
