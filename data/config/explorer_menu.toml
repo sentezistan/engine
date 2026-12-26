@@ -1,0 +1,105 @@
+# Explorer right-click menu, in Studio's order. `id` selects the behaviour in
+# panels/explorer/context_menu.rs; an entry with `items` is a submenu.
+[[item]]
+id = "defaults"
+
+[[item]]
+id = "restore_defaults"
+
+[[item]]
+id = "cut"
+label = "Cut"
+shortcut = "Ctrl+X"
+
+[[item]]
+id = "copy"
+label = "Copy"
+shortcut = "Ctrl+C"
+
+[[item]]
+id = "paste_into"
+label = "Paste Into"
+shortcut = "Ctrl+Shift+V"
+
+[[item]]
+separator = true
+
+[[item]]
+id = "duplicate"
+label = "Duplicate"
+shortcut = "Ctrl+D"
+
+[[item]]
+id = "delete"
+label = "Delete"
+shortcut = "Del"
+
+[[item]]
+id = "rename"
+label = "Rename"
+shortcut = "F2"
+
+[[item]]
+separator = true
+
+[[item]]
+id = "group"
+label = "Group as Model"
+frame_label = "Group as Frame"
+shortcut = "Ctrl+G"
+
+[[item]]
+id = "group_folder"
+label = "Group as Folder"
+shortcut = "Ctrl+Alt+G"
+
+[[item]]
+id = "ungroup"
+label = "Ungroup"
+shortcut = "Ctrl+U"
+
+[[item]]
+label = "Insert"
+[[item.items]]
+id = "insert_part"
+label = "Insert Part"
+class = "Part"
+[[item.items]]
+id = "insert_object"
+label = "Insert Object…"
+[[item.items]]
+id = "import_model"
+label = "Import Model…"
+
+[[item]]
+label = "Hierarchy"
+[[item.items]]
+id = "select_children"
+label = "Select Children"
+
+[[item]]
+separator = true
+
+[[item]]
+id = "zoom_to"
+label = "Zoom to"
+shortcut = "F"
+
+[[item]]
+separator = true
+
+[[item]]
+label = "Save / Export"
+[[item.items]]
+id = "export_obj"
+label = "Export as OBJ…"
+[[item.items]]
+id = "export_gltf"
+label = "Export as glTF…"
+[[item.items]]
+id = "save_file"
+label = "Save to File…"
+
+[[item]]
+id = "edit_source"
+label = "Edit Source"

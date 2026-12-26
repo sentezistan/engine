@@ -58,6 +58,43 @@ impl EditorSession {
         }
     }
 
+    pub fn selects_gui_only(&self, dm: &sentez_dom::DataModel) -> bool {
+        !self.selection.is_empty()
+            && self
+                .selection
+                .iter()
+                .all(|&id| dm.is_a(id, sentez_types::names::GuiObject))
+    }
+
+    /// What Ctrl+G does: a Frame around GUI objects, a Model around anything else.
+    pub fn group_default(&mut self) {
+        let gui = self.selects_gui_only(&self.dm.borrow());
+        self.group_selection(if gui {
+            sentez_types::names::Frame
+        } else {
+            sentez_types::names::Model
+        });
+    }
+
+    pub fn import_model_file(&mut self, path: &std::path::Path, parent: InstanceId) {
+        let json = match std::fs::read_to_string(path) {
+            Ok(json) => json,
+            Err(e) => return self.error(e.to_string()),
+        };
+        let label = sentez_types::text::get("studio_clipboard.paste");
+        match self.edit(label, None, |dm| {
+            sentez_project::place::import_model(dm, &json, parent)
+        }) {
+            Ok((created, warnings)) => {
+                self.selection = created;
+                for warning in warnings {
+                    self.info(warning);
+                }
+            }
+            Err(e) => self.error(e.to_string()),
+        }
+    }
+
     pub fn ungroup_selection(&mut self) {
         let groups: Vec<InstanceId> = {
             let dm = self.dm.borrow();

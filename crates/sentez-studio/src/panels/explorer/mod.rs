@@ -264,6 +264,23 @@ impl Explorer {
                 TreeAction::Delete => s.delete_selection(),
                 TreeAction::Group(class) => s.group_selection(class),
                 TreeAction::Ungroup => s.ungroup_selection(),
+                TreeAction::GroupDefault => s.group_default(),
+                TreeAction::Insert(parent, class) => self.insert_new(s, &class, parent),
+                TreeAction::ImportModel(parent) => {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter(sentez_project::place::MODEL_FORMAT, &["snmodel"])
+                        .pick_file()
+                    {
+                        s.import_model_file(&path, parent);
+                        self.expanded.insert(parent);
+                    }
+                }
+                TreeAction::SelectChildren(id) => {
+                    s.selection = s.dm.borrow().children(id).to_vec();
+                    self.expanded.insert(id);
+                }
+                TreeAction::Focus => s.focus_request = true,
+                TreeAction::Export(ext) => crate::actions::geometry::save(s, ext),
                 TreeAction::SaveAs => s.request_save_model = true,
                 TreeAction::Defaults(id) => {
                     if let Err(e) = s.edit(&sentez_dom::starters::CONFIG.insert, None, |dm| {
@@ -298,6 +315,14 @@ impl Explorer {
         }
     }
 
+    fn insert_new(&mut self, s: &mut EditorSession, class: &str, parent: InstanceId) {
+        if let Some(new) = s.insert_into(class, parent) {
+            self.expanded.insert(parent);
+            self.anchor = Some(new);
+            self.scroll_to = Some(new);
+        }
+    }
+
     fn insert_popup(&mut self, ctx: &egui::Context, s: &mut EditorSession) {
         let Some(popup) = self.insert.as_mut() else {
             return;
@@ -308,11 +333,7 @@ impl Explorer {
             PopupResult::Pick(class) => {
                 let parent = popup.parent;
                 self.insert = None;
-                if let Some(new) = s.insert_into(&class, parent) {
-                    self.expanded.insert(parent);
-                    self.anchor = Some(new);
-                    self.scroll_to = Some(new);
-                }
+                self.insert_new(s, &class, parent);
             }
         }
     }

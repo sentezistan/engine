@@ -59,7 +59,6 @@ pub struct Metrics {
     pub ribbon_spacing: f32,
     pub top_icon_size: [f32; 2],
     pub document_class: String,
-    pub open_document: String,
     pub script_icon: String,
     pub place_icon: String,
     pub modified_icon: String,

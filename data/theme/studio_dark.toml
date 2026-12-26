@@ -55,7 +55,6 @@ ribbon_divider_height = 46.0
 ribbon_spacing = 2.0
 top_icon_size = [28.0, 24.0]
 document_class = "LuaSourceContainer"
-open_document = "Open Script"
 script_icon = "‹›"
 place_icon = "◇"
 modified_icon = "•"

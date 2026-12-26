@@ -418,3 +418,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - 1b: Seçim dolgusu `viewport.toml` `fill = 0`; yalnız kontur.
 - 1c: Sağ üstte yön küpü (`data/config/view_cube.toml`): yüz tıklaması kamerayı çevirir, hizalıyken 4 ok; tıklama sahneye geçmez. `shots/view-cube.png`.
 - TAMAMLANMADI: 1 gerçek pencerede denenmedi.
+- 2: Explorer sağ tık menüsü Studio/Rustudio sırasında, `data/config/explorer_menu.toml`. Eklenen: Insert Part, Import Model (.snmodel), Select Children, Zoom to, OBJ/glTF, GUI için Group as Frame.
+- TAMAMLANMADI: Copy As, Solid Modeling, Add Comment, Orientation Indicator, Package, Roblox yükleme girdileri motor desteği olmadığı için menüde yok. Gerçek pencerede denenmedi.

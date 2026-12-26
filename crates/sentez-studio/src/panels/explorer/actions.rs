@@ -5,10 +5,19 @@ use sentez_types::InstanceId;
 pub enum TreeAction {
     Cut,
     Copy,
-    Paste { into: bool },
+    Paste {
+        into: bool,
+    },
     Duplicate,
     Delete,
     Group(&'static str),
+    /// Model, or Frame when only GUI objects are selected.
+    GroupDefault,
+    Insert(InstanceId, String),
+    ImportModel(InstanceId),
+    SelectChildren(InstanceId),
+    Focus,
+    Export(&'static str),
     Ungroup,
     InsertPopup(InstanceId, Pos2),
     SaveAs,

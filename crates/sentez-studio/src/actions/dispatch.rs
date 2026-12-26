@@ -95,7 +95,7 @@ impl StudioApp {
             "edit.copy" => s.copy_selection(),
             "edit.paste" => s.paste(false),
             "edit.paste_into" => s.paste(true),
-            "edit.group" => s.group_selection(sentez_types::names::Model),
+            "edit.group" => s.group_default(),
             "edit.group_folder" => s.group_selection(sentez_types::names::Folder),
             "edit.ungroup" => s.ungroup_selection(),
             "edit.duplicate" => s.duplicate_selection(),
