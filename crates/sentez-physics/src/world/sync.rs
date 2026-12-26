@@ -13,6 +13,7 @@ impl PhysicsWorld {
         let Some(ws) = dm.find_service(sentez_types::names::Workspace) else {
             return;
         };
+        self.controlled.retain(|id| dm.exists(*id));
         self.walks += 1;
         let mut seen = HashSet::new();
         let mut found = Vec::new();

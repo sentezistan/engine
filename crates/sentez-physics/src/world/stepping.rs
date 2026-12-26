@@ -31,7 +31,7 @@ impl PhysicsWorld {
             let Some(body) = self.bodies.get(t.body) else {
                 continue;
             };
-            if t.state.anchored || body.is_sleeping() {
+            if !body.is_dynamic() || body.is_sleeping() {
                 continue;
             }
             let cf = cframe(body.position());

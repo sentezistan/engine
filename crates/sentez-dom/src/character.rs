@@ -156,9 +156,7 @@ pub fn mannequin_with(
     dm.set_property(mesh, n::Size, Variant::Vector3(Vector3::new(vx, vy, vz)))?;
     dm.set_property(mesh, n::Color, Variant::Color3(Color3::new(r, g, b)))?;
     dm.set_property(mesh, n::CFrame, Variant::CFrame(cf))?;
-    for flag in [n::Anchored, n::Massless] {
-        dm.set_property(mesh, flag, Variant::Bool(true))?;
-    }
+    dm.set_property(mesh, n::Massless, Variant::Bool(true))?;
     for flag in [n::CanCollide, n::CanQuery, n::CanTouch] {
         dm.set_property(mesh, flag, Variant::Bool(false))?;
     }

@@ -53,6 +53,7 @@ pub struct PhysicsWorld {
     pub(crate) cfg: Config,
     /// (DataModel revision, group table version) right after the last sync or write-back; equal means nothing outside moved.
     synced: Option<(u64, u64)>,
+    controlled: HashSet<InstanceId>,
     walks: u64,
     constraints_seen: bool,
     pipeline: PhysicsPipeline,
@@ -113,6 +114,7 @@ impl PhysicsWorld {
             no_collide: HashSet::new(),
             accumulator: 0.0,
             synced: None,
+            controlled: HashSet::new(),
             walks: 0,
             constraints_seen: false,
             steps: 0,

@@ -1,6 +1,32 @@
 use super::*;
 
 impl PhysicsWorld {
+    /// A controller supplies poses for this subtree without changing serialized part properties.
+    pub fn set_controlled(&mut self, model: InstanceId, enabled: bool) {
+        let changed = if enabled {
+            self.controlled.insert(model)
+        } else {
+            self.controlled.remove(&model)
+        };
+        if changed {
+            self.synced = None;
+        }
+    }
+
+    fn body_kind(&self, dm: &DataModel, id: InstanceId, anchored: bool) -> RigidBodyType {
+        if anchored {
+            RigidBodyType::Fixed
+        } else if self
+            .controlled
+            .iter()
+            .any(|&model| model == id || dm.is_descendant_of(id, model))
+        {
+            RigidBodyType::KinematicPositionBased
+        } else {
+            RigidBodyType::Dynamic
+        }
+    }
+
     pub(super) fn insert_collider(
         &mut self,
         id: InstanceId,
@@ -20,16 +46,12 @@ impl PhysicsWorld {
     pub(super) fn add_part(&mut self, dm: &DataModel, id: InstanceId, state: PartState) {
         let lv = vector_prop(dm, id, sentez_types::names::AssemblyLinearVelocity);
         let av = vector_prop(dm, id, sentez_types::names::AssemblyAngularVelocity);
-        let body = RigidBodyBuilder::new(if state.anchored {
-            RigidBodyType::Fixed
-        } else {
-            RigidBodyType::Dynamic
-        })
-        .position(iso(state.cframe))
-        .linvel(vec(lv))
-        .angvel(vec(av))
-        .user_data(id.0 as u128)
-        .build();
+        let body = RigidBodyBuilder::new(self.body_kind(dm, id, state.anchored))
+            .position(iso(state.cframe))
+            .linvel(vec(lv))
+            .angvel(vec(av))
+            .user_data(id.0 as u128)
+            .build();
         let body = self.bodies.insert(body);
         let collider = self.insert_collider(id, &state, body);
         self.parts.insert(
@@ -63,16 +85,11 @@ impl PhysicsWorld {
             t.group_version,
         );
         let mut dirty = false;
-        if state.anchored != old_state.anchored {
-            if let Some(b) = self.bodies.get_mut(body_h) {
-                b.set_body_type(
-                    if state.anchored {
-                        RigidBodyType::Fixed
-                    } else {
-                        RigidBodyType::Dynamic
-                    },
-                    true,
-                );
+        let kind = self.body_kind(dm, id, state.anchored);
+        if let Some(b) = self.bodies.get_mut(body_h) {
+            if b.body_type() != kind {
+                b.set_body_type(kind, true);
+                dirty = true;
             }
         }
         let regroup = group_version != self.groups.version();

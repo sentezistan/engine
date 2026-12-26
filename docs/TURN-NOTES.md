@@ -476,3 +476,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   4.1–4.5 Studio 320 geçti, 6 mevcut test yok sayıldı. Referans ölçülerinden hesaplanan File tıklaması geçti.
 - 4.8 ControlModule kuşanılan Tool için yapılandırılan girişe, ManualActivationOnly ve odak kaybına bakıyor.
   Hedefli 14 regresyon geçti. TAMAMLANMADI: Otomatik giriş testi ve tüm çalışma alanı denetimi sürüyor.
+- IL-04 dalında 33 karakter testi geçti. 398b46d değişiklikleri, yeni karakter testleri de korunarak motor WIP dalına aktarıldı.
+  TAMAMLANMADI: Birleşik sürümün fizik, çalışma zamanı ve Studio testleri bitmeden main'e alınmayacak.

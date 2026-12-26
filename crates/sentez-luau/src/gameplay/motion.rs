@@ -39,7 +39,7 @@ impl Body {
         let Some(root) = c.get::<Option<U>>("PrimaryPart")? else {
             return Ok(());
         };
-        if h.get::<f64>("Health")? <= 0. {
+        if h.get::<f64>("Health")? <= 0. || root.get::<bool>(sentez_types::names::Anchored)? {
             return Ok(());
         }
         let owner = c.borrow::<InstanceRef>()?;
@@ -258,10 +258,11 @@ pub(super) fn start(lua: &Lua, (h, c): (U, U)) -> Result<Function> {
     {
         let part = item?;
         if part.call_method::<bool>("IsA", "BasePart")? {
-            part.set("Anchored", true)?;
             q.filter.insert(part.borrow::<InstanceRef>()?.id);
         }
     }
+    let model = c.borrow::<InstanceRef>()?.id;
+    let shared = c.borrow::<InstanceRef>()?.shared.clone();
     let body = Body {
         h,
         c,
@@ -285,7 +286,9 @@ pub(super) fn start(lua: &Lua, (h, c): (U, U)) -> Result<Function> {
     let signal =
         service(lua, "RunService")?.get::<UserDataRef<crate::signals::LSignal>>("PreSimulation")?;
     let conn = crate::signals::connect(lua, &signal, tick, false)?;
+    shared.physics.borrow_mut().set_controlled(model, true);
     lua.create_function(move |lua, ()| {
+        shared.physics.borrow_mut().set_controlled(model, false);
         forget(lua, id);
         conn.call_method::<()>("Disconnect", ())
     })
