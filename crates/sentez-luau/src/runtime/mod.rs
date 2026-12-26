@@ -150,7 +150,7 @@ impl LuauRuntime {
         let prelude: Table = lua.load(PRELUDE).set_name("=prelude").call(native)?;
         lua.set_named_registry_value("sentez.prelude", prelude.clone())?;
         globals::install(&lua, &shared, &prelude)?;
-        crate::gameplay::install(&lua, &shared, &prelude)?;
+        crate::gameplay::install(&lua, &shared)?;
         Ok(Self { lua, shared })
     }
 

@@ -7,7 +7,6 @@ animate = "Animate"
 loader = "PlayerScriptsLoader"
 insert = "Insert Default Player Scripts"
 restore = "Restore Default Player Scripts"
-bootstrap = "ClientBootstrap"   # name of the tiny engine bootstrap script (data/gameplay/bootstrap.luau)
 # Default module tree of StarterPlayerScripts. Order here is only the order shown in Explorer; load order comes from `require`.
 # legacy = normalized byte length and CRC32 of the last defaults using private arguments.
 modules = [

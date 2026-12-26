@@ -13,7 +13,6 @@ pub struct Defaults {
     loader: String,
     pub insert: String,
     pub restore: String,
-    pub bootstrap: String,
     modules: Vec<ModuleDef>,
 }
 #[derive(Debug, serde::Deserialize)]
@@ -79,8 +78,6 @@ macro_rules! source {
         include_str!(concat!("../../../data/gameplay/", $file, ".luau"))
     };
 }
-/// Internal Camera methods, independent of the player scripts.
-pub const BOOTSTRAP_SOURCE: &str = source!("bootstrap");
 static SOURCES: LazyLock<Vec<(&str, &str)>> = LazyLock::new(|| {
     vec![
         ("player_module", source!("player_module")),
@@ -129,17 +126,23 @@ static SETTINGS: LazyLock<String> = LazyLock::new(|| {
     }
     source
 });
-/// Resolve saved pre-bridge-removal defaults at load time without changing the place.
-pub fn current_module(dm: &DataModel, id: InstanceId, source: &str) -> Option<&'static str> {
-    let parent = dm.parent(id)?;
+/// Whether a saved module is an untouched default from before the private engine table was removed.
+pub fn outdated_default(dm: &DataModel, id: InstanceId, source: &str) -> bool {
+    let Some(parent) = dm.parent(id) else {
+        return false;
+    };
     if !matches!(dm.class(parent), Some(c) if c == CONFIG.container || c == names::PlayerScripts) {
-        return None;
+        return false;
     }
-    let module = CONFIG.modules.iter().find(|m| m.name == dm.name(id))?;
-    let (len, checksum) = module.legacy?;
+    let legacy = CONFIG
+        .modules
+        .iter()
+        .find(|m| m.name == dm.name(id))
+        .and_then(|m| m.legacy);
     let normalized = source.replace("\r\n", "\n");
-    (normalized.len() == len && crc32fast::hash(normalized.as_bytes()) == checksum)
-        .then_some(module.source)
+    legacy.is_some_and(|(len, checksum)| {
+        normalized.len() == len && crc32fast::hash(normalized.as_bytes()) == checksum
+    })
 }
 
 pub fn container(dm: &DataModel, character: bool) -> Option<InstanceId> {
@@ -283,7 +286,7 @@ mod tests {
     const SOURCES: &[(&str, &str)] = &[("a", "return 1"), ("b", "return 2")];
     fn text(modules: &str) -> String {
         format!(
-            "service='S'\ncontainer='C'\ncharacter='H'\nmodule='M'\nclient='L'\nanimate='A'\nloader='L'\ninsert='i'\nrestore='r'\nbootstrap='b'\nmodules=[{modules}]"
+            "service='S'\ncontainer='C'\ncharacter='H'\nmodule='M'\nclient='L'\nanimate='A'\nloader='L'\ninsert='i'\nrestore='r'\nmodules=[{modules}]"
         )
     }
     fn load(modules: &str, sources: &[(&'static str, &'static str)]) -> Result<Defaults, String> {

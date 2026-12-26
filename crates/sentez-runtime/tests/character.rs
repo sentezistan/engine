@@ -661,7 +661,7 @@ fn player_modules_receive_no_private_arguments() {
 }
 
 #[test]
-fn saved_default_config_runs_without_rewriting_edited_sources() {
+fn outdated_saved_defaults_run_as_saved_and_say_how_to_restore() {
     let mut dm = baseplate();
     let parent = player_scripts(&dm);
     let id = sentez_dom::starters::existing(&dm, parent, "Config").unwrap();
@@ -673,13 +673,20 @@ return engine.config
     let saved = old.replace('\n', "\r\n");
     dm.set_property(id, "Source", sentez_types::Variant::String(saved.clone()))
         .unwrap();
-    assert!(walk_distance(&start(&dm)) > 1.);
+    let g = start(&dm);
+    assert!(
+        lines(&g)
+            .iter()
+            .any(|l| l.contains("Restore Default Player Scripts")),
+        "{:?}",
+        lines(&g)
+    );
     assert_eq!(
         dm.property(id, "Source").unwrap().as_str(),
         Some(saved.as_str())
     );
     let edited = old.replacen("every", "other", 1);
-    assert!(sentez_dom::starters::current_module(&dm, id, &edited).is_none());
+    assert!(!sentez_dom::starters::outdated_default(&dm, id, &edited));
 }
 
 #[test]

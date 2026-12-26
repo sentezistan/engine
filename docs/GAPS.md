@@ -34,9 +34,9 @@ Audit bütçesi 400 ihlal / 63 dosya (render 193, luau 74, physics 43, import 33
 | IL-05 | motion.rs `advance` | Walking/Sprinting/Crouching attribute'ları hızı ve kapsülü gizlice değiştirir. Roblox yalnız WalkSpeed kullanır. | Hız ControlModule'da WalkSpeed ile. **Düzeltildi.** |
 | IL-06 | motion.rs `advance` | Aiming/Strafing attribute'u dönüşü kameraya kilitler. Roblox'ta betik AutoRotate/CFrame ile yapar. | Camera betiğine taşı. **Düzeltildi.** |
 | IL-07 | dom starters.rs `ensure` | İşaretsiz eski yerde boş kaplara betik/model geri konur. | Açık geçiş seçeneği; kayıtlı dosya değişmiyor. |
-| IL-08 | luau runtime/loading.rs + `current_module` | Eski varsayılan modül kaynağı yerine güncel kaynak sessizce çalıştırılır. | En azından Output uyarısı. **Düzeltildi.** |
+| IL-08 | luau runtime/loading.rs + `current_module` | Eski varsayılan modül kaynağı yerine güncel kaynak sessizce çalıştırılır. | Output uyarısı; kaydedilen kaynak artık değiştirilmeden çalışır. **Düzeltildi.** |
 | IL-09 | gameplay/avatar.rs `primitive` | Blok karakter modeli Rust'ta kurulur. | Düzenlenebilir StarterCharacter modeli olmalı. |
-| IL-10 | gameplay.rs + data/gameplay/bootstrap.luau | Kamera projeksiyon metotları özel başlangıç betiğiyle takılır. | Motor API'sine (prelude) taşı. |
+| IL-10 | gameplay.rs + data/gameplay/bootstrap.luau | Kamera projeksiyon metotları özel başlangıç betiğiyle takılır. | Motor API'sine taşı. **Düzeltildi** (`api/camera.rs`, başlangıç betiği silindi). |
 | IL-11 | runtime play/camera.rs `game_camera` | FOV sınırı Rust'ta sabit. | camera.toml'dan oku. **Düzeltildi.** |
 | IL-12 | movement.toml `default_preset` | Varsayılan his Roblox değil (tps_shoulder). | roblox_classic. **Düzeltildi.** |
 

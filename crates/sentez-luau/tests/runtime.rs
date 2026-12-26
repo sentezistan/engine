@@ -744,3 +744,28 @@ fn descendant_events_use_the_ancestors_of_the_moment_of_change() {
     "#);
     assert_eq!(out, ["A+C A+M A-M B+M"]);
 }
+
+#[test]
+fn camera_projection_is_engine_api_in_every_run_mode() {
+    for mode in [RunMode::Edit, RunMode::Server] {
+        let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
+        let log = OutputLog::default();
+        let rt = LuauRuntime::new(dm, log.clone(), mode).unwrap();
+        rt.viewport(800., 600., 0., 0., 0.).unwrap();
+        rt.run_source(
+            r#"
+local cam=workspace.CurrentCamera
+cam.CFrame=CFrame.new(0,0,10)
+local v,ok=cam:WorldToViewportPoint(Vector3.zero)
+print(ok,v.X,v.Y,v.Z)
+local r=cam:ViewportPointToRay(400,300,2)
+print(r.Origin,r.Direction)
+"#,
+            "test",
+            None,
+        )
+        .unwrap();
+        let out: Vec<String> = log.lines().into_iter().map(|l| l.text).collect();
+        assert_eq!(out, ["true 400 300 10", "0, 0, 8 0, 0, -1"], "{mode:?}");
+    }
+}

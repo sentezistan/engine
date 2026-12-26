@@ -7,6 +7,7 @@
 pub(crate) mod animation;
 mod args;
 mod bindable;
+mod camera;
 mod collection;
 pub mod coverage;
 mod datamodel;
@@ -68,6 +69,7 @@ pub fn registry() -> &'static Registry {
         http_service::register(&mut r);
         render_step::register(&mut r);
         animation::register(&mut r);
+        camera::register(&mut r);
         r
     })
 }
