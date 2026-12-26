@@ -208,7 +208,7 @@ mod tests {
             sentez_render::pick::pick(&only_mesh, ray).map(|h| h.0),
             Some(mesh)
         );
-        let plan = Plan::new(&s.dm.borrow(), &scene, &[model]);
+        let plan = Plan::new(&s.dm.borrow(), &[model]);
         assert_eq!(plan.boxes_len(), 1);
     }
     #[test]

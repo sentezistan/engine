@@ -6,6 +6,19 @@ use sentez_types::glam::Vec3;
 use sentez_types::{CFrame, Variant, Vector3};
 use std::collections::HashSet;
 
+pub(crate) fn part_transform(
+    dm: &sentez_dom::DataModel,
+    id: sentez_types::InstanceId,
+) -> Option<PartXf> {
+    let cf = dm.property(id, sentez_types::names::CFrame)?.as_cframe()?;
+    let size = dm.property(id, sentez_types::names::Size)?.as_vector3()?;
+    Some(PartXf {
+        position: cf.position.to_glam(),
+        rotation: cf.rotation,
+        size: size.to_glam(),
+    })
+}
+
 /// Selected parts, including the parts inside selected models, with their current transforms.
 pub fn selected_starts(s: &EditorSession) -> Vec<Start> {
     let dm = s.dm.borrow();
@@ -18,20 +31,9 @@ pub fn selected_starts(s: &EditorSession) -> Vec<Start> {
             if !dm.is_a(id, sentez_types::names::BasePart) || !seen.insert(id) {
                 continue;
             }
-            let (Some(Variant::CFrame(cf)), Some(Variant::Vector3(size))) = (
-                dm.property(id, sentez_types::names::CFrame),
-                dm.property(id, sentez_types::names::Size),
-            ) else {
-                continue;
-            };
-            out.push(Start {
-                id,
-                xf: PartXf {
-                    position: cf.position.to_glam(),
-                    rotation: cf.rotation,
-                    size: size.to_glam(),
-                },
-            });
+            if let Some(xf) = part_transform(&dm, id) {
+                out.push(Start { id, xf });
+            }
         }
     }
     out
