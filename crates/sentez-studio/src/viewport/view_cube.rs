@@ -15,12 +15,10 @@ struct Style {
     /// Raises the cube within its square.
     lift: f32,
     half_edge: f32,
-    /// Corner radius of the body and of each face, as a fraction of the half edge.
-    body_radius: f32,
-    face_radius: f32,
-    corner_segments: u16,
-    face_inset: f32,
-    body: Rgb,
+    /// Distance of the eye from the cube's centre in half edges; smaller is stronger perspective.
+    eye_distance: f32,
+    /// Direction towards the light in view space, used to tell the faces apart.
+    light: (f32, f32, f32),
     face: Rgb,
     face_shade: Rgb,
     face_hover: Rgb,
@@ -93,67 +91,8 @@ fn cube_center(area: Rect) -> Pos2 {
 
 fn project(camera: &Camera, center: Pos2, v: Vec3) -> Pos2 {
     let v = camera.view().transform_vector3(v);
-    center + egui::vec2(v.x, -v.y) * STYLE.half_edge
-}
-
-/// Points around a rounded square of half size `half` in the plane of `face`.
-fn rounded_face(face: usize, half: f32, radius: f32, lift: f32) -> Vec<Vec3> {
-    let (n, u, v) = FACES[face];
-    let inner = half - radius;
-    let quarter = std::f32::consts::FRAC_PI_2;
-    [(1., 1.), (-1., 1.), (-1., -1.), (1., -1.)]
-        .iter()
-        .enumerate()
-        .flat_map(|(i, &(a, b))| {
-            let segments = STYLE.corner_segments;
-            (0..=segments).map(move |step| {
-                let angle = quarter * (i as f32 + f32::from(step) / f32::from(segments));
-                n * lift
-                    + u * (a * inner + radius * angle.cos())
-                    + v * (b * inner + radius * angle.sin())
-            })
-        })
-        .collect()
-}
-
-/// Screen outline of the rounded cube: the hull of the spheres at its corners.
-fn silhouette(camera: &Camera, center: Pos2) -> Vec<Pos2> {
-    let r = STYLE.body_radius;
-    let mut points = Vec::new();
-    for corner in 0..8 {
-        let sign = |bit: u32| if corner >> bit & 1 == 0 { -1.0 } else { 1.0 };
-        let at = project(
-            camera,
-            center,
-            Vec3::new(sign(0), sign(1), sign(2)) * (1. - r),
-        );
-        let ring = STYLE.corner_segments * FACES.len() as u16;
-        for step in 0..ring {
-            let a = f32::from(step) / f32::from(ring) * std::f32::consts::TAU;
-            points.push(at + egui::vec2(a.cos(), a.sin()) * r * STYLE.half_edge);
-        }
-    }
-    hull(points)
-}
-
-fn hull(mut points: Vec<Pos2>) -> Vec<Pos2> {
-    points.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
-    let turn = |o: Pos2, a: Pos2, b: Pos2| (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-    let mut out: Vec<Pos2> = Vec::new();
-    for pass in 0..2 {
-        let start = out.len();
-        for &p in &points {
-            while out.len() >= start + 2 && turn(out[out.len() - 2], out[out.len() - 1], p) <= 0. {
-                out.pop();
-            }
-            out.push(p);
-        }
-        out.pop();
-        if pass == 0 {
-            points.reverse();
-        }
-    }
-    out
+    let scale = STYLE.half_edge * STYLE.eye_distance / (STYLE.eye_distance - v.z);
+    center + egui::vec2(v.x, -v.y) * scale
 }
 
 /// Lettering laid flat on a face, so it turns and foreshortens with the cube.
@@ -191,6 +130,30 @@ fn facing(camera: &Camera, face: usize) -> f32 {
     camera.view().transform_vector3(FACES[face].0).z
 }
 
+/// A face is seen when the eye lies in front of its plane, not merely when it leans forward.
+fn visible(camera: &Camera, face: usize) -> bool {
+    facing(camera, face) > 1. / STYLE.eye_distance
+}
+
+#[cfg(test)]
+fn hull(mut points: Vec<Pos2>) -> Vec<Pos2> {
+    points.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
+    let turn = |o: Pos2, a: Pos2, b: Pos2| (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    let mut out: Vec<Pos2> = Vec::new();
+    for _ in 0..2 {
+        let start = out.len();
+        for &p in &points {
+            while out.len() >= start + 2 && turn(out[out.len() - 2], out[out.len() - 1], p) <= 0. {
+                out.pop();
+            }
+            out.push(p);
+        }
+        out.pop();
+        points.reverse();
+    }
+    out
+}
+
 fn inside(points: &[Pos2], p: Pos2) -> bool {
     let mut sign = 0.0;
     (0..points.len()).all(|i| {
@@ -216,7 +179,7 @@ fn quad(camera: &Camera, center: Pos2, face: usize) -> Vec<Pos2> {
 /// The visible face under `p`.
 fn face_at(camera: &Camera, area: Rect, p: Pos2) -> Option<usize> {
     (0..FACES.len())
-        .filter(|&f| facing(camera, f) > f32::EPSILON)
+        .filter(|&f| visible(camera, f))
         .find(|&f| inside(&quad(camera, cube_center(area), f), p))
 }
 
@@ -308,31 +271,24 @@ impl ViewCube {
         if !axes_in_front {
             draw_axes();
         }
-        painter.add(Shape::convex_polygon(
-            silhouette(camera, center),
-            rgb(s.body),
-            Stroke::new(s.outline_stroke, rgb(s.outline)),
-        ));
         let mix = |a: Rgb, b: Rgb, t: f32| {
             let c = |i: usize| (f32::from(a[i]) + (f32::from(b[i]) - f32::from(a[i])) * t) as u8;
             Color32::from_rgb(c(0), c(1), c(2))
         };
-        for face in 0..FACES.len() {
-            let depth = facing(camera, face);
-            if depth <= f32::EPSILON {
-                continue;
-            }
+        let light = Vec3::from(s.light).normalize_or_zero();
+        for face in (0..FACES.len()).filter(|&f| visible(camera, f)) {
+            let lit = camera.view().transform_vector3(FACES[face].0).dot(light);
             let fill = if over == Some(face) {
                 rgb(s.face_hover)
             } else {
-                mix(s.face_shade, s.face, depth)
+                mix(s.face_shade, s.face, lit.clamp(0., 1.))
             };
-            let points = rounded_face(face, 1. - s.face_inset, s.face_radius, 1.)
-                .into_iter()
-                .rev()
-                .map(|p| project(camera, center, p))
-                .collect();
-            painter.add(Shape::convex_polygon(points, fill, Stroke::NONE));
+            // Full quads share their corners, so the body is closed from every angle.
+            painter.add(Shape::convex_polygon(
+                quad(camera, center, face),
+                fill,
+                Stroke::new(s.outline_stroke, rgb(s.outline)),
+            ));
             painter.add(Shape::mesh(lettering(ui, camera, center, face)));
         }
         if axes_in_front {
@@ -407,6 +363,45 @@ mod tests {
         // Looking down -Z shows the +Z face, which is Roblox's Back.
         assert_eq!(face_at(&camera(0., 0.), area, area.center()), Some(4));
         assert_eq!(face_at(&camera(0., 0.), area, area.left_top()), None);
+    }
+
+    fn polygon_area(p: &[Pos2]) -> f32 {
+        let twice: f32 = (0..p.len())
+            .map(|i| {
+                let (a, b) = (p[i], p[(i + 1) % p.len()]);
+                a.x * b.y - b.x * a.y
+            })
+            .sum();
+        twice.abs() / 2.
+    }
+
+    /// Faces must tile the outline of the eight corners: no gap and no overlap.
+    #[test]
+    fn visible_faces_close_the_cube_from_every_angle() {
+        let center = Pos2::new(100., 100.);
+        for step in 0..24 {
+            for pitch in [-1.5, -1.0, -0.5, -0.1, 0., 0.1, 0.5, 1.0, 1.5] {
+                let cam = camera(step as f32 * 0.27, pitch);
+                let corners = (0..8)
+                    .map(|c| {
+                        let sign = |bit: u32| if c >> bit & 1 == 0 { -1.0 } else { 1.0 };
+                        project(&cam, center, Vec3::new(sign(0), sign(1), sign(2)))
+                    })
+                    .collect();
+                let outline = polygon_area(&hull(corners));
+                let faces: Vec<_> = (0..FACES.len()).filter(|&f| visible(&cam, f)).collect();
+                assert!(!faces.is_empty() && faces.len() <= FACES.len() / 2);
+                let covered: f32 = faces
+                    .iter()
+                    .map(|&f| polygon_area(&quad(&cam, center, f)))
+                    .sum();
+                assert!(
+                    (covered - outline).abs() < outline * 1e-3,
+                    "yaw {} pitch {pitch}: {covered} of {outline}",
+                    cam.yaw
+                );
+            }
+        }
     }
 
     #[test]
