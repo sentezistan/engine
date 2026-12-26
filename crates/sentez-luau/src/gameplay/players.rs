@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{datatypes::LCFrame, signals};
 use mlua::{AnyUserData as U, Function, Lua, ObjectLike, Result, Table, UserDataRef, Value};
-use sentez_types::{CFrame, Vector3 as V};
+use sentez_types::{names as n, CFrame, Vector3 as V};
 fn local(lua: &Lua) -> Result<Option<U>> {
     service(lua, "Players")?.get("LocalPlayer")
 }
@@ -58,20 +58,46 @@ fn remove(lua: &Lua, p: &U) -> Result<()> {
     }
     Ok(())
 }
+fn persistent_gui(item: &U) -> Result<bool> {
+    Ok(
+        item.call_method::<bool>("IsA", n::LayerCollector)?
+            && !item.get::<bool>(n::ResetOnSpawn)?,
+    )
+}
+
 fn refill(lua: &Lua, p: &U, source: &str, class: &str) -> Result<()> {
-    let dest = match find(p, class)? {
+    let gui = class == n::PlayerGui;
+    let starter = service(lua, source)?;
+    let existing = find(p, class)?;
+    let first = gui && (existing.is_none() || !appearance(lua)?.get::<bool>(n::PlayerGui)?);
+    if gui && !first && !starter.get::<bool>(n::ResetPlayerGuiOnSpawn)? {
+        return Ok(());
+    }
+    let dest = match existing {
         Some(o) => o,
         None => create(lua, class, p)?,
     };
-    for item in children(&dest, false)? {
-        item.call_method::<()>("Destroy", ())?
-    }
-    for item in children(&service(lua, source)?, false)? {
-        if item.get::<bool>("Archivable")? {
-            item.call_method::<U>("Clone", ())?.set("Parent", &dest)?
+    if !first {
+        for item in children(&dest, false)? {
+            if !gui || !persistent_gui(&item)? {
+                item.call_method::<()>("Destroy", ())?
+            }
         }
     }
-    scripts(lua, &dest)
+    let mut added = Vec::new();
+    for item in children(&starter, false)? {
+        if !item.get::<bool>("Archivable")? || (gui && !first && persistent_gui(&item)?) {
+            continue;
+        }
+        let copy = item.call_method::<U>("Clone", ())?;
+        copy.set("Parent", &dest)?;
+        added.push(copy.clone());
+        added.extend(children(&copy, true)?);
+    }
+    if gui {
+        appearance(lua)?.set(n::PlayerGui, true)?;
+    }
+    run_scripts(lua, added)
 }
 fn respawn(lua: &Lua, h: &U, p: U, c: U) -> Result<()> {
     let died = lua.create_function(move |lua, ()| {
@@ -169,6 +195,8 @@ fn join(lua: &Lua, (): ()) -> Result<()> {
     p.set("Parent", &players)?;
     e.call_function::<()>("set", (&players, "LocalPlayer", &p))?;
     e.call_function::<()>("inputSetup", &p)?;
+    create(lua, n::PlayerGui, &p)?;
+    appearance(lua)?.set(n::PlayerGui, false)?;
     fire(lua, &players, "PlayerAdded", &p)?;
     let dest = create(lua, "PlayerScripts", &p)?;
     copy(lua, "StarterPlayerScripts", &dest)?;

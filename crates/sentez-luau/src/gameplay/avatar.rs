@@ -45,7 +45,10 @@ pub(super) fn copy(lua: &Lua, group: &str, dest: &U) -> Result<()> {
     Ok(())
 }
 pub(super) fn scripts(lua: &Lua, dest: &U) -> Result<()> {
-    for o in children(dest, true)? {
+    run_scripts(lua, children(dest, true)?)
+}
+pub(super) fn run_scripts(lua: &Lua, items: Vec<U>) -> Result<()> {
+    for o in items {
         if (o.call_method::<bool>("IsA", "LocalScript")?
             || o.call_method::<bool>("IsA", "Script")?)
             && !o.get::<bool>("Disabled")?

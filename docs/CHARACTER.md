@@ -166,3 +166,7 @@ Regression tests in sentez-runtime/tests/character.rs cover template persistence
 Rustudio 1c0e264 uses a PlayerScriptsLoader next to PlayerModule in default_scripts.rs. New places include an editable loader. Removing or disabling it prevents automatic module startup. Existing saved packages without a loader need an explicit update. A custom loader can require the live module itself.
 
 The previous host required the template before LocalPlayer existed, called arbitrary install functions and modified unrelated Config tables. The starters integration suite checks each regression. Camera tracking now uses CharacterAdded, CharacterRemoving, WindowFocusReleased, InputChanged and GetMouseDelta. Viewport size and input remain available without the camera scripts.
+
+### PlayerGui lifetime
+
+Rustudio 1c0e264 distinguishes the first spawn from later resets in play.rs. PlayerGui is available before player scripts run. The first spawn keeps objects made before CharacterAdded. Respawn used to destroy persistent screens and restart their LocalScripts. Direct LayerCollector children with ResetOnSpawn disabled now keep their identities and running scripts. StarterGui.ResetPlayerGuiOnSpawn disabled skips subsequent GUI resets. See the two GUI regression tests in sentez-runtime/tests/character.rs.
