@@ -456,3 +456,5 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - 4.6 Regex ve yakalama grupları, All Scripts satır bağlantıları, TOML snippet'leri (fnlocal, ifthen, forip) tamamlama listesinde.
   TAMAMLANMADI: Çoklu snippet durakları yok. X11'de ScreenGui seçim tutamakları shots/gui-selected-x11.png içinde.
   67 editör testi geçti. TAMAMLANMADI: Gerçek pencerede betik sekmesi açma denemesi sahnede kaldı, arama çubuğu görsel onayı açık.
+- 4.6 X11 tekrarında Explorer üzerinden Main açıldı, Ctrl+F ve All Scripts görünümü shots/editor-x11.png ile kontrol edildi.
+  4.1–4.5 için Mesa 26.1.6 ile 12 GPU, 10 skin ve 3 performans testi geçti. 10 bin parça eşiği aynı.
