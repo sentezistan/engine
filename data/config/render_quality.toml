@@ -19,7 +19,7 @@ initial_instances = 16
 name = "Low"
 msaa = 1
 shadow_map = 1024
-pcf_radius = 0.0
+shadow_filter = 0
 bloom = false
 anisotropy = 1
 
@@ -27,7 +27,7 @@ anisotropy = 1
 name = "Medium"
 msaa = 4
 shadow_map = 2048
-pcf_radius = 1.0
+shadow_filter = 2
 bloom = true
 anisotropy = 4
 
@@ -35,7 +35,7 @@ anisotropy = 4
 name = "High"
 msaa = 4
 shadow_map = 2048
-pcf_radius = 1.5
+shadow_filter = 3
 bloom = true
 anisotropy = 8
 
@@ -43,7 +43,7 @@ anisotropy = 8
 name = "Ultra"
 msaa = 4
 shadow_map = 4096
-pcf_radius = 2.0
+shadow_filter = 4
 bloom = true
 anisotropy = 16
 
@@ -55,9 +55,6 @@ bloom_radius = 0.012
 sunset_horizon = [1.0, 0.45, 0.18]
 sun_intensity = 3.4
 sun_disc_cos = 0.99995
-shadow_distance = 120.0
-normal_bias_texels = 1.6
-depth_bias = 0.0006
 # Sky colour model (gpu/globals.rs): sun elevation ramps between day_start and day_end;
 # twilight peaks at twilight_center and fades over twilight_width.
 gamma = 2.2
@@ -68,3 +65,14 @@ twilight_center = 0.04
 twilight_width = 0.3
 twilight_strength = 0.75
 ground_dim = 0.35
+
+# Sun shadows. The penumbra has a fixed world size, so it looks the same at every map resolution;
+# `shadow_filter` of the quality level is the half width of the tent filter in samples.
+[shadows]
+distance = 110.0
+softness_studs = 0.32
+max_radius_texels = 7.0
+normal_bias_texels = 1.2
+depth_bias = 0.0004
+max_plane_slope = 0.02
+fade_start = 0.82

@@ -1,29 +1,52 @@
 const PI: f32 = 3.14159265;
 
-// Sun visibility: normal-offset, hardware-compared 3x3 PCF, faded near the edge of the map.
+// Depth change of the receiver plane per shadow-map uv, so wide filters do not self-shadow slopes.
+fn receiver_slope(ng: vec3<f32>) -> vec2<f32> {
+    let helper = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(ng.y) > 0.9);
+    let t1 = normalize(cross(ng, helper));
+    let t2 = cross(ng, t1);
+    let a = g.light_view_proj * vec4<f32>(t1, 0.0);
+    let b = g.light_view_proj * vec4<f32>(t2, 0.0);
+    let ua = vec2<f32>(a.x * 0.5, -a.y * 0.5);
+    let ub = vec2<f32>(b.x * 0.5, -b.y * 0.5);
+    let det = ua.x * ub.y - ua.y * ub.x;
+    if abs(det) < 1e-12 {
+        return vec2<f32>(0.0);
+    }
+    return vec2<f32>(a.z * ub.y - b.z * ua.y, b.z * ua.x - a.z * ub.x) / det;
+}
+
+// Sun visibility: normal-offset, tent-weighted grid of hardware comparisons. The pattern is fixed
+// (no noise), so penumbrae stay put while the camera moves.
 fn sun_visibility(world: vec3<f32>, ng: vec3<f32>, n_dot_l: f32) -> f32 {
     let offset = ng * (g.shadow.z * g.shadow.w) * (1.0 + (1.0 - n_dot_l));
     let lp = g.light_view_proj * vec4<f32>(world + offset, 1.0);
     let uv = vec2<f32>(lp.x * 0.5 + 0.5, 0.5 - lp.y * 0.5);
     let z = lp.z - g.shadow2.x;
-    var sum = 0.0;
-    var count = 0.0;
-    let step = g.shadow.x * max(g.shadow.y, 0.5);
-    for (var y = -1; y <= 1; y++) {
-        for (var x = -1; x <= 1; x++) {
-            let o = vec2<f32>(f32(x), f32(y)) * step;
-            sum += textureSampleCompareLevel(shadow_map, shadow_cmp, uv + o, z);
-            count += 1.0;
-        }
-    }
-    var vis = sum / count;
-    if g.shadow.y < 0.1 {
+    let k = i32(g.shadow.y);
+    var vis = 1.0;
+    if k < 1 {
         vis = textureSampleCompareLevel(shadow_map, shadow_cmp, uv, z);
+    } else {
+        let slope = receiver_slope(ng);
+        let step = g.shadow.x * g.shadow2.y / f32(k);
+        var sum = 0.0;
+        var total = 0.0;
+        for (var y = -k; y <= k; y++) {
+            for (var x = -k; x <= k; x++) {
+                let o = vec2<f32>(f32(x), f32(y)) * step;
+                let weight = f32((k + 1 - abs(x)) * (k + 1 - abs(y)));
+                let plane = clamp(dot(o, slope), -g.shadow2.w, g.shadow2.w);
+                sum += weight * textureSampleCompareLevel(shadow_map, shadow_cmp, uv + o, z + plane);
+                total += weight;
+            }
+        }
+        vis = sum / total;
     }
     let edge = max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2.0;
     let inside = select(0.0, 1.0, z <= 1.0 && z >= 0.0);
     vis = mix(1.0, vis, inside);
-    return mix(vis, 1.0, smoothstep(0.85, 1.0, edge));
+    return mix(vis, 1.0, smoothstep(g.shadow2.z, 1.0, edge));
 }
 
 fn ggx_d(n_dot_h: f32, a: f32) -> f32 {

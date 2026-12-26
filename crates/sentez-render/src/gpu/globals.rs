@@ -94,6 +94,7 @@ pub fn view_proj(camera: &Camera, aspect: f32) -> Mat4 {
 pub fn build(f: &FrameInputs) -> Globals {
     let st = style();
     let atm = &config().atmosphere;
+    let sh = &config().shadows;
     let (w, h) = (f.size.0 as f32, f.size.1 as f32);
     let vp = view_proj(f.camera, w / h);
     let to_sun = (-f.scene.light_dir).normalize();
@@ -130,11 +131,16 @@ pub fn build(f: &FrameInputs) -> Globals {
         ambient_ground: v4(Vec3::from(st.render.ground_ambient) * ambient_level, 0.0),
         shadow: [
             1.0 / f.level.shadow_map as f32,
-            f.level.pcf_radius,
-            atm.normal_bias_texels,
+            f.level.shadow_filter as f32,
+            sh.normal_bias_texels,
             f.texel_world,
         ],
-        shadow2: [atm.depth_bias, 0.0, 0.0, 0.0],
+        shadow2: [
+            sh.depth_bias,
+            (sh.softness_studs / f.texel_world.max(f32::EPSILON)).min(sh.max_radius_texels),
+            sh.fade_start,
+            sh.max_plane_slope,
+        ],
         post: [
             atm.exposure,
             atm.bloom_strength,

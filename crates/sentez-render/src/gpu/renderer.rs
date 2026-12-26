@@ -79,7 +79,7 @@ fn shadow_signature(
         v.to_bits().hash(&mut h);
     }
     level.shadow_map.hash(&mut h);
-    level.pcf_radius.to_bits().hash(&mut h);
+    level.shadow_filter.hash(&mut h);
     for v in light_matrix.to_cols_array() {
         v.to_bits().hash(&mut h);
     }
@@ -262,7 +262,7 @@ impl GpuRenderer {
         let mut bounds = batches.bounds.clone();
         bounds.extend(skin_frame.bounds.iter().copied());
         let to_sun = (-scene.light_dir).normalize();
-        let distance = config().atmosphere.shadow_distance;
+        let distance = config().shadows.distance;
         let shadows = scene.global_shadows
             && to_sun.y > 0.02
             && (!batches.instances.is_empty() || !skin_frame.is_empty());

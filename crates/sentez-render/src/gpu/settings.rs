@@ -8,7 +8,7 @@ pub struct QualityLevel {
     pub name: String,
     pub msaa: u32,
     pub shadow_map: u32,
-    pub pcf_radius: f32,
+    pub shadow_filter: u32,
     pub bloom: bool,
     pub anisotropy: u16,
 }
@@ -36,9 +36,6 @@ pub struct Atmosphere {
     pub sunset_horizon: [f32; 3],
     pub sun_intensity: f32,
     pub sun_disc_cos: f32,
-    pub shadow_distance: f32,
-    pub normal_bias_texels: f32,
-    pub depth_bias: f32,
     pub gamma: f32,
     pub day_start: f32,
     pub day_end: f32,
@@ -47,6 +44,17 @@ pub struct Atmosphere {
     pub twilight_width: f32,
     pub twilight_strength: f32,
     pub ground_dim: f32,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct Shadows {
+    pub distance: f32,
+    pub softness_studs: f32,
+    pub max_radius_texels: f32,
+    pub normal_bias_texels: f32,
+    pub depth_bias: f32,
+    pub max_plane_slope: f32,
+    pub fade_start: f32,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -61,6 +69,7 @@ pub struct RenderConfig {
     pub skinning: Skinning,
     pub level: Vec<QualityLevel>,
     pub atmosphere: Atmosphere,
+    pub shadows: Shadows,
 }
 
 pub fn config() -> &'static RenderConfig {
