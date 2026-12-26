@@ -78,6 +78,21 @@ impl EditorSession {
         }
     }
 
+    /// Replaces `StarterPlayer`'s character model with the editable block rig, as one undo step.
+    pub fn use_block_character(&mut self, starter_player: InstanceId) {
+        let name = &sentez_dom::character::CONFIG.starter_character;
+        let result = self.edit(name, None, |dm| {
+            if let Some(old) = dm.find_first_child(starter_player, name, false) {
+                dm.destroy(old);
+            }
+            let model = sentez_dom::block_character::build(dm)?;
+            dm.set_parent(model, Some(starter_player))
+        });
+        if let Err(e) = result {
+            self.error(e.to_string());
+        }
+    }
+
     pub(crate) fn report_load(&mut self, source: PathBuf, warnings: Vec<String>) {
         self.autosave.discover(&source);
         if warnings.is_empty() {

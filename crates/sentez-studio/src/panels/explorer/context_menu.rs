@@ -37,6 +37,7 @@ struct Target {
     script: bool,
     children: bool,
     starter: bool,
+    starter_player: bool,
     frames: bool,
     paste: bool,
     editable: bool,
@@ -55,6 +56,7 @@ impl Target {
             script: dm.is_a(id, &crate::config::theme().metrics.document_class),
             children: !dm.children(id).is_empty(),
             starter,
+            starter_player: dm.class(id) == Some(sentez_dom::starters::CONFIG.service.as_str()),
             frames: s.selects_gui_only(&dm),
             paste: !s.clipboard.is_empty(),
             editable: !s.is_playing(),
@@ -65,6 +67,7 @@ impl Target {
     fn state(&self, item: &Item) -> Option<bool> {
         match item.id.as_str() {
             "defaults" | "restore_defaults" => self.starter.then_some(self.editable),
+            "block_character" => self.starter_player.then_some(self.editable),
             "paste_into" => self.paste.then_some(true),
             "ungroup" => self.groupable.then_some(true),
             "edit_source" => self.script.then_some(true),
@@ -89,6 +92,7 @@ impl Target {
         Some(match item.id.as_str() {
             "defaults" => TreeAction::Defaults(id),
             "restore_defaults" => TreeAction::RestoreDefaults(id),
+            "block_character" => TreeAction::BlockCharacter(id),
             "cut" => TreeAction::Cut,
             "copy" => TreeAction::Copy,
             "paste_into" => TreeAction::Paste { into: true },

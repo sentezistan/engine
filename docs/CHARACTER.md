@@ -170,3 +170,7 @@ The previous host required the template before LocalPlayer existed, called arbit
 ### PlayerGui lifetime
 
 Rustudio 1c0e264 distinguishes the first spawn from later resets in play.rs. PlayerGui is available before player scripts run. The first spawn keeps objects made before CharacterAdded. Respawn used to destroy persistent screens and restart their LocalScripts. Direct LayerCollector children with ResetOnSpawn disabled now keep their identities and running scripts. StarterGui.ResetPlayerGuiOnSpawn disabled skips subsequent GUI resets. See the two GUI regression tests in sentez-runtime/tests/character.rs.
+
+### Block character
+
+Right-click StarterPlayer > Use Block StarterCharacter builds an ordinary model from `data/characters/primitive/rig.toml`; Play clones it like any StarterCharacter. The former `RigType = primitive` attribute is no longer read.

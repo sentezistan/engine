@@ -296,6 +296,7 @@ impl Explorer {
                         s.error(e);
                     }
                 }
+                TreeAction::BlockCharacter(id) => s.use_block_character(id),
                 TreeAction::OpenScript(id) => s.open_script(id),
                 TreeAction::StartRename(id) => {
                     let text = s.dm.borrow().name(id).to_owned();

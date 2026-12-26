@@ -425,12 +425,19 @@ fn manual_spawn() {
     );
 }
 #[test]
-fn original_avatar_and_starter_copies() {
-    let (rt, log) = rt();
+fn block_avatar_and_starter_copies() {
+    let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
+    {
+        let mut dm = dm.borrow_mut();
+        let starter = dm.get_service("StarterPlayer").unwrap();
+        let block = sentez_dom::block_character::build(&mut dm).unwrap();
+        dm.set_parent(block, Some(starter)).unwrap();
+    }
+    let log = OutputLog::default();
+    let rt = LuauRuntime::new(dm, log.clone(), RunMode::Play).unwrap();
     rt.run_source(
         r#"
 local sp=game:GetService('StarterPlayer')
-sp:SetAttribute('RigType','primitive')
 for _,folder in {sp.StarterPlayerScripts,sp.StarterCharacterScripts} do
 local script=Instance.new('LocalScript',folder)
 script.Source='print(script.Parent.ClassName)'

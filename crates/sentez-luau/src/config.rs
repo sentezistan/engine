@@ -14,10 +14,6 @@ const FILES: &[(&str, &str)] = &[
     data_file!("animation", "../../../data/config/animation.toml"),
     data_file!("default_rig", "../../../data/characters/default/rig.toml"),
     data_file!("player", "../../../data/config/player.toml"),
-    data_file!(
-        "primitive_rig",
-        "../../../data/characters/primitive/rig.toml"
-    ),
 ];
 
 pub fn install(lua: &Lua, engine: &Table) -> mlua::Result<()> {

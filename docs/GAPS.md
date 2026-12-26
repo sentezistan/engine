@@ -35,7 +35,7 @@ Audit bütçesi 400 ihlal / 63 dosya (render 193, luau 74, physics 43, import 33
 | IL-06 | motion.rs `advance` | Aiming/Strafing attribute'u dönüşü kameraya kilitler. Roblox'ta betik AutoRotate/CFrame ile yapar. | Camera betiğine taşı. **Düzeltildi.** |
 | IL-07 | dom starters.rs `ensure` | İşaretsiz eski yerde boş kaplara betik/model geri konur. | Studio açarken bir kez görünür geçiş yapar ve yeri işaretler; kayıtlı dosya Save edilene kadar değişmez. **Düzeltildi (Studio).** Headless/Player işaretsiz dosyada uyumluluk eklemesini korur. |
 | IL-08 | luau runtime/loading.rs + `current_module` | Eski varsayılan modül kaynağı yerine güncel kaynak sessizce çalıştırılır. | Output uyarısı; kaydedilen kaynak artık değiştirilmeden çalışır. **Düzeltildi.** |
-| IL-09 | gameplay/avatar.rs `primitive` | Blok karakter modeli Rust'ta kurulur. | Düzenlenebilir StarterCharacter modeli olmalı. |
+| IL-09 | gameplay/avatar.rs `primitive` | Blok karakter modeli Rust'ta kurulur. | Düzenlenebilir StarterCharacter modeli olmalı. **Düzeltildi** (Explorer "Use Block StarterCharacter"; `RigType` artık okunmuyor). |
 | IL-10 | gameplay.rs + data/gameplay/bootstrap.luau | Kamera projeksiyon metotları özel başlangıç betiğiyle takılır. | Motor API'sine taşı. **Düzeltildi** (`api/camera.rs`, başlangıç betiği silindi). |
 | IL-11 | runtime play/camera.rs `game_camera` | FOV sınırı Rust'ta sabit. | camera.toml'dan oku. **Düzeltildi.** |
 | IL-12 | movement.toml `default_preset` | Varsayılan his Roblox değil (tps_shoulder). | roblox_classic. **Düzeltildi.** |

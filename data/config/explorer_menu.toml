@@ -7,6 +7,10 @@ id = "defaults"
 id = "restore_defaults"
 
 [[item]]
+id = "block_character"
+label = "Use Block StarterCharacter"
+
+[[item]]
 id = "cut"
 label = "Cut"
 shortcut = "Ctrl+X"

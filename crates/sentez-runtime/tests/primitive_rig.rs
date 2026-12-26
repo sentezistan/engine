@@ -1,14 +1,21 @@
-//! The primitive rig and the default player scripts take their values from `data/**`.
+//! The block character and the default player scripts take their values from `data/**`.
 use sentez_project::{place, templates};
 use sentez_runtime::Game;
 
 fn spawned() -> Game {
-    let dm =
+    let mut dm =
         templates::instantiate(sentez_reflection::embedded(), &templates::builtin()[0]).unwrap();
+    let starter = dm.find_service("StarterPlayer").unwrap();
+    let old = dm
+        .find_first_child(starter, "StarterCharacter", false)
+        .unwrap();
+    dm.destroy(old);
+    let block = sentez_dom::block_character::build(&mut dm).unwrap();
+    dm.set_parent(block, Some(starter)).unwrap();
     let g = Game::from_json(&place::to_json(&dm).unwrap()).unwrap();
     g.start();
     g.runtime
-        .run_source("game.StarterPlayer:SetAttribute('RigType','primitive');game.Players.LocalPlayer:LoadCharacter()", "probe", None)
+        .run_source("game.Players.LocalPlayer:LoadCharacter()", "probe", None)
         .unwrap();
     for _ in 0..10 {
         g.tick(1. / 60.);

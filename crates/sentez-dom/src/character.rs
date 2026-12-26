@@ -10,7 +10,6 @@ pub struct Character {
     pub starter_character: String,
     pub rig_attribute: String,
     pub default_rig: String,
-    pub primitive_rig: String,
     pub role_attribute: String,
     pub collider_role: String,
     pub visual_role: String,

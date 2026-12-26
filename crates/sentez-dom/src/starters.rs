@@ -4,7 +4,7 @@ use sentez_types::{names, InstanceId, Variant};
 use std::sync::LazyLock;
 #[derive(Debug, serde::Deserialize)]
 pub struct Defaults {
-    service: String,
+    pub service: String,
     container: String,
     character: String,
     module: String,
