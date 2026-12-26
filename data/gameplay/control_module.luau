@@ -4,11 +4,14 @@ end
 local module = {}
 local Config = require(script.Parent.Config)
 local state = {enabled=true, moveVector=Vector3.new()}
-function module.Enable()
+function module.IsEnabled() return state.enabled end
+function module.Enable(self, enabled)
+    if self == false or enabled == false then return module.Disable() end
     if not state.enabled and state.bind then state.bind() end
     state.enabled=true
 end
 function module.Disable()
+    if not state.enabled then return end
     state.enabled=false
     if state.unbind then state.unbind() end
 end
@@ -55,6 +58,7 @@ function module.start(p,scripts)
         local x=(held[keys.right] or 0)-(held[keys.left] or 0)
         local z=(held[keys.back] or 0)-(held[keys.forward] or 0)
         local v=Vector3.new(x,0,z)
+        state.moveVector=v.Magnitude>0 and v.Unit or v
         local camera=workspace.CurrentCamera
         if camera then
             local look=camera.CFrame.LookVector
@@ -62,7 +66,6 @@ function module.start(p,scripts)
             if forward.Magnitude>input.dead_zone then v=camera.CFrame.RightVector*x-forward.Unit*z end
         end
         if v.Magnitude>0 then v=v.Unit end
-        state.moveVector=v
         gait(h,held[keys.walk]==1,held[keys.sprint]==1 and v.Magnitude>0,held[keys.crouch]==1)
         h:Move(v)
         if held[keys.jump]==1 then h.Jump=true end

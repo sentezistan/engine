@@ -132,3 +132,12 @@ objects were found.
 On a new character, add a StringValue named `idle` under `Animate` and parent an Animation with AnimationId `sentez://anim/Dance_Loop` to that value. Each Animation may contain a NumberValue named `Weight`. Missing weights count as one. Entries with zero or negative weight are excluded. Changing AnimationId or removing the slot updates playback on the next heartbeat with the configured fade. The default clip returns when the slot has no eligible choices.
 
 Use `StarterCharacterScripts.Animate` to keep overrides across spawns. See the slot fields in `data/config/animate.toml` for the other names. Existing places with the old Animate source keep their own script.
+
+## ControlModule regressions
+
+Reference: Rustudio `1c0e264`, `crates/rustudio-core/src/default_scripts.rs`, keyboard controls.
+Each case below failed in `crates/sentez-runtime/tests/character.rs` before the fix.
+
+- `controls_enable_false_stops_input_and_can_rebind` — `Enable(false)` ignored the argument and left movement active. Disabling clears held input. `IsEnabled()` reports the current state.
+- `controls_repeated_disable_preserves_scripted_motion` — another `Disable()` reset movement issued by a script while controls were already off. Only the transition to disabled should unbind.
+- `controls_report_input_separately_from_world_direction` — `GetMoveVector()` returned world space. Forward input should stay along local negative Z while the Humanoid follows the camera heading.
