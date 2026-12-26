@@ -757,3 +757,31 @@ print(h.MoveDirection.X > 0.99)
     );
     assert_eq!(last_line(&g), "true");
 }
+
+#[test]
+fn shoulder_camera_accepts_root_without_primary_part() {
+    let g = start(&baseplate());
+    frames(&g, 2);
+    let before = all_lines(&g);
+    lua(&g, "local c=game.Players.LocalPlayer.Character; assert(c.Humanoid.RootPart); c.PrimaryPart=nil");
+    frames(&g, 3);
+    assert_eq!(all_lines(&g), before);
+}
+
+#[test]
+fn shoulder_camera_releases_and_recovers_mouse_on_subject_change() {
+    let g = start(&baseplate());
+    frames(&g, 2);
+    let probe = "print(game:GetService('UserInputService').MouseBehavior.Name)";
+    lua(&g, probe);
+    lua(&g, "workspace.CurrentCamera.CameraSubject=nil");
+    frames(&g, 2);
+    lua(&g, probe);
+    lua(
+        &g,
+        "workspace.CurrentCamera.CameraSubject=game.Players.LocalPlayer.Character.Humanoid",
+    );
+    frames(&g, 2);
+    lua(&g, probe);
+    assert_eq!(lines(&g), ["LockCenter", "Default", "LockCenter"]);
+}

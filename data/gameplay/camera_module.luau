@@ -37,6 +37,12 @@ function module.start(c,h)
         if item.UserInputType==Enum.UserInputType.MouseButton2 then aim(false) end
     end)
     local locked=false
+    local faded
+    local function fadeRoot(root, amount)
+        if faded and faded~=root and faded.Parent then faded.LocalTransparencyModifier=0 end
+        faded=root
+        if root and root.LocalTransparencyModifier~=amount then root.LocalTransparencyModifier=amount end
+    end
     local function capture(on)
         if locked==on then return end
         locked=on
@@ -45,7 +51,7 @@ function module.start(c,h)
         if not on then
             aim(false)
             sensitivity=1
-            if c.PrimaryPart then c.PrimaryPart.LocalTransparencyModifier=0 end
+            fadeRoot(nil,0)
         end
     end
     local function spring(current,part,dt)
@@ -71,19 +77,20 @@ function module.start(c,h)
         current.Focus=CFrame.new(target)
         current.CFrame=CFrame.lookAt(eye,target)
         local fade=cfg.fade_amount*math.clamp(1-arm/cfg.fade_distance,0,1)
-        if c.PrimaryPart.LocalTransparencyModifier~=fade then c.PrimaryPart.LocalTransparencyModifier=fade end
+        fadeRoot(c.PrimaryPart or h.RootPart,fade)
     end
     local function update(dt)
         local current=workspace.CurrentCamera
-        if not current then return end
-        local kind=current.CameraType.Name
+        local kind=current and current.CameraType.Name
+        local subject=current and current.CameraSubject
+        local part=subject
+        if subject and subject:IsA('Humanoid') then part=subject.RootPart end
+        if not part or not part:IsA('BasePart') or kind=='Scriptable' or kind=='Fixed' then
+            capture(false)
+            return
+        end
         local custom=shoulder and kind=='Custom'
         capture(custom)
-        if kind=='Scriptable' or kind=='Fixed' then return end
-        local subject=current.CameraSubject
-        if not subject then return end
-        local part=subject:IsA('Humanoid') and subject.RootPart or subject
-        if not part:IsA('BasePart') then return end
         if custom then spring(current,part,dt); return end
         local target=part.Position+V(0,cfg.focus_height,0)
         local alpha=1-math.exp(-cfg.follow_rate*dt)

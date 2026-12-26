@@ -141,3 +141,10 @@ Each case below failed in `crates/sentez-runtime/tests/character.rs` before the 
 - `controls_enable_false_stops_input_and_can_rebind` — `Enable(false)` ignored the argument and left movement active. Disabling clears held input. `IsEnabled()` reports the current state.
 - `controls_repeated_disable_preserves_scripted_motion` — another `Disable()` reset movement issued by a script while controls were already off. Only the transition to disabled should unbind.
 - `controls_report_input_separately_from_world_direction` — `GetMoveVector()` returned world space. Forward input should stay along local negative Z while the Humanoid follows the camera heading.
+
+## Shoulder camera regressions
+
+Rustudio 1c0e264 fallback controls in `default_scripts.rs` resolve the root independently of PrimaryPart and skip updates without a root. Both tests below failed before the fix in `sentez-runtime/tests/character.rs`.
+
+- `shoulder_camera_accepts_root_without_primary_part` — clearing PrimaryPart while Humanoid.RootPart remained valid raised a transparency error every render step. Use the local Humanoid root as the fallback fade target.
+- `shoulder_camera_releases_and_recovers_mouse_on_subject_change` — removing CameraSubject left the mouse locked. For the Sentez shoulder preset, release capture without a usable subject and acquire it again when tracking resumes. This is a local input policy.
