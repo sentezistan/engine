@@ -48,6 +48,12 @@ pub fn run_module(lua: &Lua, shared: &Rc<Shared>, id: InstanceId) -> mlua::Resul
         ));
     }
     let current = sentez_dom::starters::current_module(&shared.dm.borrow(), id, &src);
+    if current.is_some() {
+        shared.log(
+            LogKind::Warning,
+            sentez_types::text::fill("luau_loading.outdated_default_module", &[&name]),
+        );
+    }
     let f = compile(lua, shared, current.unwrap_or(&src), &name, Some(id));
     let returned: mlua::Result<MultiValue> = f.and_then(|f| f.call(()));
     shared.loading.borrow_mut().remove(&id);

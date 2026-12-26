@@ -30,6 +30,7 @@
 "luau_instance.the_instance_has_been_2" = "The Instance {} has been destroyed"
 "luau_instance_extra.the_instance_has_been" = "The Instance has been destroyed"
 "luau_loading.attempted_to_call_require" = "Attempted to call require with invalid argument(s)."
+"luau_loading.outdated_default_module" = "{} holds an outdated default script; the current version runs instead. Restore the player scripts to update the saved source."
 "luau_loading.module_code_did_not" = "Module code did not return exactly one value ({})"
 "luau_physics_part.invalid_argument_to_resize" = "invalid argument #1 to 'Resize' (NormalId expected)"
 "luau_physics_part.invalid_argument_to_resize_2" = "invalid argument #1 to 'Resize' (NormalId expected, got {})"
