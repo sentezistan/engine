@@ -420,3 +420,4 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
 - TAMAMLANMADI: 1 gerçek pencerede denenmedi.
 - 2: Explorer sağ tık menüsü Studio/Rustudio sırasında, `data/config/explorer_menu.toml`. Eklenen: Insert Part, Import Model (.snmodel), Select Children, Zoom to, OBJ/glTF, GUI için Group as Frame.
 - TAMAMLANMADI: Copy As, Solid Modeling, Add Comment, Orientation Indicator, Package, Roblox yükleme girdileri motor desteği olmadığı için menüde yok. Gerçek pencerede denenmedi.
+- 3: Output tek seçilebilir metin (sürükle, Ctrl+A/C, sağ tık Copy/Copy All/Clear), Options: Show Timestamp/Context (kapalı), Clear On Play (kapalı). "Studio ready", GPU adı, Play/Run/Paused ve başarılı betik özeti kalktı; hata ve uyarılar duruyor. Kaynaklı satıra tıklamak betiği açar. `shots/output.png`.

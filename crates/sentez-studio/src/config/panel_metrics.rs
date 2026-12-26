@@ -34,6 +34,7 @@ pub struct PanelMetrics {
     pub output_control_height: f32,
     pub output_button_size: f32,
     pub output_search_width: f32,
+    pub output_gap: f32,
     pub whole_component_step: f64,
     pub scale_step: f64,
     pub float_step: f64,

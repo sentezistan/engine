@@ -120,7 +120,6 @@ impl StudioApp {
                             0.,
                         );
                     }
-                    s.info(if paused { "Paused" } else { "Resumed" });
                 }
             }
             "test.stop" => s.stop(),

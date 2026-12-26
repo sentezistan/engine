@@ -1,34 +1,40 @@
 use crate::config;
 use crate::ui::rgb;
-use egui::{Align2, FontId, Sense, Ui};
+use egui::{text::LayoutJob, FontId, TextFormat};
 use sentez_luau::{LogContext, LogKind, LogLine};
 
-pub fn log_lines(
-    ui: &mut Ui,
-    lines: &[LogLine],
-    row_h: f32,
-    font: FontId,
-) -> Option<(String, usize)> {
-    let c = &config::theme().colors;
-    let mut open_request = None;
-    for line in lines {
-        let link = crate::script_links::parse_location(&line.text);
-        let (rect, resp) = ui.allocate_exact_size(
-            egui::vec2(ui.available_width(), row_h),
-            if link.is_some() {
-                Sense::click()
+/// Output rows as one selectable text.
+#[derive(Default)]
+pub struct LogText {
+    pub job: LayoutJob,
+    /// Character index at which each row starts.
+    starts: Vec<usize>,
+    chars: usize,
+}
+
+impl LogText {
+    pub fn push(&mut self, line: &LogLine, font: &FontId, timestamp: bool, context: bool) {
+        let c = &config::theme().colors;
+        let format = |color: config::Rgb| TextFormat::simple(font.clone(), rgb(color));
+        if !self.starts.is_empty() {
+            self.append("\n", format(c.text));
+        }
+        self.starts.push(self.chars);
+        if timestamp {
+            let stamp = sentez_types::text::fill(
+                "studio_output.timestamp",
+                &[&format!("{:.3}", line.time)],
+            );
+            self.append(&stamp, format(c.output_time));
+        }
+        if context && line.context != LogContext::Studio {
+            let name = sentez_types::text::get(if line.context == LogContext::Server {
+                "studio_output.server"
             } else {
-                Sense::hover()
-            },
-        );
-        if let Some((path, n)) = &link {
-            if resp.hovered() {
-                ui.painter().rect_filled(rect, 0.0, rgb(c.hover_bg));
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-            }
-            if resp.clicked() {
-                open_request = Some((path.clone(), *n));
-            }
+                "studio_output.client"
+            });
+            let prefix = sentez_types::text::fill("studio_output.context_prefix", &[&name]);
+            self.append(&prefix, format(c.text));
         }
         let color = match line.kind {
             LogKind::Print => c.text,
@@ -36,36 +42,16 @@ pub fn log_lines(
             LogKind::Warning => c.warn,
             LogKind::Error => c.error,
         };
-        let stamp = format!("{:>9.3}", line.time);
-        let painter = ui.painter_at(rect);
-        let stamp_w = ui.fonts(|f| {
-            f.layout_no_wrap(stamp.clone(), font.clone(), egui::Color32::WHITE)
-                .size()
-                .x
-        });
-        painter.text(
-            rect.left_center() + egui::vec2(crate::config::widget_metrics().log_stamp_x, 0.0),
-            Align2::LEFT_CENTER,
-            stamp,
-            font.clone(),
-            rgb(c.output_time),
-        );
-        let context = match line.context {
-            LogContext::Server => "Server",
-            LogContext::Client => "Client",
-            LogContext::Studio => sentez_types::names::Studio,
-        };
-        painter.text(
-            rect.left_center()
-                + egui::vec2(
-                    crate::config::widget_metrics().log_message_inset + stamp_w,
-                    0.0,
-                ),
-            Align2::LEFT_CENTER,
-            format!("{context:<7} {}", line.text),
-            font.clone(),
-            rgb(color),
-        );
+        self.append(&line.text, format(color));
     }
-    open_request
+
+    fn append(&mut self, text: &str, format: TextFormat) {
+        self.chars += text.chars().count();
+        self.job.append(text, 0., format);
+    }
+
+    /// The row holding the character at `index`.
+    pub fn row(&self, index: usize) -> Option<usize> {
+        self.starts.partition_point(|&s| s <= index).checked_sub(1)
+    }
 }

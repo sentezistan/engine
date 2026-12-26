@@ -32,6 +32,7 @@ explorer_end_inset = 4.0
 output_control_height = 20.0
 output_button_size = 18.0
 output_search_width = 170.0
+output_gap = 2.0
 whole_component_step = 0.5
 scale_step = 0.005
 float_step = 0.05

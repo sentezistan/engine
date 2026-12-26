@@ -26,8 +26,6 @@ pub struct WidgetMetrics {
     pub disabled_opacity: f32,
     pub icon_inset_x: f32,
     pub icon_inset_y: f32,
-    pub log_stamp_x: f32,
-    pub log_message_inset: f32,
     pub menu_row_height: f32,
     pub menu_label_x: f32,
     pub menu_shortcut_gap: f32,

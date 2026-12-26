@@ -19,6 +19,9 @@ impl EditorSession {
         if self.play.is_some() {
             return;
         }
+        if self.clear_output_on_play {
+            self.log.clear();
+        }
         let absent = self.missing_defaults();
         let snapshot = self.dm.borrow().clone();
         let built = match &self.play_budget {
@@ -32,14 +35,12 @@ impl EditorSession {
                 for (kind, line) in runtime.defaults_lines(&absent) {
                     self.log.push(kind, line, 0.0);
                 }
-                self.info(if mode == RunMode::Server {
-                    sentez_types::text::get("studio_play.run_started")
-                } else {
-                    sentez_types::text::get("studio_play.play_started")
-                });
                 let report = runtime.run_scripts();
                 for (kind, line) in runtime.report_lines(&report) {
-                    self.log.push(kind, line, 0.0);
+                    // Only failures are news; a clean start stays quiet, as in Studio.
+                    if kind == sentez_luau::LogKind::Warning {
+                        self.log.push(kind, line, 0.0);
+                    }
                 }
                 self.play = Some(PlayState {
                     paused: false,

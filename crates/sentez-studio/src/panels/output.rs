@@ -1,7 +1,7 @@
 use crate::config;
 use crate::session::EditorSession;
-use crate::ui::widgets::{icon_button, log_lines};
-use egui::{FontId, TextEdit, Ui};
+use crate::ui::widgets::{context_menu_entry, icon_button, LogText};
+use egui::{text_selection::CCursorRange, FontId, TextEdit, Ui};
 use sentez_luau::{LogContext, LogKind};
 
 fn kinds() -> [&'static str; 5] {
@@ -22,14 +22,19 @@ fn contexts() -> [&'static str; 4] {
     ]
 }
 
+type ViewKey = (u64, usize, usize, String, bool, bool);
+
 #[derive(Default)]
 pub struct Output {
     kind: usize,
     context: usize,
     filter: String,
-    /// Indices into the log of the lines that pass the filters.
-    view: Vec<usize>,
-    view_key: Option<(u64, usize, usize, String)>,
+    timestamps: bool,
+    show_context: bool,
+    text: LogText,
+    /// Source location of each shown row, if it names one.
+    links: Vec<Option<(String, usize)>>,
+    view_key: Option<ViewKey>,
 }
 
 fn context_shown(filter: usize, context: LogContext) -> bool {
@@ -52,9 +57,9 @@ fn shown(kind: usize, line: LogKind) -> bool {
 }
 
 impl Output {
-    pub fn show(&mut self, ui: &mut Ui, s: &mut EditorSession) {
+    fn toolbar(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         ui.horizontal(|ui| {
-            ui.spacing_mut().interact_size.y = crate::config::panel_metrics().output_control_height;
+            ui.spacing_mut().interact_size.y = config::panel_metrics().output_control_height;
             egui::ComboBox::from_id_salt("output_kind")
                 .selected_text(kinds()[self.kind])
                 .show_ui(ui, |ui| {
@@ -70,53 +75,125 @@ impl Output {
                     }
                 });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if icon_button(
-                    ui,
-                    "trash",
-                    crate::config::panel_metrics().output_button_size,
-                    sentez_types::text::get("studio_output.clear_output"),
-                )
-                .clicked()
-                {
+                let size = config::panel_metrics().output_button_size;
+                let text = sentez_types::text::get;
+                ui.menu_button(text("studio_output.options"), |ui| {
+                    ui.checkbox(&mut self.timestamps, text("studio_output.show_timestamp"));
+                    ui.checkbox(&mut self.show_context, text("studio_output.show_context"));
+                    ui.checkbox(
+                        &mut s.clear_output_on_play,
+                        text("studio_output.clear_on_play"),
+                    );
+                });
+                if icon_button(ui, "trash", size, text("studio_output.clear_output")).clicked() {
                     s.log.clear();
+                }
+                if icon_button(ui, "copy", size, text("studio_output.copy_all")).clicked() {
+                    ui.output_mut(|o| o.copied_text = self.text.job.text.clone());
                 }
                 ui.add(
                     TextEdit::singleline(&mut self.filter)
-                        .hint_text("Filter...")
-                        .desired_width(crate::config::panel_metrics().output_search_width),
+                        .hint_text(text("studio_output.filter"))
+                        .desired_width(config::panel_metrics().output_search_width),
                 );
             });
         });
-        ui.add_space(2.0);
-        let needle = self.filter.to_lowercase();
-        let font = FontId::monospace(config::theme().metrics.output_font_size);
-        let key = (s.log.generation(), self.kind, self.context, needle);
-        if self.view_key.as_ref() != Some(&key) {
-            let (kind, context, needle) = (self.kind, self.context, &key.3);
-            self.view = s.log.with_lines(|lines| {
-                lines
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, l)| shown(kind, l.kind))
-                    .filter(|(_, l)| context_shown(context, l.context))
-                    .filter(|(_, l)| needle.is_empty() || l.text.to_lowercase().contains(needle))
-                    .map(|(i, _)| i)
-                    .collect()
-            });
-            self.view_key = Some(key);
+    }
+
+    fn refresh(&mut self, s: &EditorSession) {
+        let key = (
+            s.log.generation(),
+            self.kind,
+            self.context,
+            self.filter.to_lowercase(),
+            self.timestamps,
+            self.show_context,
+        );
+        if self.view_key.as_ref() == Some(&key) {
+            return;
         }
-        let mut open_request: Option<(String, usize)> = None;
-        let row_h = config::theme().metrics.output_row;
-        ui.spacing_mut().item_spacing.y = 0.0;
+        let font = FontId::monospace(config::theme().metrics.output_font_size);
+        let mut text = LogText::default();
+        self.links.clear();
+        s.log.with_lines(|lines| {
+            for line in lines
+                .iter()
+                .filter(|l| shown(key.1, l.kind))
+                .filter(|l| context_shown(key.2, l.context))
+                .filter(|l| key.3.is_empty() || l.text.to_lowercase().contains(&key.3))
+            {
+                text.push(line, &font, key.4, key.5);
+                self.links
+                    .push(crate::script_links::parse_location(&line.text));
+            }
+        });
+        self.text = text;
+        self.view_key = Some(key);
+    }
+
+    pub fn show(&mut self, ui: &mut Ui, s: &mut EditorSession) {
+        self.toolbar(ui, s);
+        ui.add_space(config::panel_metrics().output_gap);
+        self.refresh(s);
+        let mut open_request = None;
         egui::ScrollArea::vertical()
             .stick_to_bottom(true)
             .auto_shrink([false, false])
-            .show_rows(ui, row_h, self.view.len(), |ui, range| {
-                let shown_lines: Vec<_> = s.log.with_lines(|lines| {
-                    self.view[range].iter().map(|&i| lines[i].clone()).collect()
+            .show(ui, |ui| {
+                // A `&str` buffer can be selected and copied but not edited.
+                let mut buffer = self.text.job.text.as_str();
+                let mut layouter = |ui: &Ui, _: &str, width: f32| {
+                    let mut job = self.text.job.clone();
+                    job.wrap.max_width = width;
+                    ui.fonts(|f| f.layout_job(job))
+                };
+                let output = TextEdit::multiline(&mut buffer)
+                    .id_salt("output_text")
+                    .frame(false)
+                    .desired_rows(1)
+                    .desired_width(f32::INFINITY)
+                    .layouter(&mut layouter)
+                    .show(ui);
+                let link_at = |pos: egui::Pos2| {
+                    let cursor = output.galley.cursor_from_pos(pos - output.galley_pos);
+                    let row = self.text.row(cursor.ccursor.index)?;
+                    self.links.get(row)?.clone()
+                };
+                let resp = &output.response;
+                if let Some(pos) = resp.hover_pos() {
+                    if link_at(pos).is_some() {
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                    }
+                }
+                if resp.clicked() {
+                    open_request = resp.interact_pointer_pos().and_then(link_at);
+                }
+                let selected = output
+                    .state
+                    .cursor
+                    .char_range()
+                    .filter(|r| r.primary != r.secondary)
+                    .map(|r: CCursorRange| {
+                        let [a, b] = r.sorted();
+                        buffer
+                            .chars()
+                            .skip(a.index)
+                            .take(b.index - a.index)
+                            .collect::<String>()
+                    });
+                let mut clear = false;
+                resp.context_menu(|ui| {
+                    let text = sentez_types::text::get;
+                    if context_menu_entry(ui, text("studio_output.copy"), "", selected.is_some()) {
+                        ui.output_mut(|o| o.copied_text = selected.clone().unwrap_or_default());
+                    }
+                    if context_menu_entry(ui, text("studio_output.copy_all"), "", true) {
+                        ui.output_mut(|o| o.copied_text = buffer.to_owned());
+                    }
+                    clear = context_menu_entry(ui, text("studio_output.clear_output"), "", true);
                 });
-                if let Some(request) = log_lines(ui, &shown_lines, row_h, font.clone()) {
-                    open_request = Some(request);
+                if clear {
+                    s.log.clear();
                 }
             });
         if let Some((path, line)) = open_request {
@@ -128,6 +205,7 @@ impl Output {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use egui::{Event, Key, Modifiers, RawInput};
 
     #[test]
     fn severity_and_context_filters_are_independent() {
@@ -138,5 +216,57 @@ mod tests {
         assert!(context_shown(2, LogContext::Client));
         assert!(context_shown(3, LogContext::Studio));
         assert!(context_shown(0, LogContext::Server));
+    }
+
+    #[test]
+    fn output_text_is_selected_and_copied_across_lines_and_stays_read_only() {
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let mut s = EditorSession::new();
+        s.log.clear();
+        s.log.push(LogKind::Print, "first line", 0.);
+        s.log.push(LogKind::Error, "second line", 0.);
+        let mut output = Output::default();
+        let mut frame = |events: Vec<Event>| {
+            let input = RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(600., 300.),
+                )),
+                events,
+                modifiers: Modifiers::COMMAND,
+                ..Default::default()
+            };
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    output.show(ui, &mut s);
+                });
+            })
+        };
+        frame(Vec::new());
+        let at = egui::pos2(30., 45.);
+        for pressed in [true, false] {
+            frame(vec![
+                Event::PointerMoved(at),
+                Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Modifiers::NONE,
+                },
+            ]);
+        }
+        let key = |key| Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::COMMAND,
+        };
+        frame(vec![key(Key::A)]);
+        frame(vec![Event::Text("x".into()), key(Key::Backspace)]);
+        frame(vec![key(Key::A)]);
+        let copied = frame(vec![Event::Copy]).platform_output.copied_text;
+        assert_eq!(copied, "first line\nsecond line");
     }
 }

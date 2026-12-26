@@ -41,7 +41,7 @@ pub use class_row::class_row;
 pub use context_menu::{context_menu_entry, dock_tab_context, DockTabAction};
 pub use dropdown::dropdown;
 pub use icon_button::{icon_button, tinted_icon_button};
-pub use log_view::log_lines;
+pub use log_view::LogText;
 pub use menu::{menu_bar, menu_row, text_width, RowStyle};
 pub use project_card::project_card;
 pub use property_row::{property_row, property_text};
