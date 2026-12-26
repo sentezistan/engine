@@ -116,6 +116,7 @@ impl Viewport {
             camera: &camera,
             rect,
         };
+        sentez_render::gui::set_assets(ui.ctx(), self.scene_cache.assets());
         let gui = self.gui.update(&resp, s);
         let over_cube = !playing
             && ui.input(|i| {

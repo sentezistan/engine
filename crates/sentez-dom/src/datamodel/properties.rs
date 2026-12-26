@@ -48,6 +48,18 @@ impl DataModel {
         if let Some((real, v)) = crate::virtual_props::translate_set(self, id, name, &value) {
             return self.set_property(id, real, v);
         }
+        // `UICorner.CornerRadius` is the shorthand that sets all four corners.
+        if name == sentez_types::names::CornerRadius && self.is_a(id, sentez_types::names::UICorner)
+        {
+            for corner in [
+                sentez_types::names::TopLeftRadius,
+                sentez_types::names::TopRightRadius,
+                sentez_types::names::BottomRightRadius,
+                sentez_types::names::BottomLeftRadius,
+            ] {
+                self.set_property(id, corner, value.clone())?;
+            }
+        }
         let old = self.property(id, name);
         let assigned = self
             .instances

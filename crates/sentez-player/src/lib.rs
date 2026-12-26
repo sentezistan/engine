@@ -82,6 +82,7 @@ impl Player {
                 } else {
                     sentez_render::egui_paint::paint(&painter, resp.rect, &scene, &self.camera);
                 }
+                sentez_render::gui::set_assets(painter.ctx(), self.assets.as_deref());
                 if let Some(screen) = screen {
                     sentez_render::gui::paint_elements(
                         &painter,

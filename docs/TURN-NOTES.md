@@ -482,3 +482,7 @@ Son kontrol b594aca üzerinde Linux ve Mesa 26.1.6 Lavapipe ile `CARGO_NET_OFFLI
   TAMAMLANMADI: Yeni ölçek, tıklama ve Insert testleri ile yerel pencerede inset doğrulaması bekleniyor.
 - 4.8 Kamera, saydamlık değiştiricisini ilk değere geri alır. Betiğin kamera geçişi sırasında yazdığı farklı değer korunur.
   Kilitli birinci şahıs testi önceki değerin korunmasını da denetliyor. Karakter ve GUI davranışları CHARACTER.md içinde güncellendi.
+- Yön küpü: perspektifli, köşeleri paylaşan tam yüzler; her açıda kapalı olduğu alan testiyle denetleniyor.
+- GUI: ImageLabel/ImageButton (project:// görsel, ScaleType Stretch/Fit/Crop), ScrollingFrame (tekerlek, kırpma, çubuk), UICorner, UIListLayout, UIPadding, AbsolutePosition/Size/ContentSize ortak yerleşimde. X11'de Play: shots/gui-play-x11.png; TextButton tıklaması sayacı artırdı.
+  Zemini olmayan denemede sayaç sıfırlanıyordu: karakter boşlukta ölüp ResetOnSpawn GUI'yi yeniliyor (hata değil).
+  TAMAMLANMADI: Slice/Tile, liste Wraps/Flex, UIGridLayout, yuvarlak köşeli kırpma, görünmeyen öğelerin Absolute değerleri, sürükleyerek kaydırma.

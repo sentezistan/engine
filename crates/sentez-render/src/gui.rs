@@ -4,7 +4,7 @@ use egui::text::LayoutJob;
 use egui::{Align, Color32, FontId, Painter, Rect};
 use sentez_dom::gui::{layout, screens, Element};
 use sentez_dom::DataModel;
-use sentez_types::{names, InstanceId, Vector2};
+use sentez_types::{names, InstanceId, Variant, Vector2};
 
 fn color(dm: &DataModel, id: InstanceId, color: &str, transparency: &str) -> Color32 {
     let [r, g, b] = dm
@@ -75,6 +75,147 @@ fn text(painter: &Painter, dm: &DataModel, id: InstanceId, bounds: Rect) {
     painter.galley(egui::pos2(x, y), galley, tint);
 }
 
+/// Where `Image` paths are looked up; the host sets it before painting.
+pub fn set_assets(ctx: &egui::Context, assets: Option<&std::path::Path>) {
+    let assets = assets.map(std::path::Path::to_path_buf);
+    ctx.data_mut(|d| d.insert_temp(assets_key(), assets));
+}
+
+fn assets_key() -> egui::Id {
+    egui::Id::new("gui-assets")
+}
+
+/// The decoded image, kept (also when missing) so a file is read once per content id.
+fn texture(ctx: &egui::Context, id: &str) -> Option<egui::TextureHandle> {
+    let assets: Option<std::path::PathBuf> =
+        ctx.data(|d| d.get_temp(assets_key())).unwrap_or_default();
+    let key = egui::Id::new(("gui-image", &assets, id));
+    if let Some(known) = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(key)) {
+        return known;
+    }
+    let loaded = crate::surface::load_image(id, assets.as_deref()).map(|image| {
+        let rgba = image.to_rgba8();
+        let size = [rgba.width() as usize, rgba.height() as usize];
+        let image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+        ctx.load_texture(id, image, egui::TextureOptions::LINEAR)
+    });
+    ctx.data_mut(|d| d.insert_temp(key, loaded.clone()));
+    loaded
+}
+
+/// Outline of `rect` with the given corner radii, clockwise from the top left.
+fn rounded(rect: Rect, radius: [f32; 4]) -> Vec<egui::Pos2> {
+    let corners = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.right_bottom(),
+        rect.left_bottom(),
+    ];
+    let inward = [(1., 1.), (-1., 1.), (-1., -1.), (1., -1.)];
+    let mut points = Vec::new();
+    for i in 0..4 {
+        let r = radius[i];
+        if r <= 0. {
+            points.push(corners[i]);
+            continue;
+        }
+        let center = corners[i] + egui::vec2(inward[i].0, inward[i].1) * r;
+        let steps = sentez_dom::gui::corner_segments().max(1);
+        for step in 0..=steps {
+            let turn =
+                (i as f32 + 2. + f32::from(step) / f32::from(steps)) * std::f32::consts::FRAC_PI_2;
+            points.push(center + egui::vec2(turn.cos(), turn.sin()) * r);
+        }
+    }
+    points
+}
+
+fn image(painter: &Painter, dm: &DataModel, e: &Element, bounds: Rect) {
+    let Some(Variant::Content(id) | Variant::String(id)) = dm.property(e.id, names::Image) else {
+        return;
+    };
+    let tint = color(dm, e.id, names::ImageColor3, names::ImageTransparency);
+    if id.is_empty() || tint == Color32::TRANSPARENT || !bounds.is_positive() {
+        return;
+    }
+    let Some(texture) = texture(painter.ctx(), &id) else {
+        return;
+    };
+    let pixels = texture.size_vec2();
+    let vector = |name| match dm.property(e.id, name) {
+        Some(Variant::Vector2(v)) => egui::vec2(v.x, v.y),
+        _ => egui::Vec2::ZERO,
+    };
+    let region = vector(names::ImageRectSize);
+    let mut source = if region.x > 0. && region.y > 0. {
+        Rect::from_min_size(vector(names::ImageRectOffset).to_pos2(), region)
+    } else {
+        Rect::from_min_size(egui::Pos2::ZERO, pixels)
+    };
+    let scale_type = dm
+        .property(e.id, names::ScaleType)
+        .and_then(|v| v.as_enum_value())
+        .and_then(|v| dm.db().enum_info("ScaleType")?.by_value(v))
+        .map(|item| item.name.as_str());
+    let ratio = bounds.size() / source.size();
+    let mut target = bounds;
+    match scale_type {
+        Some("Fit") => {
+            target = Rect::from_center_size(bounds.center(), source.size() * ratio.min_elem());
+        }
+        Some("Crop") => {
+            source = Rect::from_center_size(source.center(), bounds.size() / ratio.max_elem());
+        }
+        _ => {}
+    }
+    let mut mesh = egui::Mesh::with_texture(texture.id());
+    let radius = if target == bounds { e.radius } else { [0.; 4] };
+    for pos in rounded(target, radius) {
+        let at = source.min + (pos - target.min) / target.size() * source.size();
+        mesh.vertices.push(egui::epaint::Vertex {
+            pos,
+            uv: (at.to_vec2() / pixels).to_pos2(),
+            color: tint,
+        });
+    }
+    for i in 2..mesh.vertices.len() as u32 {
+        mesh.indices.extend([0, i - 1, i]);
+    }
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+fn scroll_bars(painter: &Painter, dm: &DataModel, e: &Element, bounds: Rect) {
+    let Some(scroll) = e.scroll else {
+        return;
+    };
+    let thickness = dm
+        .property(e.id, names::ScrollBarThickness)
+        .and_then(|v| v.as_f64())
+        .unwrap_or_default() as f32;
+    let tint = color(
+        dm,
+        e.id,
+        names::ScrollBarImageColor3,
+        names::ScrollBarImageTransparency,
+    );
+    if thickness <= 0. {
+        return;
+    }
+    let canvas = egui::vec2(scroll.canvas.x, scroll.canvas.y);
+    let at = egui::vec2(scroll.position.x, scroll.position.y);
+    let shown = bounds.size() / canvas;
+    if canvas.y > bounds.height() {
+        let min = egui::pos2(bounds.right() - thickness, bounds.top() + at.y * shown.y);
+        let size = egui::vec2(thickness, bounds.height() * shown.y);
+        painter.rect_filled(Rect::from_min_size(min, size), thickness / 2., tint);
+    }
+    if canvas.x > bounds.width() {
+        let min = egui::pos2(bounds.left() + at.x * shown.x, bounds.bottom() - thickness);
+        let size = egui::vec2(bounds.width() * shown.x, thickness);
+        painter.rect_filled(Rect::from_min_size(min, size), thickness / 2., tint);
+    }
+}
+
 fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
     let label = dm.is_a(e.id, names::TextLabel)
         || dm.is_a(e.id, names::TextButton)
@@ -96,14 +237,26 @@ fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
         names::BackgroundTransparency,
     );
     if bounds.is_positive() && fill != Color32::TRANSPARENT {
-        painter.rect_filled(bounds, 0.0, fill);
+        if e.radius == [0.; 4] {
+            painter.rect_filled(bounds, 0.0, fill);
+        } else {
+            let outline = rounded(bounds, e.radius);
+            painter.add(egui::Shape::convex_polygon(
+                outline,
+                fill,
+                egui::Stroke::NONE,
+            ));
+        }
+    }
+    if dm.is_a(e.id, names::ImageLabel) || dm.is_a(e.id, names::ImageButton) {
+        image(&painter, dm, e, bounds);
     }
     if label {
         text(&painter, dm, e.id, bounds);
     }
 }
 
-/// Lays the screen GUI out over `rect` and paints frames, labels and buttons back to front.
+/// Lays the screen GUI out over `rect` and paints it back to front.
 pub fn paint(painter: &Painter, rect: Rect, dm: &DataModel, playing: bool) {
     let size = Vector2::new(rect.width(), rect.height());
     paint_elements(painter, rect, dm, &layout(dm, &screens(dm, playing), size));
@@ -112,12 +265,22 @@ pub fn paint_elements(painter: &Painter, rect: Rect, dm: &DataModel, elements: &
     for e in elements {
         element(painter, rect.min.to_vec2(), dm, e);
     }
+    for e in elements.iter().filter(|e| e.scroll.is_some()) {
+        let screen = |r: sentez_types::Rect| {
+            Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y))
+                .translate(rect.min.to_vec2())
+        };
+        let clip = screen(e.clip);
+        if clip.is_positive() {
+            scroll_bars(&painter.with_clip_rect(clip), dm, e, screen(e.rect));
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sentez_types::{Color3, UDim2, Variant};
+    use sentez_types::{Color3, UDim2};
 
     #[test]
     fn a_clipped_child_is_never_drawn_outside_its_parent_on_two_screens() {

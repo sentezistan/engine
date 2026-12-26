@@ -149,8 +149,9 @@ impl Editor {
         let size = Vector2::new(rect.width(), rect.height());
         let roots = gui::screens(&s.dm.borrow(), false);
         {
-            let dm = s.dm.borrow();
+            let mut dm = s.dm.borrow_mut();
             out.elements = gui::layout(&dm, &roots, size);
+            gui::publish(&mut dm, &roots, &out.elements, size);
         }
         if s.tool == Tool::None {
             self.drag = None;

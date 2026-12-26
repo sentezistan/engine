@@ -53,12 +53,15 @@ pub fn update_with_tool(
     tool: bool,
 ) -> Screen {
     let rect = resp.rect;
+    let size = Vector2::new(rect.width(), rect.height());
+    let elements = {
+        let mut dm = rt.data_model().borrow_mut();
+        let screens = gui::screens(&dm, true);
+        let elements = gui::layout(&dm, &screens, size);
+        gui::publish(&mut dm, &screens, &elements, size);
+        elements
+    };
     let dm = rt.data_model().borrow();
-    let elements = gui::layout(
-        &dm,
-        &gui::screens(&dm, true),
-        Vector2::new(rect.width(), rect.height()),
-    );
     let buttons: Vec<_> = elements
         .iter()
         .copied()
@@ -156,6 +159,21 @@ pub fn update_with_tool(
     } else {
         wheel
     };
+    // A wheel turn over a scrolling frame moves its canvas and never reaches the camera.
+    let mut wheel = wheel;
+    let turn = ui.input(|i| i.raw_scroll_delta);
+    if turn != egui::Vec2::ZERO && resp.hovered() {
+        let point = Vector2::new(pt.x, pt.y);
+        let by = Vector2::new(-turn.x, -turn.y);
+        if gui::scroll(
+            &mut rt.data_model().borrow_mut(),
+            &screen.elements,
+            point,
+            by,
+        ) {
+            wheel = 0.;
+        }
+    }
     let _ = rt.viewport(rect.width(), rect.height(), look.x, look.y, 0.);
     let phase = |down| if down { "Begin" } else { END };
     let (down, pressed, blocked) = ui.input(|i| {

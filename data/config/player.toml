@@ -14,6 +14,7 @@ container_class = "StarterPlayerScripts"
 
 [gui]
 top_inset = 58.0
+corner_segments = 8
 
 [input]
 tool_input = "MouseButton1"

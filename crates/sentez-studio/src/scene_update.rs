@@ -33,6 +33,10 @@ impl SceneCache {
             self.assets = path.and_then(|p| p.parent()).map(|p| p.join("assets"));
         }
     }
+    pub fn assets(&self) -> Option<&std::path::Path> {
+        self.assets.as_deref()
+    }
+
     /// Returns true when the scene was rebuilt.
     pub fn refresh(&mut self, dm: &DataModel) -> bool {
         if self.revision == Some(dm.revision()) {

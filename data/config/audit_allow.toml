@@ -291,3 +291,15 @@ reason = "ICO and bitmap binary layout offsets; every size and colour lives in d
 [[allow]]
 file = "crates/sentez-project/src/winres.rs"
 reason = "Windows .res binary layout and Win32 resource type codes, plus the build-time path of data/brand/brand.toml."
+
+[[allow]]
+file = "crates/sentez-dom/src/gui.rs"
+kind = "numeric literal"
+value = '4'
+reason = "A rectangle has four corners; size of the per-corner radius arrays."
+
+[[allow]]
+file = "crates/sentez-render/src/gui.rs"
+kind = "numeric literal"
+value = '4'
+reason = "A rectangle has four corners; size of the per-corner radius arrays."
