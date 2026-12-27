@@ -163,3 +163,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Hedefler sürükleme başında toplanıyor. Shift yakalamayı, Ctrl simetrik boyutlandırmada kenar yakalamasını kapatıyor.
 - GUI yerleşimi model, belge, sürüm ve viewport boyutu sabitken yeniden kullanılıyor. Son önizleme ayrı tutuluyor.
   Boyut değişimi, Visible ve undo için önbellek testi eklendi. Hız ölçülmedi.
+- Çoklu GUI seçimi grubu taşıma ve boyutlandırma sırasında korunuyor. Önizleme modelden ayrı, bırakma tek undo.
+  Liste ve grid konumunu elle taşımama, karma Scale ve Offset değerlerini koruma ve çoklu taşıma testi eklendi.

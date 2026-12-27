@@ -11,7 +11,7 @@ pub(super) struct LayoutCache {
     size: Vector2,
     roots: Vec<InstanceId>,
     base: Rc<[Element]>,
-    preview: Option<(Placement, Rc<[Element]>)>,
+    preview: Option<(Vec<Placement>, Rc<[Element]>)>,
 }
 
 impl LayoutCache {
@@ -38,16 +38,16 @@ impl LayoutCache {
         &mut self,
         s: &EditorSession,
         size: Vector2,
-        next: Placement,
+        next: &[Placement],
     ) -> Rc<[Element]> {
         if let Some((p, elements)) = &self.preview {
-            if p.id == next.id && p.position == next.position && p.size == next.size {
+            if p.as_slice() == next {
                 return elements.clone();
             }
         }
         let result: Rc<[Element]> =
-            gui::layout_preview(&s.dm.borrow(), &self.roots, size, Some(next)).into();
-        self.preview = Some((next, result.clone()));
+            gui::layout_preview_many(&s.dm.borrow(), &self.roots, size, next).into();
+        self.preview = Some((next.to_vec(), result.clone()));
         result
     }
 }

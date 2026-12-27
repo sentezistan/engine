@@ -4,13 +4,8 @@ use super::*;
 
 /// Position and size are relative to the parent; `AnchorPoint` picks the point of the element
 /// that lands on the position.
-pub(super) fn place(
-    dm: &DataModel,
-    id: InstanceId,
-    parent: Rect,
-    preview: Option<Placement>,
-) -> Rect {
-    let attr = |name| match preview.filter(|p| p.id == id) {
+pub(super) fn place(dm: &DataModel, id: InstanceId, parent: Rect, preview: &[Placement]) -> Rect {
+    let attr = |name| match preview.iter().find(|p| p.id == id) {
         Some(p) if name == names::Size => p.size,
         Some(p) => p.position,
         None => udim2(dm, id, name),
@@ -30,7 +25,7 @@ pub(super) fn place(
     Rect::new(min, Vector2::new(min.x + size.x, min.y + size.y))
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Placement {
     pub id: InstanceId,
     pub position: UDim2,

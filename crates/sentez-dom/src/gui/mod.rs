@@ -74,7 +74,7 @@ impl Mask {
 }
 
 struct Walk<'a> {
-    preview: Option<Placement>,
+    preview: &'a [Placement],
     dm: &'a DataModel,
     /// `ZIndexBehavior.Sibling`: `ZIndex` only orders siblings and children stay above parents.
     sibling: bool,
@@ -149,7 +149,7 @@ fn arranged(
     parent: InstanceId,
     frame: Rect,
     children: &[InstanceId],
-    preview: Option<Placement>,
+    preview: &[Placement],
 ) -> Vec<(InstanceId, Rect)> {
     if let Some(layout) = dm.find_first_child_of_class(parent, names::UIListLayout) {
         layouts::list(dm, parent, layout, frame, children, preview)
@@ -172,6 +172,15 @@ pub fn layout_preview(
     size: Vector2,
     preview: Option<Placement>,
 ) -> Vec<Element> {
+    layout_preview_many(dm, screens, size, preview.as_slice())
+}
+
+pub fn layout_preview_many(
+    dm: &DataModel,
+    screens: &[InstanceId],
+    size: Vector2,
+    preview: &[Placement],
+) -> Vec<Element> {
     walk_screens(dm, screens, size, preview, false)
 }
 
@@ -179,7 +188,7 @@ fn walk_screens(
     dm: &DataModel,
     screens: &[InstanceId],
     size: Vector2,
-    preview: Option<Placement>,
+    preview: &[Placement],
     hidden: bool,
 ) -> Vec<Element> {
     let screen = Rect::new(Vector2::ZERO, size);

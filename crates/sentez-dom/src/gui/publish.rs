@@ -7,7 +7,7 @@ use super::*;
 pub fn publish(dm: &mut DataModel, screens: &[InstanceId], elements: &[Element], size: Vector2) {
     let viewport = Rect::new(Vector2::ZERO, size);
     // Invisible objects report geometry too, so they need their own pass.
-    let all = walk_screens(dm, screens, size, None, true);
+    let all = walk_screens(dm, screens, size, &[], true);
     let elements = if all.len() > elements.len() {
         &all
     } else {

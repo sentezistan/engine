@@ -34,7 +34,7 @@ pub(in super::super) fn list(
     layout: InstanceId,
     frame: Rect,
     children: &[InstanceId],
-    preview: Option<Placement>,
+    preview: &[Placement],
 ) -> Vec<(InstanceId, Rect)> {
     let row = list_horizontal(dm, layout);
     let space = extent(frame);

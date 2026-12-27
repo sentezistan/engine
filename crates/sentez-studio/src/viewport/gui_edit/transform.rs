@@ -27,6 +27,21 @@ pub(super) fn adjust(value: &mut UDim, delta: f32, parent: f32) {
     }
 }
 
+pub(super) fn growth(delta: Vec2, edge: Vec2, extent: Vec2, mods: Modifiers) -> Vec2 {
+    let symmetric = mods.ctrl || mods.command;
+    let mut growth = delta * edge * if symmetric { 2. } else { 1. };
+    if mods.shift && edge.x != 0. && edge.y != 0. {
+        let fraction = growth / extent;
+        growth = extent
+            * if fraction.x.abs() >= fraction.y.abs() {
+                fraction.x
+            } else {
+                fraction.y
+            };
+    }
+
+    growth
+}
 impl Drag {
     pub(super) fn placement(&self, p: Pos2, mods: Modifiers) -> Placement {
         let mut next = self.start;
@@ -35,18 +50,8 @@ impl Drag {
         let mut shift = delta;
         if self.edge != Vec2::ZERO {
             let min = Vec2::splat(viewport_metrics().gui_min_size);
-            let mut growth = delta * self.edge * if symmetric { 2. } else { 1. };
-            if mods.shift && self.edge.x != 0. && self.edge.y != 0. {
-                let extent = self.extent.max(min);
-                let fraction = growth / extent;
-                growth = extent
-                    * if fraction.x.abs() >= fraction.y.abs() {
-                        fraction.x
-                    } else {
-                        fraction.y
-                    };
-            }
-            growth = growth.max(min - self.extent);
+            let growth =
+                growth(delta, self.edge, self.extent.max(min), mods).max(min - self.extent);
             adjust(&mut next.size.x, growth.x, self.parent.x);
             adjust(&mut next.size.y, growth.y, self.parent.y);
             let correction = |before: UDim, after: UDim, parent: f32, edge: f32, anchor: f32| {

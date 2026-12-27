@@ -8,12 +8,14 @@ use sentez_dom::gui::{self, Element, Placement};
 use sentez_types::{names, Variant, Vector2};
 use std::rc::Rc;
 mod cache;
+mod group;
 
 #[derive(Default)]
 pub(super) struct Editor {
     drag: Option<Drag>,
     reorder: Option<Reorder>,
     cache: cache::LayoutCache,
+    group: Option<group::Group>,
 }
 mod anchor;
 mod reorder;
@@ -129,15 +131,28 @@ impl Drag {
         } else {
             Tool::Scale
         };
-        s.edit(tool.undo_label(), None, |dm| {
-            if self.start.position != next.position {
+        commit(s, tool, std::iter::once((self.start, next)));
+    }
+}
+fn commit(
+    s: &mut EditorSession,
+    tool: Tool,
+    changes: impl Iterator<Item = (Placement, Placement)>,
+) {
+    let mut changed = changes.filter(|(before, after)| before != after).peekable();
+    if changed.peek().is_none() {
+        return;
+    }
+    s.edit(tool.undo_label(), None, |dm| {
+        for (before, next) in changed {
+            if before.position != next.position {
                 let _ = dm.set_property(next.id, names::Position, Variant::UDim2(next.position));
             }
-            if self.start.size != next.size {
+            if before.size != next.size {
                 let _ = dm.set_property(next.id, names::Size, Variant::UDim2(next.size));
             }
-        });
-    }
+        }
+    });
 }
 impl Overlay {
     fn selected(&self, s: &EditorSession) -> Option<Element> {
@@ -146,7 +161,7 @@ impl Overlay {
     }
     pub fn paint(&self, painter: &Painter, rect: Rect, s: &EditorSession) {
         sentez_render::gui::paint_elements(painter, rect, &s.dm.borrow(), &self.elements);
-        if let Some(e) = self.selected(s) {
+        if let Some(e) = self.bounds(s) {
             let st = &sentez_render::style().selection;
             let stroke = Stroke::new(st.outline_width, rgb(st.outline));
             let clipped = painter.with_clip_rect(screen(e.clip, rect.min));
@@ -161,7 +176,7 @@ impl Overlay {
                     Stroke::new(m.gui_insert_width, rgb(m.gui_handle_hot)),
                 );
             }
-            if layout(&s.dm.borrow(), e.id) == Layout::Grid {
+            if self.locked(s) {
                 return;
             }
             self.paint_anchor(painter, s, &e, rect.min);
@@ -194,6 +209,7 @@ impl Editor {
             self.cache = Default::default();
             self.drag = None;
             self.reorder = None;
+            self.group = None;
             return out;
         }
         let rect = resp.rect;
@@ -202,6 +218,7 @@ impl Editor {
         if blocked || s.tool == Tool::None {
             self.drag = None;
             self.reorder = None;
+            self.group = None;
             return out;
         }
         let ctx = &resp.ctx;
@@ -218,9 +235,10 @@ impl Editor {
                     || p.middle_down(),
             )
         });
-        out.consumed = self.drag.is_some() || self.reorder.is_some();
+        out.consumed = self.drag.is_some() || self.reorder.is_some() || self.group.is_some();
         if cancel
             || (!down && !released)
+            || self.group.as_ref().is_some_and(|g| !g.valid(s))
             || self.reorder.as_ref().is_some_and(|d| {
                 d.epoch != s.documents.epoch || out.selected(s).map(|e| e.id) != Some(d.id)
             })
@@ -230,9 +248,11 @@ impl Editor {
         {
             self.drag = None;
             self.reorder = None;
+            self.group = None;
         }
         if self.drag.is_none()
             && self.reorder.is_none()
+            && self.group.is_none()
             && !cancel
             && !pressed
             && !down
@@ -242,6 +262,16 @@ impl Editor {
             transform::nudge(ctx, s, &out.elements);
         }
         let Some(p) = pos else { return out };
+        if let Some(group) = &self.group {
+            let next = group.preview(p, ctx.input(|i| i.modifiers));
+            out.elements = self.cache.preview(s, size, &next);
+            out.hot = Some(group.edge);
+            if released {
+                group.commit(s, &next);
+                self.group = None;
+            }
+            return out;
+        }
         if let Some(d) = &self.reorder {
             if let Some((ids, line)) = d.preview(p - rect.min.to_vec2()) {
                 out.insert = Some(line);
@@ -255,9 +285,7 @@ impl Editor {
             return out;
         }
         if !cancel && (resp.hovered() || resp.is_pointer_button_down_on() || resp.clicked()) {
-            let selected = out
-                .selected(s)
-                .filter(|e| layout(&s.dm.borrow(), e.id) != Layout::Grid);
+            let selected = out.bounds(s).filter(|_| !out.locked(s));
             let grip = selected.and_then(|e| {
                 if self.drag.is_none() && s.selection.len() == 1 && anchor::hit(s, &e, rect.min, p)
                 {
@@ -289,6 +317,11 @@ impl Editor {
                     _ => CursorIcon::ResizeNeSw,
                 });
                 if pressed {
+                    if s.selection.len() > 1 && s.selection.contains(&e.id) {
+                        self.group = group::Group::begin(s, &out, p, edge);
+                        out.consumed = true;
+                        return out;
+                    }
                     s.select(e.id, false);
                     match mode {
                         _ if out.anchor_hot => {
@@ -347,7 +380,7 @@ impl Editor {
             };
             let next = d.placement(aligned, mods);
             if next.position != d.start.position || next.size != d.start.size {
-                out.elements = self.cache.preview(s, size, next);
+                out.elements = self.cache.preview(s, size, &[next]);
             }
             if released {
                 d.commit(s, next);
@@ -512,6 +545,47 @@ mod tests {
         let result = drag.placement(pos2(50., 0.), egui::Modifiers::CTRL);
         assert_eq!(result.size, UDim2::new(0.5, 0, 0., 60));
         assert_eq!(result.position, drag.start.position);
+    }
+    #[test]
+    fn group_drag_previews_both_objects_and_undo_restores_both() {
+        let (mut s, id) = fixture();
+        let other = {
+            let mut dm = s.dm.borrow_mut();
+            let parent = dm.parent(id);
+            let other = dm.create(names::Frame).unwrap();
+            dm.set_parent(other, parent).unwrap();
+            dm.set_property(
+                other,
+                names::Size,
+                Variant::UDim2(UDim2::new(0., 40, 0., 40)),
+            )
+            .unwrap();
+            dm.set_property(
+                other,
+                names::Position,
+                Variant::UDim2(UDim2::new(0., 10, 0., 10)),
+            )
+            .unwrap();
+            other
+        };
+        s.select(id, false);
+        s.select(other, true);
+        let mut h = Harness::default();
+        let p = pos2(185., 150.);
+        h.frame(&mut s, p, None, false);
+        h.frame(&mut s, p, Some(true), false);
+        let q = pos2(205., 150.);
+        let preview = h.frame(&mut s, q, None, false);
+        assert_eq!(preview.bounds(&s).unwrap().rect.min.x, 30.);
+        assert_eq!(preview.bounds(&s).unwrap().rect.max.x, 270.);
+        assert_eq!(prop(&s, other, names::Position).x.offset, 10);
+        h.frame(&mut s, q, Some(false), false);
+        assert_eq!(s.selection, vec![id, other]);
+        assert_eq!(prop(&s, id, names::Position).x.scale, 0.55);
+        assert_eq!(prop(&s, other, names::Position).x.offset, 30);
+        s.undo();
+        assert_eq!(prop(&s, id, names::Position).x.scale, 0.5);
+        assert_eq!(prop(&s, other, names::Position).x.offset, 10);
     }
     #[test]
     fn layout_cache_invalidates_on_edits_and_resize() {
