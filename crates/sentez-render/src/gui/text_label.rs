@@ -2,6 +2,13 @@
 
 use super::*;
 
+pub fn text_style(dm: &DataModel, id: InstanceId) -> (Color32, Align, Align) {
+    (
+        color(dm, id, names::TextColor3, names::TextTransparency),
+        alignment(dm, id, names::TextXAlignment, "TextXAlignment"),
+        alignment(dm, id, names::TextYAlignment, "TextYAlignment"),
+    )
+}
 pub(super) fn text(
     painter: &Painter,
     dm: &DataModel,
@@ -26,16 +33,16 @@ pub(super) fn text(
         .property(id, names::TextWrapped)
         .and_then(|v| v.as_bool())
         .unwrap_or_default();
-    let tint = color(dm, id, names::TextColor3, names::TextTransparency);
+    let (tint, horizontal, vertical) = text_style(dm, id);
     let wrap = if wrapped {
         bounds.width()
     } else {
         f32::INFINITY
     };
     let mut job = LayoutJob::simple(value.to_owned(), FontId::proportional(size), tint, wrap);
-    job.halign = alignment(dm, id, names::TextXAlignment, "TextXAlignment");
+    job.halign = horizontal;
     let x = along(job.halign, bounds.left(), bounds.right());
-    let vertical = alignment(dm, id, names::TextYAlignment, "TextYAlignment");
+
     let galley = painter.ctx().fonts(|f| f.layout_job(job));
     let height = galley.size().y;
     let y = along(vertical, bounds.top(), bounds.bottom() - height);

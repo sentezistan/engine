@@ -60,7 +60,21 @@ impl Inline {
         {
             widget = widget.font(egui::FontId::proportional(size as f32));
         }
-        let response = ui.put(bounds, widget.id(id).desired_width(bounds.width()));
+        let (tint, horizontal, vertical) = sentez_render::gui::text_style(&s.dm.borrow(), self.id);
+        let widget = widget
+            .frame(false)
+            .margin(egui::Vec2::ZERO)
+            .min_size(bounds.size())
+            .text_color(tint)
+            .horizontal_align(horizontal)
+            .vertical_align(vertical)
+            .desired_rows(1);
+        let response = ui
+            .scope(|ui| {
+                ui.set_clip_rect(ui.clip_rect().intersect(bounds));
+                ui.put(bounds, widget.id(id).desired_width(bounds.width()))
+            })
+            .inner;
         if self.fresh {
             self.fresh = false;
             response.request_focus();
@@ -107,5 +121,83 @@ impl super::Editor {
                 edit.finish(s, save);
             }
         }
+    }
+}
+
+impl Inline {
+    pub(super) fn start_play(s: &EditorSession, id: InstanceId) -> Option<Self> {
+        let mut field = Self::start(s, id, false)?;
+        let dm = s.dm.borrow();
+        if dm.property(id, names::TextEditable) == Some(Variant::Bool(false)) {
+            return None;
+        }
+        if dm.property(id, names::ClearTextOnFocus) == Some(Variant::Bool(true)) {
+            field.text.clear();
+        }
+        Some(field)
+    }
+}
+impl super::Editor {
+    pub(in super::super) fn play_text(
+        &mut self,
+        ui: &mut Ui,
+        resp: &egui::Response,
+        s: &EditorSession,
+        items: &[super::Element],
+        painter: &egui::Painter,
+    ) -> bool {
+        let rect = resp.rect;
+        let Some(play) = s.play.as_ref() else {
+            return false;
+        };
+        let rt = &play.runtime;
+        let clicked = resp
+            .clicked()
+            .then_some(resp.interact_pointer_pos())
+            .flatten()
+            .and_then(|p| {
+                let v = p - rect.min;
+                super::gui::hit(items, super::Vector2::new(v.x, v.y))
+            });
+        if let Some(id) = clicked {
+            if self.play_text.as_ref().is_none_or(|e| e.id != id) {
+                if let Some(previous) = self.play_text.take() {
+                    rt.text_box_focus(previous.id, false, false);
+                }
+                self.play_text = Inline::start_play(s, id);
+                if self.play_text.is_some() {
+                    rt.text_box_focus(id, true, false);
+                }
+            }
+        }
+        let current = self.play_text.as_ref().map(|e| e.id);
+        sentez_render::gui::paint_editable(painter, rect, &s.dm.borrow(), items, current);
+        let Some(edit) = &mut self.play_text else {
+            return false;
+        };
+        let bounds = items.iter().find(|e| e.id == edit.id).map(|e| {
+            screen(e.rect, rect.min)
+                .intersect(screen(e.clip, rect.min))
+                .intersect(rect)
+        });
+        let mut done = true;
+        if let Some(bounds) = bounds.filter(|r| r.is_positive()) {
+            let result = edit.show(ui, s, bounds);
+            if edit.text != edit.original {
+                let _ = s.dm.borrow_mut().set_property(
+                    edit.id,
+                    names::Text,
+                    Variant::String(edit.text.clone()),
+                );
+                edit.original.clone_from(&edit.text);
+            }
+            done = result.is_some() || !ui.input(|i| i.focused);
+        }
+        if done {
+            let enter = !edit.multiline && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            rt.text_box_focus(edit.id, false, enter);
+            self.play_text = None;
+        }
+        true
     }
 }

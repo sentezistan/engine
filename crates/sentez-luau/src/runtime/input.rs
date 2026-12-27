@@ -48,6 +48,34 @@ impl LuauRuntime {
         }
     }
 
+    pub fn text_box_focus(&self, id: InstanceId, focused: bool, enter: bool) {
+        use sentez_types::names;
+        let event = if focused {
+            names::Focused
+        } else {
+            names::FocusLost
+        };
+        let result = self.entered_result(|| {
+            let value = if focused {
+                crate::instance::instance_to_lua(&self.lua, &self.shared, id)?
+            } else {
+                Value::Nil
+            };
+            self.lua
+                .set_named_registry_value(names::TextBoxFocused, value)?;
+            let args = if focused {
+                MultiValue::new()
+            } else {
+                [Value::Boolean(enter), Value::Nil].into_iter().collect()
+            };
+            signals::fire(&self.lua, &self.shared, id, event, args);
+            Ok(())
+        });
+        if let Err(e) = result {
+            self.shared.report_bridge(Bridge::Input, event, &e);
+        }
+    }
+
     pub fn button_click(
         &self,
         id: InstanceId,

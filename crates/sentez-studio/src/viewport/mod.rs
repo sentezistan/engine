@@ -92,7 +92,7 @@ impl Viewport {
             )
         });
         let motion = self.controls.pointer(ui, &resp, s, client.is_some());
-        let screen = client.filter(|p| !p.paused).map(|play| {
+        let mut screen = client.filter(|p| !p.paused).map(|play| {
             sentez_runtime::play::input::update_with_tool(
                 ui,
                 &resp,
@@ -194,8 +194,8 @@ impl Viewport {
 
         self.marquee.paint(&painter);
         // Edit shows `StarterGui`, a Play client its own `PlayerGui`; a server run has no screen.
-        if let Some(screen) = &screen {
-            sentez_render::gui::paint_elements(&painter, rect, &s.dm.borrow(), &screen.elements);
+        if let Some(screen) = &mut screen {
+            screen.consumed |= self.gui.play_text(ui, &resp, s, &screen.elements, &painter);
         } else if !playing {
             gui.paint(&painter, rect, s);
             self.gui.show_inline(ui, s, rect, &gui);

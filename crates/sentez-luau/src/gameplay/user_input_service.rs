@@ -215,7 +215,9 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
     )?;
     uis.set(
         "GetFocusedTextBox",
-        lua.create_function(|_, ()| Ok(Value::Nil))?,
+        lua.create_function(|lua, ()| {
+            lua.named_registry_value::<Value>(sentez_types::names::TextBoxFocused)
+        })?,
     )?;
     let priority = e
         .get::<Table>("config")?

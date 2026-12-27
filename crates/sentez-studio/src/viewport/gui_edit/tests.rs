@@ -361,3 +361,18 @@ fn group_resize_scales_anchors_from_the_fixed_corner() {
     s.undo();
     assert_eq!(prop(&s, other, names::Size), UDim2::new(0., 50, 0., 60));
 }
+
+#[test]
+fn play_text_respects_editability_and_clear_on_focus() {
+    let (s, _) = fixture();
+    let id = s.dm.borrow_mut().create(names::TextBox).unwrap();
+    assert!(inline::Inline::start_play(&s, id).unwrap().text.is_empty());
+    s.dm.borrow_mut()
+        .set_property(id, names::ClearTextOnFocus, Variant::Bool(false))
+        .unwrap();
+    assert_eq!(inline::Inline::start_play(&s, id).unwrap().text, "TextBox");
+    s.dm.borrow_mut()
+        .set_property(id, names::TextEditable, Variant::Bool(false))
+        .unwrap();
+    assert!(inline::Inline::start_play(&s, id).is_none());
+}

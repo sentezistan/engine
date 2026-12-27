@@ -187,3 +187,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Recommended için yerel ekleme kuralları ve referans testlerinde belirtilen sınıflar filtreleniyor. Studio XML kapsamı birebir değil.
 - ScreenGui üst boşluğu konum hesabında korunurken taşan çocuklar viewport sınırına kadar çiziliyor. Üst şeride hit testi eklendi.
   Ekran kenarı ve merkezine yakalama, sürüklemede dört cetvel ve konum etiketi eklendi. Alt araç çubuğu varsayılan olarak gizli.
+- Edit metni nesnenin rengini ve iki hizalamasını kullanıyor. Varsayılan giriş çerçevesi kaldırıldı.
+  Play TextBox metin girişi, ClearTextOnFocus, TextEditable, Focused, FocusLost ve GetFocusedTextBox desteği eklendi. Windows denenmedi.

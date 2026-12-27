@@ -77,3 +77,27 @@ fn studio_host_is_independent_of_run_mode() {
         runtime.run_source(&format!("local r=game:GetService('RunService') assert(r:IsStudio()=={studio}) assert(r:IsRunMode()=={run}) assert(r:IsEdit()=={edit}) assert(r:IsRunning()~={edit})"),"mode",None).unwrap();
     }
 }
+
+#[test]
+fn play_focus_tracks_the_runtime_textbox() {
+    let (rt, _) = rt();
+    let id = rt
+        .data_model()
+        .borrow_mut()
+        .create(sentez_types::names::TextBox)
+        .unwrap();
+    rt.text_box_focus(id, true, false);
+    rt.run_source(
+        "assert(game:GetService('UserInputService'):GetFocusedTextBox().ClassName == 'TextBox')",
+        "focus",
+        None,
+    )
+    .unwrap();
+    rt.text_box_focus(id, false, true);
+    rt.run_source(
+        "assert(game:GetService('UserInputService'):GetFocusedTextBox() == nil)",
+        "blur",
+        None,
+    )
+    .unwrap();
+}

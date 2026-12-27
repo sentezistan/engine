@@ -18,6 +18,7 @@ pub(super) struct Editor {
     cache: cache::LayoutCache,
     group: Option<group::Group>,
     inline: Option<inline::Inline>,
+    play_text: Option<inline::Inline>,
 }
 mod anchor;
 mod reorder;
@@ -212,6 +213,7 @@ impl Editor {
             self.group = None;
             return out;
         }
+        self.play_text = None;
         let rect = resp.rect;
         let size = Vector2::new(rect.width(), rect.height());
         out.elements = self.cache.layout(s, size);
