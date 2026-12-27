@@ -249,7 +249,7 @@ impl StudioApp {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::F9)) {
                 self.viewport.graph.show ^= true;
             }
-            triggered.extend(handle_shortcuts(ctx, &actions, &self.bindings.keys));
+            triggered.extend(handle_shortcuts(ctx, &actions, &self.bindings.compiled));
         }
         let state = |id: &str| actions.state(id);
         let t = config::theme();

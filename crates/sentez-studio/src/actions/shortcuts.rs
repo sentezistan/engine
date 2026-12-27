@@ -43,28 +43,55 @@ fn drives_character(shortcut: &KeyboardShortcut) -> bool {
         && sentez_dom::character::MOVEMENT_KEYS.contains(&key)
 }
 
+pub struct Binding {
+    shortcut: KeyboardShortcut,
+    action: String,
+    movement: bool,
+}
+pub(crate) fn compile(keys: &crate::shortcuts::Keys) -> Vec<Binding> {
+    let mut bindings: Vec<_> = keys
+        .iter()
+        .filter_map(|(action, key)| {
+            let shortcut = parse_shortcut(key)?;
+            Some(Binding {
+                movement: drives_character(&shortcut),
+                shortcut,
+                action: action.clone(),
+            })
+        })
+        .collect();
+    bindings.sort_by_key(|entry| std::cmp::Reverse(modifier_count(&entry.shortcut.modifiers)));
+    bindings
+}
+
+#[test]
+fn compiled_shortcuts_skip_empty_and_prefer_specific_chords() {
+    let keys = crate::shortcuts::Keys::from([
+        ("a".into(), "Ctrl+S".into()),
+        ("b".into(), "Ctrl+Shift+S".into()),
+        ("c".into(), String::new()),
+    ]);
+    let result = compile(&keys);
+    assert_eq!(result.len(), 2);
+    assert_eq!(result[0].action, "b");
+}
 /// First action whose shortcut was pressed this frame; most specific shortcuts win.
 pub fn handle_shortcuts(
     ctx: &egui::Context,
     actions: &ActionContext,
-    bindings: &crate::shortcuts::Keys,
+    bindings: &[Binding],
 ) -> Option<String> {
     if ctx.wants_keyboard_input() {
         return None;
     }
-    let mut candidates: Vec<_> = bindings
+    bindings
         .iter()
-        .filter_map(|(id, k)| {
-            let sc = parse_shortcut(k)?;
-            let usable = actions.state(id).enabled && !(actions.playing && drives_character(&sc));
-            usable.then_some((sc, id.as_str()))
+        .find(|entry| {
+            !(actions.playing && entry.movement)
+                && actions.state(&entry.action).enabled
+                && ctx.input_mut(|i| i.consume_shortcut(&entry.shortcut))
         })
-        .collect();
-    candidates.sort_by_key(|(s, _)| std::cmp::Reverse(modifier_count(&s.modifiers)));
-    candidates
-        .into_iter()
-        .find(|(s, _)| ctx.input_mut(|i| i.consume_shortcut(s)))
-        .map(|(_, a)| a.to_owned())
+        .map(|entry| entry.action.clone())
 }
 
 #[cfg(test)]

@@ -125,3 +125,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Tekrarlı açma testi eklendi. Standart ribbon ölçüleri ve Explorer girintisi eşleşti, gerçek odak geçişi denenmedi.
 - Menü ve Properties için kısayol etiketi okuma tek yerde toplandı. Bağlanmamış ve eksik eylem ayrımı test edildi.
   Yön küpü ayrıldıktan sonra crates içindeki 545 Rust dosyasının en uzunu 499 satırdı.
+- Kısayollar yükleme ve ayar kaydında ayrıştırılıp sıralanıyor. Etiketler aynı tabloyu paylaşıyor.
+  Boş atama ve değiştirici önceliği için test eklendi. Performans ölçümü yapılmadı.

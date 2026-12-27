@@ -1,8 +1,10 @@
+use crate::actions::shortcuts::{compile, Binding};
 use crate::{actions::shortcuts::parse_shortcut, config, settings::RenderSettings};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 pub type Keys = BTreeMap<String, String>;
 pub(crate) fn label(ctx: &egui::Context, action: &str) -> Option<String> {
-    ctx.data(|d| d.get_temp::<Keys>(egui::Id::new("shortcut_labels")))
+    ctx.data(|d| d.get_temp::<Arc<Keys>>(egui::Id::new("shortcut_labels")))
         .and_then(|keys| keys.get(action).cloned())
 }
 #[test]
@@ -11,7 +13,7 @@ fn unbound_shortcut_is_distinct_from_missing() {
     ctx.data_mut(|d| {
         d.insert_temp(
             egui::Id::new("shortcut_labels"),
-            Keys::from([("search".into(), String::new())]),
+            Arc::new(Keys::from([("search".into(), String::new())])),
         )
     });
     assert_eq!(label(&ctx, "search"), Some(String::new()));
@@ -54,7 +56,8 @@ fn validate(keys: &Keys) -> Result<(), String> {
     Ok(())
 }
 pub struct Editor {
-    pub keys: Keys,
+    pub keys: Arc<Keys>,
+    pub compiled: Vec<Binding>,
     draft: Option<Keys>,
     search: String,
     error: String,
@@ -78,7 +81,8 @@ impl Editor {
             }
         }
         Self {
-            keys,
+            compiled: compile(&keys),
+            keys: Arc::new(keys),
             draft: None,
             search: String::new(),
             error: String::new(),
@@ -91,7 +95,7 @@ impl Editor {
         self.draft = None;
     }
     pub fn open(&mut self) {
-        self.draft = Some(self.keys.clone());
+        self.draft = Some((*self.keys).clone());
         self.error.clear()
     }
     pub fn show(&mut self, ctx: &egui::Context) {
@@ -155,7 +159,8 @@ impl Editor {
                 {
                     match validate(draft).and_then(|()| save(draft).map_err(|e| e.to_string())) {
                         Ok(()) => {
-                            self.keys = draft.clone();
+                            self.compiled = compile(draft);
+                            self.keys = Arc::new(draft.clone());
                             close = true
                         }
                         Err(e) => self.error = e,
