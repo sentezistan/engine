@@ -69,10 +69,15 @@ impl Scene {
 }
 
 fn draw_part(dm: &DataModel, id: InstanceId) -> Option<DrawPart> {
-    let transparency = dm
-        .property(id, sentez_types::names::Transparency)
-        .and_then(|v| v.as_f64())
-        .unwrap_or(0.0) as f32;
+    let number = |name| {
+        dm.property(id, name)
+            .and_then(|v| v.as_f64())
+            .unwrap_or_default() as f32
+    };
+    // The camera fades parts locally, on top of their own transparency.
+    let transparency = 1.0
+        - (1.0 - number(sentez_types::names::Transparency))
+            * (1.0 - number(sentez_types::names::LocalTransparencyModifier).clamp(0.0, 1.0));
     if transparency >= 1.0 {
         return None;
     }
@@ -279,6 +284,30 @@ mod tests {
         assert_eq!(fresh.proxies.len(), cached.proxies.len());
         assert_eq!(fresh.surfaces, cached.surfaces);
         extractor.recomputed().is_some()
+    }
+
+    #[test]
+    fn a_part_the_camera_hides_is_not_drawn() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let ws = dm.find_service(sentez_types::names::Workspace).unwrap();
+        let part = dm.create("Part").unwrap();
+        dm.set_parent(part, Some(ws)).unwrap();
+        let mut extractor = Extractor::default();
+        for (own, local, drawn) in [
+            (0.0, 0.0, Some(0.0)),
+            (0.5, 0.5, Some(0.75)),
+            (0.0, 1.0, None),
+        ] {
+            for (name, value) in [
+                (sentez_types::names::Transparency, own),
+                (sentez_types::names::LocalTransparencyModifier, local),
+            ] {
+                dm.set_property(part, name, Variant::Float(value)).unwrap();
+            }
+            same(&mut extractor, &dm);
+            let seen = extract(&dm).parts.first().map(|p| p.transparency);
+            assert_eq!(seen, drawn, "{own} {local}");
+        }
     }
 
     #[test]
