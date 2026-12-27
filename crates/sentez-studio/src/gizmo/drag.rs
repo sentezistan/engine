@@ -82,7 +82,8 @@ impl Drag {
             Tool::Move | Tool::Scale => axis_param(ray.origin, ray.dir, frame.origin, dir)?,
             _ => 0.0,
         };
-        let facing = if dir.dot(view.camera.forward()) < 0.0 {
+        // Which side of the ring the eye is on; the camera's forward differs off centre.
+        let facing = if dir.dot(frame.origin - view.camera.eye) < 0.0 {
             -1.0
         } else {
             1.0
@@ -422,5 +423,35 @@ mod tests {
         assert!(d.grab.y.abs() < 1e-4 && (d.grab.length() - 1.0).abs() < 1e-4);
         let turned = out[0].rotation * Vec3::X;
         assert!(turned.x.abs() < 1e-4 && (turned.z.abs() - 1.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_ring_left_or_right_of_centre_turns_with_the_pointer() {
+        let cam = camera();
+        let v = view(&cam);
+        // Looking along -Z, an X ring is seen from opposite sides at the two screen edges.
+        for x in [-12.0, 12.0] {
+            let origin = Vec3::new(x, 0.0, 0.0);
+            let mut part = start();
+            part.xf.position = origin;
+            let on_ring = |degrees: f32| {
+                let turn = Mat3::from_rotation_x(degrees.to_radians());
+                v.project(origin + turn * (Vec3::Y * 5.0)).unwrap()
+            };
+            let mut d = Drag::begin(
+                handle(Tool::Rotate, 0, 1.0),
+                Pivot::World,
+                vec![part],
+                &v,
+                on_ring(0.0),
+            )
+            .unwrap();
+            let out = d.update(&v, on_ring(45.0), Modifiers::default(), &no_snap());
+            let turned = out[0].rotation * Vec3::Y;
+            assert!(
+                turned.z > 0.0,
+                "x = {x}: turned against the pointer, {turned:?}"
+            );
+        }
     }
 }
