@@ -4,6 +4,7 @@ use super::{
     Pos2, Rect, Stroke, Tool, Variant, Vec2, Vector2,
 };
 
+const CENTER: f32 = 1. / 2.;
 fn current(s: &EditorSession, e: &Element) -> Vector2 {
     match s.dm.borrow().property(e.id, names::AnchorPoint) {
         Some(Variant::Vector2(v)) => v,
@@ -41,8 +42,8 @@ impl Overlay {
             return;
         }
         let a = self.anchor.unwrap_or_else(|| current(s, e));
-        let standard = |v: f32| [0., 0.5, 1.].contains(&v);
-        if !self.anchor_hot && standard(a.x) && standard(a.y) && (a.x != 0.5 || a.y != 0.5) {
+        let standard = |v: f32| [0., CENTER, 1.].contains(&v);
+        if !self.anchor_hot && standard(a.x) && standard(a.y) && (a.x != CENTER || a.y != CENTER) {
             return;
         }
         let m = viewport_metrics();
@@ -67,7 +68,7 @@ impl Drag {
         let value = |delta: f32, size: f32| {
             let v = delta / size.max(m.gui_min_size);
             if !shift {
-                if let Some(snap) = [0., 0.5, 1.]
+                if let Some(snap) = [0., CENTER, 1.]
                     .into_iter()
                     .find(|&x| (x - v).abs() <= m.gui_anchor_snap)
                 {

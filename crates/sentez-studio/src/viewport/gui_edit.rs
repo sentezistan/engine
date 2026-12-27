@@ -14,6 +14,7 @@ pub(super) struct Editor {
 }
 mod anchor;
 mod reorder;
+mod snap;
 mod transform;
 use reorder::{layout, Layout, Reorder};
 use transform::parent_size;
@@ -26,12 +27,14 @@ struct Drag {
     origin: Pos2,
     edge: Vec2,
     anchor_origin: Option<Pos2>,
+    targets: Option<snap::Targets>,
 }
 #[derive(Default)]
 pub(super) struct Overlay {
     elements: Vec<Element>,
     hot: Option<Vec2>,
     anchor_hot: bool,
+    guides: Vec<[Pos2; 2]>,
     anchor: Option<Vector2>,
     insert: Option<[Pos2; 2]>,
     pub consumed: bool,
@@ -111,6 +114,7 @@ impl Drag {
             origin,
             edge,
             anchor_origin: None,
+            targets: None,
         })
     }
     fn commit(&self, s: &mut EditorSession, next: Placement) {
@@ -145,6 +149,9 @@ impl Overlay {
             let clipped = painter.with_clip_rect(screen(e.clip, rect.min));
             clipped.rect_stroke(screen(e.rect, rect.min), 0., stroke);
             let m = viewport_metrics();
+            for line in &self.guides {
+                painter.line_segment(*line, Stroke::new(m.gui_snap_width, rgb(m.gui_snap_color)));
+            }
             if let Some(line) = self.insert {
                 painter.line_segment(
                     line.map(|p| rect.min + p.to_vec2()),
@@ -164,7 +171,7 @@ impl Overlay {
                 let r = Rect::from_center_size(p, Vec2::splat(m.gui_handle_radius * 2.));
                 painter.rect_filled(r, m.gui_handle_round, rgb(fill));
                 painter.rect_stroke(
-                    r.expand(m.gui_handle_stroke * 0.5),
+                    r.expand(m.gui_handle_stroke / 2.),
                     m.gui_handle_round,
                     Stroke::new(m.gui_handle_stroke, rgb(border)),
                 );
@@ -302,7 +309,13 @@ impl Editor {
                                 &out.elements,
                             );
                         }
-                        _ => self.drag = Drag::begin(s, e, p, edge),
+                        _ => {
+                            let targets = snap::Targets::collect(s, &e, &out.elements, rect.min);
+                            self.drag = Drag::begin(s, e, p, edge).map(|mut d| {
+                                d.targets = Some(targets);
+                                d
+                            });
+                        }
                     }
                     out.consumed = true;
                 }
@@ -326,7 +339,14 @@ impl Editor {
                 return out;
             }
             out.hot = Some(d.edge);
-            let next = d.placement(p, ctx.input(|i| i.modifiers));
+            let mods = ctx.input(|i| i.modifiers);
+            let aligned = match &d.targets {
+                Some(targets) if p != d.origin => {
+                    d.origin + targets.align(p - d.origin, d.edge, mods, &mut out.guides)
+                }
+                _ => p,
+            };
+            let next = d.placement(aligned, mods);
             out.elements = gui::layout_preview(&s.dm.borrow(), &roots, size, Some(next));
             if released {
                 d.commit(s, next);
@@ -484,6 +504,7 @@ mod tests {
             origin: Pos2::ZERO,
             edge: egui::vec2(1., 1.),
             anchor_origin: None,
+            targets: None,
         };
         let result = drag.placement(pos2(50., 0.), egui::Modifiers::SHIFT);
         assert_eq!(result.size, UDim2::new(0.375, 0, 0., 90));

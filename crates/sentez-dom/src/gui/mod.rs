@@ -23,7 +23,7 @@ pub use gui_object::{hit, Placement};
 mod scrolling_frame;
 pub use scrolling_frame::{scroll, Scroll};
 mod ui_padding;
-use ui_padding::*;
+pub use ui_padding::padded;
 mod ui_corner;
 use ui_corner::*;
 mod publish;

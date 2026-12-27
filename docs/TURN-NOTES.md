@@ -159,3 +159,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Animasyon özellikleri ve kemik pozları ayrıldı. Yön küpü yedek çizimi ayrı modüle alındı, CODE-MAP güncellendi.
 - Tek GUI seçimi için AnchorPoint tutamacı, Shift ile yakalamayı kapatma ve Position telafisi eklendi.
   Sabit ekran sınırları ve tek undo için test eklendi. Döndürülmüş nesneler ve UIScale ayrıca ele alınmalı.
+- Frame hareketinde ve boyutlandırmada ebeveyn ve kardeşlerin kenar ve merkezlerine yakalama eklendi.
+  Hedefler sürükleme başında toplanıyor. Shift yakalamayı, Ctrl simetrik boyutlandırmada kenar yakalamasını kapatıyor.

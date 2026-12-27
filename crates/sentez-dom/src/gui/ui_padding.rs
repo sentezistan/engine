@@ -3,7 +3,7 @@
 use super::*;
 
 /// The frame children are laid out in once the parent's `UIPadding` is taken off.
-pub(super) fn padded(dm: &DataModel, parent: InstanceId, frame: Rect) -> Rect {
+pub fn padded(dm: &DataModel, parent: InstanceId, frame: Rect) -> Rect {
     let Some(pad) = dm.find_first_child_of_class(parent, names::UIPadding) else {
         return frame;
     };
