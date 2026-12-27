@@ -242,3 +242,8 @@ Her düzeltmeden önce hatayı gösteren test yazıldı ve kırmızı görüldü
 
 ### Release workflow (ee06c66, koşu 14)
 Windows, Linux ve publish işleri başarılı; `build (macos-latest, macos-arm64)` 15 dakika bekleyip hiç adım çalıştırmadan iptal edildi. Annotation: "The job was not acquired by Runner of type hosted even after multiple attempts" ve macOS arm64 kapasite notu. Koşu 9, 10, 12, 13'te de macOS işi aynı şekilde adımsız iptal. Derleme hatası yok; `build-14` yalnız Windows ve Linux dosyalarıyla yayımlanmış. Sebebin yalnız GitHub kapasitesi mi yoksa hesap ayarı mı olduğu doğrulanmadı. Workflow değiştirilmedi.
+
+### Doğrulama
+- Linux'ta `cargo test --workspace`: 860 geçti, 0 başarısız, 8 atlandı. fmt, clippy `-D warnings`, `check-names.sh`, `test-audit.py` temiz; audit 399 (artmadı).
+- GitHub Actions koşu 52110334058 (453a256, son kod commit'i): audit ve Windows `check` yeşil.
+- Hiçbir pencere açılmadı: TextBox, gizmo ve hareket davranışı Windows'ta elle ve görsel olarak denenmedi.
