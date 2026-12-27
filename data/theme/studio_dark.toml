@@ -2,6 +2,7 @@
 [colors]
 bg = [25, 26, 31]
 panel = [25, 26, 31]
+slider_bg = [40, 41, 49]
 panel_alt = [44, 45, 51]
 panel_dark = [32, 34, 39]
 faint = [30, 31, 37]
@@ -75,6 +76,9 @@ output_font_size = 13.0
 category_height = 25.0
 property_indent = 25.0
 command_height = 36.0
+slider_handle = [9.0, 14.0]
+slider_gap = 2.0
+slider_arrows = ["chevron-up", "chevron-down"]
 number_field = 65.0
 ribbon_dropdown_width = 54.0
 dropdown_shift = 8.0

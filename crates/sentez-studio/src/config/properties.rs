@@ -10,6 +10,14 @@ pub struct SliderSpec {
     pub step: f64,
 }
 
+impl SliderSpec {
+    pub fn snap(&self, value: f64, offset: f64) -> f64 {
+        let tick = ((value - self.min) / self.step).round() + offset;
+        let raw = self.min + tick * self.step;
+        ((raw * 1e6).round() / 1e6).clamp(self.min, self.max)
+    }
+}
+
 fn default_step() -> f64 {
     crate::config::panel_metrics().slider_step
 }

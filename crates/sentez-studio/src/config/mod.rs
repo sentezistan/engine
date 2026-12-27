@@ -49,7 +49,7 @@ pub use layout::{layout, recovery_labels, status_bar_shown, PanelSpec};
 pub use measurement::measurement;
 pub use menus::{menus, MenuItem};
 pub use panel_metrics::panel_metrics;
-pub use properties::properties_layout;
+pub use properties::{properties_layout, SliderSpec};
 pub use property_editors::property_editors;
 pub use ribbon::ribbon;
 pub use script_editor::{script_editor, Rgb};

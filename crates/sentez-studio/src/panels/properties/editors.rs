@@ -147,10 +147,7 @@ pub fn value(
     }
     if let Some(spec) = config::properties_layout().slider(&row.name) {
         if let Some(current) = row.first().as_f64() {
-            return number_slider(
-                ui, id, rect, current, spec.min, spec.max, spec.step, mixed, enabled,
-            )
-            .map(|value| {
+            return number_slider(ui, id, rect, current, spec, mixed, enabled).map(|value| {
                 if matches!(row.first(), Variant::Int(_)) {
                     Edit::Whole(Variant::Int(value.round() as i64))
                 } else {

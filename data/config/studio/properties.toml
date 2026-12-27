@@ -26,7 +26,7 @@ Size = "Transform"
 property = "Transparency"
 min = 0.0
 max = 1.0
-step = 0.01
+step = 0.05
 [[slider]]
 property = "Reflectance"
 min = 0.0

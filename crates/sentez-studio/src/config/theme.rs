@@ -4,6 +4,7 @@ use serde::Deserialize;
 pub struct Colors {
     pub bg: crate::config::Rgb,
     pub panel: crate::config::Rgb,
+    pub slider_bg: crate::config::Rgb,
     pub panel_alt: crate::config::Rgb,
     pub panel_dark: crate::config::Rgb,
     pub faint: crate::config::Rgb,
@@ -79,6 +80,9 @@ pub struct Metrics {
     pub category_height: f32,
     pub property_indent: f32,
     pub command_height: f32,
+    pub slider_handle: [f32; 2],
+    pub slider_gap: f32,
+    pub slider_arrows: [String; 2],
     pub number_field: f32,
     pub ribbon_dropdown_width: f32,
     pub dropdown_shift: f32,
