@@ -47,6 +47,23 @@ fn run(src: &str) -> Vec<String> {
 }
 
 #[test]
+fn run_service_reports_initial_physics_and_test_state() {
+    let (runtime, _) = rt();
+    runtime
+        .run_source(
+            r#"
+        local service = game:GetService("RunService")
+        assert(service:GetPhysicsStepId() == 0)
+        assert(service:IsTeamTest() == false)
+        assert(service:IsResimulating() == false)
+    "#,
+            "physics_state",
+            None,
+        )
+        .unwrap();
+}
+
+#[test]
 fn studio_host_is_independent_of_run_mode() {
     let (runtime, _) = rt();
     for (mode, studio, run, edit) in [

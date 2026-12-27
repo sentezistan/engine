@@ -173,3 +173,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Grup boyutlandırmada sabit köşe, iki farklı birim ve tek undo için ek regresyon testi yazıldı.
 - GUI için kalan referans farkları ve uygulanacak sıra docs/PARITY.md içine yazıldı.
   Windows kontrol listesi aynı belgede. Yerel derleme, test ve pencere denemesi yapılmadı.
+- RunService taraf ayrımında yanlışlıkla kaldırılan step_id ve always_false geri getirildi.
+  GetPhysicsStepId, IsTeamTest ve IsResimulating çağrılarına regresyon testi eklendi.

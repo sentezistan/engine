@@ -43,6 +43,14 @@ fn server(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 fn client(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     ret(lua, client_side(this))
 }
+fn step_id(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
+    ret(lua, this.shared.physics.borrow().steps_taken() as i64)
+}
+
+fn always_false(lua: &Lua, _: &InstanceRef, _: MultiValue) -> R {
+    ret(lua, false)
+}
+
 pub fn register(r: &mut Registry) {
     render_step::register(r);
     r.method(sentez_types::names::RunService, "IsRunning", is_running);
