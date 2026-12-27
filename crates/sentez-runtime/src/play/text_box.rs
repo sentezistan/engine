@@ -96,6 +96,19 @@ struct Active {
     written: String,
 }
 
+impl Active {
+    /// Takes over `Text` a script rewrote, so the next keystroke builds on it.
+    fn follow(&mut self, dm: &DataModel) {
+        let Some(Variant::String(text)) = dm.property(self.field.id, names::Text) else {
+            return;
+        };
+        if text != self.written {
+            self.field.text.clone_from(&text);
+            self.written = text;
+        }
+    }
+}
+
 /// The field a click opens; `None` for anything but an editable `TextBox`.
 fn open(dm: &DataModel, id: InstanceId) -> Option<Active> {
     if !dm.is_a(id, names::TextBox)
@@ -166,6 +179,7 @@ impl TextBoxInput {
             return false;
         };
         let id = active.field.id;
+        active.follow(&rt.data_model().borrow());
         let bounds = items.iter().find(|e| e.id == id).map(|e| {
             screen(e.rect, rect.min)
                 .intersect(screen(e.clip, rect.min))

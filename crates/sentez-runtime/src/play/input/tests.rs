@@ -1,4 +1,5 @@
 use super::*;
+use crate::play::text_box::TextBoxInput;
 use crate::Game;
 use egui::{pos2, Context, RawInput};
 fn game() -> Game {
@@ -353,4 +354,69 @@ fn typing_holds_keys_back_without_releasing_window_focus() {
         .filter(|l| l.starts_with("window"))
         .collect();
     assert_eq!(ours, ["window lost", "window back"]);
+}
+
+#[test]
+fn typing_continues_from_text_a_script_rewrote() {
+    let ctx = Context::default();
+    let g = game();
+    script(
+        &g,
+        r#"b.Visible = false
+        local box = Instance.new("TextBox")
+        box.Name = "Digits"
+        box.Size = b.Size
+        box.Position = b.Position
+        box.Parent = b.Parent
+        box:GetPropertyChangedSignal("Text"):Connect(function()
+            if box.Text == "a" then box.Text = "x" end
+        end)
+        box.FocusLost:Connect(function() print("[" .. box.Text .. "]") end)"#,
+    );
+    let mut field = TextBoxInput::default();
+    let mut step = |events: Vec<Event>| {
+        let raw = RawInput {
+            focused: true,
+            events,
+            ..Default::default()
+        };
+        let _ = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::none())
+                .show(ctx, |ui| {
+                    let (resp, painter) =
+                        ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+                    let screen = update(ui, &resp, &g.runtime, egui::Vec2::ZERO);
+                    field.show(ui, &resp, &g.runtime, &screen.elements, &painter);
+                });
+        });
+        g.tick(0.016);
+    };
+    let click = |x: f32| {
+        let pos = pos2(x, 20.);
+        [true, false].map(|pressed| {
+            vec![
+                Event::PointerMoved(pos),
+                Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                },
+            ]
+        })
+    };
+    step(Vec::new());
+    for events in click(20.) {
+        step(events);
+    }
+    step(Vec::new());
+    for typed in ["a", "1"] {
+        step(vec![Event::Text(typed.into())]);
+    }
+    for events in click(240.) {
+        step(events);
+    }
+    step(Vec::new());
+    assert!(logs(&g).contains(&"[x1]".to_owned()), "{:?}", logs(&g));
 }
