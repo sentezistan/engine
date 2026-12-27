@@ -1,0 +1,2 @@
+class!(ValueBase: Instance [NotCreatable] {
+})

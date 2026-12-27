@@ -1,0 +1,32 @@
+class!(TextButton: GuiButton [] {
+    default Active = d::boolean(true);
+    default Selectable = d::boolean(true);
+    prop ContentText: Primitive string in "Text" [ReadOnly NotReplicated] (None None) [];
+    prop Font: Enum Font in "Text" [Hidden NotReplicated] (None None) [load];
+    prop FontFace: DataType Font in "Text" [] (None None) [save load];
+    prop FontSize: Enum FontSize in "Text" [NotReplicated Deprecated] (None None) [load];
+    prop LineHeight: Primitive float in "Text" [] (None None) [save load] = d::float(1.0);
+    prop LocalizationMatchIdentifier: Primitive string in "Text" [Hidden NotReplicated] (RobloxScriptSecurity RobloxScriptSecurity) [save load];
+    prop LocalizationMatchedSourceText: Primitive string in "Text" [Hidden NotReplicated] (RobloxScriptSecurity RobloxScriptSecurity) [save load];
+    prop LocalizedText: Primitive string in "Data" [Hidden ReadOnly NotReplicated] (None None) [save];
+    prop MaxVisibleGraphemes: Primitive int in "Text" [] (None None) [save load] = d::int(-1);
+    prop OpenTypeFeatures: Primitive string in "Text" [] (None None) [save load];
+    prop OpenTypeFeaturesError: Primitive string in "Text" [ReadOnly NotReplicated] (None None) [save];
+    prop RichText: Primitive bool in "Text" [] (None None) [save load];
+    prop Text: Primitive string in "Text" [] (None None) [save load] = d::string("Button");
+    prop TextBounds: DataType Vector2 in "Text" [ReadOnly NotReplicated] (None None) [];
+    prop TextColor: DataType BrickColor in "Text" [Hidden NotReplicated Deprecated] (None None) [load];
+    prop TextColor3: DataType Color3 in "Text" [] (None None) [save load] = d::color(0.10588236, 0.16470589, 0.20784315);
+    prop TextDirection: Enum TextDirection in "Text" [] (None None) [save load];
+    prop TextFits: Primitive bool in "Text" [ReadOnly NotReplicated] (None None) [];
+    prop TextScaled: Primitive bool in "Text" [] (None None) [save load];
+    prop TextSize: Primitive float in "Text" [] (None None) [save load] = d::float(8.0);
+    prop TextStrokeColor3: DataType Color3 in "Text" [] (None None) [save load];
+    prop TextStrokeTransparency: Primitive float in "Text" [] (None None) [save load] = d::float(1.0);
+    prop TextTransparency: Primitive float in "Text" [] (None None) [save load];
+    prop TextTruncate: Enum TextTruncate in "Text" [] (None None) [save load];
+    prop TextWrap: Primitive bool in "Text" [NotReplicated Deprecated] (None None) [load];
+    prop TextWrapped: Primitive bool in "Text" [] (None None) [save load];
+    prop TextXAlignment: Enum TextXAlignment in "Text" [] (None None) [save load] = d::item("TextXAlignment", 2);
+    prop TextYAlignment: Enum TextYAlignment in "Text" [] (None None) [save load] = d::item("TextYAlignment", 1);
+})

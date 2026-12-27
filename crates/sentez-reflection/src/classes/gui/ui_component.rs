@@ -1,0 +1,2 @@
+class!(UIComponent: UIBase [NotCreatable] {
+})

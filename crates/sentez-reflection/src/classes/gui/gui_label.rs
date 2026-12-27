@@ -1,0 +1,2 @@
+class!(GuiLabel: GuiObject [NotCreatable] {
+})

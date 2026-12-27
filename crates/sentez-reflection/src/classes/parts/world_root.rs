@@ -1,0 +1,37 @@
+class!(WorldRoot: Model [NotCreatable] {
+    prop AutoSimulate: Primitive bool in "Behavior" [Hidden] (RobloxSecurity RobloxSecurity) [save load] = d::boolean(true);
+    prop GravityDirection: DataType Vector3 in "Behavior" [Hidden] (RobloxSecurity RobloxSecurity) [save load] = d::vector3(0.0, -1.0, 0.0);
+    prop SimulationRate: Primitive float in "Behavior" [Hidden] (RobloxSecurity RobloxSecurity) [save load] = d::float(1.0);
+    prop Wind: Primitive float in "AirProperties" [Hidden] (RobloxSecurity RobloxSecurity) [save load];
+    prop WindDirection: DataType Vector3 in "AirProperties" [Hidden] (RobloxSecurity RobloxSecurity) [save load];
+    fn ArePartsTouchingOthers(partList: DataType Instances, overlapIgnored: Primitive float = "0.000199999995") -> Primitive bool [] (None);
+    fn Blockcast(cframe: DataType CFrame, size: DataType Vector3, direction: DataType Vector3, params: DataType RaycastParams = "RaycastParams{IgnoreWater=false, Margin=0, SizeGradient=0, BruteForceAllSlow=false, RespectCanCollide=false, CollisionGroup=Default, FilterDescendantsInstances={}}") -> DataType "RaycastResult?" [] (None);
+    fn BulkMoveTo(partList: DataType Instances, cframeList: Group Array, eventMode: Enum BulkMoveMode = "FireAllEvents") -> Primitive null [] (None);
+    fn CollisionGroupSetCollidable(name1: Primitive string, name2: Primitive string, collidable: Primitive bool) -> Primitive null [] (None);
+    fn CollisionGroupsAreCollidable(name1: Primitive string, name2: Primitive string) -> Primitive bool [] (None);
+    fn FindPartOnRay(ray: DataType Ray, ignoreDescendantsInstance: Class Instance = "nil", terrainCellsAreCubes: Primitive bool = "false", ignoreWater: Primitive bool = "false") -> Group Tuple [Deprecated] (None);
+    fn FindPartOnRayWithIgnoreList(ray: DataType Ray, ignoreDescendantsTable: DataType Instances, terrainCellsAreCubes: Primitive bool = "false", ignoreWater: Primitive bool = "false") -> Group Tuple [Deprecated] (None);
+    fn FindPartOnRayWithWhitelist(ray: DataType Ray, whitelistDescendantsTable: DataType Instances, ignoreWater: Primitive bool = "false") -> Group Tuple [Deprecated] (None);
+    fn FindPartsInRegion3(region: DataType Region3, ignoreDescendantsInstance: Class Instance = "nil", maxParts: Primitive int = "20") -> DataType Instances [Deprecated] (None);
+    fn FindPartsInRegion3WithIgnoreList(region: DataType Region3, ignoreDescendantsTable: DataType Instances, maxParts: Primitive int = "20") -> DataType Instances [Deprecated] (None);
+    fn FindPartsInRegion3WithWhiteList(region: DataType Region3, whitelistDescendantsTable: DataType Instances, maxParts: Primitive int = "20") -> DataType Instances [Deprecated] (None);
+    fn GetAwakeRootParts() -> DataType Instances [CustomLuaState] (RobloxScriptSecurity);
+    fn GetMaxCollisionGroups() -> Primitive int [] (None);
+    fn GetPartBoundsInBox(cframe: DataType CFrame, size: DataType Vector3, overlapParams: DataType OverlapParams = "OverlapParams{MaxParts=0, Tolerance=0, BruteForceAllSlow=false, RespectCanCollide=false, CollisionGroup=Default, FilterDescendantsInstances={}}") -> DataType Instances [CustomLuaState] (None);
+    fn GetPartBoundsInRadius(position: DataType Vector3, radius: Primitive float, overlapParams: DataType OverlapParams = "OverlapParams{MaxParts=0, Tolerance=0, BruteForceAllSlow=false, RespectCanCollide=false, CollisionGroup=Default, FilterDescendantsInstances={}}") -> DataType Instances [CustomLuaState] (None);
+    fn GetPartsInPart(part: Class BasePart, overlapParams: DataType OverlapParams = "OverlapParams{MaxParts=0, Tolerance=0, BruteForceAllSlow=false, RespectCanCollide=false, CollisionGroup=Default, FilterDescendantsInstances={}}") -> DataType Instances [CustomLuaState] (None);
+    fn GetRegisteredCollisionGroups() -> Group Array [] (None);
+    fn IKMoveTo(part: Class BasePart, target: DataType CFrame, translateStiffness: Primitive float = "0.5", rotateStiffness: Primitive float = "0.5", collisionsMode: Enum IKCollisionsMode = "OtherMechanismsAnchored") -> Primitive null [] (PluginSecurity);
+    fn IsCollisionGroupRegistered(name: Primitive string) -> Primitive bool [] (None);
+    fn IsRegion3Empty(region: DataType Region3, ignoreDescendentsInstance: Class Instance = "nil") -> Primitive bool [Deprecated] (None);
+    fn IsRegion3EmptyWithIgnoreList(region: DataType Region3, ignoreDescendentsTable: DataType Instances) -> Primitive bool [Deprecated] (None);
+    fn Raycast(origin: DataType Vector3, direction: DataType Vector3, raycastParams: DataType RaycastParams = "RaycastParams{IgnoreWater=false, Margin=0, SizeGradient=0, BruteForceAllSlow=false, RespectCanCollide=false, CollisionGroup=Default, FilterDescendantsInstances={}}") -> DataType "RaycastResult?" [] (None);
+    fn RegisterCollisionGroup(name: Primitive string) -> Primitive null [] (None);
+    fn RenameCollisionGroup(from: Primitive string, to: Primitive string) -> Primitive null [] (None);
+    fn Shapecast(part: Class BasePart, direction: DataType Vector3, params: DataType RaycastParams = "RaycastParams{IgnoreWater=false, Margin=0, SizeGradient=0, BruteForceAllSlow=false, RespectCanCollide=false, CollisionGroup=Default, FilterDescendantsInstances={}}", cframeOverride: DataType "CoordinateFrame?" = "nil", sizeOverride: DataType "Vector3?" = "nil") -> DataType "RaycastResult?" [] (None);
+    fn Spherecast(position: DataType Vector3, radius: Primitive float, direction: DataType Vector3, params: DataType RaycastParams = "RaycastParams{IgnoreWater=false, Margin=0, SizeGradient=0, BruteForceAllSlow=false, RespectCanCollide=false, CollisionGroup=Default, FilterDescendantsInstances={}}") -> DataType "RaycastResult?" [] (None);
+    fn StepPhysics(dt: Primitive float, parts: DataType Instances = "{}") -> Primitive null [] (PluginSecurity);
+    fn UnregisterCollisionGroup(name: Primitive string) -> Primitive null [] (None);
+    fn findPartOnRay(ray: DataType Ray, ignoreDescendantsInstance: Class Instance = "nil", terrainCellsAreCubes: Primitive bool = "false", ignoreWater: Primitive bool = "false") -> Group Tuple [Deprecated] (None);
+    fn findPartsInRegion3(region: DataType Region3, ignoreDescendantsInstance: Class Instance = "nil", maxParts: Primitive int = "20") -> DataType Instances [Deprecated] (None);
+})

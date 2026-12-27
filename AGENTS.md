@@ -18,7 +18,7 @@ Read this first. It is short on purpose. Architecture: `docs/ARCHITECTURE.md`. P
 ## Layout and naming (new code follows this; update `docs/CODE-MAP.md`)
 * A class with behaviour keeps its own code in a file named after the class (`snake_case`):
   `ScrollingFrame` → `scrolling_frame.rs`. Code shared by several classes lives in the common superclass file, or a file named after its topic (no `common/` folders).
-* Class *definitions* stay in `sentez-reflection/src/classes/<group>/<topic>.rs`.
+* Class *definitions* stay in `sentez-reflection/src/classes/<group>/<class_name>.rs`.
 * Organize files by responsibility. There is no line limit. Keep closely related code together and avoid empty modules, forwarding-only files and duplicated logic.
 * `data/config/studio/` (editor), `data/config/engine/` (simulation, rendering), `data/config/player/` (player-facing).
   `audit_*.toml` stay in `data/config/`.
@@ -68,7 +68,7 @@ SENTEZ_SHOTS_DIR=shots cargo test -p sentez-render --features gpu --test gpu_ren
 | Change render quality levels / atmosphere | `data/config/engine/render_quality.toml`; shaders in `sentez-render/src/gpu/shaders/` |
 | Tune physics, material density/friction, joint class mapping | `data/config/engine/physics.toml`; engine in `crates/sentez-physics/` (world, joints, queries, groups) |
 | Add a physics-facing Luau member | `sentez-luau/src/api/world_root.rs`, `physics_service.rs`, `workspace.rs` or `base_part.rs` |
-| Fix a default / add a class or property | `crates/sentez-reflection/src/classes/parts.rs` and the other group files or folders, `docs/SCHEMA.md` |
+| Fix a default / add a class or property | `crates/sentez-reflection/src/classes/mod.rs` and the matching per-class file, `docs/SCHEMA.md` |
 | Add a shared control                  | `sentez-studio/src/ui/widgets/` (never hand-draw controls in a panel)                |
 | Add a shortcut without a menu entry   | `data/config/studio/shortcuts.toml`                                                     |
 | Add a new-place template              | `data/templates/<name>.toml` + list it in `sentez-project/src/templates.rs`               |

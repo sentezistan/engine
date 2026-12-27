@@ -78,9 +78,6 @@ category = "Constraints"
 class_is_a = "Attachment"
 category = "Attachments"
 [[category_rule]]
-class_is_a = "Light"
-category = "Lighting"
-[[category_rule]]
 class_is_a = "Model"
 category = "Containers"
 [[category_rule]]
@@ -96,34 +93,17 @@ category = "GUI"
 class_is_a = "PostEffect"
 category = "Effects"
 [[category_rule]]
-class_is_a = "ParticleEmitter"
-category = "Effects"
-[[category_rule]]
-class_is_a = "Sound"
-category = "Sounds"
-[[category_rule]]
 class_is_a = "ValueBase"
 category = "Values"
 [[category_rule]]
 class_is_a = "BindableEvent"
 category = "Events"
-[[category_rule]]
-class_is_a = "BindableFunction"
-category = "Events"
-[[category_rule]]
-class_is_a = "RemoteEvent"
-category = "Events"
-[[category_rule]]
-class_is_a = "RemoteFunction"
-category = "Events"
-
-# A class in `class_is_a` can only be placed under a parent that is one of `parent_is_a`.
 [[restrict]]
 class_is_a = "LayerCollector"
 parent_is_a = ["StarterGui", "PlayerGui", "Folder", "ReplicatedStorage", "ServerStorage"]
 [[restrict]]
 class_is_a = "GuiObject"
-parent_is_a = ["LayerCollector", "GuiObject", "Folder", "BillboardGui", "ReplicatedStorage", "ServerStorage", "StarterGui"]
+parent_is_a = ["LayerCollector", "GuiObject", "Folder", "ReplicatedStorage", "ServerStorage", "StarterGui"]
 [[restrict]]
 class_is_a = "UIComponent"
 parent_is_a = ["GuiObject", "LayerCollector", "Folder", "ReplicatedStorage", "ServerStorage"]
@@ -144,7 +124,7 @@ class_is_a = "Constraint"
 parent_is_a = ["BasePart", "Attachment", "Folder", "Model", "Workspace", "ReplicatedStorage", "ServerStorage"]
 [[restrict]]
 class_is_a = "BasePart"
-parent_is_a = ["Workspace", "Model", "Folder", "Camera", "WorldRoot", "ReplicatedStorage", "ServerStorage", "ReplicatedFirst", "StarterPack", "Tool", "Accessory", "BasePart"]
+parent_is_a = ["Workspace", "Model", "Folder", "Camera", "WorldRoot", "ReplicatedStorage", "ServerStorage", "ReplicatedFirst", "StarterPack", "Tool", "BasePart"]
 [[restrict]]
 class_is_a = "BaseScript"
 parent_is_a = ["Instance"]
@@ -152,13 +132,13 @@ parent_is_a = ["Instance"]
 # A parent in `parent_is_a` takes only the listed families.
 [[only]]
 parent_is_a = "Lighting"
-class_is_a = ["Sky", "Atmosphere", "PostEffect", "Clouds", "Folder", "ValueBase", "LuaSourceContainer", "Light"]
+class_is_a = ["Sky", "Atmosphere", "PostEffect", "Folder", "ValueBase", "LuaSourceContainer"]
 [[only]]
 parent_is_a = "Players"
 class_is_a = ["Folder"]
 [[only]]
 parent_is_a = "SoundService"
-class_is_a = ["Sound", "SoundGroup", "SoundEffect", "Folder", "ValueBase", "LuaSourceContainer"]
+class_is_a = ["Folder", "ValueBase", "LuaSourceContainer"]
 [[only]]
 parent_is_a = "StarterGui"
 class_is_a = ["LayerCollector", "Folder", "ValueBase", "LuaSourceContainer", "Model"]

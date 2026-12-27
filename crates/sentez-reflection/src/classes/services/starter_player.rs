@@ -1,0 +1,33 @@
+class!(StarterPlayer: Instance [NotCreatable Service] {
+    prop AllowCustomAnimations: Primitive bool in "Character" [Hidden] (None RobloxScriptSecurity) [save load] = d::boolean(true);
+    prop AutoJumpEnabled: Primitive bool in "Mobile" [] (None None) [save load] = d::boolean(true);
+    prop CameraMaxZoomDistance: Primitive float in "Camera" [] (None None) [save load] = d::float(400.0);
+    prop CameraMinZoomDistance: Primitive float in "Camera" [] (None None) [save load] = d::float(0.5);
+    prop CameraMode: Enum CameraMode in "Camera" [] (None None) [save load];
+    prop CharacterBreakJointsOnDeath: Primitive bool in "Character" [] (None None) [save load] = d::boolean(true);
+    prop CharacterJumpHeight: Primitive float in "Character Jump Settings" [] (None None) [save load] = d::float(7.2);
+    prop CharacterJumpPower: Primitive float in "Character Jump Settings" [] (None None) [save load] = d::float(50.0);
+    prop CharacterMaxSlopeAngle: Primitive float in "Character" [] (None None) [save load] = d::float(89.0);
+    prop CharacterUseJumpPower: Primitive bool in "Character Jump Settings" [] (None None) [save load] = d::boolean(true);
+    prop CharacterWalkSpeed: Primitive float in "Character" [] (None None) [save load] = d::float(16.0);
+    prop ClassicDeath: Primitive bool in "Character" [] (None None) [save load] = d::boolean(true);
+    prop CreateDefaultPlayerModule: Primitive bool in "Controls" [] (None None) [save load] = d::boolean(true);
+    prop DevCameraOcclusionMode: Enum DevCameraOcclusionMode in "Camera" [] (None None) [save load];
+    prop DevComputerCameraMovementMode: Enum DevComputerCameraMovementMode in "Camera" [] (None None) [save load];
+    prop DevComputerMovementMode: Enum DevComputerMovementMode in "Controls" [] (None None) [save load];
+    prop DevTouchCameraMovementMode: Enum DevTouchCameraMovementMode in "Camera" [] (None None) [save load];
+    prop DevTouchMovementMode: Enum DevTouchMovementMode in "Controls" [] (None None) [save load];
+    prop EnableDynamicHeads: Enum LoadDynamicHeads in "Character" [NotScriptable] (None None) [save load];
+    prop EnableMouseLockOption: Primitive bool in "Controls" [] (None None) [save load] = d::boolean(true);
+    prop GameSettingsAvatar: Enum GameAvatarType in "Character" [Hidden] (RobloxScriptSecurity RobloxScriptSecurity) [save load] = d::item("GameAvatarType", 1);
+    prop GameSettingsR15Collision: Enum R15CollisionType in "Character" [Hidden NotReplicated] (RobloxScriptSecurity RobloxScriptSecurity) [save load];
+    prop HealthDisplayDistance: Primitive float in "Data" [] (None None) [save load] = d::float(100.0);
+    prop LoadCharacterAppearance: Primitive bool in "Character" [] (None None) [save load] = d::boolean(true);
+    prop "LoadCharacterLayeredClothing ": Enum LoadCharacterLayeredClothing in "Character" [NotReplicated NotScriptable] (None None) [];
+    prop LuaCharacterController: Enum CharacterControlMode in "Controls" [] (None None) [save load];
+    prop NameDisplayDistance: Primitive float in "Data" [] (None None) [save load] = d::float(100.0);
+    prop PlaceAvatarRules: Class Instance in "Character" [] (None None) [save load];
+    prop PlayerModuleStatus: Primitive int in "Data" [Hidden] (RobloxScriptSecurity RobloxScriptSecurity) [save load];
+    prop UseImprovedCharacterEvents: Enum RolloutState in "Character" [NotScriptable] (RobloxScriptSecurity RobloxScriptSecurity) [save load];
+    prop UserEmotesEnabled: Primitive bool in "Character" [] (None None) [save load] = d::boolean(true);
+})

@@ -1,0 +1,2 @@
+class!(ManualWeld: ManualSurfaceJointInstance [Deprecated] {
+})

@@ -1,0 +1,2 @@
+class!(StarterCharacterScripts: StarterPlayerScripts [NotCreatable] {
+})

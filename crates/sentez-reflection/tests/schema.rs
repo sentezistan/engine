@@ -34,3 +34,24 @@ fn hierarchy_resolves_and_defaults_load() {
     assert!(db.enum_info("Material").is_some());
     assert!(!db.version.is_empty());
 }
+
+#[test]
+fn registry_keeps_required_bases_and_excludes_retired_classes() {
+    let db = embedded();
+    for (class, base) in [
+        ("LocalScript", "BaseScript"),
+        ("ScreenGui", "GuiBase"),
+        ("Snap", "JointInstance"),
+        ("NumberValue", "ValueBase"),
+    ] {
+        assert!(db.is_a(class, base), "{class}");
+    }
+    for name in [
+        "MarketplaceService",
+        "DataStoreService",
+        "RemoteEvent",
+        "ParticleEmitter",
+    ] {
+        assert!(db.class(name).is_none(), "{name}");
+    }
+}

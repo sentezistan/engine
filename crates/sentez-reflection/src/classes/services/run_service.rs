@@ -1,0 +1,36 @@
+class!(RunService: Instance [NotCreatable Service NotReplicated] {
+    default Capabilities = d::unsupported("SecurityCapabilities");
+    default SourceAssetId = d::int(0);
+    prop FrameNumber: Primitive int64 in "Server Authority" [ReadOnly NotReplicated] (None None) [];
+    prop RunState: Enum RunState in "Data" [NotReplicated] (None PluginSecurity) [];
+    fn BindToAnimation(function: DataType Function, frequency: Enum StepFrequency = "Hz30", priority: Primitive int = "2000") -> DataType RBXScriptConnection [] (None);
+    fn BindToAnimationParallel(function: DataType Function, frequency: Enum StepFrequency = "Hz30", priority: Primitive int = "2000") -> DataType RBXScriptConnection [] (None);
+    fn BindToRenderStep(name: Primitive string, priority: Primitive int, function: DataType Function) -> Primitive null [] (None);
+    fn BindToSimulation(function: DataType Function, frequency: Enum StepFrequency = "Hz30", priority: Primitive int = "2000") -> DataType RBXScriptConnection [] (None);
+    fn BindToSimulationParallel(function: DataType Function, frequency: Enum StepFrequency = "Hz30", priority: Primitive int = "2000") -> DataType RBXScriptConnection [] (None);
+    fn GetPhysicsStepId() -> Primitive int64 [] (RobloxScriptSecurity);
+    fn GetPredictionStatus(context: Class Instance) -> Enum PredictionStatus [] (None);
+    fn IsClient() -> Primitive bool [] (None);
+    fn IsEdit() -> Primitive bool [] (None);
+    fn IsResimulating() -> Primitive bool [] (None);
+    fn IsRunMode() -> Primitive bool [] (None);
+    fn IsRunning() -> Primitive bool [] (None);
+    fn IsServer() -> Primitive bool [] (None);
+    fn IsStudio() -> Primitive bool [] (None);
+    fn IsTeamTest() -> Primitive bool [] (RobloxScriptSecurity);
+    fn Pause() -> Primitive null [] (PluginSecurity);
+    fn Reset() -> Primitive null [Deprecated] (PluginSecurity);
+    fn Run() -> Primitive null [] (PluginSecurity);
+    fn SetPredictionMode(context: Class Instance, mode: Enum PredictionMode) -> Primitive null [] (None);
+    fn Stop() -> Primitive null [] (PluginSecurity);
+    fn UnbindFromRenderStep(name: Primitive string) -> Primitive null [] (None);
+    event Heartbeat(deltaTime: Primitive double) [] (None);
+    event Misprediction(time: Primitive double, instances: Group Array, stats: Group Dictionary) [] (None);
+    event PostSimulation(deltaTimeSim: Primitive double) [] (None);
+    event PreAnimation(deltaTimeSim: Primitive double) [] (None);
+    event PreRender(deltaTimeRender: Primitive double) [] (None);
+    event PreSimulation(deltaTimeSim: Primitive double) [] (None);
+    event RenderStepped(deltaTime: Primitive double) [] (None);
+    event Rollback(time: Primitive double) [] (None);
+    event Stepped(time: Primitive double, deltaTime: Primitive double) [] (None);
+})

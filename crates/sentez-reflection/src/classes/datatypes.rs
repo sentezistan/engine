@@ -10,7 +10,7 @@ macro_rules! datatype {
 pub static DATATYPES: &[(&str, &[&str])] = &[
     datatype!(CFrame: LookVector RightVector UpVector ToWorldSpace ToObjectSpace PointToWorldSpace PointToObjectSpace VectorToWorldSpace VectorToObjectSpace Lerp Angles ToOrientation ToEulerAnglesXYZ ToEulerAnglesYXZ fromOrientation fromEulerAnglesXYZ fromEulerAnglesYXZ),
     datatype!(Color3: Lerp ToHex),
-    datatype!(Vector3: Cross Lerp Abs Min FuzzyEq),
+    datatype!(Vector3: Magnitude Cross Lerp Abs Min FuzzyEq),
     datatype!(Ray: Direction),
     datatype!(EnumItem: EnumType),
     datatype!(Enums: GetEnumItems FromValue FromName GetEnums),
@@ -33,7 +33,8 @@ pub static DATATYPES: &[(&str, &[&str])] = &[
     datatype!(RBXScriptConnection: Disconnect),
     datatype!(Hidden:),
     // Members and tags named by engine code that no class declares as a property.
-    datatype!(Shared: B C Connected Deprecated FilterType FrictionWeight Height Width),
+    datatype!(Axes:),
+    datatype!(Shared: Fire Rotate Selection Studio B C Connected Deprecated FilterType FrictionWeight Height Width),
     datatype!(Faces: Right Left),
     datatype!(ReadOnly:),
 ];

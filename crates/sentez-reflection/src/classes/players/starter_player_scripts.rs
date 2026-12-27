@@ -1,0 +1,2 @@
+class!(StarterPlayerScripts: Instance [NotCreatable] {
+})

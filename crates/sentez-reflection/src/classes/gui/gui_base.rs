@@ -1,0 +1,2 @@
+class!(GuiBase: Instance [NotCreatable] {
+})

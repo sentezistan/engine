@@ -1,0 +1,33 @@
+class!(Lighting: Instance [NotCreatable Service] {
+    prop Ambient: DataType Color3 in "Appearance" [] (None None) [save load] = d::color(0.5, 0.5, 0.5);
+    prop Brightness: Primitive float in "Appearance" [] (None None) [save load] = d::float(1.9812492);
+    prop ClockTime: Primitive float in "Data" [NotReplicated] (None None) [load];
+    prop ColorShift_Bottom: DataType Color3 in "Appearance" [] (None None) [save load];
+    prop ColorShift_Top: DataType Color3 in "Appearance" [] (None None) [save load];
+    prop EnvironmentDiffuseScale: Primitive float in "Appearance" [] (None None) [save load];
+    prop EnvironmentSpecularScale: Primitive float in "Appearance" [] (None None) [save load];
+    prop ExposureCompensation: Primitive float in "Exposure" [] (None None) [save load];
+    prop ExtendLightRangeTo120: Enum RolloutState in "Appearance" [NotScriptable] (None None) [save load];
+    prop FogColor: DataType Color3 in "Fog" [] (None None) [save load] = d::color(0.75, 0.75, 0.75);
+    prop FogEnd: Primitive float in "Fog" [] (None None) [save load] = d::float(100000.0);
+    prop FogStart: Primitive float in "Fog" [] (None None) [save load];
+    prop GeographicLatitude: Primitive float in "Data" [] (None None) [save load] = d::float(41.7333);
+    prop GlobalShadows: Primitive bool in "Appearance" [] (None None) [save load];
+    prop LightAttenuationMode: Enum LightAttenuationMode in "Appearance" [] (None None) [save load];
+    prop LightingStyle: Enum LightingStyle in "Appearance" [] (None None) [save load] = d::item("LightingStyle", 1);
+    prop OutdoorAmbient: DataType Color3 in "Appearance" [] (None None) [save load] = d::color(0.5, 0.5, 0.5);
+    prop Outlines: Primitive bool in "Appearance" [Deprecated] (None None) [save load] = d::boolean(true);
+    prop PrioritizeLightingQuality: Primitive bool in "Appearance" [] (None None) [save load];
+    prop ShadowColor: DataType Color3 in "Appearance" [NotReplicated Deprecated] (None None) [load];
+    prop ShadowSoftness: Primitive float in "Appearance" [] (None None) [save load] = d::float(0.5);
+    prop Technology: Enum Technology in "Appearance" [Deprecated] (RobloxScriptSecurity RobloxScriptSecurity) [save load] = d::item("Technology", 1);
+    prop TimeOfDay: Primitive string in "Data" [] (None None) [save load] = d::string("14:00:00");
+    fn GetMinutesAfterMidnight() -> Primitive double [] (None);
+    fn GetMoonDirection() -> DataType Vector3 [] (None);
+    fn GetMoonPhase() -> Primitive float [] (None);
+    fn GetSunDirection() -> DataType Vector3 [] (None);
+    fn SetMinutesAfterMidnight(minutes: Primitive double) -> Primitive null [] (None);
+    fn getMinutesAfterMidnight() -> Primitive double [Deprecated] (None);
+    fn setMinutesAfterMidnight(minutes: Primitive double) -> Primitive null [Deprecated] (None);
+    event LightingChanged(skyChanged: Primitive bool) [] (None);
+})

@@ -1,0 +1,2 @@
+class!(UIBase: Instance [NotCreatable] {
+})

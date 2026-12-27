@@ -137,3 +137,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   RunService kayıtları tek girişte toplandı. Render adımı yalnız bağlama, kaldırma ve çağırmadan sorumlu. Davranış değişikliği amaçlanmadı.
 - Yön küpü önce proje içindeki .local/StudioContent dizinine, sonra kurulu Studio sürümlerine bakar.
   Mesh 2.00 ve 12 yüz dokusu yalnız yerelde tutulur. Pencerede denenmedi.
+- 180 kullanılmayan sınıf tanımı çıkarıldı. 119 sınıf ve bunların içindeki 19 servis tekil dosyalara ayrıldı.
+  Kalıtım, test, şablon ve çalışma zamanı bağımlılıkları korundu. Sınıf kaydı için regresyon testi eklendi.

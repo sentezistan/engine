@@ -6,7 +6,7 @@ auto_scroll_edge = 24.0
 drop_edge_fraction = 0.25
 # Services are listed in this order, then everything else by name.
 child_order = ["Camera", "Terrain", "SpawnLocation"]
-service_order = ["Workspace", "Players", "Lighting", "MaterialService", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterGui", "StarterPack", "StarterPlayer", "Teams", "SoundService", "TextChatService"]
+service_order = ["Workspace", "Players", "Lighting", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterGui", "StarterPack", "StarterPlayer", "Teams", "SoundService"]
 # Things drawn without a DOM Instance. Everything else on screen must be a Workspace descendant (a test enforces it).
 # These are Studio overlays painted over the scene, never part of the place and never present in Play.
 render_only = ["viewport grid", "selection outline", "transform gizmo", "marquee rectangle"]

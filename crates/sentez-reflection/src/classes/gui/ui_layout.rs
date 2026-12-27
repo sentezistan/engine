@@ -1,0 +1,2 @@
+class!(UILayout: UIComponent [NotCreatable] {
+})
