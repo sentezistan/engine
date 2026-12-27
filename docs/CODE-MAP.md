@@ -20,6 +20,7 @@ Yollar `crates/sentez-<crate>/src/` yerine `<crate>/` diye kısaltılır (`tests
 | Kayıt/açma, paketleme | `project/place/`, `project/pack.rs`, `runtime/tests/pack.rs` |
 | İçe aktarma | `import/` |
 | Oynatıcı, CLI | `player/`, `cli/` |
+| Yön küpü | `studio/viewport/view_cube.rs`, `studio/viewport/view_cube/{installed,mesh,tests}.rs`, `data/config/studio/view_cube.toml` |
 | Studio | `studio/` (`panels/`, `viewport/`, `gizmo/`, `script_editor/`, `dock/`, `session/`, `ui/`, `chrome/`) |
 | Ayarlar | `data/config/studio/`, `data/config/engine/`, `data/config/player/`; tema `data/theme/` |
 
