@@ -131,3 +131,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Eksik ve silinmiş ana parça, PivotOffset ve döndürülmüş kardeş parça konumu için Luau testi eklendi.
 - Kurulu içerik yolları TOML'a taşındı. Mesh 5 başlığı en az 32 bayt olmalı.
   Sabit dosya biçimi ve geometri sayıları için dosya bazlı audit gerekçeleri eklendi. Baseline değişmedi.
+- PARITY.md içine 299 sınıf tanımı ve panel karşılaştırma sırası eklendi. Yeni sistem gerektiren sınıflar listeye ayrıldı.
+  Metot adayları statik aramadan geliyor. Pencere ve sınıf davranışı doğrulanmamış satırlar açık tutuldu.
