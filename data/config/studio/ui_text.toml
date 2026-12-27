@@ -1,5 +1,23 @@
 # Every user-visible Studio string that Rust draws. One section per surface.
 
+[assets]
+tools = ["Toggle sidebar", "Back", "Forward", "Filter assets", "Sort", "Grid view", "List view", "Asset details", "Refresh", "Import", "Search assets", "Close", "Folder", "Library"]
+sort = ["Name A–Z", "Name Z–A", "Type", "Folder"]
+types = ["File", "Image", "Audio", "Mesh"]
+library = "LIBRARIES"
+builtin = "Built-in"
+local = "Local Assets"
+details = "Asset Details"
+usage = "Usages in Place"
+size = "Size"
+column = ["Name", "Type", "Folder"]
+items = "{} items"
+one = "1 item"
+selected = "1 selected of {}"
+clear = "Clear filters"
+no_match = "No matching assets"
+uri = "Asset URI"
+
 [actions]
 cancel = "Cancel"
 clear = "Clear"

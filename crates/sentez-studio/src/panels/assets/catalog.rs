@@ -22,6 +22,10 @@ fn builtins() -> &'static Inventory {
 }
 
 impl Catalog {
+    pub(super) fn has_source(&self) -> bool {
+        self.source.is_some()
+    }
+
     pub(super) fn matches(&self, s: &EditorSession) -> bool {
         self.source.as_ref().is_some_and(|(epoch, path)| {
             *epoch == s.documents.epoch && path == &s.path

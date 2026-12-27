@@ -38,8 +38,51 @@ pub struct ActionText {
     pub run: String,
 }
 
+#[derive(Clone, Copy)]
+pub enum AssetTool {
+    Sidebar,
+    Back,
+    Forward,
+    Filter,
+    Sort,
+    Grid,
+    List,
+    Details,
+    Refresh,
+    Import,
+    Search,
+    Close,
+    Folder,
+    Library,
+}
+
+impl AssetTool {
+    pub const COUNT: usize = Self::Library as usize + 1;
+}
+
+#[derive(Deserialize)]
+pub struct AssetText {
+    pub tools: [String; AssetTool::COUNT],
+    pub sort: Vec<String>,
+    pub types: Vec<String>,
+    pub library: String,
+    pub builtin: String,
+    pub local: String,
+    pub details: String,
+    pub usage: String,
+    pub size: String,
+    pub column: Vec<String>,
+    pub items: String,
+    pub one: String,
+    pub selected: String,
+    pub clear: String,
+    pub no_match: String,
+    pub uri: String,
+}
+
 #[derive(Deserialize)]
 pub struct UiText {
+    pub assets: AssetText,
     pub actions: ActionText,
     pub autosave: AutosaveText,
     pub script_editor: ScriptEditorText,

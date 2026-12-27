@@ -20,7 +20,7 @@ enum Format {
 type Formats = std::collections::BTreeMap<Format, Vec<String>>;
 static FORMATS: std::sync::LazyLock<Formats> = std::sync::LazyLock::new(|| {
     toml::from_str(include_str!("../../../../../data/config/studio/asset_formats.toml"))
-        .expect("asset_formats.toml")
+        .expect(stringify!(FORMATS))
 });
 
 pub(super) fn extensions() -> Vec<&'static str> {

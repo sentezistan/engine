@@ -1,7 +1,9 @@
 mod browser;
 mod catalog;
-use catalog::Catalog;
+mod chrome;
+mod navigation;
 use browser::L;
+use catalog::Catalog;
 pub(super) struct AssetPath(pub String);
 mod files;
 mod thumbnails;
@@ -15,6 +17,15 @@ pub struct Assets {
     thumbs: thumbnails::Thumbnails,
     filter: usize,
     scope: String,
+    back: Vec<String>,
+    forward: Vec<String>,
+    sort: usize,
+    results: Option<browser::Results>,
+    sidebar_width: f32,
+    sidebar_hidden: bool,
+    details_hidden: bool,
+    drawer: bool,
+    narrow_nav: bool,
     rows: bool,
     zoom: f32,
     focus_rename: bool,
@@ -25,6 +36,7 @@ pub struct Assets {
     status: String,
     catalog: Catalog,
     list: std::sync::Arc<Vec<String>>,
+    folders: std::sync::Arc<std::collections::BTreeMap<String, usize>>,
     confirm: bool,
 }
 fn asset_size(s: &EditorSession, id: &str) -> Option<u64> {
@@ -70,11 +82,12 @@ impl Assets {
         self.thumbs = Default::default();
         self.usages.clear();
         self.catalog = Catalog::default();
-        self.list = Default::default();
+        self.results = None;
         self.selected.clear();
+        self.focus_rename = false;
         self.confirm = false;
     }
-    fn apply(&mut self, s: &mut EditorSession, result: io::Result<()>) {
+    fn apply(&mut self, result: io::Result<()>) {
         match result {
             Ok(()) => {
                 self.status = sentez_types::text::get("studio_assets.asset_updated").into();
@@ -82,71 +95,6 @@ impl Assets {
             }
             Err(e) => self.status = e.to_string(),
         }
-    }
-    pub fn show(&mut self, ui: &mut egui::Ui, s: &mut EditorSession) {
-        if !self.catalog.matches(s) {
-            self.refresh();
-            self.catalog.start(s, ui.ctx());
-        }
-        self.thumbs.poll(ui.ctx());
-        self.list = self.catalog.inventory(ui);
-        if self.zoom == 0. {
-            self.zoom = L.initial;
-        }
-        ui.horizontal_wrapped(|ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut self.query)
-                    .hint_text(sentez_types::text::get("studio_assets.search_assets"))
-                    .desired_width(crate::config::panel_metrics().asset_search_width),
-            );
-            egui::ComboBox::from_id_salt("asset_kind")
-                .selected_text(&L.filters[self.filter])
-                .show_ui(ui, |ui| {
-                    for (i, t) in L.filters.iter().enumerate() {
-                        ui.selectable_value(&mut self.filter, i, t);
-                    }
-                });
-            ui.selectable_value(
-                &mut self.rows,
-                false,
-                sentez_types::text::get("studio_assets.grid"),
-            );
-            ui.selectable_value(
-                &mut self.rows,
-                true,
-                sentez_types::text::get("studio_assets.list"),
-            );
-            ui.add(
-                egui::Slider::new(&mut self.zoom, L.min..=L.max)
-                    .show_value(false)
-                    .text(sentez_types::text::get("studio_assets.preview")),
-            );
-            if ui
-                .button(sentez_types::text::get("studio_assets.refresh"))
-                .clicked()
-            {
-                self.refresh();
-            }
-            if ui
-                .add_enabled(
-                    root(s).is_some() && !s.is_playing(),
-                    egui::Button::new(sentez_types::text::get("studio_assets.import")),
-                )
-                .clicked()
-            {
-                self.import_file(s);
-            }
-        });
-        if root(s).is_none() {
-            ui.label(sentez_types::text::get(
-                "studio_assets.save_as_project_folder",
-            ));
-        }
-        if !self.status.is_empty() {
-            ui.label(&self.status);
-        }
-        ui.separator();
-        self.panes(ui, s);
     }
     fn details(&mut self, ui: &mut egui::Ui, s: &mut EditorSession) {
         let id = self.selected.clone();
@@ -160,7 +108,10 @@ impl Assets {
                 ui.add(egui::Image::new(t).max_width(ui.available_width()));
             }
         }
-        ui.label(&id);
+        let labels = &crate::config::ui_text().assets;
+        ui.strong(id.rsplit('/').next().unwrap_or(&id));
+        ui.weak(&labels.uri);
+        ui.add(egui::Label::new(&id).wrap());
         if let Some(size) = self.size {
             ui.weak(sentez_types::text::fill(
                 "studio_assets.bytes",
@@ -170,6 +121,8 @@ impl Assets {
                 ],
             ));
         }
+        ui.separator();
+        ui.strong(format!("{} ({})", labels.usage, self.usages.len()));
         for (obj, k) in &self.usages {
             let path = s.dm.borrow().full_name(*obj);
             if ui.link(format!("{path}.{k}")).clicked() {

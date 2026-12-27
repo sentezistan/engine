@@ -1,5 +1,19 @@
 # Asset Manager
 
+## Browsing in Studio
+
+The top bar provides folder history, breadcrumbs, search, a type filter, sort
+order, grid/list switching, details, import and refresh. The sidebar shows
+local and built-in folders with counts. Drag the divider to resize it.
+The bottom bar counts the filtered items and adjusts thumbnail size in grid view.
+Double-click an item to open its details. In a small dock the folders and
+details replace the grid temporarily. The sidebar toggle or close button returns
+to the results. Only visible rows request thumbnails.
+
+The layout follows the interaction patterns in Rustudio's Asset Manager
+(`src/asset_manager/ui.rs` and `local.rs`). Sentez uses its own controls,
+bundled Tabler icons, theme, local inventory and project actions.
+
 Studio, rendering and package checks resolve project IDs through
 `sentez_types::asset_id::project_file`. Each component must be a file name.
 Absolute paths, parent components and symbolic links are rejected. Package
