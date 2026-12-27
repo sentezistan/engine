@@ -52,6 +52,22 @@ impl StudioApp {
             | "model.align_x" | "model.align_y" | "model.align_z" => super::model::apply(s, id),
             "view.in" => self.viewport.camera.dolly(1.),
             "view.out" => self.viewport.camera.dolly(-1.),
+            "search.explorer" | "search.properties" => {
+                let panel = if id == "search.explorer" {
+                    "explorer"
+                } else {
+                    "properties"
+                };
+                if !self.popped.contains_key(panel) {
+                    if !dock::panel_open(&self.dock, panel) {
+                        dock::toggle_panel(&mut self.dock, panel);
+                    }
+                    if let Some(loc) = self.dock.find_tab(&dock::DockTab::Panel(panel.to_owned())) {
+                        self.dock.set_active_tab(loc);
+                    }
+                }
+                self.panels.focus_search(panel);
+            }
             "view.selector" => self.viewport.hide_selector = !self.viewport.hide_selector,
             "view.grid" => self.viewport.grid = !self.viewport.grid,
             cmd if cmd.starts_with("grid.") => {
@@ -180,6 +196,19 @@ mod tests {
     use super::*;
     use sentez_luau::LogKind;
 
+    #[test]
+    fn search_actions_reopen_panels_and_keep_them_open() {
+        let mut app = StudioApp::new(None);
+        for panel in ["explorer", "properties"] {
+            if dock::panel_open(&app.dock, panel) {
+                dock::toggle_panel(&mut app.dock, panel);
+            }
+            for _ in 0..2 {
+                app.run_action(&format!("search.{panel}"));
+                assert!(dock::panel_open(&app.dock, panel));
+            }
+        }
+    }
     fn enabled_action_ids() -> Vec<String> {
         let mut ids: Vec<String> = config::menus()
             .leaves()

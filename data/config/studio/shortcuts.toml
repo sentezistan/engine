@@ -18,3 +18,11 @@ action = "tool.rotate"
 [[shortcut]]
 keys = "Ctrl+5"
 action = "tool.transform"
+
+[[shortcut]]
+keys = "Ctrl+Shift+X"
+action = "search.explorer"
+
+[[shortcut]]
+keys = "Ctrl+Shift+P"
+action = "search.properties"

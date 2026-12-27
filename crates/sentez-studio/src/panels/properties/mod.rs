@@ -31,6 +31,7 @@ struct Collected {
 }
 pub struct Properties {
     collected: Collected,
+    pub(super) focus_search: bool,
     filter: String,
     closed: HashSet<String>,
     expanded: HashSet<String>,
@@ -44,6 +45,7 @@ impl Default for Properties {
     fn default() -> Self {
         Self {
             collected: Default::default(),
+            focus_search: false,
             filter: String::new(),
             closed: HashSet::new(),
             expanded: HashSet::new(),
@@ -115,16 +117,26 @@ impl Properties {
                 } else {
                     0.0
                 };
+            let keys = ui
+                .ctx()
+                .data(|d| d.get_temp::<crate::shortcuts::Keys>(egui::Id::new("shortcut_labels")));
+            let hint = match keys
+                .as_ref()
+                .and_then(|k| k.get("search.properties"))
+                .filter(|k| !k.is_empty())
+            {
+                Some(key) => sentez_types::text::fill(
+                    "studio_properties.filter_properties_ctrl_shift",
+                    &[key],
+                ),
+                None => sentez_types::text::get("studio_properties.filter_plain").to_owned(),
+            };
             let filter = ui.add(
                 egui::TextEdit::singleline(&mut self.filter)
-                    .hint_text(sentez_types::text::get(
-                        "studio_properties.filter_properties_ctrl_shift",
-                    ))
+                    .hint_text(hint)
                     .desired_width(width),
             );
-            if ui.input_mut(|i| {
-                i.consume_key(egui::Modifiers::CTRL | egui::Modifiers::SHIFT, egui::Key::P)
-            }) {
+            if std::mem::take(&mut self.focus_search) {
                 filter.request_focus();
             }
             if clear

@@ -121,3 +121,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   CanCollide değişimi ve undo sonrası CanQuery görünürlüğü için test eklendi. Özel Origin ve Pivot satırları açık.
 - RunService.IsRunMode artık Studio Run modunu ayırt eder. IsStudio editör oturumunu bağımsız oyun oturumundan ayırır.
   Edit, Play, Run ve bağımsız Play için Luau testi eklendi. Tek süreçli istemci ve sunucu ayrımı açık.
+- Explorer ve Properties arama kısayolları ayarlanabilir. Kapalı panel tekrar açılır, etkin sekme seçilir.
+  Tekrarlı açma testi eklendi. Standart ribbon ölçüleri ve Explorer girintisi eşleşti, gerçek odak geçişi denenmedi.

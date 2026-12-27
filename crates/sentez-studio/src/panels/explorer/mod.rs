@@ -31,6 +31,7 @@ struct Rename {
 }
 
 pub struct Explorer {
+    pub(super) focus_search: bool,
     filter: String,
     expanded: HashSet<InstanceId>,
     renaming: Option<Rename>,
@@ -51,6 +52,7 @@ pub struct Explorer {
 impl Default for Explorer {
     fn default() -> Self {
         Self {
+            focus_search: false,
             filter: String::new(),
             expanded: HashSet::new(),
             renaming: None,
@@ -128,6 +130,9 @@ impl Explorer {
                 .hint_text(sentez_types::text::get("studio_explorer.search"))
                 .desired_width(f32::INFINITY),
         );
+        if std::mem::take(&mut self.focus_search) {
+            r.request_focus();
+        }
         if !self.filter.is_empty() && search_clear(ui, &r, egui::Id::new("explorer_search_clear")) {
             self.filter.clear();
         }

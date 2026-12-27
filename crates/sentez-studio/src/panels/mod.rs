@@ -27,6 +27,10 @@ pub fn is_known(id: &str) -> bool {
 }
 
 impl Panels {
+    pub(crate) fn focus_search(&mut self, panel: &str) {
+        self.explorer.focus_search = panel == "explorer";
+        self.properties.focus_search = panel == "properties";
+    }
     pub fn import(&mut self, s: &mut EditorSession) {
         self.assets.import_file(s);
     }
