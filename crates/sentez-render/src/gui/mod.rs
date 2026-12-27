@@ -11,7 +11,7 @@ use clip::*;
 use gui_object::*;
 mod text_label;
 use text_label::text;
-pub use text_label::text_style;
+pub use text_label::{placeholder, text_style};
 mod image_label;
 pub use image_label::set_assets;
 use image_label::*;

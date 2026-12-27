@@ -60,6 +60,10 @@ impl Field {
             .horizontal_align(horizontal)
             .vertical_align(vertical)
             .desired_rows(1);
+        let edit = match sentez_render::gui::placeholder(dm, self.id) {
+            Some((hint, faded)) => edit.hint_text(egui::RichText::new(hint).color(faded)),
+            None => edit,
+        };
         let response = ui
             .scope(|ui| {
                 ui.set_clip_rect(ui.clip_rect().intersect(bounds));

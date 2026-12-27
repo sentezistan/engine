@@ -113,3 +113,40 @@ fn nested_canvas_groups_round_off_text_with_every_ancestor_mask() {
         );
     }
 }
+
+#[test]
+fn an_empty_text_box_shows_its_placeholder() {
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let starter = dm.get_service(names::StarterGui).unwrap();
+    let gui = dm.create(names::ScreenGui).unwrap();
+    dm.set_parent(gui, Some(starter)).unwrap();
+    let field = dm.create(names::TextBox).unwrap();
+    dm.set_parent(field, Some(gui)).unwrap();
+    dm.set_property(
+        field,
+        names::PlaceholderText,
+        Variant::String("Your name".into()),
+    )
+    .unwrap();
+    let drawn = |dm: &DataModel| -> Vec<String> {
+        let ctx = egui::Context::default();
+        let screen = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+        let output = ctx.run(egui::RawInput::default(), |ctx| {
+            let painter = ctx.layer_painter(egui::LayerId::background());
+            paint(&painter, screen, dm, false);
+        });
+        output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                _ => None,
+            })
+            .collect()
+    };
+    for (text, expected) in [("", "Your name"), ("Ada", "Ada")] {
+        dm.set_property(field, names::Text, Variant::String(text.into()))
+            .unwrap();
+        assert_eq!(drawn(&dm), [expected]);
+    }
+}

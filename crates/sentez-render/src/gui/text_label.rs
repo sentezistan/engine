@@ -9,6 +9,14 @@ pub fn text_style(dm: &DataModel, id: InstanceId) -> (Color32, Align, Align) {
         alignment(dm, id, names::TextYAlignment, "TextYAlignment"),
     )
 }
+/// What an empty `TextBox` shows in place of its `Text`, and in which colour.
+pub fn placeholder(dm: &DataModel, id: InstanceId) -> Option<(String, Color32)> {
+    let Variant::String(text) = dm.property(id, names::PlaceholderText)? else {
+        return None;
+    };
+    let tint = color(dm, id, names::PlaceholderColor3, names::TextTransparency);
+    (!text.is_empty()).then_some((text, tint))
+}
 pub(super) fn text(
     painter: &Painter,
     dm: &DataModel,
@@ -16,10 +24,7 @@ pub(super) fn text(
     bounds: Rect,
     mask: &[egui::Pos2],
 ) {
-    let Some(value) = dm.property(id, names::Text) else {
-        return;
-    };
-    let Some(value) = value.as_str().filter(|t| !t.is_empty()) else {
+    let Some(Variant::String(value)) = dm.property(id, names::Text) else {
         return;
     };
     let size = dm
@@ -33,13 +38,22 @@ pub(super) fn text(
         .property(id, names::TextWrapped)
         .and_then(|v| v.as_bool())
         .unwrap_or_default();
-    let (tint, horizontal, vertical) = text_style(dm, id);
+    let (mut tint, horizontal, vertical) = text_style(dm, id);
+    let value = if value.is_empty() {
+        let Some((hint, faded)) = placeholder(dm, id) else {
+            return;
+        };
+        tint = faded;
+        hint
+    } else {
+        value
+    };
     let wrap = if wrapped {
         bounds.width()
     } else {
         f32::INFINITY
     };
-    let mut job = LayoutJob::simple(value.to_owned(), FontId::proportional(size), tint, wrap);
+    let mut job = LayoutJob::simple(value, FontId::proportional(size), tint, wrap);
     job.halign = horizontal;
     let x = along(job.halign, bounds.left(), bounds.right());
 
