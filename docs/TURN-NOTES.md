@@ -214,3 +214,31 @@ Bu bölüm git log'dan çıkarıldı; her satır ilgili commit'in kendi testleri
 - İçe aktarma: döngülü düğüm grafiği reddediliyor (2a94200); OBJ vektör doğrulaması, tek u'lu UV, devam satırı (bfe3785).
 - Çizim: LocalTransparencyModifier çizilen parçalara uygulanıyor (6a8b447).
 - CI: d20d484 koşusu kırmızıydı, 779cb12 ve 6a8b447 yeşil. Aradaki push'lar iptal edildi.
+
+## Tarama turu: girdi, Humanoid, render step, gizmo, kayıt (6a8b447 sonrası)
+
+Her düzeltmeden önce hatayı gösteren test yazıldı ve kırmızı görüldü.
+
+- TextBox'a basış artık `gameProcessed=true` (cbbbe6b). Üstünde `Active` nesne varsa veya `TextEditable=false` ise TextBox basışı almaz.
+- GUI'nin aldığı basış bırakılınca `UserInputService.InputEnded` `gameProcessed=true` ile ateşleniyor (7791175). Önce hiç ateşlenmiyordu.
+- TextBox üzerindeki `Active` olmayan etiket veya simge artık odaklanmayı engellemiyor (845dff4).
+- `BindToRenderStep` aynı adı yeniden kabul ediyor, `UnbindFromRenderStep` hepsini kaldırıyor (175bbbd). Roblox'un "removed different functions" uyarısı yazılmıyor.
+- Ekranın yanındaki döndürme halkası imlecin tersine dönüyordu; yön artık gözden pivota bakışla hesaplanıyor (1f23d93).
+- `Humanoid:Move(v, true)` kamera eğimiyle yavaşlıyordu (tepeden bakışta sıfır); yalnız kamera yönü kullanılıyor (c2ab37a).
+- Gizmo ile bütünüyle taşınan veya döndürülen modelin kayıtlı `WorldPivot`'u da taşınıyor (b4c89bc).
+- Unix'te her kayıt dosyayı 0600 yapıyordu; mevcut izin korunuyor, yeni dosya umask'a uyuyor (453a256). Windows yolu değişmedi.
+
+### Kalan, bilinen eksikler
+- Oyuncuya ait olmayan `Humanoid:MoveTo` hiçbir şey yapmıyor ve hata da vermiyor (hareket denetleyicisi yalnız `players/player.rs` içinde kuruluyor). "Sessiz stub yok" kuralına aykırı; NPC denetleyicisi ayrı iş.
+- `CollectionService` yansıtılan 10 işlevin 4'ünü uyguluyor; eklenme/çıkarılma sinyalleri yok (çağrılınca hata verir).
+- Gizmo ile model ölçeklemek kayıtlı pivotu ölçeklemiyor.
+
+### Emin olunmayanlar (değiştirilmedi)
+- TextBox odaktayken Roblox tuşlar için `InputBegan(gameProcessed=true)` verir diye biliyoruz; Sentez hiç vermiyor (98f6bf1'de bilinçli seçildi).
+- `TextEditable=false` TextBox'a tıklamanın Roblox'ta `gameProcessed` değeri doğrulanmadı.
+- Render step, fizik ve Heartbeat'ten sonra çalışıyor; Roblox render öncesi adımı fizikten önce çalıştırır. Bir callback'in aynı karede çözdüğü sonraki callback yine çalışıyor.
+- Koddan okundu, test edilmedi: place içinde tek bir sonsuz/NaN değer (ör. `MaxHealth = math.huge`) bütün kaydı reddettirir; çok derin ağaç JSON ayrıştırıcı sınırına takılır. İkisi de bozuk dosya yazmamak için hata veriyor.
+- Koddan okundu, test edilmedi: desteklenmeyen sınıfı gösteren korunmuş bir başvuru elle nil yapılırsa kayıtta eski anahtar geri yazılabilir.
+
+### Release workflow (ee06c66, koşu 14)
+Windows, Linux ve publish işleri başarılı; `build (macos-latest, macos-arm64)` 15 dakika bekleyip hiç adım çalıştırmadan iptal edildi. Annotation: "The job was not acquired by Runner of type hosted even after multiple attempts" ve macOS arm64 kapasite notu. Koşu 9, 10, 12, 13'te de macOS işi aynı şekilde adımsız iptal. Derleme hatası yok; `build-14` yalnız Windows ve Linux dosyalarıyla yayımlanmış. Sebebin yalnız GitHub kapasitesi mi yoksa hesap ayarı mı olduğu doğrulanmadı. Workflow değiştirilmedi.

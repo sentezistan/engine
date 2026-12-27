@@ -29,6 +29,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | 3D çizim | `render/gpu/`, `render/depth/` (CPU referansı), `render/scene.rs` |
 | Animasyon | `anim/` (`animator.rs`, `track.rs`), `luau/api/animation/` |
 | Play GUI girdisi | `runtime/play/input.rs`, `runtime/play/input/gui_button.rs`, TextBox `runtime/play/text_box.rs`; Studio `viewport/mod.rs` ve `player/lib.rs` aynı alanı kullanır |
+| Gizmo | `studio/gizmo/` (`drag` tutamaç sürükleme, `part_drag` serbest sürükleme, `apply` modele yazma ve model pivotu), `studio/viewport/transform_tool.rs` |
 | Düzenlenen GUI metni, autosave | `studio/session/gui_text.rs`, `studio/session/autosave.rs` |
 | Kayıt/açma, paketleme | `project/place/`, `project/pack.rs`, `runtime/tests/pack.rs` |
 | İçe aktarma | `import/` |
@@ -94,7 +95,7 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 | GuiObject | kısmi | `gui/gui_object.rs` | `dom/gui/gui_object.rs`, `dom/gui/layouts/mod.rs`, `dom/gui/mod.rs` | test yok; kod: `dom/gui/gui_object.rs` |
 | HingeConstraint | çalışıyor | `joints/hinge_constraint.rs` | `physics/joints/hinge_constraint.rs` | test: `physics/tests/constraints.rs` |
 | HttpService | kısmi | `services/http_service.rs` | `luau/api/http_service.rs` | API 10/12; test: `luau/tests/runtime/physics.rs` |
-| Humanoid | çalışıyor | `characters/humanoid.rs` | `luau/gameplay/humanoid.rs`, `luau/api/animation.rs`, `luau/api/animation/animator.rs` | test: `luau/tests/animation.rs` |
+| Humanoid | çalışıyor | `characters/humanoid.rs` | `luau/gameplay/humanoid.rs`, `luau/api/animation.rs`, `luau/api/animation/animator.rs` | hareket yalnız oyuncu karakterinde (`luau/gameplay/motion.rs`); test: `luau/tests/animation.rs`, `luau/tests/runtime/{player,physics}.rs` |
 | ImageButton | kısmi | `gui/image_button.rs` | kendi kodu yok: çizim `render/gui/image_label.rs`, tıklama `GuiButton` | test yok |
 | ImageLabel | kısmi | `gui/image_label.rs` | `render/gui/image_label.rs`, `render/gui/mod.rs`, `studio/tree_ops/insert.rs` | test yok; kod: `render/gui/image_label.rs` |
 | Instance | kısmi | `base/instance.rs` | `luau/api/instance.rs` | API 28/31; test: `luau/tests/runtime/language.rs` |
@@ -131,7 +132,7 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 | RigidConstraint | çalışıyor | `joints/rigid_constraint.rs` | `luau/joints/rigid_constraint.rs` | test: `runtime/tests/grip.rs` |
 | RodConstraint | kısmi | `joints/rod_constraint.rs` | `physics/joints/rod_constraint.rs` | test: `physics/tests/constraints.rs` |
 | RopeConstraint | çalışıyor | `joints/rope_constraint.rs` | `physics/joints/rope_constraint.rs`, `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
-| RunService | kısmi | `services/run_service.rs` | `luau/api/run_service.rs`, `luau/api/run_service/render_step.rs`, `luau/gameplay/motion.rs` | API 11/20; test: `luau/tests/budget.rs` |
+| RunService | kısmi | `services/run_service.rs` | `luau/api/run_service.rs`, `luau/api/run_service/render_step.rs`, `luau/gameplay/motion.rs` | API 11/20; test: `luau/tests/budget.rs`, `luau/tests/runtime/physics.rs` |
 | ScreenGui | çalışıyor | `gui/screen_gui.rs` | `dom/gui/screen_gui.rs`, `studio/tree_ops/insert.rs` | test: `dom/gui/tests.rs` |
 | Script | çalışıyor | `scripting/script.rs` | `luau/gameplay/base_script.rs`, `studio/snapshot/setup.rs` | test: `luau/tests/diagnostics.rs` |
 | ScrollingFrame | çalışıyor | `gui/scrolling_frame.rs` | `render/gui/scrolling_frame.rs`, `dom/gui/scrolling_frame.rs`, `dom/gui/mod.rs` | test: `dom/gui/tests.rs` |
