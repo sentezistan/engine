@@ -10,11 +10,9 @@ use sentez_types::{
     glam::{Mat4, Quat, Vec3},
     names as n, InstanceId, Variant,
 };
-use std::hash::{Hash, Hasher};
 use std::{
-    collections::HashMap,
     path::Path,
-    sync::{Arc, LazyLock, Mutex},
+    sync::{Arc, LazyLock},
 };
 
 pub(crate) const CHARACTER_BYTES: &[u8] = include_bytes!(env!("SENTEZ_CHARACTER"));
@@ -78,37 +76,6 @@ pub fn natural_size() -> Option<Vec3> {
     let asset = ASSET.as_ref().ok()?;
     let extent = asset.bind_max - asset.bind_min;
     Some(extent * (CONFIG.height / extent.y))
-}
-
-fn tinted(asset: &Arc<SkinnedAsset>, tint: Vec3) -> Arc<SkinnedAsset> {
-    if tint == Vec3::ONE {
-        return asset.clone();
-    }
-    type TintCache = HashMap<(u64, Vec<u32>), Arc<SkinnedAsset>>;
-    static CACHE: LazyLock<Mutex<TintCache>> = LazyLock::new(Default::default);
-    let key = tint
-        .to_array()
-        .map(f32::to_bits)
-        .into_iter()
-        .collect::<Vec<_>>();
-    let key = (asset.key, key);
-    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-    if cache.len() >= CONFIG.tint_cache && !cache.contains_key(&key) {
-        cache.clear();
-    }
-    cache
-        .entry(key.clone())
-        .or_insert_with(|| {
-            let mut copy = (**asset).clone();
-            let mut h = std::collections::hash_map::DefaultHasher::new();
-            (asset.key, key).hash(&mut h);
-            copy.key = h.finish();
-            for v in &mut copy.vertices {
-                v.color = (v.color.truncate() * tint).extend(v.color.w);
-            }
-            Arc::new(copy)
-        })
-        .clone()
 }
 
 pub(crate) struct Posed {
@@ -178,7 +145,8 @@ pub fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Option<
         opacity: opacity.clamp(0., 1.),
         id,
         palette: asset.palette(origin, &locals),
-        asset: tinted(&asset, Vec3::new(tint.r, tint.g, tint.b)),
+        asset,
+        tint: Vec3::new(tint.r, tint.g, tint.b),
     })
 }
 
@@ -187,7 +155,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn static_mesh_is_centered_and_tints_are_asset_specific() {
+    fn static_mesh_is_centered_and_has_a_unique_key() {
         let build = || {
             crate::mesh_part::prepare_mesh("test.obj", b"v 1 2 3\nv 5 2 3\nv 1 4 3\nf 1 2 3\n")
                 .unwrap()
@@ -196,7 +164,7 @@ mod tests {
         assert_eq!(a.bind_max, Vec3::new(2., 1., 0.));
         assert_eq!(a.bind_min, -a.bind_max);
         assert_eq!(a.triangle_count(), 1);
-        assert_ne!(tinted(&a, Vec3::X).key, tinted(&build(), Vec3::X).key);
+        assert_ne!(a.key, build().key);
     }
 
     const TABLE: &str = include_str!("../../../data/characters/default/rig.toml");

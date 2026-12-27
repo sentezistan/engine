@@ -22,8 +22,18 @@ pub const VERTEX_FORMATS: &[VertexFormat] = &[
     VertexFormat::Float32x4,
     VertexFormat::Float32x2,
 ];
-/// Per instance: first palette entry and opacity bits.
-pub const INSTANCE_FORMATS: &[VertexFormat] = &[VertexFormat::Uint32x2];
+/// First palette entry, opacity bits and RGB multiplier.
+pub const INSTANCE_FORMATS: &[VertexFormat] = &[VertexFormat::Uint32x2, VertexFormat::Float32x3];
+
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct SkinInstance {
+    base: u32,
+    opacity: f32,
+    red: f32,
+    green: f32,
+    blue: f32,
+}
 const MATRIX_BYTES: u64 = std::mem::size_of::<Mat4>() as u64;
 
 pub fn stride(formats: &[VertexFormat]) -> u64 {
@@ -85,7 +95,7 @@ pub struct SkinBatch {
 pub struct SkinFrame {
     pub batches: Vec<SkinBatch>,
     pub assets: Vec<Arc<SkinnedAsset>>,
-    pub instances: Vec<[u32; 2]>,
+    pub instances: Vec<SkinInstance>,
     /// Column-major matrices of every visible instance, back to back.
     pub palettes: Vec<f32>,
     pub matrices: u32,
@@ -134,7 +144,15 @@ impl SkinFrame {
             if let Some(b) = frame.batches.last_mut() {
                 b.instances.end = index + 1;
             }
-            frame.instances.push([base, d.opacity.to_bits()]);
+            frame.instances.push(SkinInstance {
+                base,
+                opacity: d.opacity,
+                red: d.tint.x,
+                green: d.tint.y,
+                blue: d.tint.z,
+            });
+            d.tint.to_array().map(f32::to_bits).hash(&mut hasher);
+            d.opacity.to_bits().hash(&mut hasher);
             d.asset.key.hash(&mut hasher);
             for m in &d.palette {
                 frame.palettes.extend_from_slice(&m.to_cols_array());
@@ -301,6 +319,10 @@ mod tests {
 
     #[test]
     fn packed_vertices_match_the_declared_stride() {
+        assert_eq!(
+            std::mem::size_of::<SkinInstance>() as u64,
+            stride(INSTANCE_FORMATS)
+        );
         let v = SkinVertex {
             position: Vec3::ONE,
             normal: Vec3::Y,

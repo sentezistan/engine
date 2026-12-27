@@ -97,7 +97,12 @@ fn property_changes_reach_the_render_input() {
 
     dm.set_property(mesh, n::Color, Variant::Color3(Color3::new(1.0, 0.0, 0.0)))
         .unwrap();
-    assert_ne!(extract(&dm).skinned[0].asset.key, key);
+    let red = extract(&dm);
+    assert!(std::sync::Arc::ptr_eq(
+        &base.skinned[0].asset,
+        &red.skinned[0].asset
+    ));
+    assert_eq!(red.skinned[0].tint, sentez_types::glam::Vec3::X);
     dm.set_property(mesh, n::Color, Variant::Color3(Color3::new(1.0, 1.0, 1.0)))
         .unwrap();
     assert_eq!(extract(&dm).skinned[0].asset.key, key);

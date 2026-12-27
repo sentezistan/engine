@@ -250,6 +250,7 @@ impl SkinnedAsset {
 /// One posed instance of a shared asset.
 #[derive(Clone, Debug)]
 pub struct SkinnedDraw {
+    pub tint: Vec3,
     pub opacity: f32,
     pub id: InstanceId,
     pub asset: Arc<SkinnedAsset>,
@@ -318,6 +319,7 @@ mod tests {
         use crate::{camera::Ray, pick::hit_skin};
         let a = asset();
         let mut draw = SkinnedDraw {
+            tint: Vec3::ONE,
             opacity: 1.,
             id: InstanceId(1),
             palette: vec![Mat4::IDENTITY; a.joint_count()],

@@ -16,7 +16,6 @@ pub struct Character {
     pub visual_name: String,
     pub visual_color: (f32, f32, f32),
     pub visual_size: (f32, f32, f32),
-    pub tint_cache: usize,
     pub ignored_properties: Vec<String>,
     pub ignored_notice: String,
     pub part_attribute: String,

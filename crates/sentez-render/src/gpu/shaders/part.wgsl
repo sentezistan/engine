@@ -182,7 +182,7 @@ fn vs_skin(v: SIn) -> SOut {
     o.world = w;
     o.normal = skin_normal(v);
     o.opacity = bitcast<f32>(v.inst.y);
-    o.color = v.color.rgb;
+    o.color = v.color.rgb * v.tint;
     o.pbr = v.pbr;
     return o;
 }
