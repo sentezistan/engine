@@ -6,6 +6,7 @@ use sentez_types::{names, InstanceId, Rect, Variant, Vector2};
 mod ui_flex_item;
 mod ui_list_layout;
 pub(super) use ui_list_layout::list;
+pub use ui_list_layout::list_horizontal;
 mod ui_grid_layout;
 pub(super) use ui_grid_layout::{grid, grid_shape};
 

@@ -10,8 +10,11 @@ use sentez_types::{names, Variant, Vector2};
 #[derive(Default)]
 pub(super) struct Editor {
     drag: Option<Drag>,
+    reorder: Option<Reorder>,
 }
+mod reorder;
 mod transform;
+use reorder::{layout, Layout, Reorder};
 use transform::parent_size;
 struct Drag {
     parent: Vec2,
@@ -25,6 +28,8 @@ struct Drag {
 #[derive(Default)]
 pub(super) struct Overlay {
     elements: Vec<Element>,
+    hot: Option<Vec2>,
+    insert: Option<[Pos2; 2]>,
     pub consumed: bool,
     pub hover: bool,
 }
@@ -134,12 +139,28 @@ impl Overlay {
             let stroke = Stroke::new(st.outline_width, rgb(st.outline));
             let clipped = painter.with_clip_rect(screen(e.clip, rect.min));
             clipped.rect_stroke(screen(e.rect, rect.min), 0., stroke);
-            for (p, _) in handles(&e, rect.min) {
-                painter.circle(
-                    p,
-                    viewport_metrics().gui_handle_radius,
-                    rgb(crate::config::gizmo().colors.pivot_dot),
-                    stroke,
+            let m = viewport_metrics();
+            if let Some(line) = self.insert {
+                painter.line_segment(
+                    line.map(|p| rect.min + p.to_vec2()),
+                    Stroke::new(m.gui_insert_width, rgb(m.gui_handle_hot)),
+                );
+            }
+            if layout(&s.dm.borrow(), e.id) == Layout::Grid {
+                return;
+            }
+            for (p, edge) in handles(&e, rect.min) {
+                let (fill, border) = if self.hot == Some(edge) {
+                    (m.gui_handle_hot, m.gui_handle_dark)
+                } else {
+                    (m.gui_handle_dark, m.gui_handle_border)
+                };
+                let r = Rect::from_center_size(p, Vec2::splat(m.gui_handle_radius * 2.));
+                painter.rect_filled(r, m.gui_handle_round, rgb(fill));
+                painter.rect_stroke(
+                    r.expand(m.gui_handle_stroke * 0.5),
+                    m.gui_handle_round,
+                    Stroke::new(m.gui_handle_stroke, rgb(border)),
                 );
             }
         }
@@ -155,6 +176,7 @@ impl Editor {
         let mut out = Overlay::default();
         if s.is_playing() {
             self.drag = None;
+            self.reorder = None;
             return out;
         }
         let rect = resp.rect;
@@ -167,6 +189,7 @@ impl Editor {
         }
         if blocked || s.tool == Tool::None {
             self.drag = None;
+            self.reorder = None;
             return out;
         }
         let ctx = &resp.ctx;
@@ -183,16 +206,21 @@ impl Editor {
                     || p.middle_down(),
             )
         });
-        out.consumed = self.drag.is_some();
+        out.consumed = self.drag.is_some() || self.reorder.is_some();
         if cancel
             || (!down && !released)
+            || self.reorder.as_ref().is_some_and(|d| {
+                d.epoch != s.documents.epoch || out.selected(s).map(|e| e.id) != Some(d.id)
+            })
             || self.drag.as_ref().is_some_and(|d| {
                 d.epoch != s.documents.epoch || out.selected(s).map(|e| e.id) != Some(d.start.id)
             })
         {
             self.drag = None;
+            self.reorder = None;
         }
         if self.drag.is_none()
+            && self.reorder.is_none()
             && !cancel
             && !pressed
             && !down
@@ -202,9 +230,22 @@ impl Editor {
             transform::nudge(ctx, s, &out.elements);
         }
         let Some(p) = pos else { return out };
+        if let Some(d) = &self.reorder {
+            if let Some((ids, line)) = d.preview(p - rect.min.to_vec2()) {
+                out.insert = Some(line);
+                if released {
+                    d.commit(s, &ids);
+                }
+            }
+            if released {
+                self.reorder = None;
+            }
+            return out;
+        }
         if !cancel && (resp.hovered() || resp.is_pointer_button_down_on() || resp.clicked()) {
             let grip = out
                 .selected(s)
+                .filter(|e| layout(&s.dm.borrow(), e.id) != Layout::Grid)
                 .and_then(|e| nearest_handle(handles(&e, rect.min), p).map(|d| (e, d)));
             let local = p - rect.min;
             let hit = grip.or_else(|| {
@@ -216,7 +257,10 @@ impl Editor {
             });
             if let Some((e, edge)) = hit {
                 out.hover = true;
+                let mode = layout(&s.dm.borrow(), e.id);
+                out.hot = Some(edge);
                 ctx.set_cursor_icon(match (edge.x, edge.y) {
+                    (0., 0.) if mode == Layout::Grid => CursorIcon::Default,
                     (0., 0.) => CursorIcon::Move,
                     (_, 0.) => CursorIcon::ResizeHorizontal,
                     (0., _) => CursorIcon::ResizeVertical,
@@ -225,13 +269,26 @@ impl Editor {
                 });
                 if pressed {
                     s.select(e.id, false);
-                    self.drag = Drag::begin(s, e, p, edge);
+                    match mode {
+                        Layout::Grid => {}
+                        Layout::List(horizontal) if edge == Vec2::ZERO => {
+                            self.reorder = Reorder::begin(
+                                s,
+                                e.id,
+                                p - rect.min.to_vec2(),
+                                horizontal,
+                                &out.elements,
+                            );
+                        }
+                        _ => self.drag = Drag::begin(s, e, p, edge),
+                    }
                     out.consumed = true;
                 }
             }
         }
         if let Some(d) = &self.drag {
             out.consumed = true;
+            out.hot = Some(d.edge);
             let next = d.placement(p, ctx.input(|i| i.modifiers));
             out.elements = gui::layout_preview(&s.dm.borrow(), &roots, size, Some(next));
             if released {
@@ -329,6 +386,50 @@ mod tests {
             panic!()
         };
         v
+    }
+    #[test]
+    fn list_reorder_is_one_edit_and_grid_blocks_drag() {
+        let (mut s, id) = fixture();
+        let (other, list, parent) = {
+            let mut dm = s.dm.borrow_mut();
+            let parent = dm.parent(id).unwrap();
+            let other = dm.create(names::Frame).unwrap();
+            let list = dm.create(names::UIListLayout).unwrap();
+            for child in [other, list] {
+                dm.set_parent(child, Some(parent)).unwrap();
+            }
+            dm.set_property(id, names::LayoutOrder, Variant::Int(7))
+                .unwrap();
+            (other, list, parent)
+        };
+        assert!(matches!(layout(&s.dm.borrow(), id), Layout::List(_)));
+        let d = Reorder {
+            id,
+            epoch: s.documents.epoch,
+            origin: Pos2::ZERO,
+            horizontal: layout(&s.dm.borrow(), id) == Layout::List(true),
+            siblings: vec![
+                (id, Rect::from_min_max(Pos2::ZERO, pos2(10., 10.))),
+                (other, Rect::from_min_max(pos2(10., 10.), pos2(20., 20.))),
+            ],
+        };
+        let (ids, _) = d.preview(pos2(15., 15.)).unwrap();
+        assert_eq!(ids, [other, id]);
+        d.commit(&mut s, &ids);
+        assert_eq!(
+            s.dm.borrow().property(id, names::LayoutOrder),
+            Some(Variant::Int(1))
+        );
+        s.undo();
+        assert_eq!(
+            s.dm.borrow().property(id, names::LayoutOrder),
+            Some(Variant::Int(7))
+        );
+        let mut dm = s.dm.borrow_mut();
+        dm.set_parent(list, None).unwrap();
+        let grid = dm.create(names::UIGridLayout).unwrap();
+        dm.set_parent(grid, Some(parent)).unwrap();
+        assert!(layout(&dm, id) == Layout::Grid);
     }
     #[test]
     fn corner_modifiers_preserve_aspect_or_anchor() {

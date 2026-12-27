@@ -153,3 +153,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Kaldırılmış 15 türün imzaları ExternalClass olarak ayrıldı. Düzenlenemez başvurular gizlendi ve imza bütünlüğü testi eklendi.
 - Frame düzenlemesinde en yakın tutamaç, ölçeği koruyan sürükleme, Shift oran kilidi, Ctrl simetri ve ok tuşları eklendi.
   Küp giriş alanı ayrıldı, dönüş odağı Camera.Focus ile aynı uzaklığa alındı. Gerçek pencere denenmedi.
+- GUI seçim tutamaçları köşeli, etkin tutamaç sarı. Grid içindeki nesneler sürüklemeye kapalı.
+  Listede yerleştirme çizgisi ve bırakınca tek geri alma ile LayoutOrder düzenlemesi eklendi. Canlı sıralama henüz yok.

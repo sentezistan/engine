@@ -101,13 +101,7 @@ pub(super) fn nudge(ctx: &Context, s: &mut EditorSession, elements: &[Element]) 
             if !elements.iter().any(|e| e.id == id) {
                 continue;
             }
-            let Some(parent) = dm.parent(id) else {
-                continue;
-            };
-            if [names::UIListLayout, names::UIGridLayout]
-                .iter()
-                .any(|class| dm.find_first_child_of_class(parent, class).is_some())
-            {
+            if super::layout(&dm, id) != super::Layout::Free {
                 continue;
             }
             if let (Some(size), Some(Variant::UDim2(pos))) =

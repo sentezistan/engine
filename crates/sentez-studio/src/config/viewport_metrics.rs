@@ -1,5 +1,12 @@
 #[derive(serde::Deserialize)]
 pub struct ViewportMetrics {
+    pub gui_handle_dark: [u8; 3],
+    pub gui_handle_hot: [u8; 3],
+    pub gui_handle_border: [u8; 3],
+    pub gui_handle_round: f32,
+    pub gui_handle_stroke: f32,
+    pub gui_insert_gap: f32,
+    pub gui_insert_width: f32,
     pub gui_handle_radius: f32,
     pub gui_hit_radius: f32,
     pub gui_scale_precision: f32,

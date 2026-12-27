@@ -4,6 +4,7 @@
 mod drag;
 mod layouts;
 pub use drag::{drag_start, Drag};
+pub use layouts::list_horizontal;
 
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Rect, UDim2, Variant, Vector2};

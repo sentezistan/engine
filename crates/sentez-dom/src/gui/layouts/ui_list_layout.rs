@@ -36,7 +36,7 @@ pub(in super::super) fn list(
     children: &[InstanceId],
     preview: Option<Placement>,
 ) -> Vec<(InstanceId, Rect)> {
-    let row = enum_name(dm, layout, names::FillDirection, "FillDirection") == Some("Horizontal");
+    let row = list_horizontal(dm, layout);
     let space = extent(frame);
     let (space_main, space_cross) = if row {
         (space.x, space.y)
@@ -166,4 +166,8 @@ pub(in super::super) fn list(
         line_at += thick + cross_gap + line_extra;
     }
     out
+}
+
+pub fn list_horizontal(dm: &DataModel, layout: InstanceId) -> bool {
+    enum_name(dm, layout, names::FillDirection, "FillDirection") == Some("Horizontal")
 }

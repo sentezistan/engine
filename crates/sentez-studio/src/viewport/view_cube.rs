@@ -337,10 +337,10 @@ impl ViewCube {
         let s = &*STYLE;
         let area = area(viewport);
         let center = cube_center(area);
-        let (pointer, clicked, now) = ui.input(|i| {
+        let clicked = response.clicked();
+        let (pointer, now) = ui.input(|i| {
             (
                 i.pointer.hover_pos().or_else(|| i.pointer.interact_pos()),
-                response.clicked(),
                 i.time,
             )
         });
