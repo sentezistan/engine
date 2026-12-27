@@ -1,5 +1,6 @@
 //! `TextBox`: the text field drawn over it, and focus and typing in a running game.
 
+use super::input::Targets;
 use egui::{Context, Painter, Response, TextEdit, Ui};
 use sentez_dom::{gui::Element, DataModel};
 use sentez_luau::LuauRuntime;
@@ -158,7 +159,8 @@ impl TextBoxInput {
             .flatten()
             .and_then(|p| {
                 let v = p - rect.min;
-                sentez_dom::gui::hit(items, sentez_types::Vector2::new(v.x, v.y))
+                Targets::new(&rt.data_model().borrow(), items)
+                    .text_box(sentez_types::Vector2::new(v.x, v.y))
             });
         if let Some(id) = clicked {
             if self.field.as_ref().is_none_or(|a| a.field.id != id) {

@@ -469,3 +469,48 @@ fn button_release_reports_input_ended_as_processed() {
     }
     assert_eq!(logs(&g), ["ended true", "click", "activate", "ended true"]);
 }
+
+/// Clicks at `x` with the TextBox field taking part, as Studio and the Player run it.
+fn click_with_field(ctx: &Context, g: &Game, field: &mut TextBoxInput, x: f32) {
+    let pos = pos2(x, 20.);
+    for press in [None, Some(true), Some(false), None] {
+        let mut raw = RawInput {
+            focused: true,
+            ..Default::default()
+        };
+        raw.events.push(Event::PointerMoved(pos));
+        if let Some(pressed) = press {
+            raw.events.push(Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            });
+        }
+        let _ = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::none())
+                .show(ctx, |ui| {
+                    let (resp, painter) =
+                        ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+                    let screen = update(ui, &resp, &g.runtime, egui::Vec2::ZERO);
+                    field.show(ui, &resp, &g.runtime, &screen.elements, &painter);
+                });
+        });
+        g.tick(0.016);
+    }
+}
+
+#[test]
+fn label_drawn_over_a_text_box_does_not_block_focus() {
+    let ctx = Context::default();
+    let g = game();
+    text_box_probe(
+        &g,
+        r#"local icon = Instance.new("TextLabel")
+        icon.Size = UDim2.fromScale(1, 1)
+        icon.Parent = box"#,
+    );
+    click_with_field(&ctx, &g, &mut TextBoxInput::default(), 240.);
+    assert_eq!(logs(&g), ["processed", "focused"]);
+}
