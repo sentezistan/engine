@@ -16,13 +16,15 @@ One definition per class, written in Rust, in `crates/sentez-reflection/src/clas
 * A derive needs a proc-macro crate (`syn`, `quote`) and one Rust struct per class; neither buys anything for a
   property bag.
 * `build.rs` generation needs a second description language, which would again be data beside the code.
-* `inventory` / `linkme` add a dependency and hide what is registered; `classes/mod.rs` lists the groups instead.
+* `inventory` / `linkme` add a dependency and hide what is registered; `classes/mod.rs` lists the individual definition files instead.
 * The macro expands to `static` tables, so nothing is parsed at start-up.
 
 `sentez-types` cannot depend on `sentez-reflection`, so its `build.rs` reads the `class!` and `prop` lines of the
 definition files to generate `names::*`. Datatype member names come from `classes/datatypes.rs` the same way.
 
 ## Writing a class
+
+Put one macro expression in a snake_case file under its group. Add the file to the registry in `classes/mod.rs` and test the class in its behavior layer.
 
 ```rust
 class!(Part: FormFactorPart [] {

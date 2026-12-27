@@ -5,15 +5,12 @@ data files, and no build, test or runtime path reads a Roblox API dump. Design a
 
 | File | Content |
 |---|---|
-| `classes/{core,parts,joints,gui,effects,services,characters,scripting,other}.rs` | one `class!` per supported class |
+| `classes/<group>/<class_name>.rs` | one `class!` per supported class |
 | `classes/enums.rs` | one `enumeration!` per `Enum.*` table |
 | `classes/datatypes.rs` | datatype, tag and datatype-member names used by scripts and engine code |
 | `schema.rs` | definition types, macros and default-value constructors (`d::…`) |
 
-Supported today: 299 classes, 3242 members, 271 enums (1629 items). A class is listed when code, data, templates,
-examples, tests or the Explorer icon table name it, when it is an ancestor of one, or when it belongs to a family
-such a name stands for (values, constraints, UI, parts, lights, effects, body movers). Members that scripts can
-never reach (Roblox-only security) and that are neither saved nor loaded are not listed.
+The registry includes 119 classes with 1604 member declarations. Keep required ancestors, default services and classes used by templates and tests. An icon alone does not justify registering a class.
 
 ## Members
 
