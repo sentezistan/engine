@@ -41,6 +41,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Capture Asset Manager
+        run: cargo run --locked -p sentez-studio -- --assets --size 1400x800 --click 240,100 --screenshot target/asset-manager.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-manager
+          path: target/asset-manager.png
+          if-no-files-found: error
+          retention-days: 7
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --no-fail-fast
       - run: cargo run -p sentez-cli -- run examples/hello-world/game.snplace 1

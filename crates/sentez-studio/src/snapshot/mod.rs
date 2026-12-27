@@ -12,6 +12,10 @@ use egui::{Event, PointerButton, Pos2, RawInput, Rect};
 pub use raster::Canvas;
 use textures::Textures;
 
+pub(crate) fn asset_snapshot(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(egui::Id::new("asset_snapshot")).unwrap_or_default())
+}
+
 fn raw_input(args: &Args, time: f64, events: Vec<Event>) -> RawInput {
     let ppp = args.pixels_per_point;
     let (w, h) = args.size;
@@ -45,6 +49,9 @@ pub fn render(args: &Args) -> Canvas {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(args.pixels_per_point);
     crate::ui::install(&ctx);
+    if args.assets {
+        ctx.data_mut(|d| d.insert_temp(egui::Id::new("asset_snapshot"), true));
+    }
     let mut app = if args.home {
         StudioApp::launch(None)
     } else {
@@ -138,6 +145,19 @@ mod tests {
 
     fn shot(args: Args) -> Canvas {
         render(&args)
+    }
+
+    #[test]
+    fn asset_snapshot_finishes_visible_thumbnails_before_capture() {
+        let args = Args {
+            size: (900, 580),
+            assets: true,
+            click: Some((240.0, 100.0)),
+            ..Args::default()
+        };
+        let first = render(&args);
+        let second = render(&args);
+        assert!(first.pixels() == second.pixels());
     }
 
     #[test]

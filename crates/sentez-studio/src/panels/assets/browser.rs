@@ -133,10 +133,11 @@ impl Assets {
         let gap = if self.rows { 0.0 } else { L.gap };
         ui.spacing_mut().item_spacing = egui::Vec2::splat(gap);
         if self.rows {
-            let w = ui.available_width();
+            let name_width = ui.available_width() / 2.0;
+            let other_width = name_width / (text.column.len() - 1) as f32;
             ui.horizontal(|ui| {
                 for (i, label) in text.column.iter().enumerate() {
-                    let width = if i == 0 { w / 2.0 } else { w / 4.0 };
+                    let width = if i == 0 { name_width } else { other_width };
                     let button = egui::Button::new(egui::RichText::new(label).small()).frame(false);
                     if ui.add_sized([width, L.button], button).clicked() {
                         self.sort = match i {

@@ -58,6 +58,12 @@ impl Thumbnails {
         id: &str,
     ) -> Option<&TextureHandle> {
         if !self.cache.contains_key(id) {
+            // Headless capture advances a fixed number of frames without a live event loop.
+            if crate::snapshot::asset_snapshot(ctx) {
+                let texture = decode(files::root(session).as_deref(), id)
+                    .map(|img| ctx.load_texture(id, img, Default::default()));
+                return self.cache.entry(id.to_owned()).or_insert(texture).as_ref();
+            }
             if self.worker.is_none() {
                 match Worker::start(files::root(session), ctx.clone()) {
                     Ok(worker) => self.worker = Some(worker),

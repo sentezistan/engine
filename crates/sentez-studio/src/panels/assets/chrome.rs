@@ -130,7 +130,8 @@ impl Assets {
         let reserve = if narrow {
             0.0
         } else {
-            step * (Tool::Import as usize - Tool::Filter as usize)
+            let controls = [Tool::Filter, Tool::Sort, Tool::Grid, Tool::List, Tool::Details, Tool::Refresh];
+            step * controls.len() as f32
                 + if ui.max_rect().width() > L.narrow + L.import_width {
                     L.import_width + L.control_gap
                 } else {
