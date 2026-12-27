@@ -8,6 +8,7 @@ Sentez yolları `crates/sentez-studio/src/` altındadır. İlk açık iş yön k
 
 | Alan | Referans | Sentez | Durum | Fark veya açık kontrol | Öncelik |
 |---|---|---|---|---|---|
+| GUI düzenleme | src/gui_gizmo.rs 459–759, 1436–1485, 1698–2348, 2565–2818 | viewport/gui_edit.rs ve viewport/gui_edit/ | Kısmi | [Kalan işler ve Windows kontrolü](#gui-düzenleme). Gerçek pencerede denenmedi. | 1 |
 | Viewport | src/viewport.rs 6459–6698, 7046–7130 | viewport/view_cube.rs, viewport/view_cube/embedded.rs | Kısmi | Yüz ve ok hedefleri, hover, gizleme ve yedek çizim pencere kontrolü bekliyor. Kenar ve köşelerde bağımsız çapraz hedef yok. | 1 |
 | Kamera | crates/rustudio-render/src/camera.rs 161–191 | viewport/view_cube.rs | Kısmi | Sentez ara dönüşte roll saklamıyor. Merkez ışınının isabeti odak uzaklığını belirliyor. | 1 |
 | İçerik | crates/rustudio-core/src/mesh.rs 412–549 | viewport/view_cube/mesh.rs | Kısmi | 1–5 statik biçimleri hedefleniyor. 6–7, kemikli veri ve bulunamayan dosyalar yedek çizime gider. | 1 |
@@ -150,3 +151,21 @@ Açık satırlarda varsayılanlar, olaylar ve metotlar henüz doğrulanmadı. Ad
 | WeldConstraint | API | joints/weld_constraint.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
 | Workspace | API | services/workspace.rs | Açık | Aday ApplyRecommendedStreamingSettings, BreakJoints, GetPhysicsThrottling | 2 |
 | WorldRoot | API | parts/world_root.rs | Açık | Aday FindPartOnRay, FindPartOnRayWithIgnoreList, FindPartOnRayWithWhitelist | 2 |
+
+## GUI düzenleme
+
+Referans `rustudio-org/rustudio@1c0e264`, `src/gui_gizmo.rs`. Sentez tarafında `crates/sentez-studio/src/viewport/gui_edit/` altındaki modüller `data/config/studio/viewport_metrics.toml` değerlerini kullanıyor.
+
+### Kalan işler
+
+1. **Döndürme ve iç içe ölçek** (289–344, 443–482, 534–759, 2192–2295). Önce `sentez-dom/src/gui` içinde nesne ve üst nesne dönüşümlerini hesapla. Aynı dönüşümü `sentez-render/src/gui` çizim ve kırpmasında, tersini `gui_object::hit` ve sürükleme hesabında kullan. Ardından tekli ve grup döndürme tutamacını ekle. 90 derece yakalama, döndürülmüş ebeveyn, UIScale, boyut sınırları ve AnchorPoint telafisini birlikte test et.
+2. **Ölçüm** (836–1124, 1964–2036, 2615–2636). `snap.rs` içinde kenar ve merkez yakalaması bulunmadığında eşit aralık ara. Alt mesafe cetvellerini ve sürükleme sırasında sayısal etiketleri çiz. Eşik ve eşit mesafe testleri ekle.
+3. **Liste sırası** (1857–1930, 2305–2348). `reorder.rs` şu an ekleme çizgisi gösterip bırakınca yazıyor. Canlı önizleme için başlangıç sırasını sakla, DOM yerleşimine geçici sıralama geçir. Escape, seçim değişimi ve odak kaybında önizlemeyi bırak. Tek undo korunmalı.
+4. **Metin ve dokunma** (1369–1435, 1621–1733, 1827–1840, 2400–2411). `inline.rs` egui metin alanını kullanıyor. İmleç konumu, belgeden bağımsız undo ve redo, çok satırlı seçim, dokunmatik hedefler ve cihaz önizleme koordinatları karşılaştırılmalı.
+
+### Windows kontrolü
+
+- StarterGui altında ScreenGui, içine iki Frame ekle. Kenar, köşe, Shift, Ctrl ve ok tuşlarını dene. AnchorPoint sürüklerken çerçevenin yerinde kaldığını, Escape ile iptali kontrol et.
+- Explorer üzerinden iki Frame seç. Grubu taşı ve boyutlandır. Her işlemden sonra bir kez geri al. Üst ve alt kenarda araç çubuğunun konumunu ve yedi düğmeyi kontrol et.
+- UIListLayout içinde sıra değiştir, UIGridLayout içinde konumun kilitli olduğunu doğrula. TextBox tek tık, TextButton ve TextLabel çift tık, Enter, Escape ve odak değişimini dene.
+- Play ve Edit arasında geç. Yön küpüne tıklarken alttaki GUI veya sahne seçiminin değişmediğini kontrol et.

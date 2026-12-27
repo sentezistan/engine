@@ -171,3 +171,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Ölçüler, renkler, simgeler, sıra ve metin TOML içinde. Dönüşüm, simgeler ve undo için test eklendi.
 - GUI etkileşim testleri viewport/gui_edit/tests.rs içine taşındı. CODE-MAP yeni modülleri gösteriyor.
   Grup boyutlandırmada sabit köşe, iki farklı birim ve tek undo için ek regresyon testi yazıldı.
+- GUI için kalan referans farkları ve uygulanacak sıra docs/PARITY.md içine yazıldı.
+  Windows kontrol listesi aynı belgede. Yerel derleme, test ve pencere denemesi yapılmadı.
