@@ -299,3 +299,19 @@ fn registry_is_data_driven() {
         Err(ImportError::TooLarge { .. })
     ));
 }
+
+#[test]
+fn gltf_node_cycles_are_rejected() {
+    for nodes in [
+        r#"[{"children":[0]}]"#,
+        r#"[{"children":[1]},{"children":[0]}]"#,
+        r#"[{},{"children":[2]},{"children":[1]}]"#,
+    ] {
+        let json = format!(r#"{{"asset":{{"version":"2.0"}},"nodes":{nodes}}}"#);
+        let result = import("loop.gltf", json.as_bytes());
+        assert!(
+            matches!(result, Err(ImportError::Malformed { .. })),
+            "{nodes}: {result:?}"
+        );
+    }
+}

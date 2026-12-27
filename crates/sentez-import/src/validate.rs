@@ -30,6 +30,9 @@ pub fn validate(model: &ImportedModel, limits: &Limits) -> Result<(), ImportErro
             ));
         }
     }
+    if let Some(i) = node_on_parent_cycle(model) {
+        return Err(malformed(FORMAT, format!("node {i} is its own ancestor")));
+    }
     for mesh in &model.meshes {
         for p in &mesh.primitives {
             let n = p.positions.len();
@@ -111,4 +114,24 @@ pub fn validate(model: &ImportedModel, limits: &Limits) -> Result<(), ImportErro
         }
     }
     Ok(())
+}
+
+/// World transforms walk parent links until a root, so every chain has to end.
+fn node_on_parent_cycle(model: &ImportedModel) -> Option<usize> {
+    let mut ends = vec![false; model.nodes.len()];
+    let mut path = Vec::new();
+    for start in 0..model.nodes.len() {
+        let mut cur = Some(start);
+        while let Some(node) = cur.filter(|&node| !ends[node]) {
+            if path.len() == model.nodes.len() {
+                return Some(node);
+            }
+            path.push(node);
+            cur = model.nodes[node].parent;
+        }
+        for node in path.drain(..) {
+            ends[node] = true;
+        }
+    }
+    None
 }
