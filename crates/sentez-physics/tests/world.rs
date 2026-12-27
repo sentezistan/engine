@@ -112,6 +112,15 @@ fn touched_events_begin_and_end() {
         .iter()
         .any(|(a, b)| [*a, *b].contains(&floor) && [*a, *b].contains(&brick)));
     assert_eq!(w.touching_parts(brick), vec![floor]);
+    dm.set_property(brick, "CanTouch", Variant::Bool(false))
+        .unwrap();
+    w.sync(&mut dm);
+    assert!(w.touching_parts(brick).is_empty());
+    assert!(w.step(&mut dm, 1.0 / 60.0).iter().any(|e| !e.began));
+    dm.set_property(brick, "CanTouch", Variant::Bool(true))
+        .unwrap();
+    run(&mut w, &mut dm, 0.2);
+    assert_eq!(w.touching_parts(brick), vec![floor]);
     dm.set_property(
         brick,
         "CFrame",

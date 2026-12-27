@@ -94,11 +94,25 @@ impl PhysicsWorld {
         }
         let regroup = group_version != self.groups.version();
         let mut collider = old_collider;
-        if regroup || Self::collider_fields_differ(&old_state, &state) {
+        if Self::collider_fields_differ(&old_state, &state) {
+            self.touching.retain(|&pair| {
+                if pair.0 == id || pair.1 == id {
+                    self.interrupted.insert(pair);
+                    return false;
+                }
+                true
+            });
             self.colliders
                 .remove(old_collider, &mut self.islands, &mut self.bodies, true);
             collider = self.insert_collider(id, &state, body_h);
             dirty = true;
+        }
+        if collider == old_collider && (regroup || old_state.group != state.group) {
+            let groups = self.interaction_groups(&state.group);
+            if self.colliders[collider].collision_groups() != groups {
+                self.colliders[collider].set_collision_groups(groups);
+                dirty = true;
+            }
         }
         if state.cframe != written {
             if let Some(b) = self.bodies.get_mut(body_h) {
@@ -139,6 +153,7 @@ impl PhysicsWorld {
                 true,
             );
         }
+        self.interrupted.retain(|(a, b)| *a != id && *b != id);
         self.touching.retain(|(a, b)| *a != id && *b != id);
     }
 }

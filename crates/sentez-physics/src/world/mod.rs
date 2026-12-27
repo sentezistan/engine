@@ -71,6 +71,7 @@ pub struct PhysicsWorld {
     pub(crate) parts: HashMap<InstanceId, Tracked>,
     pub(crate) joints: HashMap<InstanceId, TrackedJoint>,
     pub groups: CollisionGroups,
+    interrupted: HashSet<(InstanceId, InstanceId)>,
     touching: HashSet<(InstanceId, InstanceId)>,
     no_collide: HashSet<(InstanceId, InstanceId)>,
     accumulator: f64,
@@ -110,6 +111,7 @@ impl PhysicsWorld {
             parts: HashMap::new(),
             joints: HashMap::new(),
             groups,
+            interrupted: HashSet::new(),
             touching: HashSet::new(),
             no_collide: HashSet::new(),
             accumulator: 0.0,
@@ -148,7 +150,6 @@ impl PhysicsWorld {
             || a.density != b.density
             || a.friction != b.friction
             || a.elasticity != b.elasticity
-            || a.group != b.group
     }
 }
 

@@ -221,3 +221,16 @@ pub(super) fn humanoid_relative_move_keeps_full_speed_under_a_pitched_camera() {
     "#);
     assert_eq!(out, ["true"; 8]);
 }
+
+#[test]
+fn rename_preserves_group_membership_even_before_parenting() {
+    let out = run(r#"
+        local ps = game:GetService("PhysicsService")
+        ps:RegisterCollisionGroup("Old")
+        local p = Instance.new("Part")
+        p.CollisionGroup = "Old"
+        ps:RenameCollisionGroup("Old", "New")
+        print(p.CollisionGroup)
+    "#);
+    assert_eq!(out[0], "New");
+}

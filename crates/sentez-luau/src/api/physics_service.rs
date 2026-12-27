@@ -41,6 +41,20 @@ fn rename_group(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
         .groups
         .rename(&from, &to)
         .map_err(group_err)?;
+    let mut dm = this.shared.dm.borrow_mut();
+    let property = sentez_types::names::CollisionGroup;
+    let mut members: Vec<_> = dm
+        .instances()
+        .filter(|i| i.props.get(property).and_then(|v| v.as_str()) == Some(from.as_str()))
+        .filter(|i| dm.is_a(i.id, sentez_types::names::BasePart))
+        .map(|i| i.id)
+        .collect();
+    members.sort_unstable();
+    for id in members {
+        dm.set_property(id, property, sentez_types::Variant::String(to.clone()))
+            .map_err(|e| group_err(e.to_string()))?;
+    }
+    drop(dm);
     ret(lua, ())
 }
 

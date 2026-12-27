@@ -91,6 +91,9 @@ impl PhysicsWorld {
             } else {
                 self.touching.remove(&key)
             };
+            if started && self.interrupted.remove(&key) {
+                continue;
+            }
             if changed {
                 out.push(TouchEvent {
                     a,
@@ -99,6 +102,11 @@ impl PhysicsWorld {
                 });
             }
         }
+        out.extend(self.interrupted.drain().map(|(a, b)| TouchEvent {
+            a,
+            b,
+            began: false,
+        }));
         out
     }
 
@@ -106,7 +114,7 @@ impl PhysicsWorld {
     /// back to the DataModel. Returns the touch events produced.
     pub fn step(&mut self, dm: &mut DataModel, dt: f64) -> Vec<TouchEvent> {
         self.sync(dm);
-        if self.all_asleep() {
+        if self.interrupted.is_empty() && self.all_asleep() {
             // Nothing can move: drop the backlog so a later disturbance resumes cleanly.
             self.accumulator = 0.0;
             self.idle_frames += 1;

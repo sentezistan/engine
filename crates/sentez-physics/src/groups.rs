@@ -95,6 +95,9 @@ impl CollisionGroups {
     }
 
     pub fn register(&mut self, name: &str) -> Result<u32, String> {
+        if name.is_empty() {
+            return Err(sentez_types::text::get("physics_groups.empty_name").into());
+        }
         if self.id_of(name).is_some() {
             return Err(format!("{name} is already a registered collision group."));
         }
@@ -136,6 +139,9 @@ impl CollisionGroups {
         let id = self
             .id_of(from)
             .ok_or_else(|| format!("{from} is not a valid collision group name."))?;
+        if id == 0 || to.is_empty() {
+            return Err(sentez_types::text::get("physics_groups.invalid_rename").into());
+        }
         if self.id_of(to).is_some() {
             return Err(format!("{to} is already a registered collision group."));
         }
@@ -151,6 +157,9 @@ impl CollisionGroups {
         let ib = self
             .id_of(b)
             .ok_or_else(|| format!("{b} is not a valid collision group name."))?;
+        if self.collidable(ia, ib) == collidable {
+            return Ok(());
+        }
         if collidable {
             self.non_collidable.remove(&key(ia, ib));
         } else {
@@ -202,7 +211,10 @@ mod tests {
     #[test]
     fn register_limit_and_collidable() {
         let mut g = CollisionGroups::new("Default", 3);
+        assert!(g.register("").is_err());
+        assert!(g.rename("Default", "Other").is_err());
         let a = g.register("A").unwrap();
+        assert!(g.rename("A", "").is_err());
         let b = g.register("B").unwrap();
         assert!(g.register("C").is_err());
         assert!(g.register("A").is_err());

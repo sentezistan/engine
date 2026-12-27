@@ -49,6 +49,8 @@
 "luau_vector.invalid_vector_division" = "invalid Vector3 division"
 "luau_vector.invalid_vector_multiplication" = "invalid Vector2 multiplication"
 "luau_vector.invalid_vector_multiplication_2" = "invalid Vector3 multiplication"
+"physics_groups.empty_name" = "Collision group names cannot be empty."
+"physics_groups.invalid_rename" = "Cannot rename the default group or use an empty group name."
 "physics_groups.cannot_unregister_the_default" = "Cannot unregister the default collision group."
 "physics_groups.you_can_only_have" = "You can only have {} collision groups. {} was not registered."
 "player_player.sentez_engine_game" = "Sentez Engine Game"

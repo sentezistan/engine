@@ -115,6 +115,11 @@ impl DataModel {
     pub fn exists(&self, id: InstanceId) -> bool {
         self.instances.contains_key(&id)
     }
+    /// Includes detached instances such as clipboard roots and unparented script objects.
+    pub fn instances(&self) -> impl Iterator<Item = &Instance> {
+        self.instances.values()
+    }
+
     pub fn instance(&self, id: InstanceId) -> Option<&Instance> {
         self.instances.get(&id)
     }
