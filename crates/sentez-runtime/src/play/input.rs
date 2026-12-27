@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::{collections::HashMap, sync::LazyLock};
 
 mod gui_button;
+pub(super) use gui_button::Targets;
 
 const PRIMARY: &str = "MouseButton1";
 const UNKNOWN: &str = "Unknown";
@@ -92,7 +93,7 @@ pub fn update_with_tool(
         elements
     };
     let dm = rt.data_model().borrow();
-    let buttons = gui_button::clickable(&dm, &elements);
+    let targets = Targets::new(&dm, &elements);
     drop(dm);
     let mut screen = Screen {
         elements,
@@ -134,9 +135,7 @@ pub fn update_with_tool(
     let mut capture = ui
         .data(|d| d.get_temp::<Capture>(resp.id))
         .unwrap_or_default();
-    capture.target = capture
-        .target
-        .filter(|id| buttons.iter().any(|b| b.id == *id));
+    capture.target = capture.target.filter(|id| targets.contains(*id));
     if tool {
         if capture.game_down {
             send(PRIMARY, UNKNOWN, END, 0.);
@@ -158,7 +157,7 @@ pub fn update_with_tool(
             || ui.rect_contains_pointer(rect) || resp.is_pointer_button_down_on() || resp.clicked();
         !gui_button::take(
             rt,
-            &buttons,
+            &targets,
             rect,
             event,
             &mut capture,

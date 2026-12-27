@@ -420,3 +420,33 @@ fn typing_continues_from_text_a_script_rewrote() {
     step(Vec::new());
     assert!(logs(&g).contains(&"[x1]".to_owned()), "{:?}", logs(&g));
 }
+
+/// A `TextBox` to the right of the counter button, printing what the game is told about presses.
+fn text_box_probe(g: &Game, extra: &str) {
+    script(
+        g,
+        &format!(
+            r#"local box = Instance.new("TextBox")
+        box.Name = "Box"
+        box.Position = UDim2.fromOffset(220, 0)
+        box.Size = UDim2.fromOffset(100, 60)
+        box.Parent = b.Parent
+        box.Focused:Connect(function() print("focused") end)
+        game:GetService("UserInputService").InputBegan:Connect(function(input, used)
+            if used and input.UserInputType == Enum.UserInputType.MouseButton1 then print("processed") end
+        end)
+        {extra}"#
+        ),
+    );
+}
+
+#[test]
+fn text_box_press_is_processed_by_the_gui() {
+    let ctx = Context::default();
+    let g = game();
+    text_box_probe(&g, "");
+    frame(&ctx, &g, 240., None, true);
+    assert!(frame(&ctx, &g, 240., Some(true), true), "{:?}", logs(&g));
+    assert!(frame(&ctx, &g, 240., Some(false), true));
+    assert_eq!(logs(&g), ["processed"]);
+}
