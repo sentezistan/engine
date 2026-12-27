@@ -181,3 +181,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Yerel ve release ayarları, bağımlılık önbelleği ve kontroller aynı. Süre farkı ölçülmedi.
 - Windows CI tekrar Cargo.toml optimizasyonlarını kullanıyor. --no-fail-fast diğer test paketlerindeki hataları aynı koşuda gösterir.
   Luau kapsam testi eski 600 eşiği yerine sınıf başına fonksiyon adlarını ve toplamları doğruluyor.
+- Instance.new otomatik tamamlama testi Pa için kayıtlı Part sınıfını bekliyor.
+  GUI sürükleme testi piksel hesabında f32 yuvarlamasını kabul ediyor. Escape, konum ve undo kontrolleri korundu.

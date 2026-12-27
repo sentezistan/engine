@@ -225,7 +225,7 @@ mod acceptance {
     }
     #[test]
     fn class() {
-        Rig::typed("Instance.new(\"Pa").check("Instance.new(\"Pants\")");
+        Rig::typed("Instance.new(\"Pa").check("Instance.new(\"Part\")");
     }
     #[test]
     fn middle() {

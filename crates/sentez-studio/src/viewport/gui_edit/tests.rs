@@ -263,7 +263,13 @@ fn move_selects_and_escape_discards_preview() {
     assert_eq!(s.primary(), Some(id));
     let original = prop(&s, id, names::Position);
     let preview = h.frame(&mut s, q, None, false);
-    assert_eq!(preview.selected(&s).unwrap().rect.min.x, 190.);
+    // Resolving a fractional scale back to pixels can round by one f32 step.
+    let x = preview.selected(&s).unwrap().rect.min.x;
+    let expected = 190.0_f32;
+    assert!(
+        (x - expected).abs() <= expected * f32::EPSILON,
+        "preview x = {x}"
+    );
     assert_eq!(prop(&s, id, names::Position), original);
     h.frame(&mut s, q, None, true);
     h.frame(&mut s, q, Some(false), false);
