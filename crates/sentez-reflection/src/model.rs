@@ -4,6 +4,8 @@
 pub enum ValueCategory {
     Primitive,
     Class,
+    /// Reference in an API signature with no instantiable class in this engine.
+    ExternalClass,
     Enum,
     DataType,
     Group,

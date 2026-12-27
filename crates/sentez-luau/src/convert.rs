@@ -49,7 +49,14 @@ pub fn variant_to_lua(lua: &Lua, shared: &Rc<Shared>, v: &Variant) -> mlua::Resu
 pub fn lua_to_variant(v: &Value, expected: Option<&ValueType>) -> mlua::Result<Variant> {
     Ok(match v {
         Value::Nil => match expected {
-            Some(t) if t.category == ValueCategory::Class => Variant::Ref(None),
+            Some(t)
+                if matches!(
+                    t.category,
+                    ValueCategory::Class | ValueCategory::ExternalClass
+                ) =>
+            {
+                Variant::Ref(None)
+            }
             Some(t) if t.name == "PhysicalProperties" => Variant::PhysicalProperties(None),
             _ => Variant::Nil,
         },

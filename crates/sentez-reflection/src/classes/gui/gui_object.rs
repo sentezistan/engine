@@ -34,9 +34,9 @@ class!(GuiObject: GuiBase2d [NotCreatable NotBrowsable] {
     fn TweenSizeAndPosition(endSize: DataType UDim2, endPosition: DataType UDim2, easingDirection: Enum EasingDirection = "Out", easingStyle: Enum EasingStyle = "Quad", time: Primitive float = "1", override: Primitive bool = "false", callback: DataType Function = "nil") -> Primitive bool [Deprecated] (None);
     event DragBegin(initialPosition: DataType UDim2) [Deprecated] (None);
     event DragStopped(x: Primitive int, y: Primitive int) [Deprecated] (None);
-    event InputBegan(input: Class InputObject) [] (None);
-    event InputChanged(input: Class InputObject) [] (None);
-    event InputEnded(input: Class InputObject) [] (None);
+    event InputBegan(input: ExternalClass InputObject) [] (None);
+    event InputChanged(input: ExternalClass InputObject) [] (None);
+    event InputEnded(input: ExternalClass InputObject) [] (None);
     event MouseEnter(x: Primitive int, y: Primitive int) [] (None);
     event MouseLeave(x: Primitive int, y: Primitive int) [] (None);
     event MouseMoved(x: Primitive int, y: Primitive int) [] (None);

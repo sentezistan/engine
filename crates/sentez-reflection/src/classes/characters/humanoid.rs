@@ -44,7 +44,7 @@ class!(Humanoid: Instance [] {
     fn ChangeState(state: Enum HumanoidStateType = "None") -> Primitive null [] (None);
     fn EquipTool(tool: Class Instance) -> Primitive null [] (None);
     fn GetAccessories() -> Group Array [] (None);
-    fn GetAppliedDescription() -> Class HumanoidDescription [] (None);
+    fn GetAppliedDescription() -> ExternalClass HumanoidDescription [] (None);
     fn GetBodyPartR15(part: Class Instance) -> Enum BodyPartR15 [] (None);
     fn GetCanCollideOnDeath(part: Class BasePart, fallback: Primitive bool) -> Primitive bool [] (None);
     fn GetLimb(part: Class Instance) -> Enum Limb [] (None);
@@ -69,14 +69,14 @@ class!(Humanoid: Instance [] {
     fn loadAnimation(animation: Class Animation) -> Class AnimationTrack [Deprecated] (None);
     fn takeDamage(amount: Primitive float) -> Primitive null [Deprecated] (None);
     fn ApplyAvatarRulesAsync(avatarRules: Group Variant) -> Primitive null [Yields] (None);
-    fn ApplyDescription(humanoidDescription: Class HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields Deprecated] (None);
-    fn ApplyDescriptionAsync(humanoidDescription: Class HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields] (None);
-    fn ApplyDescriptionReset(humanoidDescription: Class HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields Deprecated] (None);
-    fn ApplyDescriptionResetAsync(humanoidDescription: Class HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields] (None);
+    fn ApplyDescription(humanoidDescription: ExternalClass HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields Deprecated] (None);
+    fn ApplyDescriptionAsync(humanoidDescription: ExternalClass HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields] (None);
+    fn ApplyDescriptionReset(humanoidDescription: ExternalClass HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields Deprecated] (None);
+    fn ApplyDescriptionResetAsync(humanoidDescription: ExternalClass HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields] (None);
     fn PlayEmote(emoteName: Primitive string) -> Primitive bool [Yields Deprecated] (None);
     fn PlayEmoteAsync(emoteName: Primitive string) -> Primitive bool [Yields] (None);
     event AnimationPlayed(animationTrack: Class AnimationTrack) [Deprecated] (None);
-    event ApplyDescriptionFinished(description: Class HumanoidDescription) [] (None);
+    event ApplyDescriptionFinished(description: ExternalClass HumanoidDescription) [] (None);
     event Climbing(speed: Primitive float) [] (None);
     event CustomStatusAdded(status: Primitive string) [Deprecated] (None);
     event CustomStatusRemoved(status: Primitive string) [Deprecated] (None);

@@ -20,7 +20,7 @@ class!(Terrain: BasePart [NotCreatable] {
     fn Clear() -> Primitive null [] (None);
     fn ClearVoxelsAsync_beta(region: DataType Region3, channelIds: Group Array) -> Primitive null [CustomLuaState] (None);
     fn ConvertToSmooth() -> Primitive null [Deprecated] (PluginSecurity);
-    fn CopyRegion(region: DataType Region3int16) -> Class TerrainRegion [] (None);
+    fn CopyRegion(region: DataType Region3int16) -> ExternalClass TerrainRegion [] (None);
     fn CountCells() -> Primitive int [] (None);
     fn FillBall(center: DataType Vector3, radius: Primitive float, material: Enum Material) -> Primitive null [] (None);
     fn FillBlock(cframe: DataType CFrame, size: DataType Vector3, material: Enum Material) -> Primitive null [] (None);
@@ -31,12 +31,12 @@ class!(Terrain: BasePart [NotCreatable] {
     fn GetMaterialColor(material: Enum Material) -> DataType Color3 [] (None);
     fn GetMaterialSlot(slotIndex: Primitive int) -> Group Tuple [] (None);
     fn GetWaterCell(x: Primitive int, y: Primitive int, z: Primitive int) -> Group Tuple [Deprecated] (None);
-    fn IterateVoxelsAsync_beta(region: DataType Region3, resolution: Primitive int, channelIds: Group Array) -> Class TerrainIterateOperation [CustomLuaState] (None);
-    fn ModifyVoxelsAsync_beta(region: DataType Region3, resolution: Primitive int, channelIds: Group Array) -> Class TerrainModifyOperation [CustomLuaState] (None);
-    fn PasteRegion(region: Class TerrainRegion, corner: DataType Vector3int16, pasteEmptyCells: Primitive bool) -> Primitive null [] (None);
+    fn IterateVoxelsAsync_beta(region: DataType Region3, resolution: Primitive int, channelIds: Group Array) -> ExternalClass TerrainIterateOperation [CustomLuaState] (None);
+    fn ModifyVoxelsAsync_beta(region: DataType Region3, resolution: Primitive int, channelIds: Group Array) -> ExternalClass TerrainModifyOperation [CustomLuaState] (None);
+    fn PasteRegion(region: ExternalClass TerrainRegion, corner: DataType Vector3int16, pasteEmptyCells: Primitive bool) -> Primitive null [] (None);
     fn ReadVoxelChannels(region: DataType Region3, resolution: Primitive float, channelIds: Group Array) -> Group Dictionary [CustomLuaState] (None);
     fn ReadVoxels(region: DataType Region3, resolution: Primitive float) -> Group Tuple [CustomLuaState] (None);
-    fn ReadVoxelsAsync_beta(region: DataType Region3, resolution: Primitive int, channelIds: Group Array) -> Class TerrainReadOperation [CustomLuaState] (None);
+    fn ReadVoxelsAsync_beta(region: DataType Region3, resolution: Primitive int, channelIds: Group Array) -> ExternalClass TerrainReadOperation [CustomLuaState] (None);
     fn ReplaceMaterial(region: DataType Region3, resolution: Primitive float, sourceMaterial: Enum Material, targetMaterial: Enum Material) -> Primitive null [] (None);
     fn ResetMaterialSlot(slotIndex: Primitive int) -> Primitive null [] (None);
     fn SetCell(x: Primitive int, y: Primitive int, z: Primitive int, material: Enum CellMaterial, block: Enum CellBlock, orientation: Enum CellOrientation) -> Primitive null [Deprecated] (None);
@@ -49,5 +49,5 @@ class!(Terrain: BasePart [NotCreatable] {
     fn WorldToCellPreferSolid(position: DataType Vector3) -> DataType Vector3 [] (None);
     fn WriteVoxelChannels(region: DataType Region3, resolution: Primitive float, channels: Group Dictionary) -> Primitive null [CustomLuaState] (None);
     fn WriteVoxels(region: DataType Region3, resolution: Primitive float, materials: Group Array, occupancy: Group Array) -> Primitive null [CustomLuaState] (None);
-    fn WriteVoxelsAsync_beta(region: DataType Region3, resolution: Primitive int, channelIds: Group Array) -> Class TerrainWriteOperation [CustomLuaState] (None);
+    fn WriteVoxelsAsync_beta(region: DataType Region3, resolution: Primitive int, channelIds: Group Array) -> ExternalClass TerrainWriteOperation [CustomLuaState] (None);
 })

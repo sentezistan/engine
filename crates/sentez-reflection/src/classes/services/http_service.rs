@@ -1,6 +1,6 @@
 class!(HttpService: Instance [NotCreatable Service] {
     prop HttpEnabled: Primitive bool in "Data" [] (None LocalUserSecurity) [save load];
-    fn CreateWebStreamClient(streamClientType: Enum WebStreamClientType, requestOptions: Group Dictionary) -> Class WebStreamClient [] (None);
+    fn CreateWebStreamClient(streamClientType: Enum WebStreamClientType, requestOptions: Group Dictionary) -> ExternalClass WebStreamClient [] (None);
     fn GenerateGUID(wrapInCurlyBraces: Primitive bool = "true") -> Primitive string [] (None);
     fn GetHttpEnabled() -> Primitive bool [] (RobloxScriptSecurity);
     fn GetSecret(key: Primitive string) -> DataType Secret [] (None);

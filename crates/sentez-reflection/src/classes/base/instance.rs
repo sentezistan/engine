@@ -21,7 +21,7 @@ class!(Instance: Object [NotCreatable NotBrowsable] {
     fn FindFirstChildOfClass(className: Primitive string) -> Class Instance [] (None);
     fn FindFirstChildWhichIsA(className: Primitive string, recursive: Primitive bool = "false") -> Class Instance [] (None);
     fn FindFirstDescendant(name: Primitive string) -> Class Instance [] (None);
-    fn GetActor() -> Class Actor [] (None);
+    fn GetActor() -> ExternalClass Actor [] (None);
     fn GetAttribute(attribute: Primitive string) -> Group Variant [] (None);
     fn GetAttributeChangedSignal(attribute: Primitive string) -> DataType RBXScriptSignal [] (None);
     fn GetAttributes() -> Group Dictionary [CustomLuaState] (None);

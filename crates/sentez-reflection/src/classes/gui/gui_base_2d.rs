@@ -4,7 +4,7 @@ class!(GuiBase2d: GuiBase [NotCreatable NotBrowsable] {
     prop AbsoluteSize: DataType Vector2 in "Data" [ReadOnly NotReplicated] (None None) [];
     prop AutoLocalize: Primitive bool in "Localization" [] (None None) [save load] = d::boolean(true);
     prop Localize: Primitive bool in "Localization" [Hidden NotReplicated Deprecated] (None None) [load];
-    prop RootLocalizationTable: Class LocalizationTable in "Localization" [] (None None) [save load];
+    prop RootLocalizationTable: ExternalClass LocalizationTable in "Localization" [] (None None) [save load];
     prop SelectionBehaviorDown: Enum SelectionBehavior in "Selection" [] (None None) [save load];
     prop SelectionBehaviorLeft: Enum SelectionBehavior in "Selection" [] (None None) [save load];
     prop SelectionBehaviorRight: Enum SelectionBehavior in "Selection" [] (None None) [save load];

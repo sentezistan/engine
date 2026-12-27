@@ -149,3 +149,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Ana sayfa ve pencere adı tutarlılığı için test eklendi. Crate adları değişmedi.
 - Play içinde Script ve LocalScript farklı RunService tarafları bildirir. Izgara ve yön küpü menü işaretleri durumu izler.
   CanQuery ortak seçimde yalnız tüm parçalar çarpışmasızsa görünür. İki sıra için test eklendi.
+- Sınıf dosyaları derlemede sıralanarak kaydedilir. Elle tutulan 119 satırlık liste kaldırıldı.
+  Kaldırılmış 15 türün imzaları ExternalClass olarak ayrıldı. Düzenlenemez başvurular gizlendi ve imza bütünlüğü testi eklendi.

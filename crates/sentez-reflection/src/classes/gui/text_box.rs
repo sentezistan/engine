@@ -39,7 +39,7 @@ class!(TextBox: GuiObject [] {
     fn CaptureFocus() -> Primitive null [] (None);
     fn IsFocused() -> Primitive bool [] (None);
     fn ReleaseFocus(submitted: Primitive bool = "false") -> Primitive null [] (None);
-    event FocusLost(enterPressed: Primitive bool, inputThatCausedFocusLoss: Class InputObject) [] (None);
+    event FocusLost(enterPressed: Primitive bool, inputThatCausedFocusLoss: ExternalClass InputObject) [] (None);
     event Focused() [] (None);
     event ReturnPressedFromOnScreenKeyboard() [] (None);
 })

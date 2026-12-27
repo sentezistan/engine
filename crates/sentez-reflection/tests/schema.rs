@@ -26,6 +26,37 @@ fn every_definition_is_consistent() {
 }
 
 #[test]
+fn signatures_distinguish_external_types_from_registered_classes() {
+    let db = embedded();
+    let check = |ty: &sentez_reflection::ValueType| match ty.category {
+        ValueCategory::Class => assert!(db.class(&ty.name).is_some(), "{}", ty.name),
+        ValueCategory::ExternalClass => assert!(db.class(&ty.name).is_none(), "{}", ty.name),
+        _ => {}
+    };
+    let mut seen = HashSet::new();
+    for class in db.classes() {
+        assert!(seen.insert(&class.name));
+        for member in &class.members {
+            match &member.kind {
+                MemberKind::Property { ty, .. } => check(ty),
+                MemberKind::Function { params, returns }
+                | MemberKind::Callback { params, returns } => {
+                    check(returns);
+                    for p in params {
+                        check(&p.ty);
+                    }
+                }
+                MemberKind::Event { params } => {
+                    for p in params {
+                        check(&p.ty);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn hierarchy_resolves_and_defaults_load() {
     let db = embedded();
     assert!(db.is_a("Part", "BasePart") && db.is_a("Part", "Instance"));

@@ -49,7 +49,8 @@ fn from_def(def: &ClassDef) -> (ClassInfo, HashMap<String, Variant>) {
         let kind = MemberKind::Property {
             ty: typed(p.category, p.ty),
             read_only: p.tags.contains(&sentez_types::names::ReadOnly),
-            studio_readable: matches!(p.read, Security::None | Security::PluginSecurity),
+            studio_readable: p.category != ValueCategory::ExternalClass
+                && matches!(p.read, Security::None | Security::PluginSecurity),
             can_save: p.save,
             category: p.group.to_owned(),
         };

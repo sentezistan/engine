@@ -11,7 +11,7 @@ class!(ProximityPrompt: Instance [] {
     prop MaxIndicatorDistance: Primitive float in "Data" [] (None None) [save load];
     prop ObjectText: Primitive string in "Data" [] (None None) [save load];
     prop RequiresLineOfSight: Primitive bool in "Data" [] (None None) [save load] = d::boolean(true);
-    prop RootLocalizationTable: Class LocalizationTable in "Localization" [] (None None) [save load];
+    prop RootLocalizationTable: ExternalClass LocalizationTable in "Localization" [] (None None) [save load];
     prop Style: Enum ProximityPromptStyle in "Data" [] (None None) [save load];
     prop UIOffset: DataType Vector2 in "Data" [] (None None) [save load];
     fn InputHoldBegin() -> Primitive null [] (None);

@@ -14,7 +14,7 @@ fn mismatch(prop: &str, ty: &ValueType, v: &Variant) -> DomError {
 
 pub fn coerce(prop: &str, ty: &ValueType, v: Variant) -> Result<Variant, DomError> {
     match ty.category {
-        ValueCategory::Class => match v {
+        ValueCategory::Class | ValueCategory::ExternalClass => match v {
             Variant::Ref(_) => Ok(v),
             Variant::Nil => Ok(Variant::Ref(None)),
             other => Err(mismatch(prop, ty, &other)),

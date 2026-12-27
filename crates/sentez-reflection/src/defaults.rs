@@ -9,7 +9,7 @@ use sentez_types::{
 /// Fallback when the defaults table is silent. Mirrors Roblox's "zero-initialised" behaviour.
 pub fn zero_value(ty: &ValueType) -> Variant {
     match ty.category {
-        ValueCategory::Class => Variant::Ref(None),
+        ValueCategory::Class | ValueCategory::ExternalClass => Variant::Ref(None),
         ValueCategory::Enum => Variant::Enum(EnumValue::new(ty.name.clone(), 0)),
         _ => match ty.name.as_str() {
             "bool" => Variant::Bool(false),

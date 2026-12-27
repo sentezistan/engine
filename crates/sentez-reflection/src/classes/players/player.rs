@@ -35,7 +35,7 @@ class!(Player: Instance [] {
     prop PartyId: Primitive string in "Data" [Hidden NotReplicated] (None RobloxSecurity) [];
     prop ReplicationFocus: Class Instance in "Data" [] (None None) [save load];
     prop RespawnLocation: Class SpawnLocation in "Data" [] (None None) [save load];
-    prop Team: Class Team in "Team" [NotReplicated] (None None) [save load];
+    prop Team: ExternalClass Team in "Team" [NotReplicated] (None None) [save load];
     prop TeamColor: DataType BrickColor in "Team" [] (None None) [save load];
     prop TeleportedIn: Primitive bool in "Data" [Hidden] (RobloxScriptSecurity RobloxScriptSecurity) [save load];
     prop ThirdPartyTextChatRestrictionStatus: Enum ChatRestrictionStatus in "Data" [ReadOnly NotReplicated] (RobloxScriptSecurity RobloxScriptSecurity) [save];
@@ -92,8 +92,8 @@ class!(Player: Instance [] {
     fn LoadCharacter() -> Primitive null [Yields Deprecated] (None);
     fn LoadCharacterAsync() -> Primitive null [Yields] (None);
     fn LoadCharacterWithAvatarRulesAsync(avatarRules: Group Variant) -> Primitive null [Yields] (None);
-    fn LoadCharacterWithHumanoidDescription(humanoidDescription: Class HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields Deprecated] (None);
-    fn LoadCharacterWithHumanoidDescriptionAsync(humanoidDescription: Class HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields] (None);
+    fn LoadCharacterWithHumanoidDescription(humanoidDescription: ExternalClass HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields Deprecated] (None);
+    fn LoadCharacterWithHumanoidDescriptionAsync(humanoidDescription: ExternalClass HumanoidDescription, assetTypeVerification: Enum AssetTypeVerification = "Default") -> Primitive null [Yields] (None);
     fn RequestStreamAroundAsync(position: DataType Vector3, timeOut: Primitive double = "0") -> Primitive null [Yields] (None);
     fn WaitForDataReady() -> Primitive bool [Yields Deprecated] (None);
     fn isFriendsWith(userId: DataType User) -> Primitive bool [Yields Deprecated] (None);
