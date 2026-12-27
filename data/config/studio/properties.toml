@@ -6,8 +6,14 @@ last_category = "Permissions"
 permission_classes = ["Model", "LuaSourceContainer"]
 omit = ["PredictionMode", "Capabilities", "Sandboxed", "ExtendLightRangeTo120", "ExtentsCFrame", "ExtentsSize", "Pivot Offset"]
 hidden = ["Parent", "Source"]
-priority = ["Name", "Archivable", "Anchored", "CanCollide", "CanQuery", "CanTouch"]
-name_column_fraction = 0.48
+
+name_column_fraction = 0.50
+
+[priority]
+Data = ["Archivable", "AbsolutePosition", "AbsoluteRotation", "AbsoluteSize", "ClassName", "DisplayOrder", "Enabled", "IgnoreGuiInset", "InputSinkEnabled", "Locked", "Name"]
+Transform = ["Size", "CFrame", "Origin"]
+Collision = ["CanCollide", "CanTouch", "CanQuery", "AudioCanCollide", "CollisionGroup"]
+Assembly = ["AssemblyLinearVelocity", "AssemblyAngularVelocity", "AssemblyCenterOfMass", "AssemblyMass", "AssemblyRootPart"]
 
 [omit_by_base]
 BasePart = ["Rotation"]
@@ -19,9 +25,6 @@ Decal = ["ColorMap", "ColorMapContent"]
 
 [category_override]
 Archivable = "Data"
-Position = "Transform"
-Orientation = "Transform"
-Size = "Transform"
 
 [[slider]]
 property = "Transparency"

@@ -4,6 +4,7 @@ use serde::Deserialize;
 pub struct Colors {
     pub bg: crate::config::Rgb,
     pub panel: crate::config::Rgb,
+    pub property_selected: crate::config::Rgb,
     pub slider_bg: crate::config::Rgb,
     pub panel_alt: crate::config::Rgb,
     pub panel_dark: crate::config::Rgb,
@@ -78,6 +79,7 @@ pub struct Metrics {
     pub properties_font_size: f32,
     pub output_font_size: f32,
     pub category_height: f32,
+    pub property_value_padding: [f32; 2],
     pub property_indent: f32,
     pub command_height: f32,
     pub slider_handle: [f32; 2],

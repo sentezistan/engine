@@ -33,7 +33,7 @@ pub struct PropertiesLayout {
     pub omit_by_base: HashMap<String, Vec<String>>,
     pub collapsed: Vec<String>,
     pub hidden: Vec<String>,
-    pub priority: Vec<String>,
+    pub priority: HashMap<String, Vec<String>>,
     pub name_column_fraction: f32,
     pub category_override: HashMap<String, String>,
     #[serde(default)]

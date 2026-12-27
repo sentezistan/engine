@@ -1,7 +1,7 @@
 use super::{cell, CellEvent};
 use crate::config::{self, SliderSpec};
 use crate::ui::{icons, rgb};
-use egui::{pos2, vec2, Id, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
+use egui::{pos2, vec2, Id, Rect, Sense, Stroke, Ui, Vec2};
 
 pub fn number_slider(
     ui: &mut Ui,
@@ -91,10 +91,9 @@ pub fn number_slider(
             );
             painter.rect_filled(handle, 0.0, rgb(c.divider));
             painter.rect_stroke(
-                handle,
+                handle.shrink(m.frame_line / 2.0),
                 0.0,
                 Stroke::new(m.frame_line, rgb(c.panel_dark)),
-                StrokeKind::Inside,
             );
         }
     }

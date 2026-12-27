@@ -247,11 +247,10 @@ impl Properties {
             row.read_only,
             &row.ty.name,
         );
-        if let Some((r, reset)) = rect {
+        if let Some((value_rect, reset)) = rect {
             if reset {
                 edits.push((row.name.clone(), Edit::Reset));
             }
-            let (_, value_rect) = self.columns(r);
             let mut reference_request = false;
             if let Some(e) = editors::value(ui, value_rect, row, session, &mut reference_request) {
                 edits.push((row.name.clone(), e));
@@ -264,8 +263,9 @@ impl Properties {
             let labels = labels.unwrap_or_default();
             for (i, label) in labels.iter().enumerate() {
                 let key = format!("{}.{label}", row.name);
-                if let Some((r, _)) = self.row_frame(ui, &key, 1, None, row.read_only, label) {
-                    let (_, value_rect) = self.columns(r);
+                if let Some((value_rect, _)) =
+                    self.row_frame(ui, &key, 1, None, row.read_only, label)
+                {
                     if let Some(e) = editors::component(ui, value_rect, row, i) {
                         edits.push((row.name.clone(), e));
                     }
@@ -274,15 +274,7 @@ impl Properties {
         }
     }
 
-    fn columns(&self, rect: Rect) -> (Rect, Rect) {
-        let x = rect.min.x + rect.width() * self.split;
-        (
-            Rect::from_min_max(rect.min, egui::pos2(x, rect.max.y)),
-            Rect::from_min_max(egui::pos2(x + 1.0, rect.min.y), rect.max),
-        )
-    }
-
-    /// Paints one row's background, name and expander; returns its rect, or None for no row.
+    /// Returns the editor bounds and reset action for this row.
     /// `compound` is `Some(open)` when the row can be expanded. `key` identifies the row for
     /// selection and expansion; for child rows the label is `tip`.
     fn row_frame(
@@ -313,7 +305,7 @@ impl Properties {
                 }
             }
         }
-        Some((row.rect, row.reset_clicked))
+        Some((row.value_rect, row.reset_clicked))
     }
 }
 

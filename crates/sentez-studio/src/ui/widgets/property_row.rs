@@ -16,7 +16,7 @@ pub fn property_text(ui: &mut Ui, rect: Rect, text: &str, color: egui::Color32) 
 }
 
 pub struct PropertyRowResponse {
-    pub rect: Rect,
+    pub value_rect: Rect,
     pub name_rect: Rect,
     pub response: Response,
     pub reset_clicked: bool,
@@ -40,22 +40,29 @@ pub fn property_row(
         Vec2::new(ui.available_width(), m.properties_row_height + m.frame_line),
         Sense::click(),
     );
-    let fill = if selected {
-        Some(c.select_bg)
-    } else if ui.rect_contains_pointer(rect) {
-        Some(c.hover_bg)
-    } else {
-        None
-    };
-    if let Some(fill) = fill {
-        ui.painter().rect_filled(rect, 0.0, rgb(fill));
-    }
-    ui.painter().line_segment(
-        [rect.left_bottom(), rect.right_bottom()],
-        Stroke::new(1.0_f32, rgb(c.panel_dark)),
+    let x = rect.left() + (rect.width() * split).round();
+    let bottom = rect.bottom() - m.frame_line;
+    let name_rect = Rect::from_min_max(rect.min, egui::pos2(x, bottom));
+    let [left, right] = m.property_value_padding;
+    let value_rect = Rect::from_min_max(
+        egui::pos2((x + left).min(rect.right()), rect.top()),
+        egui::pos2(
+            (rect.right() - right).max((x + left).min(rect.right())),
+            bottom,
+        ),
     );
-    let x = rect.min.x + rect.width() * split;
-    let name_rect = Rect::from_min_max(rect.min, egui::pos2(x, rect.max.y));
+    if selected {
+        ui.painter()
+            .rect_filled(name_rect, 0.0, rgb(c.property_selected));
+    }
+    let grid = Stroke::new(m.frame_line, rgb(c.panel_dark));
+    let y = rect.bottom() - m.frame_line / 2.0;
+    ui.painter().line_segment(
+        [egui::pos2(rect.left(), y), egui::pos2(rect.right(), y)],
+        grid,
+    );
+    ui.painter()
+        .line_segment([name_rect.right_top(), name_rect.right_bottom()], grid);
     let indent = m.property_indent - m.tab_gap + depth as f32 * m.indent;
     let reset_rect = Rect::from_center_size(
         egui::pos2(
@@ -125,7 +132,7 @@ pub fn property_row(
         );
     }
     PropertyRowResponse {
-        rect,
+        value_rect,
         name_rect,
         response,
         reset_clicked: reset.as_ref().is_some_and(Response::clicked),

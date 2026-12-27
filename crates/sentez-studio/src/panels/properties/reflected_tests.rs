@@ -110,3 +110,20 @@ fn showing_properties_never_edits_the_place() {
     assert_eq!(session.dm.borrow().revision(), revision);
     assert!(!session.dirty);
 }
+
+#[test]
+fn gui_and_world_sizes_keep_their_own_categories() {
+    let session = EditorSession::new();
+    for (class, category) in [("Frame", "Data"), ("Part", "Transform")] {
+        let id = session.dm.borrow_mut().create_unchecked(class).unwrap();
+        let groups = collect::display(&session, &[id]);
+        let rows = &groups.iter().find(|(c, _)| c == category).unwrap().1;
+        assert!(rows.iter().any(|r| r.name == "Size"));
+        if class == "Part" {
+            assert_eq!(rows[0].name, "Size");
+            assert_eq!(rows[1].name, "CFrame");
+        } else {
+            assert!(rows.iter().any(|r| r.name == "Position"));
+        }
+    }
+}

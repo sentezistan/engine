@@ -81,8 +81,12 @@ fn category_rank(category: &str) -> (usize, String) {
     }
 }
 
-fn row_rank(name: &str) -> (usize, String) {
-    let priority = &config::properties_layout().priority;
+fn row_rank(category: &str, name: &str) -> (usize, String) {
+    let priority = config::properties_layout()
+        .priority
+        .get(category)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
     (
         priority
             .iter()
@@ -114,7 +118,7 @@ pub fn collect(s: &EditorSession, ids: &[InstanceId]) -> Vec<(String, Vec<Row>)>
             }
         });
     }
-    rows.sort_by_cached_key(|r| (category_rank(&r.category), row_rank(&r.name)));
+    rows.sort_by_cached_key(|r| (category_rank(&r.category), row_rank(&r.category, &r.name)));
     let mut groups: Vec<(String, Vec<Row>)> = Vec::new();
     for row in rows {
         match groups.last_mut() {
