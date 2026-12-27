@@ -117,12 +117,8 @@ impl Properties {
                 } else {
                     0.0
                 };
-            let keys = ui
-                .ctx()
-                .data(|d| d.get_temp::<crate::shortcuts::Keys>(egui::Id::new("shortcut_labels")));
-            let hint = match keys
+            let hint = match crate::shortcuts::label(ui.ctx(), "search.properties")
                 .as_ref()
-                .and_then(|k| k.get("search.properties"))
                 .filter(|k| !k.is_empty())
             {
                 Some(key) => sentez_types::text::fill(

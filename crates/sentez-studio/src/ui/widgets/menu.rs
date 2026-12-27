@@ -165,11 +165,7 @@ fn items(ui: &mut Ui, list: &[MenuItem], state: ActionStateFn, out: &mut Option<
             if menu_row(
                 ui,
                 label,
-                &ui.ctx()
-                    .data(|d| {
-                        d.get_temp::<crate::shortcuts::Keys>(egui::Id::new("shortcut_labels"))
-                    })
-                    .and_then(|m| m.get(action).cloned())
+                &crate::shortcuts::label(ui.ctx(), action)
                     .or_else(|| item.shortcut.clone())
                     .unwrap_or_default(),
                 enabled,

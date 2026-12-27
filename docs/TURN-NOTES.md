@@ -123,3 +123,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Edit, Play, Run ve bağımsız Play için Luau testi eklendi. Tek süreçli istemci ve sunucu ayrımı açık.
 - Explorer ve Properties arama kısayolları ayarlanabilir. Kapalı panel tekrar açılır, etkin sekme seçilir.
   Tekrarlı açma testi eklendi. Standart ribbon ölçüleri ve Explorer girintisi eşleşti, gerçek odak geçişi denenmedi.
+- Menü ve Properties için kısayol etiketi okuma tek yerde toplandı. Bağlanmamış ve eksik eylem ayrımı test edildi.
+  Yön küpü ayrıldıktan sonra crates içindeki 545 Rust dosyasının en uzunu 499 satırdı.

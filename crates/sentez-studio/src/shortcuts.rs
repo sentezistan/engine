@@ -1,6 +1,22 @@
 use crate::{actions::shortcuts::parse_shortcut, config, settings::RenderSettings};
 use std::collections::BTreeMap;
 pub type Keys = BTreeMap<String, String>;
+pub(crate) fn label(ctx: &egui::Context, action: &str) -> Option<String> {
+    ctx.data(|d| d.get_temp::<Keys>(egui::Id::new("shortcut_labels")))
+        .and_then(|keys| keys.get(action).cloned())
+}
+#[test]
+fn unbound_shortcut_is_distinct_from_missing() {
+    let ctx = egui::Context::default();
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            egui::Id::new("shortcut_labels"),
+            Keys::from([("search".into(), String::new())]),
+        )
+    });
+    assert_eq!(label(&ctx, "search"), Some(String::new()));
+    assert_eq!(label(&ctx, "other"), None);
+}
 fn defaults() -> Keys {
     let mut m = Keys::new();
     for i in config::menus().leaves() {
