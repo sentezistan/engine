@@ -1,0 +1,148 @@
+use super::{import, is_model, root, Assets, EditorSession};
+use sentez_types::{names as n, text, Color3, InstanceId, Variant, Vector3};
+use std::{fs, io, path::PathBuf, sync::mpsc};
+
+pub(super) struct Pending {
+    dir: PathBuf,
+    result: mpsc::Receiver<io::Result<String>>,
+}
+
+impl Pending {
+    pub(super) fn start(dir: PathBuf, path: PathBuf, ctx: egui::Context) -> Self {
+        let (tx, result) = mpsc::channel();
+        let target = dir.clone();
+        std::thread::spawn(move || {
+            let read = || {
+                let name = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or_default();
+                if is_model(name)
+                    && path.metadata()?.len() > sentez_render::mesh_byte_limit() as u64
+                {
+                    return Err(io::Error::other(text::get("studio_assets.invalid_mesh")));
+                }
+                import(&target, name, &fs::read(&path)?)?;
+                Ok(format!(
+                    "{}{name}",
+                    sentez_types::asset_id::project_prefix()
+                ))
+            };
+            let _ = tx.send(read());
+            ctx.request_repaint();
+        });
+        Self { dir, result }
+    }
+}
+
+impl Assets {
+    pub(crate) fn finish_import(&mut self, s: &mut EditorSession) {
+        let Some(job) = &self.pending else { return };
+        let result = match job.result.try_recv() {
+            Err(mpsc::TryRecvError::Empty) => return,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                Err(io::Error::other(text::get("studio_assets.invalid_mesh")))
+            }
+            Ok(r) => r,
+        };
+        let current = root(s).as_ref() == Some(&job.dir);
+        self.pending = None;
+        self.status.clear();
+        if !current {
+            return;
+        }
+        match result {
+            Ok(id) => {
+                self.refresh();
+                self.size = super::asset_size(s, &id);
+                self.rename = id.rsplit('/').next().unwrap_or_default().to_owned();
+                self.selected = id;
+                self.status = text::get("studio_assets.asset_imported").into();
+                s.info(self.status.clone());
+            }
+            Err(e) => {
+                s.error(e.to_string());
+                self.apply(Err(e));
+            }
+        }
+    }
+}
+
+pub(super) fn controls(ui: &mut egui::Ui, s: &mut EditorSession, id: &str) {
+    let target = s
+        .selection
+        .first()
+        .copied()
+        .filter(|&obj| s.selection.len() == 1 && s.dm.borrow().is_a(obj, n::MeshPart));
+    let label = text::get(if target.is_some() {
+        "studio_assets.apply_mesh"
+    } else {
+        "studio_assets.insert_mesh"
+    });
+    if ui.button(label).clicked() {
+        let Some(size) = root(s).and_then(|dir| sentez_render::mesh_extent(&dir, id)) else {
+            s.error(text::get("studio_assets.invalid_mesh"));
+            return;
+        };
+        match assign(
+            s,
+            target,
+            id,
+            Vector3::from_glam(size.max(sentez_types::glam::Vec3::splat(
+                crate::config::gizmo().scale.min_size,
+            ))),
+            label,
+        ) {
+            Ok(obj) => s.select(obj, false),
+            Err(e) => s.error(e.to_string()),
+        }
+    }
+}
+
+fn assign(
+    s: &mut EditorSession,
+    target: Option<InstanceId>,
+    id: &str,
+    size: Vector3,
+    label: &str,
+) -> Result<InstanceId, sentez_dom::DomError> {
+    s.edit(label, None, |dm| {
+        let obj = if let Some(obj) = target {
+            obj
+        } else {
+            let ws = dm.get_service(n::Workspace)?;
+            let obj = dm.create(n::MeshPart)?;
+            dm.set_property(obj, n::Anchored, Variant::Bool(true))?;
+            dm.set_property(obj, n::Color, Variant::Color3(Color3::new(1., 1., 1.)))?;
+            dm.set_property(obj, n::Size, Variant::Vector3(size))?;
+            dm.set_parent(obj, Some(ws))?;
+            obj
+        };
+        dm.set_property(obj, n::MeshId, Variant::Content(id.into()))?;
+        Ok(obj)
+    })
+}
+
+#[test]
+fn replacing_mesh_preserves_dimensions_and_undo_restores_source() {
+    let mut s = EditorSession::new();
+    let size = Vector3::new(4., 2., 1.);
+    let obj = assign(&mut s, None, "project://first.obj", size, "insert").unwrap();
+    assign(
+        &mut s,
+        Some(obj),
+        "project://second.glb",
+        Vector3::new(1., 1., 1.),
+        "replace",
+    )
+    .unwrap();
+    assert_eq!(
+        s.dm.borrow().property(obj, n::Size),
+        Some(Variant::Vector3(size))
+    );
+    s.undo();
+    assert_eq!(
+        s.dm.borrow().property(obj, n::MeshId),
+        Some(Variant::Content("project://first.obj".into()))
+    );
+}

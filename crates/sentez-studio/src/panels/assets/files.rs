@@ -14,13 +14,15 @@ enum Format {
     Png,
     Jpeg,
     Wav,
-    Obj,
+    Model,
 }
 
 type Formats = std::collections::BTreeMap<Format, Vec<String>>;
 static FORMATS: std::sync::LazyLock<Formats> = std::sync::LazyLock::new(|| {
-    toml::from_str(include_str!("../../../../../data/config/studio/asset_formats.toml"))
-        .expect(stringify!(FORMATS))
+    toml::from_str(include_str!(
+        "../../../../../data/config/studio/asset_formats.toml"
+    ))
+    .expect(stringify!(FORMATS))
 });
 
 pub(super) fn extensions() -> Vec<&'static str> {
@@ -30,7 +32,10 @@ pub(super) fn extensions() -> Vec<&'static str> {
 fn format_of(id: &str) -> Option<Format> {
     let (_, ext) = id.rsplit_once('.')?;
     FORMATS.iter().find_map(|(format, names)| {
-        names.iter().any(|n| n.eq_ignore_ascii_case(ext)).then_some(*format)
+        names
+            .iter()
+            .any(|n| n.eq_ignore_ascii_case(ext))
+            .then_some(*format)
     })
 }
 
@@ -38,7 +43,7 @@ pub(super) fn kind(id: &str) -> usize {
     match format_of(id) {
         Some(Format::Png | Format::Jpeg) => 1,
         Some(Format::Wav) => 2,
-        Some(Format::Obj) => 3,
+        Some(Format::Model) => 3,
         None => 0,
     }
 }
@@ -48,7 +53,11 @@ pub fn root(s: &EditorSession) -> Option<PathBuf> {
     let dir = root.join("assets");
     (root.join("project.sentez").is_file() && dir.is_dir() && !dir.is_symlink()).then_some(dir)
 }
-pub(super) fn scan(root: &Path, ids: &mut Vec<String>, cancelled: impl Fn() -> bool) -> io::Result<()> {
+pub(super) fn scan(
+    root: &Path,
+    ids: &mut Vec<String>,
+    cancelled: impl Fn() -> bool,
+) -> io::Result<()> {
     let mut pending = vec![root.to_owned()];
     while let Some(dir) = pending.pop() {
         if cancelled() {
@@ -79,6 +88,10 @@ pub(super) fn scan(root: &Path, ids: &mut Vec<String>, cancelled: impl Fn() -> b
     Ok(())
 }
 
+pub(super) fn is_model(name: &str) -> bool {
+    format_of(name) == Some(Format::Model)
+}
+
 fn validate(name: &str, b: &[u8]) -> bool {
     match format_of(name) {
         Some(format @ (Format::Png | Format::Jpeg)) => {
@@ -96,50 +109,19 @@ fn validate(name: &str, b: &[u8]) -> bool {
                 && b.windows(4).any(|x| x == b"fmt ")
                 && b.windows(4).any(|x| x == b"data")
         }
-        Some(Format::Obj) => std::str::from_utf8(b).is_ok_and(|text| {
-            let mut v = 0;
-            let mut faces = 0;
-            for line in text.lines() {
-                let mut t = line.split_whitespace();
-                match t.next() {
-                    Some("v") => {
-                        if !(0..3).all(|_| {
-                            t.next()
-                                .and_then(|n| n.parse::<f32>().ok())
-                                .is_some_and(f32::is_finite)
-                        }) {
-                            return false;
-                        }
-                        v += 1;
-                    }
-                    Some("f") => {
-                        let mut count = 0;
-                        for word in t {
-                            if !word
-                                .split('/')
-                                .next()
-                                .and_then(|x| x.parse::<usize>().ok())
-                                .is_some_and(|i| i > 0 && i <= v)
-                            {
-                                return false;
-                            }
-                            count += 1;
-                        }
-                        if count < 3 {
-                            return false;
-                        }
-                        faces += 1;
-                    }
-                    _ => (),
-                }
-            }
-            faces > 0
-        }),
+        Some(Format::Model) => sentez_render::prepare_mesh(name, b).is_some(),
         None => false,
     }
 }
 pub fn import(dir: &Path, name: &str, b: &[u8]) -> io::Result<()> {
-    if !valid_name(name) || !validate(name, b) {
+    let mesh = if valid_name(name) && is_model(name) {
+        Some(sentez_render::prepare_mesh(name, b).ok_or_else(|| {
+            io::Error::other(sentez_types::text::get("studio_assets.invalid_mesh"))
+        })?)
+    } else {
+        None
+    };
+    if !valid_name(name) || (mesh.is_none() && !validate(name, b)) {
         return Err(io::Error::other(sentez_types::text::get(
             "studio_files.invalid_asset_expected_png",
         )));
@@ -153,6 +135,10 @@ pub fn import(dir: &Path, name: &str, b: &[u8]) -> io::Result<()> {
         drop(f);
         let _ = fs::remove_file(target);
         return Err(e);
+    }
+    drop(f);
+    if let Some(mesh) = mesh {
+        sentez_render::cache_mesh(&target.canonicalize()?, mesh);
     }
     Ok(())
 }

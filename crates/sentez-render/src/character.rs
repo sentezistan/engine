@@ -13,9 +13,8 @@ use sentez_types::{
 use std::hash::{Hash, Hasher};
 use std::{
     collections::HashMap,
-    path::{Path, PathBuf},
+    path::Path,
     sync::{Arc, LazyLock, Mutex},
-    time::SystemTime,
 };
 
 pub(crate) const CHARACTER_BYTES: &[u8] = include_bytes!(env!("SENTEZ_CHARACTER"));
@@ -85,13 +84,14 @@ fn tinted(asset: &Arc<SkinnedAsset>, tint: Vec3) -> Arc<SkinnedAsset> {
     if tint == Vec3::ONE {
         return asset.clone();
     }
-    static CACHE: LazyLock<Mutex<HashMap<Vec<u32>, Arc<SkinnedAsset>>>> =
-        LazyLock::new(Default::default);
+    type TintCache = HashMap<(u64, Vec<u32>), Arc<SkinnedAsset>>;
+    static CACHE: LazyLock<Mutex<TintCache>> = LazyLock::new(Default::default);
     let key = tint
         .to_array()
         .map(f32::to_bits)
         .into_iter()
         .collect::<Vec<_>>();
+    let key = (asset.key, key);
     let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if cache.len() >= CONFIG.tint_cache && !cache.contains_key(&key) {
         cache.clear();
@@ -109,31 +109,6 @@ fn tinted(asset: &Arc<SkinnedAsset>, tint: Vec3) -> Arc<SkinnedAsset> {
             Arc::new(copy)
         })
         .clone()
-}
-
-/// A project mesh, re-imported when the file changes; `None` when it has no usable skin.
-pub(crate) fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<SkinnedAsset>> {
-    type Stamp = (PathBuf, Option<SystemTime>, u64);
-    static CACHE: LazyLock<Mutex<HashMap<Stamp, Option<Arc<SkinnedAsset>>>>> =
-        LazyLock::new(Default::default);
-    let path = sentez_types::asset_id::project_file(assets?, content)?;
-    let meta = path.metadata().ok()?;
-    let stamp = (path, meta.modified().ok(), meta.len());
-    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-    cache
-        .entry(stamp)
-        .or_insert_with_key(|(path, ..)| import_skinned(path).map(Arc::new))
-        .clone()
-}
-
-fn import_skinned(path: &Path) -> Option<SkinnedAsset> {
-    let name = path.file_name()?.to_str()?;
-    let bytes = std::fs::read(path).ok()?;
-    let model = FormatRegistry::embedded()
-        .import(name, &bytes, &ImportContext::default())
-        .ok()?;
-    let skin = model.nodes.iter().find_map(|n| n.mesh.and(n.skin))?;
-    SkinnedAsset::from_model(&model, skin).ok()
 }
 
 pub(crate) struct Posed {
@@ -210,6 +185,19 @@ pub fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Option<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn static_mesh_is_centered_and_tints_are_asset_specific() {
+        let build = || {
+            crate::mesh_part::prepare_mesh("test.obj", b"v 1 2 3\nv 5 2 3\nv 1 4 3\nf 1 2 3\n")
+                .unwrap()
+        };
+        let a = build();
+        assert_eq!(a.bind_max, Vec3::new(2., 1., 0.));
+        assert_eq!(a.bind_min, -a.bind_max);
+        assert_eq!(a.triangle_count(), 1);
+        assert_ne!(tinted(&a, Vec3::X).key, tinted(&build(), Vec3::X).key);
+    }
 
     const TABLE: &str = include_str!("../../../data/characters/default/rig.toml");
 

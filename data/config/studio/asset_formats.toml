@@ -2,4 +2,4 @@
 png = ["png"]
 jpeg = ["jpg", "jpeg"]
 wav = ["wav"]
-obj = ["obj"]
+model = ["obj", "glb", "gltf"]

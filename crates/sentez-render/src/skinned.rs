@@ -41,6 +41,81 @@ pub struct SkinnedAsset {
 }
 
 impl SkinnedAsset {
+    /// Bake static scene nodes into one rigid draw shared by all instances.
+    pub(crate) fn rigid(model: &ImportedModel, limit: usize) -> Option<Self> {
+        let mut vertices = Vec::new();
+        let mut indices = Vec::new();
+        let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+        for (i, node) in model.nodes.iter().enumerate() {
+            let Some(mesh) = node.mesh else { continue };
+            let world = model.world_matrix(i);
+            let det = world.determinant();
+            if det == 0.0 || !det.is_finite() {
+                return None;
+            }
+            let normal_matrix = world.inverse().transpose();
+            for prim in &model.meshes.get(mesh)?.primitives {
+                if vertices.len().checked_add(prim.positions.len())? > limit {
+                    return None;
+                }
+                let base = u32::try_from(vertices.len()).ok()?;
+                let (color, pbr) = match prim.material.and_then(|m| model.materials.get(m)) {
+                    Some(m) => (Vec4::from(m.base_color), Vec2::new(m.roughness, m.metallic)),
+                    None => (Vec4::ONE, Vec2::X),
+                };
+                vertices.reserve(prim.positions.len());
+                for (j, p) in prim.positions.iter().enumerate() {
+                    let position = world.transform_point3(Vec3::from(*p));
+                    if !position.is_finite() {
+                        return None;
+                    }
+                    lo = lo.min(position);
+                    hi = hi.max(position);
+                    let normal = prim.normals.get(j).map_or(Vec3::Y, |v| {
+                        normal_matrix
+                            .transform_vector3(Vec3::from(*v))
+                            .normalize_or_zero()
+                    });
+                    vertices.push(SkinVertex {
+                        position,
+                        normal,
+                        joints: U16Vec4::ZERO,
+                        weights: Vec4::X,
+                        color,
+                        pbr,
+                    });
+                }
+                let start = indices.len();
+                indices.extend(prim.indices.iter().map(|i| i + base));
+                if det < 0.0 {
+                    for tri in indices[start..].chunks_exact_mut(INDICES_PER_TRIANGLE) {
+                        tri.swap(1, 2)
+                    }
+                }
+            }
+        }
+        if indices.is_empty() || !(hi - lo).is_finite() {
+            return None;
+        }
+        let center = lo + (hi - lo) / 2.0;
+        for v in &mut vertices {
+            v.position -= center;
+        }
+        Some(Self {
+            key: NEXT_KEY.fetch_add(1, Ordering::Relaxed),
+            name: model.name.clone(),
+            vertices,
+            indices,
+            bind_min: lo - center,
+            bind_max: hi - center,
+            parents: vec![None],
+            names: vec![String::new()],
+            rest: vec![Trs::IDENTITY],
+            joints: vec![0],
+            inverse_bind: vec![Mat4::IDENTITY],
+        })
+    }
+
     /// Merges every primitive of the mesh that `model.skins[skin]` deforms into one vertex stream.
     pub fn from_model(model: &ImportedModel, skin: usize) -> Result<Self, String> {
         let s = model

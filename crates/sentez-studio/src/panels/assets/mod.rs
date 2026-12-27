@@ -6,6 +6,7 @@ use browser::L;
 use catalog::Catalog;
 pub(super) struct AssetPath(pub String);
 mod files;
+mod mesh;
 mod thumbnails;
 use crate::session::EditorSession;
 use files::*;
@@ -13,6 +14,7 @@ use sentez_types::Variant;
 use std::{fs, io};
 #[derive(Default)]
 pub struct Assets {
+    pending: Option<mesh::Pending>,
     query: String,
     thumbs: thumbnails::Thumbnails,
     filter: usize,
@@ -47,7 +49,10 @@ fn asset_size(s: &EditorSession, id: &str) -> Option<u64> {
 }
 
 impl Assets {
-    pub(super) fn import_file(&mut self, s: &mut EditorSession) {
+    pub(super) fn import_file(&mut self, s: &mut EditorSession, ctx: &egui::Context) {
+        if self.pending.is_some() {
+            return;
+        }
         if root(s).is_none() {
             s.error(sentez_types::text::get(
                 "studio_assets.save_as_project_folder_2",
@@ -63,19 +68,8 @@ impl Assets {
                 )
                 .pick_file(),
         ) {
-            let result = fs::read(&p).and_then(|b| {
-                import(
-                    &dir,
-                    p.file_name().and_then(|n| n.to_str()).unwrap_or_default(),
-                    &b,
-                )
-            });
-            if let Err(e) = &result {
-                s.error(e.to_string());
-            } else {
-                s.info(sentez_types::text::get("studio_assets.asset_imported"));
-            }
-            self.apply(result);
+            self.pending = Some(mesh::Pending::start(dir, p, ctx.clone()));
+            self.status = sentez_types::text::get("studio_assets.importing").into();
         }
     }
     fn refresh(&mut self) {
@@ -146,6 +140,9 @@ impl Assets {
         };
         if s.is_playing() {
             return;
+        }
+        if is_model(&id) && path(&dir, &id).is_some() {
+            mesh::controls(ui, s, &id);
         }
         if let Some((_, name, b)) = sentez_render::BUILTINS.iter().find(|x| x.0 == id) {
             if ui

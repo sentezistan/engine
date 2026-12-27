@@ -31,8 +31,11 @@ impl Panels {
         self.explorer.focus_search = panel == "explorer";
         self.properties.focus_search = panel == "properties";
     }
-    pub fn import(&mut self, s: &mut EditorSession) {
-        self.assets.import_file(s);
+    pub fn finish_import(&mut self, s: &mut EditorSession) {
+        self.assets.finish_import(s);
+    }
+    pub fn import(&mut self, s: &mut EditorSession, ctx: &egui::Context) {
+        self.assets.import_file(s, ctx);
     }
     pub fn show(&mut self, id: &str, ui: &mut egui::Ui, s: &mut EditorSession) {
         match id {

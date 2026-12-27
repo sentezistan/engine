@@ -130,7 +130,14 @@ impl Assets {
         let reserve = if narrow {
             0.0
         } else {
-            let controls = [Tool::Filter, Tool::Sort, Tool::Grid, Tool::List, Tool::Details, Tool::Refresh];
+            let controls = [
+                Tool::Filter,
+                Tool::Sort,
+                Tool::Grid,
+                Tool::List,
+                Tool::Details,
+                Tool::Refresh,
+            ];
             step * controls.len() as f32
                 + if ui.max_rect().width() > L.narrow + L.import_width {
                     L.import_width + L.control_gap
@@ -235,7 +242,7 @@ impl Assets {
             ))
             .clicked()
         {
-            self.import_file(s);
+            self.import_file(s, ui.ctx());
         }
         if tool(ui, Tool::Refresh, false).clicked() {
             self.refresh();

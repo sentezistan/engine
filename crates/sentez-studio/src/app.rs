@@ -133,6 +133,7 @@ impl StudioApp {
     /// One editor frame: chrome, docked panels, dialogs, then the actions they requested.
     pub fn ui(&mut self, ctx: &egui::Context) {
         crate::ui::begin_frame(ctx);
+        self.panels.finish_import(&mut self.session);
         let playing = self.session.is_playing();
         self.viewport.controls.seen = false;
         if self.custom_frame != self.prefs.custom_frame() {
@@ -162,7 +163,7 @@ impl StudioApp {
                 "view.full" => ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(
                     !ctx.input(|i| i.viewport().fullscreen.unwrap_or(false)),
                 )),
-                "file.import" => self.panels.import(&mut self.session),
+                "file.import" => self.panels.import(&mut self.session, ctx),
                 "file.obj" | "file.gltf" => {
                     crate::actions::geometry::save(&self.session, &cmd["file.".len()..])
                 }

@@ -11,6 +11,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Asset Manager yerleşimi ve araç çubukları | `studio/panels/assets/chrome.rs`, klasör geçmişi `navigation.rs`, sıralama ve görünür satırlar `browser.rs` |
 | Varlık kartları ve simgeler | `studio/ui/widgets/asset.rs`, `data/theme/assets.toml`, etiketler `data/config/studio/ui_text.toml` |
 | Asset Manager dosya türleri ve doğrulayıcılar | `data/config/studio/asset_formats.toml`, `studio/panels/assets/files.rs` |
+| Model içe aktarma ve MeshPart atama | `studio/panels/assets/mesh.rs`, `render/mesh_part.rs` (önbellek), `render/skinned.rs` (geometri) |
 | Proje varlık yolu kuralları | `types/asset_id.rs`, dışa aktarma doğrulaması `project/pack.rs` |
 | Eski projelerde başlangıç içeriği, blok karakter ve geri alma | `studio/session/starters.rs`, `studio/session/tests/history.rs` |
 | Varlık önizlemeleri | `studio/panels/assets/thumbnails.rs`, kuyruk boyutu `data/theme/assets.toml` |

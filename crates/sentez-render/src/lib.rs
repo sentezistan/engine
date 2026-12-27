@@ -46,6 +46,7 @@ pub use camera::Camera;
 pub use character::{
     asset_status as character_asset_status, natural_size as character_natural_size,
 };
+pub use mesh_part::{cache_mesh, mesh_byte_limit, mesh_extent, prepare_mesh};
 pub use raster::{rasterize, ScreenPoly};
 pub use scene::{extract, extract_with, DrawPart, Extractor, Scene, Shape};
 pub use style::{style, Style};
