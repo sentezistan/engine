@@ -11,6 +11,13 @@ use std::sync::LazyLock;
 
 #[derive(serde::Deserialize)]
 struct Style {
+    roots: Vec<String>,
+    versions: String,
+    executable: String,
+    content_dirs: Vec<String>,
+    geometry: String,
+    textures: String,
+    hover_suffix: String,
     size: f32,
     /// Distance of the square's left edge from the viewport's right edge.
     right: f32,
@@ -74,7 +81,7 @@ static STYLE: LazyLock<Style> = LazyLock::new(|| {
     toml::from_str(include_str!(
         "../../../../data/config/studio/view_cube.toml"
     ))
-    .expect("invalid view cube style")
+    .expect(file!())
 });
 
 /// Outward normal, right and up of each face, in the order of `faces`.

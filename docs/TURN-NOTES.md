@@ -129,3 +129,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Boş atama ve değiştirici önceliği için test eklendi. Performans ölçümü yapılmadı.
 - Model.GetPrimaryPartCFrame ve SetPrimaryPartCFrame ana parçanın CFrame değerini kullanıyor. PivotTo ile taşıma hesabı ortak.
   Eksik ve silinmiş ana parça, PivotOffset ve döndürülmüş kardeş parça konumu için Luau testi eklendi.
+- Kurulu içerik yolları TOML'a taşındı. Mesh 5 başlığı en az 32 bayt olmalı.
+  Sabit dosya biçimi ve geometri sayıları için dosya bazlı audit gerekçeleri eklendi. Baseline değişmedi.

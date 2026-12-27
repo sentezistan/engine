@@ -51,3 +51,12 @@ duration = 0.2
 axes = ["X", "Y", "Z"]
 faces = ["Right", "Left", "Top", "Bottom", "Back", "Front"]
 drift = 0.001
+
+# Runtime-only lookup. The installation and its contents are not packaged.
+roots = ["LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"]
+versions = "Roblox/Versions"
+executable = "RobloxStudioBeta.exe"
+content_dirs = ["content", "StudioContent"]
+geometry = "models/ViewSelector/Basic.mesh"
+textures = "textures/ViewSelector/"
+hover_suffix = "_hover"

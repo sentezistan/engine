@@ -327,3 +327,21 @@ file = "crates/sentez-luau/src/runtime/mod.rs"
 kind = "path/asset name"
 value = '\.\./luau/debris\.luau'
 reason = "include_str! build-time embedding of an engine Luau source; the path is the mechanism, not a value"
+
+[[allow]]
+file = "crates/sentez-studio/src/viewport/view_cube.rs"
+kind = "numeric literal"
+value = '3\.?'
+reason = "Three coordinate axes and the cubic smoothstep coefficient."
+
+[[allow]]
+file = "crates/sentez-studio/src/viewport/view_cube/installed.rs"
+kind = "numeric literal"
+value = '3|6|8|0\.5'
+reason = "Triangle vertices, cube faces, octagon vertices and signed-to-unit UV conversion."
+
+[[allow]]
+file = "crates/sentez-studio/src/viewport/view_cube/mesh.rs"
+kind = "numeric literal"
+value = '3|4|6|8|12|14|16|20|24|32|40|0\.5'
+reason = "Fixed mesh record widths, field offsets, triangle arity and version 1.00 coordinate conversion."

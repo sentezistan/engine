@@ -5,15 +5,15 @@ use std::path::PathBuf;
 
 fn studio_roots() -> Vec<PathBuf> {
     let mut versions = Vec::new();
-    for key in ["LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"] {
+    for key in &STYLE.roots {
         let Some(dir) = std::env::var_os(key) else {
             continue;
         };
-        let root = PathBuf::from(dir).join("Roblox/Versions");
+        let root = PathBuf::from(dir).join(&STYLE.versions);
         if let Ok(entries) = root.read_dir() {
             for entry in entries.flatten() {
                 let path = entry.path();
-                let exe = path.join("RobloxStudioBeta.exe");
+                let exe = path.join(&STYLE.executable);
                 if exe.is_file() {
                     versions.push((exe.metadata().and_then(|m| m.modified()).ok(), path));
                 }
@@ -42,8 +42,8 @@ impl Triangle {
             .normalize_or_zero();
         let light = vertices.map(|v| {
             let factor = ((s.ambient + s.diffuse * v.normal.dot(Vec3::ONE.normalize()).max(0.0))
-                / 255.)
-                .min(1.);
+                / f32::from(u8::MAX))
+            .min(1.);
             let [r, g, b] = s.body.map(|c| (f32::from(c) * factor) as u8);
             Color32::from_rgba_unmultiplied(r, g, b, s.body_alpha)
         });
@@ -149,11 +149,12 @@ impl Installed {
     pub fn load(ui: &Ui) -> Option<Self> {
         studio_roots().into_iter().find_map(|root| {
             let read = |name: &str| {
-                ["content", "StudioContent"]
+                STYLE
+                    .content_dirs
                     .iter()
                     .find_map(|dir| std::fs::read(root.join(dir).join(name)).ok())
             };
-            let geometry = mesh::parse(&read("models/ViewSelector/Basic.mesh")?)?;
+            let geometry = mesh::parse(&read(&STYLE.geometry)?)?;
             if geometry.is_empty() {
                 return None;
             }
@@ -161,7 +162,8 @@ impl Installed {
             for label in &STYLE.faces {
                 let texture = |suffix: &str| {
                     let path = format!(
-                        "textures/ViewSelector/{}{suffix}.png",
+                        "{}{}{suffix}.png",
+                        &STYLE.textures,
                         label.to_ascii_lowercase()
                     );
                     let img = image::load_from_memory(&read(&path)?).ok()?.into_rgba8();
@@ -174,7 +176,7 @@ impl Installed {
                             .load_texture(path, pixels, egui::TextureOptions::LINEAR),
                     )
                 };
-                textures.push([texture("")?, texture("_hover")?]);
+                textures.push([texture("")?, texture(&STYLE.hover_suffix)?]);
             }
             Some(Self {
                 triangles: geometry.into_iter().map(Triangle::prepare).collect(),

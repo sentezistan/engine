@@ -69,7 +69,11 @@ pub(super) fn parse(bytes: &[u8]) -> Option<Vec<[Vertex; 3]>> {
             short(6)?,
             short(4)?,
         ),
-        "4.00" | "4.01" | "5.00" if header >= 24 && short(14)? == 0 => (40, 12, 4, short(12)?, 4),
+        "4.00" | "4.01" | "5.00"
+            if header >= (if version == "5.00" { 32 } else { 24 }) && short(14)? == 0 =>
+        {
+            (40, 12, 4, short(12)?, 4)
+        }
         _ => return None,
     };
     if stride < 24 || face < 12 {
