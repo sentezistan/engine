@@ -56,5 +56,12 @@ jobs:
             grep -E "(error|warning)(\[[A-Za-z0-9_:]+\])?:" clippy.log | head -10 | sed 's/^/::error::/'
             exit 1
           }
-      - run: cargo test --workspace --no-fail-fast
+      - name: Tests
+        shell: bash
+        run: |
+          cargo test --workspace --no-fail-fast 2>&1 | tee test.log || {
+            grep -E -A3 "panicked at|^error" test.log | head -30 | awk '{printf "%s%%0A", $0}' | sed 's/^/::error::/'
+            echo
+            exit 1
+          }
       - run: cargo run -p sentez-cli -- run examples/hello-world/game.snplace 1
