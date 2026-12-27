@@ -21,6 +21,7 @@ pub(super) struct Editor {
 }
 mod anchor;
 mod reorder;
+mod rulers;
 mod snap;
 mod toolbar;
 mod transform;
@@ -42,6 +43,7 @@ pub(super) struct Overlay {
     elements: Rc<[Element]>,
     hot: Option<Vec2>,
     anchor_hot: bool,
+    measurement: Option<(Rect, bool)>,
     guides: Vec<[Pos2; 2]>,
     anchor: Option<Vector2>,
     insert: Option<[Pos2; 2]>,
@@ -161,6 +163,9 @@ impl Overlay {
             let clipped = painter.with_clip_rect(screen(e.clip, rect.min));
             clipped.rect_stroke(screen(e.rect, rect.min), 0., stroke);
             let m = viewport_metrics();
+            if let Some((parent, moving)) = self.measurement {
+                rulers::draw(painter, screen(e.rect, rect.min), parent, moving);
+            }
             for line in &self.guides {
                 painter.line_segment(*line, Stroke::new(m.gui_snap_width, rgb(m.gui_snap_color)));
             }
@@ -360,7 +365,7 @@ impl Editor {
                             );
                         }
                         _ => {
-                            let targets = snap::Targets::collect(s, &e, &out.elements, rect.min);
+                            let targets = snap::Targets::collect(s, &e, &out.elements, rect);
                             self.drag = Drag::begin(s, e, p, edge).map(|mut d| {
                                 d.targets = Some(targets);
                                 d
@@ -389,6 +394,11 @@ impl Editor {
                 return out;
             }
             out.hot = Some(d.edge);
+            out.measurement = d
+                .targets
+                .as_ref()
+                .and_then(|t| t.parent)
+                .map(|parent| (parent, d.edge == Vec2::ZERO));
             let mods = ctx.input(|i| i.modifiers);
             let aligned = match &d.targets {
                 Some(targets) if p != d.origin => {

@@ -53,7 +53,7 @@ pub fn corner_segments() -> u16 {
     settings().gui.corner_segments
 }
 
-pub(super) fn screen_frame(dm: &DataModel, gui: InstanceId, mut screen: Rect) -> Rect {
+pub fn screen_frame(dm: &DataModel, gui: InstanceId, mut screen: Rect) -> Rect {
     // Older places omit this property and use the entire viewport.
     if matches!(
         dm.instance(gui)

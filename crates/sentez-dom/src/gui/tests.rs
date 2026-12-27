@@ -48,6 +48,22 @@ fn explicit_inset_affects_scale_clip_and_hit_together() {
     assert_eq!(items[0].rect, rect(0., 58., 800., 329.));
     assert_eq!(hit(&items, Vector2::new(1., 55.)), None);
     assert_eq!(hit(&items, Vector2::new(1., 58.)), Some(id));
+    set(
+        &mut dm,
+        id,
+        names::Position,
+        Variant::UDim2(UDim2::new(0., 0, 0., -50)),
+    );
+    assert_eq!(
+        hit(&shown(&dm, 800., 600.), Vector2::new(1., 10.)),
+        Some(id)
+    );
+    set(
+        &mut dm,
+        id,
+        names::Position,
+        Variant::UDim2(UDim2::default()),
+    );
     set(&mut dm, gui, names::IgnoreGuiInset, Variant::Bool(true));
     assert_eq!(shown(&dm, 800., 600.)[0].rect, rect(0., 0., 800., 300.));
 }

@@ -3,12 +3,20 @@ use egui::Modifiers;
 
 pub(super) struct Targets {
     start: Rect,
+    pub(super) parent: Option<Rect>,
     boxes: Vec<Rect>,
 }
 
 impl Targets {
-    pub(super) fn collect(s: &EditorSession, e: &Element, items: &[Element], origin: Pos2) -> Self {
+    pub(super) fn collect(
+        s: &EditorSession,
+        e: &Element,
+        items: &[Element],
+        viewport: Rect,
+    ) -> Self {
+        let origin = viewport.min;
         let dm = s.dm.borrow();
+        let mut container_bounds = None;
         let mut boxes = Vec::new();
         if let Some(parent) = dm.parent(e.id) {
             if let Some(container) = items.iter().find(|item| item.id == parent) {
@@ -16,7 +24,15 @@ impl Targets {
                     sentez_dom::gui::padded(&dm, parent, container.rect),
                     origin,
                 ));
+            } else if dm.is_a(parent, sentez_types::names::ScreenGui) {
+                let bounds = sentez_types::Rect::new(
+                    sentez_types::Vector2::ZERO,
+                    sentez_types::Vector2::new(viewport.width(), viewport.height()),
+                );
+                let frame = sentez_dom::gui::screen_frame(&dm, parent, bounds);
+                boxes.push(screen(sentez_dom::gui::padded(&dm, parent, frame), origin));
             }
+            container_bounds = boxes.first().copied();
             boxes.extend(
                 items
                     .iter()
@@ -26,6 +42,7 @@ impl Targets {
             );
         }
         Self {
+            parent: container_bounds,
             start: screen(e.rect, origin),
             boxes,
         }
@@ -90,6 +107,7 @@ impl Targets {
 #[test]
 fn aligns_edges_and_centers_but_respects_modifiers() {
     let targets = Targets {
+        parent: None,
         start: Rect::from_min_size(Pos2::ZERO, Vec2::splat(20.)),
         boxes: vec![Rect::from_min_size(egui::pos2(40., 40.), Vec2::splat(30.))],
     };

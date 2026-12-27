@@ -18,9 +18,31 @@ pub struct GuiButton {
     pub label: String,
 }
 
+#[derive(serde::Deserialize)]
+pub struct Ruler {
+    pub line: super::Rgb,
+    pub width: f32,
+    pub dash: f32,
+    pub gap: f32,
+    pub minimum: f32,
+    pub border: f32,
+    pub font: f32,
+    pub pad: [f32; 2],
+    pub text: super::Rgb,
+    pub background: Rgba,
+    pub rounding: f32,
+    pub readout_font: f32,
+    pub readout_pad: [f32; 2],
+    pub readout_bg: super::Rgb,
+    pub readout_border: super::Rgb,
+    pub offset: f32,
+    pub position_separator: String,
+    pub size_separator: String,
+}
 type Rgba = (u8, u8, u8, u8);
 #[derive(serde::Deserialize)]
 pub struct GuiBar {
+    pub visible: bool,
     pub side: f32,
     pub gap: f32,
     pub padding: [f32; 2],
@@ -43,6 +65,7 @@ pub struct GuiBar {
 
 #[derive(serde::Deserialize)]
 pub struct ViewportMetrics {
+    pub ruler: Ruler,
     pub gui_bar: GuiBar,
     pub gui_handle_dark: super::Rgb,
     pub gui_handle_hot: super::Rgb,

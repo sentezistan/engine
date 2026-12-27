@@ -185,3 +185,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   GUI sürükleme testi piksel hesabında f32 yuvarlamasını kabul ediyor. Escape, konum ve undo kontrolleri korundu.
 - Explorer ekleme listesi ekrana göre sabit yükseklik kullanıyor. Arama ve Enter aynı karedeki sonucu kullanıyor.
   Recommended için yerel ekleme kuralları ve referans testlerinde belirtilen sınıflar filtreleniyor. Studio XML kapsamı birebir değil.
+- ScreenGui üst boşluğu konum hesabında korunurken taşan çocuklar viewport sınırına kadar çiziliyor. Üst şeride hit testi eklendi.
+  Ekran kenarı ve merkezine yakalama, sürüklemede dört cetvel ve konum etiketi eklendi. Alt araç çubuğu varsayılan olarak gizli.

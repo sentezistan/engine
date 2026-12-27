@@ -15,6 +15,7 @@ mod rect;
 use properties::*;
 use rect::*;
 mod screen_gui;
+pub use screen_gui::screen_frame;
 use screen_gui::*;
 pub use screen_gui::{corner_segments, screens};
 mod gui_object;
@@ -209,7 +210,7 @@ fn walk_screens(
             masks: Arc::default(),
         };
         let frame = screen_frame(dm, gui, screen);
-        walk.children(gui, frame, frame);
+        walk.children(gui, frame, screen);
         if !walk.sibling {
             walk.out.sort_by_key(|(z, _)| *z);
         }
