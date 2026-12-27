@@ -45,10 +45,12 @@ impl Triangle {
             .map(|v| v.normal)
             .sum::<Vec3>()
             .normalize_or_zero();
+        let unit = f32::from(u8::MAX);
+        let ambient = s.ambient / unit;
+        let directional = s.diffuse / unit;
+        let direction = Vec3::ONE.normalize();
         let light = vertices.map(|v| {
-            let factor = ((s.ambient + s.diffuse * v.normal.dot(Vec3::ONE.normalize()).max(0.0))
-                / f32::from(u8::MAX))
-            .min(1.);
+            let factor = (ambient + directional * v.normal.dot(direction).max(0.)).min(1.);
             let [r, g, b] = s.body.map(|c| (f32::from(c) * factor) as u8);
             Color32::from_rgba_unmultiplied(r, g, b, s.body_alpha)
         });
@@ -213,6 +215,23 @@ impl Model {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn selector_matches_lit_and_shadowed_vertex_colors() {
+        let vertex = |normal| mesh::Vertex {
+            position: Vec3::ZERO,
+            normal,
+        };
+        let triangle = Triangle::prepare([vertex(Vec3::X), vertex(Vec3::NEG_X), vertex(Vec3::Y)]);
+        assert_eq!(
+            triangle.light[0],
+            Color32::from_rgba_unmultiplied(181, 187, 199, 128)
+        );
+        assert_eq!(
+            triangle.light[1],
+            Color32::from_rgba_unmultiplied(141, 146, 156, 128)
+        );
+        assert_eq!(STYLE.decal_alpha, 204);
+    }
     #[test]
     fn embedded_geometry_and_decals_decode() {
         let triangles = mesh::parse(GEOMETRY).unwrap();

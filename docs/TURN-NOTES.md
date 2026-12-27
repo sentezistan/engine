@@ -189,3 +189,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Ekran kenarı ve merkezine yakalama, sürüklemede dört cetvel ve konum etiketi eklendi. Alt araç çubuğu varsayılan olarak gizli.
 - Edit metni nesnenin rengini ve iki hizalamasını kullanıyor. Varsayılan giriş çerçevesi kaldırıldı.
   Play TextBox metin girişi, ClearTextOnFocus, TextEditable, Focused, FocusLost ve GetFocusedTextBox desteği eklendi. Windows denenmedi.
+- Yön küpünün ortam ve yön ışığı kanalları referanstaki sırayla normalize ediliyor. Gövde ve etiket alfa değerleri zaten 128 ve 204 idi.
+  Aydınlık ve gölgeli köşe renklerine test eklendi. Görsel farkın kapandığı pencerede doğrulanmadı.
