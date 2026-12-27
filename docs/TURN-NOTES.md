@@ -175,3 +175,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Windows kontrol listesi aynı belgede. Yerel derleme, test ve pencere denemesi yapılmadı.
 - RunService taraf ayrımında yanlışlıkla kaldırılan step_id ve always_false geri getirildi.
   GetPhysicsStepId, IsTeamTest ve IsResimulating çağrılarına regresyon testi eklendi.
+- GUI AnchorPoint modülünde kullanılmayan Vec2 içe aktarımı kaldırıldı.
+  Clippy uyarı seviyesi korunuyor. Windows kontrolü Actions üzerinde.

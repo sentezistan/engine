@@ -1,7 +1,7 @@
 use super::transform::adjust;
 use super::{
     handles, names, rgb, screen, viewport_metrics, Drag, EditorSession, Element, Overlay, Painter,
-    Pos2, Rect, Stroke, Tool, Variant, Vec2, Vector2,
+    Pos2, Rect, Stroke, Tool, Variant, Vector2,
 };
 
 const CENTER: f32 = 1. / 2.;
