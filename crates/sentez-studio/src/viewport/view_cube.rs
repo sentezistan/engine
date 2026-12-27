@@ -4,6 +4,9 @@ use crate::{config::Rgb, ui::rgb};
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, Ui, Vec2};
 use sentez_render::camera::Camera;
 use sentez_types::glam::Vec3;
+mod installed;
+mod mesh;
+use sentez_types::glam::{Mat3, Quat};
 use std::sync::LazyLock;
 
 #[derive(serde::Deserialize)]
@@ -34,8 +37,23 @@ struct Style {
     text_width: f32,
     text_anchor: f32,
     axis_font_size: f32,
-    axis_start: f32,
-    axis_length: f32,
+    axis_mid: [[f32; 3]; 3],
+    axis_unit: f32,
+    axis_half: f32,
+    mesh_scale: f32,
+    ambient: f32,
+    diffuse: f32,
+    body: Rgb,
+    body_alpha: u8,
+    decal_alpha: u8,
+    normal_epsilon: f32,
+    depth_epsilon: f32,
+    edge_epsilon: f32,
+    bevel: f32,
+    arrow_threshold: f32,
+    arrow_tip: f32,
+    retry: f64,
+    pole_threshold: f32,
     axis_stroke: f32,
     x: Rgb,
     y: Rgb,
@@ -56,7 +74,7 @@ static STYLE: LazyLock<Style> = LazyLock::new(|| {
     toml::from_str(include_str!(
         "../../../../data/config/studio/view_cube.toml"
     ))
-    .unwrap()
+    .expect("invalid view cube style")
 });
 
 /// Outward normal, right and up of each face, in the order of `faces`.
@@ -64,7 +82,7 @@ const FACES: &[(Vec3, Vec3, Vec3)] = &[
     (Vec3::X, Vec3::NEG_Z, Vec3::Y),
     (Vec3::NEG_X, Vec3::Z, Vec3::Y),
     (Vec3::Y, Vec3::X, Vec3::NEG_Z),
-    (Vec3::NEG_Y, Vec3::X, Vec3::Z),
+    (Vec3::NEG_Y, Vec3::NEG_X, Vec3::NEG_Z),
     (Vec3::Z, Vec3::X, Vec3::Y),
     (Vec3::NEG_Z, Vec3::NEG_X, Vec3::Y),
 ];
@@ -72,8 +90,8 @@ const FACES: &[(Vec3, Vec3, Vec3)] = &[
 struct Turn {
     pivot: Vec3,
     distance: f32,
-    from: (f32, f32),
-    to: (f32, f32),
+    from: Quat,
+    to: Quat,
     start: f64,
     last: (Vec3, f32, f32),
 }
@@ -81,6 +99,8 @@ struct Turn {
 #[derive(Default)]
 pub(super) struct ViewCube {
     turn: Option<Turn>,
+    installed: Option<Box<installed::Installed>>,
+    retry_at: f64,
 }
 
 pub(super) fn area(viewport: Rect) -> Rect {
@@ -164,12 +184,13 @@ fn inside(points: &[Pos2], p: Pos2) -> bool {
     (0..points.len()).all(|i| {
         let (a, b) = (points[i], points[(i + 1) % points.len()]);
         let cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+        if cross.abs() <= STYLE.edge_epsilon {
+            return true;
+        }
         if cross * sign < 0. {
             return false;
         }
-        if cross != 0. {
-            sign = cross;
-        }
+        sign = cross;
         true
     })
 }
@@ -250,24 +271,24 @@ fn face_at(camera: &Camera, area: Rect, p: Pos2) -> Option<usize> {
         .find(|&f| inside(&quad(camera, cube_center(area), f), p))
 }
 
-/// Yaw and pitch that look straight at the face with outward normal `n`.
-fn look_at_face(camera: &Camera, n: Vec3) -> (f32, f32) {
-    let limit = sentez_render::style().camera.pitch_limit;
-    if n.y.abs() > n.x.abs().max(n.z.abs()) {
-        let quarter = std::f32::consts::FRAC_PI_2;
-        let yaw = (camera.yaw / quarter).round() * quarter;
-        return (yaw, -limit * n.y.signum());
-    }
-    (n.x.atan2(n.z), 0.)
+fn orientation(back: Vec3, up: Vec3) -> Quat {
+    let right = up.cross(back).normalize();
+    Quat::from_mat3(&Mat3::from_cols(right, back.cross(right), back))
 }
-
 impl ViewCube {
     fn start(&mut self, camera: &Camera, normal: Vec3, distance: f32, now: f64) {
         self.turn = Some(Turn {
             pivot: camera.eye + camera.forward() * distance,
             distance,
-            from: (camera.yaw, camera.pitch),
-            to: look_at_face(camera, normal),
+            from: orientation(-camera.forward(), Vec3::Y),
+            to: orientation(
+                normal.normalize(),
+                if normal.y.abs() > STYLE.pole_threshold {
+                    Vec3::NEG_Z
+                } else {
+                    Vec3::Y
+                },
+            ),
             start: now,
             last: (camera.eye, camera.yaw, camera.pitch),
         });
@@ -287,11 +308,16 @@ impl ViewCube {
             return false;
         }
         let t = (((now - turn.start) as f32) / STYLE.duration).clamp(0., 1.);
-        let k = egui::emath::easing::cubic_in_out(t);
-        let tau = std::f32::consts::TAU;
-        let turned = (turn.to.0 - turn.from.0 + tau / 2.).rem_euclid(tau) - tau / 2.;
-        camera.yaw = turn.from.0 + turned * k;
-        camera.pitch = turn.from.1 + (turn.to.1 - turn.from.1) * k;
+        let rotation = turn.from.slerp(turn.to, t * t * (3. - 2. * t));
+        let back = rotation * Vec3::Z;
+        let right = rotation * Vec3::X;
+        camera.yaw = if back.y.abs() >= 1. - f32::EPSILON {
+            (-right.z).atan2(right.x)
+        } else {
+            back.x.atan2(back.z)
+        };
+        let limit = std::f32::consts::FRAC_PI_2 - f32::EPSILON;
+        camera.pitch = (-back.y).clamp(-1., 1.).asin().clamp(-limit, limit);
         camera.eye = turn.pivot - camera.forward() * turn.distance;
         turn.last = (camera.eye, camera.yaw, camera.pitch);
         if t >= 1. {
@@ -312,64 +338,71 @@ impl ViewCube {
         let s = &*STYLE;
         let area = area(viewport);
         let center = cube_center(area);
-        let (pointer, clicked, now) =
-            ui.input(|i| (i.pointer.hover_pos(), i.pointer.primary_clicked(), i.time));
+        let (pointer, clicked, now) = ui.input(|i| {
+            (
+                i.pointer.hover_pos().or_else(|| i.pointer.interact_pos()),
+                i.pointer.primary_clicked(),
+                i.time,
+            )
+        });
         let hover = pointer.filter(|p| area.contains(*p));
-        let over = hover.and_then(|p| face_at(camera, area, p));
-        let origin = Vec3::splat(-s.axis_start);
-        let axes_in_front = camera.view().transform_vector3(origin).z > 0.;
-        let draw_axes = || {
-            for (i, axis) in Vec3::AXES.into_iter().enumerate() {
-                let color = rgb([s.x, s.y, s.z][i]);
-                let end = project(camera, center, origin + axis * s.axis_length);
-                painter.line_segment(
-                    [project(camera, center, origin), end],
-                    Stroke::new(s.axis_stroke, color),
-                );
-                painter.text(
-                    end,
-                    Align2::CENTER_CENTER,
-                    &s.axes[i],
-                    FontId::proportional(s.axis_font_size),
-                    color,
-                );
+        let rotation = Mat3::from_mat4(camera.view());
+        for (i, axis) in Vec3::AXES.into_iter().enumerate() {
+            let mid = Vec3::from_array(s.axis_mid[i]) / s.axis_unit;
+            let half = axis * s.axis_half / s.axis_unit;
+            let point = |v: Vec3| {
+                let v = rotation * v;
+                center + egui::vec2(v.x, -v.y) * s.half_edge
+            };
+            let color = rgb([s.x, s.y, s.z][i]);
+            let end = point(mid + half);
+            painter.line_segment([point(mid - half), end], Stroke::new(s.axis_stroke, color));
+            painter.text(
+                end,
+                Align2::CENTER_CENTER,
+                &s.axes[i],
+                FontId::proportional(s.axis_font_size),
+                color,
+            );
+        }
+        if self.installed.is_none() && now >= self.retry_at {
+            self.installed = installed::Installed::load(ui).map(Box::new);
+            self.retry_at = now + s.retry;
+        }
+        let over = if let Some(model) = &mut self.installed {
+            model.draw(painter, camera, center, hover)
+        } else {
+            let over = hover.and_then(|p| face_at(camera, area, p));
+            let mix = |a: Rgb, b: Rgb, t: f32| {
+                let c =
+                    |i: usize| (f32::from(a[i]) + (f32::from(b[i]) - f32::from(a[i])) * t) as u8;
+                Color32::from_rgb(c(0), c(1), c(2))
+            };
+            let light = Vec3::from(s.light).normalize_or_zero();
+            let mut body = egui::Mesh::default();
+            let mut silhouette = Vec::new();
+            // Patches of faces turned away still show their rounded rim.
+            for face in 0..FACES.len() {
+                silhouette.extend(shade_patch(&mut body, camera, center, face, |normal| {
+                    if over == Some(face) {
+                        rgb(s.face_hover)
+                    } else {
+                        mix(s.face_shade, s.face, normal.dot(light).clamp(0., 1.))
+                    }
+                }));
             }
+            painter.add(Shape::mesh(body));
+            painter.add(Shape::closed_line(
+                hull(silhouette),
+                Stroke::new(s.outline_stroke, rgb(s.outline)),
+            ));
+            for face in (0..FACES.len()).filter(|&f| visible(camera, f)) {
+                painter.add(Shape::mesh(lettering(ui, camera, center, face)));
+            }
+            over
         };
-        if !axes_in_front {
-            draw_axes();
-        }
-        let mix = |a: Rgb, b: Rgb, t: f32| {
-            let c = |i: usize| (f32::from(a[i]) + (f32::from(b[i]) - f32::from(a[i])) * t) as u8;
-            Color32::from_rgb(c(0), c(1), c(2))
-        };
-        let light = Vec3::from(s.light).normalize_or_zero();
-        let mut body = egui::Mesh::default();
-        let mut silhouette = Vec::new();
-        // Patches of faces turned away still show their rounded rim.
-        for face in 0..FACES.len() {
-            silhouette.extend(shade_patch(&mut body, camera, center, face, |normal| {
-                if over == Some(face) {
-                    rgb(s.face_hover)
-                } else {
-                    mix(s.face_shade, s.face, normal.dot(light).clamp(0., 1.))
-                }
-            }));
-        }
-        painter.add(Shape::mesh(body));
-        painter.add(Shape::closed_line(
-            hull(silhouette),
-            Stroke::new(s.outline_stroke, rgb(s.outline)),
-        ));
-        for face in (0..FACES.len()).filter(|&f| visible(camera, f)) {
-            painter.add(Shape::mesh(lettering(ui, camera, center, face)));
-        }
-        if axes_in_front {
-            draw_axes();
-        }
         let mut target = over.map(|f| FACES[f].0);
-        if camera.forward().abs().max_element()
-            > sentez_render::style().camera.pitch_limit.sin() - s.drift
-        {
+        if camera.forward().abs().max_element() > s.arrow_threshold {
             let right = camera.right();
             let up = right.cross(camera.forward());
             for (offset, normal) in [
@@ -389,7 +422,7 @@ impl ViewCube {
                 let base = at - offset * s.arrow_size;
                 painter.add(Shape::convex_polygon(
                     vec![
-                        at + offset * (s.arrow_size + 1.0),
+                        at + offset * s.arrow_tip,
                         base + side * s.arrow_size,
                         base - side * s.arrow_size,
                     ],
@@ -411,183 +444,4 @@ impl ViewCube {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn camera(yaw: f32, pitch: f32) -> Camera {
-        Camera {
-            eye: Vec3::Z * 10.,
-            yaw,
-            pitch,
-            ..Camera::default()
-        }
-    }
-
-    #[test]
-    fn hit_is_the_visible_face_in_the_corner_area() {
-        let viewport = Rect::from_min_size(Pos2::ZERO, egui::vec2(800., 600.));
-        let area = area(viewport);
-        assert!(viewport.contains_rect(area));
-        assert!(area.center().x > viewport.center().x && area.center().y < viewport.center().y);
-        assert_eq!(area.size(), Vec2::splat(92.0));
-        assert_eq!(viewport.right() - area.left(), 100.0);
-        assert_eq!(area.top() - viewport.top(), 8.0);
-        // Looking down -Z shows the +Z face, which is Roblox's Back.
-        assert_eq!(face_at(&camera(0., 0.), area, area.center()), Some(4));
-        assert_eq!(face_at(&camera(0., 0.), area, area.left_top()), None);
-    }
-
-    fn polygon_area(p: &[Pos2]) -> f32 {
-        let twice: f32 = (0..p.len())
-            .map(|i| {
-                let (a, b) = (p[i], p[(i + 1) % p.len()]);
-                a.x * b.y - b.x * a.y
-            })
-            .sum();
-        twice.abs() / 2.
-    }
-
-    /// Faces must tile the outline of the eight corners: no gap and no overlap.
-    #[test]
-    fn visible_faces_close_the_cube_from_every_angle() {
-        let center = Pos2::new(100., 100.);
-        for step in 0..24 {
-            for pitch in [-1.5, -1.0, -0.5, -0.1, 0., 0.1, 0.5, 1.0, 1.5] {
-                let cam = camera(step as f32 * 0.27, pitch);
-                let corners = (0..8)
-                    .map(|c| {
-                        let sign = |bit: u32| if c >> bit & 1 == 0 { -1.0 } else { 1.0 };
-                        project(&cam, center, Vec3::new(sign(0), sign(1), sign(2)))
-                    })
-                    .collect();
-                let outline = polygon_area(&hull(corners));
-                let faces: Vec<_> = (0..FACES.len()).filter(|&f| visible(&cam, f)).collect();
-                assert!(!faces.is_empty() && faces.len() <= FACES.len() / 2);
-                let covered: f32 = faces
-                    .iter()
-                    .map(|&f| polygon_area(&quad(&cam, center, f)))
-                    .sum();
-                assert!(
-                    (covered - outline).abs() < outline * 1e-3,
-                    "yaw {} pitch {pitch}: {covered} of {outline}",
-                    cam.yaw
-                );
-            }
-        }
-    }
-
-    /// The rounded body is closed: its triangles cover exactly the silhouette, once.
-    #[test]
-    fn the_rounded_body_covers_its_outline_without_gaps_or_overlap() {
-        let center = Pos2::new(100., 100.);
-        for step in 0..24 {
-            for pitch in [-1.5, -0.5, 0., 0.5, 1.5] {
-                let cam = camera(step as f32 * 0.27, pitch);
-                let mut mesh = egui::Mesh::default();
-                let points = (0..FACES.len())
-                    .flat_map(|f| shade_patch(&mut mesh, &cam, center, f, |_| Color32::WHITE))
-                    .collect();
-                let outline = polygon_area(&hull(points));
-                let covered: f32 = mesh
-                    .indices
-                    .chunks(3)
-                    .map(|t| {
-                        let p: Vec<Pos2> =
-                            t.iter().map(|&i| mesh.vertices[i as usize].pos).collect();
-                        polygon_area(&p)
-                    })
-                    .sum();
-                assert!(
-                    (covered - outline).abs() < outline * 2e-2,
-                    "yaw {} pitch {pitch}: {covered} of {outline}",
-                    cam.yaw
-                );
-                // Rounded corners cut into the sharp cube.
-                let sharp = (0..FACES.len())
-                    .filter(|&f| visible(&cam, f))
-                    .map(|f| polygon_area(&quad(&cam, center, f)))
-                    .sum::<f32>();
-                assert!(outline < sharp);
-            }
-        }
-    }
-
-    #[test]
-    fn a_clicked_face_turns_the_camera_around_the_same_point() {
-        for &(n, _, _) in FACES {
-            let mut cam = camera(0.6, -0.35);
-            let pivot = cam.eye + cam.forward() * 20.;
-            let mut cube = ViewCube::default();
-            cube.start(&cam, n, 20., 0.);
-            assert!(cube.animate(&mut cam, 0.1));
-            assert!(cube.animate(&mut cam, 10.));
-            assert!(cam.forward().dot(-n) > 0.999, "{n:?} {:?}", cam.forward());
-            assert!((cam.eye + cam.forward() * 20.).distance(pivot) < 0.001);
-            assert!(!cube.animate(&mut cam, 11.));
-        }
-    }
-
-    #[test]
-    fn moving_the_camera_ends_the_turn() {
-        let mut cam = camera(0., 0.);
-        let mut cube = ViewCube::default();
-        cube.start(&cam, Vec3::Y, 20., 0.);
-        cam.eye += Vec3::X;
-        assert!(!cube.animate(&mut cam, 0.1));
-        assert_eq!(cam.pitch, 0.);
-    }
-
-    #[test]
-    fn a_click_on_the_cube_never_reaches_the_scene() {
-        let ctx = egui::Context::default();
-        let mut viewport = crate::viewport::Viewport::default();
-        let mut s = crate::session::EditorSession::new();
-        let selected = s.dm.borrow().root();
-        s.selection = vec![selected];
-        let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(800., 600.));
-        let mut at = Pos2::ZERO;
-        let mut time = 0.;
-        let mut frame = |viewport: &mut crate::viewport::Viewport, events: Vec<egui::Event>| {
-            time += 0.2;
-            let input = egui::RawInput {
-                time: Some(time),
-                screen_rect: Some(screen),
-                events,
-                ..Default::default()
-            };
-            let mut rect = Rect::NOTHING;
-            let _ = ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    rect = ui.available_rect_before_wrap();
-                    viewport.show(ui, &mut s);
-                });
-            });
-            rect
-        };
-        let cube = area(frame(&mut viewport, Vec::new()));
-        let face = (0..FACES.len())
-            .max_by(|&a, &b| facing(&viewport.camera, a).total_cmp(&facing(&viewport.camera, b)))
-            .unwrap();
-        at += project(&viewport.camera, cube.center(), FACES[face].0).to_vec2();
-        let before = (viewport.camera.yaw, viewport.camera.pitch);
-        for pressed in [true, false] {
-            frame(
-                &mut viewport,
-                vec![
-                    egui::Event::PointerMoved(at),
-                    egui::Event::PointerButton {
-                        pos: at,
-                        button: egui::PointerButton::Primary,
-                        pressed,
-                        modifiers: Default::default(),
-                    },
-                ],
-            );
-        }
-        for _ in 0..4 {
-            frame(&mut viewport, Vec::new());
-        }
-        assert_ne!(before, (viewport.camera.yaw, viewport.camera.pitch));
-        assert_eq!(s.selection, vec![selected]);
-    }
-}
+mod tests;

@@ -115,3 +115,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Output mesaj renkleri, kontrol yüksekliği ve arama genişliği TOML'da güncellendi. Gerçek pencere denenmedi.
 - 5. IL-04 düzeltmesi ve kalan T pozu, kutu seçimi ve monitör sınırlamaları GAPS.md içinde güncellendi.
   wip dalları için silme önerisi eklendi. Hiçbir dal silinmedi.
+- Yön küpü yerel Studio mesh ve yüzlerini arar, eksikse eski çizimi kullanır. View menüsünden gizlenebilir.
+  Sentetik mesh ve yüz sınırı testleri eklendi. Gerçek pencere ve kurulu içerik denenmedi.

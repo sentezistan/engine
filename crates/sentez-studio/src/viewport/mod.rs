@@ -29,6 +29,7 @@ use transform_tool::TransformTool;
 pub struct Viewport {
     pub flag: Option<&'static str>,
     pub grid: bool,
+    pub hide_selector: bool,
     pub camera: Camera,
     gui: gui_edit::Editor,
     scene_texture: SceneTexture,
@@ -119,6 +120,7 @@ impl Viewport {
         sentez_render::gui::set_assets(ui.ctx(), self.scene_cache.assets());
         let gui = self.gui.update(&resp, s);
         let over_cube = !playing
+            && !self.hide_selector
             && ui.input(|i| {
                 let p = &i.pointer;
                 p.press_origin()
@@ -224,7 +226,7 @@ impl Viewport {
                 }
             }
         }
-        if !playing {
+        if !playing && !self.hide_selector {
             let distance = pick(self.scene_cache.scene(), view.ray(rect.center()))
                 .map_or(crate::config::viewport_metrics().focus_distance, |h| h.1);
             self.view_cube

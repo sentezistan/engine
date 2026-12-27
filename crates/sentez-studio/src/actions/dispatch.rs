@@ -52,6 +52,7 @@ impl StudioApp {
             | "model.align_x" | "model.align_y" | "model.align_z" => super::model::apply(s, id),
             "view.in" => self.viewport.camera.dolly(1.),
             "view.out" => self.viewport.camera.dolly(-1.),
+            "view.selector" => self.viewport.hide_selector = !self.viewport.hide_selector,
             "view.grid" => self.viewport.grid = !self.viewport.grid,
             cmd if cmd.starts_with("grid.") => {
                 if let Ok(step) = cmd["grid.".len()..].parse::<f32>() {

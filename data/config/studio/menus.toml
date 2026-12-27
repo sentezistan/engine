@@ -229,6 +229,10 @@ action = "view.full"
 shortcut = "F11"
 
 [[menu.item]]
+label = "Show View Selector"
+action = "view.selector"
+
+[[menu.item]]
 label = "Show Grid"
 action = "view.grid"
 shortcut = "Alt+G"
