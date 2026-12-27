@@ -197,3 +197,20 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
 - 64134e2, 9222161, fc27a50: slider, sayı girişi, bileşen hassasiyeti, kategori sırası, GUI Size ve Position grubu, seçili hücre ve ızgara güncellendi.
 - Başlangıç CI yeşildi. Ara audit ve egui hataları düzeltildi. 52092427174 koşusunda son bakışta audit ve Clippy geçti, testler sürüyordu. Yerelde yalnız cargo fmt kullanıldı.
 - Sırada CI sonucu, Escape ve odak kaybı, slider undo, renk seçici, genişletme ve Windows görsel karşılaştırması var. Tam panel eşdeğerliği ve proje geneli organizasyon taraması bitmedi. AGENTS.md üzerinden ORGANIZATION.md rehberini izleyin.
+
+## Mantık hatası taraması (ee06c66 → 6a8b447)
+
+Bu bölüm git log'dan çıkarıldı; her satır ilgili commit'in kendi testleriyle gelir.
+
+- TextBox: Play girdisi Studio'dan `runtime/play/text_box.rs` içine taşındı (f13d894, davranış aynı), Player da aynı alanı kullanıyor (a472e38).
+  Script'in yazdığı Text odaktaki alana yansıyor (de5f5e3), boş alanda PlaceholderText çiziliyor (20a03f1).
+- Girdi: WindowFocusReleased yalnız pencere odağı kaybında; yazarken tuşlar oyuna gitmiyor (98f6bf1).
+- Studio: Properties sürüklemesi tek undo adımı, Escape iptal ediyor, bayat referans seçici kapanıyor (9771850).
+  Yalnız seçim değişince redo korunuyor (a2595d5). Kayıttan sonra bayat autosave siliniyor, kurtarılan kopya da autosave ediliyor (94e7fbb).
+  Düzenlenmekte olan GUI metni Play ve Save sırasında korunuyor (779cb12). Seçim silinirken servisler kalıyor (b62b1db).
+- Luau: iptal edilen thread, yok edilen script ve bağlantısı kesilen handler çalışmıyor (d20d484). Debris süreleri çağıran script yok edilse de sürüyor (6bcc47b).
+  Taşınan alt ağacın her nesnesi için soy olayları ateşleniyor (014149f). Servisler Destroy, Parent ve ClearAllChildren'a karşı kilitli (4c0288e).
+  Geçersiz attribute adı ve türü reddediliyor (b1032e4). Kaydedilmiş pivotu olmayan Model içeriğinden pivot alıyor (d646b3b).
+- İçe aktarma: döngülü düğüm grafiği reddediliyor (2a94200); OBJ vektör doğrulaması, tek u'lu UV, devam satırı (bfe3785).
+- Çizim: LocalTransparencyModifier çizilen parçalara uygulanıyor (6a8b447).
+- CI: d20d484 koşusu kırmızıydı, 779cb12 ve 6a8b447 yeşil. Aradaki push'lar iptal edildi.

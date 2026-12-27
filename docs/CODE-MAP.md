@@ -28,6 +28,8 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Fizik | `physics/` (`world/`, `joints.rs`, `queries.rs`, `groups.rs`) |
 | 3D çizim | `render/gpu/`, `render/depth/` (CPU referansı), `render/scene.rs` |
 | Animasyon | `anim/` (`animator.rs`, `track.rs`), `luau/api/animation/` |
+| Play GUI girdisi | `runtime/play/input.rs`, `runtime/play/input/gui_button.rs`, TextBox `runtime/play/text_box.rs`; Studio `viewport/mod.rs` ve `player/lib.rs` aynı alanı kullanır |
+| Düzenlenen GUI metni, autosave | `studio/session/gui_text.rs`, `studio/session/autosave.rs` |
 | Kayıt/açma, paketleme | `project/place/`, `project/pack.rs`, `runtime/tests/pack.rs` |
 | İçe aktarma | `import/` |
 | Oynatıcı, CLI | `player/`, `cli/` |
@@ -77,7 +79,7 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 | ContextActionService | kısmi | `services/context_action_service.rs` | `luau/gameplay/user_input_service/context_action_service.rs`, `luau/gameplay/user_input_service.rs` | test yok; kod: `luau/gameplay/user_input_service/context_action_service.rs` |
 | CylindricalConstraint | kısmi | `joints/cylindrical_constraint.rs` | `physics/joints/cylindrical_constraint.rs` | test: `physics/tests/constraints.rs` |
 | DataModel | kısmi | `services/data_model.rs` | `luau/api/data_model.rs`, `dom/datamodel/mod.rs` | API 1/6; test yok; kod: `luau/api/data_model.rs` |
-| Debris | kısmi | `services/debris.rs` | `luau/luau/debris.luau` (`AddItem`) | API 1/1; test yok; kod: `luau/gameplay/players/player.rs` |
+| Debris | kısmi | `services/debris.rs` | `luau/luau/debris.luau` (`AddItem`) | API 1/1; test: `luau/tests/runtime/scheduling.rs` |
 | Decal | çalışıyor | `effects/decal.rs` | `render/decal.rs` | test: `project/templates.rs` |
 | DepthOfFieldEffect | bağımlılık | `effects/depth_of_field_effect.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
 | FaceInstance | bağımlılık | `effects/face_instance.rs` | — | üst sınıf |
@@ -151,7 +153,7 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 | SunRaysEffect | bağımlılık | `effects/sun_rays_effect.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
 | Teams | bağımlılık | `services/teams.rs` | — | varsayılan servis |
 | Terrain | çalışıyor | `parts/terrain.rs` | kendi kodu yok: yalnız parça süzgeçlerinde dışlama/dahil etme; voxel işlevi yok | test: `dom/virtual_props.rs` |
-| TextBox | kısmi | `gui/text_box.rs` | kendi kodu yok: metin çizimi `render/gui/text_label.rs`; yazı girişi uygulanmadı | test yok |
+| TextBox | kısmi | `gui/text_box.rs` | `runtime/play/text_box.rs` (odak ve yazı girişi); metin ve PlaceholderText çizimi `render/gui/text_label.rs` | test: `runtime/play/input/tests.rs`, `render/gui/tests.rs` |
 | TextButton | çalışıyor | `gui/text_button.rs` | kendi kodu yok: metin çizimi `render/gui/text_label.rs`, tıklama `GuiButton` | test: `runtime/play/input/tests.rs` |
 | TextLabel | kısmi | `gui/text_label.rs` | `render/gui/text_label.rs`, `render/gui/mod.rs`, `studio/tree_ops/insert.rs` | test yok; kod: `render/gui/text_label.rs` |
 | Texture | çalışıyor | `effects/texture.rs` | `render/decal.rs` (üst sınıf `Decal`) | test: `project/templates.rs` |
