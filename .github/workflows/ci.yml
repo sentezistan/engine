@@ -41,6 +41,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
-      - run: cargo run -p sentez-cli -- run examples/hello-world/game.snplace 1
+      # Skip optimizer work for the editor and renderer on Windows CI only.
+      - run: cargo --config profile.dev.package.sentez-studio.opt-level=0 --config profile.dev.package.sentez-render.opt-level=0 clippy --workspace --all-targets -- -D warnings
+      - run: cargo --config profile.dev.package.sentez-studio.opt-level=0 --config profile.dev.package.sentez-render.opt-level=0 test --workspace
+      - run: cargo --config profile.dev.package.sentez-studio.opt-level=0 --config profile.dev.package.sentez-render.opt-level=0 run -p sentez-cli -- run examples/hello-world/game.snplace 1

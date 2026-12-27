@@ -177,3 +177,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   GetPhysicsStepId, IsTeamTest ve IsResimulating çağrılarına regresyon testi eklendi.
 - GUI AnchorPoint modülünde kullanılmayan Vec2 içe aktarımı kaldırıldı.
   Clippy uyarı seviyesi korunuyor. Windows kontrolü Actions üzerinde.
+- Windows CI komutlarında yalnız sentez-studio ve sentez-render için dev optimizasyonu kapatıldı.
+  Yerel ve release ayarları, bağımlılık önbelleği ve kontroller aynı. Süre farkı ölçülmedi.
