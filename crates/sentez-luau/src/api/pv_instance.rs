@@ -29,7 +29,30 @@ fn pivot_of(dm: &DataModel, id: InstanceId) -> CFrame {
             return pivot_of(dm, primary);
         }
     }
-    cf_prop(dm, id, sentez_types::names::WorldPivot)
+    if assigned_pivot(dm, id) {
+        return cf_prop(dm, id, sentez_types::names::WorldPivot);
+    }
+    // A model nobody has pivoted yet turns about the middle of what it holds.
+    super::model::bounds(dm, id).map_or_else(CFrame::default, |(centre, _)| centre)
+}
+
+fn assigned_pivot(dm: &DataModel, id: InstanceId) -> bool {
+    dm.instance(id)
+        .is_some_and(|i| i.props.contains_key(sentez_types::names::WorldPivot))
+}
+
+/// Moves the stored pivots of `models` along with the parts they describe.
+pub(super) fn carry_pivots(
+    dm: &mut DataModel,
+    models: impl IntoIterator<Item = InstanceId>,
+    moved: impl Fn(CFrame) -> CFrame,
+) {
+    for id in models {
+        if assigned_pivot(dm, id) {
+            let pivot = moved(cf_prop(dm, id, sentez_types::names::WorldPivot));
+            let _ = dm.set_property(id, sentez_types::names::WorldPivot, Variant::CFrame(pivot));
+        }
+    }
 }
 
 fn get_pivot(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
@@ -68,6 +91,11 @@ pub(super) fn move_parts(
             .into_iter()
             .filter(|i| dm.is_a(*i, sentez_types::names::BasePart)),
     );
+    let follow = |old: CFrame| CFrame {
+        position: target.position
+            + sentez_types::Vector3::from_glam(delta * (old.position - origin.position).to_glam()),
+        rotation: delta * old.rotation,
+    };
     let moves = parts
         .into_iter()
         .map(|part| {
@@ -75,19 +103,16 @@ pub(super) fn move_parts(
             let moved = if old == origin || primary.is_some_and(|(id, _)| id == part) {
                 target
             } else {
-                CFrame {
-                    position: target.position
-                        + sentez_types::Vector3::from_glam(
-                            delta * (old.position - origin.position).to_glam(),
-                        ),
-                    rotation: delta * old.rotation,
-                }
-                .rigid()
-                .ok_or_else(invalid)?
+                follow(old).rigid().ok_or_else(invalid)?
             };
             Ok::<_, mlua::Error>((part, moved))
         })
         .collect::<Result<Vec<_>, _>>()?;
+    let mut models = dm.descendants(this.id);
+    if primary.is_some() {
+        models.push(this.id);
+    }
+    carry_pivots(&mut dm, models, follow);
     for (part, moved) in moves {
         dm.set_property(part, sentez_types::names::CFrame, Variant::CFrame(moved))
             .map_err(|e| mlua::Error::runtime(e.to_string()))?;

@@ -52,7 +52,7 @@ fn parts(dm: &DataModel, model: InstanceId) -> Vec<InstanceId> {
 }
 
 /// Oriented like the primary part when there is one, else world-aligned.
-fn bounds(dm: &DataModel, model: InstanceId) -> Option<(CFrame, Vector3)> {
+pub(super) fn bounds(dm: &DataModel, model: InstanceId) -> Option<(CFrame, Vector3)> {
     let rotation = primary_cframe(dm, model)
         .map(|c| c.rotation)
         .unwrap_or(Mat3::IDENTITY);
@@ -88,6 +88,12 @@ fn bounds(dm: &DataModel, model: InstanceId) -> Option<(CFrame, Vector3)> {
 }
 
 fn translate(dm: &mut DataModel, model: InstanceId, delta: Vector3) -> mlua::Result<()> {
+    let mut models = dm.descendants(model);
+    models.push(model);
+    super::pv_instance::carry_pivots(dm, models, |pivot| CFrame {
+        position: pivot.position + delta,
+        ..pivot
+    });
     for id in parts(dm, model) {
         if let Some(cf) = dm
             .property(id, sentez_types::names::CFrame)

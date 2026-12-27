@@ -421,3 +421,33 @@ fn attributes_reject_bad_names_and_unsupported_values() {
     expected.extend(["nil", "1, 1, 1 Enum.Material.Wood"]);
     assert_eq!(lines, expected);
 }
+
+#[test]
+fn a_model_without_primary_part_pivots_about_its_own_centre() {
+    let lines = run(r#"
+        local outer = Instance.new("Model", workspace)
+        local model = Instance.new("Model", outer)
+        local a, b = Instance.new("Part", model), Instance.new("Part", model)
+        a.Position, b.Position = Vector3.new(10, 5, 0), Vector3.new(20, 5, 0)
+        local function show() print(model:GetPivot().Position, a.Position, b.Position) end
+        show()
+        model:PivotTo(CFrame.new(0, 50, 0))
+        show()
+        model:TranslateBy(Vector3.new(0, 0, 3))
+        show()
+        model:MoveTo(Vector3.new(0, 10, 0))
+        show()
+        outer:PivotTo(outer:GetPivot() + Vector3.new(100, 0, 0))
+        show()
+    "#);
+    assert_eq!(
+        lines,
+        [
+            "15, 5, 0 10, 5, 0 20, 5, 0",
+            "0, 50, 0 -5, 50, 0 5, 50, 0",
+            "0, 50, 3 -5, 50, 3 5, 50, 3",
+            "0, 10, 0 -5, 10, 0 5, 10, 0",
+            "100, 10, 0 95, 10, 0 105, 10, 0",
+        ]
+    );
+}
