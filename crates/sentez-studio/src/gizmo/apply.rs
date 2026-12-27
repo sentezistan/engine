@@ -22,6 +22,21 @@ pub fn selected_starts(s: &EditorSession) -> Vec<Start> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for &root in &s.selection {
+        if dm.is_a(root, sentez_types::names::Attachment) {
+            // A selected ancestor already carries this attachment along.
+            let carried = s.selection.iter().any(|&o| o != root && dm.is_descendant_of(root, o));
+            if let Some(cf) = super::joints::world(&dm, root).filter(|_| !carried) {
+                if seen.insert(root) {
+                    let xf = PartXf {
+                        position: cf.position.to_glam(),
+                        rotation: cf.rotation,
+                        size: Vec3::ZERO,
+                    };
+                    out.push(Start { id: root, xf });
+                }
+            }
+            continue;
+        }
         let mut ids = vec![root];
         ids.extend(dm.descendants(root));
         for id in ids {
@@ -86,6 +101,13 @@ pub fn write_updates(s: &mut EditorSession, tool: Tool, drag_key: u64, updates: 
                 position: Vector3::from_glam(u.position),
                 rotation: u.rotation,
             };
+            if dm.is_a(u.id, sentez_types::names::Attachment) {
+                // `cf` is in world space; attachments store it relative to their parent.
+                if !resize {
+                    super::joints::write(dm, u.id, cf);
+                }
+                continue;
+            }
             let _ = dm.set_property(u.id, sentez_types::names::CFrame, Variant::CFrame(cf));
             if resize {
                 let _ = dm.set_property(

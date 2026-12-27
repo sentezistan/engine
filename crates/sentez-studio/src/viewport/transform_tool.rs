@@ -1,5 +1,6 @@
 use crate::gizmo::apply::{selected_starts, write_updates};
 use crate::gizmo::frame::{frame, PartXf};
+use crate::gizmo::joints::Markers;
 use crate::gizmo::part_drag::{FreeDrag, Neighbours};
 use crate::gizmo::{handle_at, handles, paint, Drag, Handle, Modifiers, Tool, View};
 use crate::session::EditorSession;
@@ -12,6 +13,7 @@ pub struct TransformTool {
     serial: u64,
     free: Option<FreeDrag>,
     near: Neighbours,
+    markers: Markers,
 }
 
 pub(super) fn on_handle(s: &EditorSession, view: &View, pos: egui::Pos2) -> bool {
@@ -41,8 +43,13 @@ impl TransformTool {
             self.free = None;
             self.drag = None;
         }
+        let marker = self.markers.paint(painter, view, s, resp.hover_pos());
+        if let (Some(id), true) = (marker, resp.clicked_by(PointerButton::Primary)) {
+            let additive = ui.input(|i| i.modifiers.shift || i.modifiers.command);
+            s.select(id, additive);
+        }
         if s.tool == Tool::None {
-            return false;
+            return marker.is_some();
         }
         let mut starts = selected_starts(s);
         let shift = ui.input(|i| i.modifiers.shift);
@@ -55,7 +62,7 @@ impl TransformTool {
                     s.tool,
                     view,
                 );
-                if handle_at(&shapes, pos).is_none() {
+                if handle_at(&shapes, pos).is_none() && marker.is_none() {
                     let hit = super::selectable::pick(&s.dm.borrow(), &scene.skinned, ray);
                     if let Some((id, t)) = hit {
                         if !starts.iter().any(|a| a.id == id) {
@@ -94,7 +101,7 @@ impl TransformTool {
 
         if s.tool.handle_tools().is_empty() || starts.is_empty() {
             self.drag = None;
-            return false;
+            return marker.is_some();
         }
         let xfs: Vec<PartXf> = starts.iter().map(|p| p.xf).collect();
         let shapes = handles::build(&xfs, s.pivot, s.tool, view);
@@ -164,6 +171,6 @@ impl TransformTool {
             pivot,
             ticks,
         );
-        active || hover.is_some()
+        active || hover.is_some() || marker.is_some()
     }
 }

@@ -5,6 +5,7 @@ pub mod apply;
 pub mod drag;
 pub mod frame;
 pub mod handles;
+pub mod joints;
 pub mod paint;
 pub mod part_drag;
 pub mod settings;
