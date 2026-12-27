@@ -240,7 +240,7 @@ impl GpuRenderer {
         let frustum = Frustum::for_camera(camera, aspect);
         let proj_scale = (size.1 as f32 * 0.5) / (camera.fov_degrees.to_radians() * 0.5).tan();
         let (visible, cull_stats) = cull::visible(&scene.parts, &frustum, camera.eye, proj_scale);
-        let batches = build_batches_selected(scene, camera.eye, Some(&visible), selection);
+        let mut batches = build_batches_selected(scene, camera.eye, Some(&visible), selection);
         self.res
             .ensure_instances(&self.device, batches.instances.len());
         // Includes visibility, material and transparent ordering. Selection is a separate draw list.
@@ -260,8 +260,7 @@ impl GpuRenderer {
         );
         self.surfaces
             .prepare(&self.device, &self.queue, &self.res.layouts.surface, scene);
-        let mut bounds = batches.bounds.clone();
-        bounds.extend(skin_frame.bounds.iter().copied());
+        batches.bounds.extend_from_slice(&skin_frame.bounds);
         let to_sun = (-scene.light_dir).normalize();
         let distance = config().shadows.distance;
         let shadows = scene.global_shadows
@@ -274,7 +273,7 @@ impl GpuRenderer {
                 focus,
                 distance,
                 self.quality.level.shadow_map,
-                &bounds,
+                &batches.bounds,
             );
             (f.matrix, f.texel_world)
         } else {
@@ -286,7 +285,7 @@ impl GpuRenderer {
                 to_sun,
                 &self.quality.level,
                 light_matrix,
-                &bounds,
+                &batches.bounds,
                 skin_frame.signature,
             )
         } else {

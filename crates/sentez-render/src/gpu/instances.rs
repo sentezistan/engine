@@ -82,13 +82,13 @@ pub fn build_selected(
     let t = table();
     let mut opaque: [Vec<Instance>; 4] = Default::default();
     let mut transparent: Vec<(f32, Instance, usize, bool, bool)> = Vec::new();
-    let mut bounds = Vec::with_capacity(scene.parts.len());
+    let count = visible.map_or(scene.parts.len(), <[usize]>::len);
+    let mut bounds = Vec::with_capacity(count);
+    let selected_ids = (selection.len() > 1)
+        .then(|| selection.iter().copied().collect::<std::collections::HashSet<_>>());
     let mut selected = Vec::new();
-    let candidates: Box<dyn Iterator<Item = &DrawPart> + '_> = match visible {
-        Some(keep) => Box::new(keep.iter().map(|&i| &scene.parts[i])),
-        None => Box::new(scene.parts.iter()),
-    };
-    for part in candidates {
+    for index in 0..count {
+        let part = &scene.parts[visible.map_or(index, |keep| keep[index])];
         let mat = t.index_of(&part.material);
         let entry = t.entry(mat);
         let inst = instance_of(part, mat);
@@ -96,7 +96,10 @@ pub fn build_selected(
         let center = Vec3::new(inst.pos_mat[0], inst.pos_mat[1], inst.pos_mat[2]);
         let size = Vec3::new(part.size.x, part.size.y, part.size.z);
         bounds.push((center, size.length() * 0.5));
-        let is_selected = !selection.is_empty() && selection.contains(&part.id);
+        let is_selected = match &selected_ids {
+            Some(ids) => ids.contains(&part.id),
+            None => selection.first() == Some(&part.id),
+        };
         let alpha = 1.0 - part.transparency;
         let see_through = alpha < 0.999 || entry.kind == Kind::Forcefield;
         if see_through {
@@ -116,7 +119,7 @@ pub fn build_selected(
         }
     }
     transparent.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let mut instances = Vec::new();
+    let mut instances = Vec::with_capacity(count);
     let mut ranges = Vec::new();
     for group in &opaque {
         let start = instances.len() as u32;
@@ -127,7 +130,7 @@ pub fn build_selected(
         .into_iter()
         .map(|(local, shape)| (ranges[shape].start + local as u32, shape))
         .collect();
-    let mut list = Vec::new();
+    let mut list = Vec::with_capacity(transparent.len());
     let mut casters = Vec::new();
     for (i, (_, inst, shape, casts, is_selected)) in transparent.into_iter().enumerate() {
         if is_selected {
@@ -186,6 +189,21 @@ mod tests {
             surfaces: Vec::new(),
             sky_settings: Default::default(),
         }
+    }
+
+    #[test]
+    fn selection_respects_visibility_and_batch_order() {
+        let s = scene(vec![
+            part(1, 0.0, Shape::Ball, "Plastic", 0.5),
+            part(2, 1.0, Shape::Block, "Plastic", 0.0),
+            part(3, 2.0, Shape::Ball, "Plastic", 0.0),
+        ]);
+        let ids = [InstanceId(1), InstanceId(2), InstanceId(3), InstanceId(1)];
+        let b = build_selected(&s, Vec3::ZERO, Some(&[0, 2]), &ids);
+        assert_eq!(b.bounds.len(), 2);
+        assert_eq!(b.selected, [(0, shape_index(Shape::Ball)), (1, shape_index(Shape::Ball))]);
+        let one = build_selected(&s, Vec3::ZERO, Some(&[0, 2]), &ids[..1]);
+        assert_eq!(one.selected, [(1, shape_index(Shape::Ball))]);
     }
 
     #[test]

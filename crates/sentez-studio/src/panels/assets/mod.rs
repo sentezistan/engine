@@ -233,7 +233,7 @@ impl Assets {
             .button(if self.confirm {
                 sentez_types::text::get("studio_assets.confirm_delete")
             } else {
-                "Delete"
+                sentez_types::text::get("studio_selection.delete")
             })
             .clicked()
         {

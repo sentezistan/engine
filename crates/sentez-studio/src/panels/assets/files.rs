@@ -141,17 +141,28 @@ pub fn import(dir: &Path, name: &str, b: &[u8]) -> io::Result<()> {
 pub fn uses(s: &EditorSession, id: &str) -> Vec<(InstanceId, String)> {
     let dm = s.dm.borrow();
     let mut found = vec![];
+    let mut properties = std::collections::HashMap::new();
     for obj in dm.descendants(dm.root()) {
         let Some(class) = dm.class(obj) else {
             continue;
         };
-        for m in dm.db().properties(class) {
-            if let sentez_reflection::MemberKind::Property { ty, .. } = &m.kind {
-                if matches!(ty.name.as_str(), sentez_types::names::ContentId | "Content")
-                    && matches!(dm.property(obj,&m.name),Some(Variant::Content(x)|Variant::String(x)) if x==id)
-                {
-                    found.push((obj, m.name.clone()));
-                }
+        let names = properties.entry(class).or_insert_with(|| {
+            dm.db()
+                .properties(class)
+                .into_iter()
+                .filter_map(|member| {
+                    let sentez_reflection::MemberKind::Property { ty, .. } = &member.kind else {
+                        return None;
+                    };
+                    matches!(ty.name.as_str(), sentez_types::names::ContentId | "Content")
+                        .then_some(member.name.as_str())
+                })
+                .collect::<Vec<_>>()
+        });
+        for &name in names.iter() {
+            if matches!(dm.property(obj, name), Some(Variant::Content(x) | Variant::String(x)) if x == id)
+            {
+                found.push((obj, name.to_owned()));
             }
         }
     }
@@ -191,7 +202,13 @@ fn asset_round_trip() {
     let file = root.join("game.snplace");
     s.save_to(file.clone()).unwrap();
     s.open(file);
-    assert_eq!(uses(&s, key).len(), 1);
+    let refs = uses(&s, key);
+    assert_eq!(refs.len(), 1);
+    let (sky, property) = &refs[0];
+    let copy = s.dm.borrow_mut().clone_instance(*sky).unwrap();
+    let parent = s.dm.borrow().parent(*sky);
+    s.dm.borrow_mut().set_parent(copy, parent).unwrap();
+    assert!(uses(&s, key).contains(&(copy, property.clone())));
     assert!(entries(&s).contains(&key.to_string()));
     fs::remove_file(path(&dir, key).unwrap()).unwrap();
     assert!(path(&dir, key).is_none());
