@@ -20,6 +20,30 @@ fn primary_cframe(dm: &DataModel, model: InstanceId) -> Option<CFrame> {
     }
 }
 
+fn required_primary(this: &InstanceRef, method: &str) -> mlua::Result<(InstanceId, CFrame)> {
+    let dm = this.shared.dm.borrow();
+    if let Some(Variant::Ref(Some(id))) = dm.property(this.id, sentez_types::names::PrimaryPart) {
+        if let Some(cf) = primary_cframe(&dm, this.id) {
+            return Ok((id, cf));
+        }
+    }
+    Err(mlua::Error::runtime(sentez_types::text::fill(
+        "luau_model.no_primary",
+        &[&method],
+    )))
+}
+
+fn get_primary_frame(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
+    let (_, frame) = required_primary(this, "GetPrimaryPartCFrame")?;
+    ret(lua, LCFrame(frame))
+}
+
+fn set_primary_frame(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
+    let target = cframe(&args, 0, "SetPrimaryPartCFrame")?;
+    let primary = required_primary(this, "SetPrimaryPartCFrame")?;
+    super::pv_instance::move_parts(lua, this, target, Some(primary))
+}
+
 fn parts(dm: &DataModel, model: InstanceId) -> Vec<InstanceId> {
     dm.descendants(model)
         .into_iter()
@@ -114,6 +138,16 @@ fn move_to(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
 }
 
 pub fn register(r: &mut Registry) {
+    r.method(
+        sentez_types::names::Model,
+        "GetPrimaryPartCFrame",
+        get_primary_frame,
+    );
+    r.method(
+        sentez_types::names::Model,
+        "SetPrimaryPartCFrame",
+        set_primary_frame,
+    );
     r.method(
         sentez_types::names::Model,
         "GetBoundingBox",

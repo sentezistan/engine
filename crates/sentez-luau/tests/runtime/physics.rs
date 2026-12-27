@@ -148,3 +148,38 @@ pub(super) fn collision_groups_saved_in_the_place_are_loaded_into_play() {
     let out: Vec<_> = log.lines().into_iter().map(|l| l.text).collect();
     assert_eq!(out[0], "true false", "{out:?}");
 }
+
+#[test]
+fn legacy_model_methods_use_primary_frame_without_pivot_offset() {
+    let (runtime, _) = rt();
+    runtime
+        .run_source(
+            r#"
+local group=Instance.new("Model")
+local root=Instance.new("Part")
+root.Parent=group
+local child=Instance.new("Part")
+child.Parent=group
+local target=CFrame.new(4, 7, 2)
+local function missing()
+    local read, why=pcall(function() return group:GetPrimaryPartCFrame() end)
+    assert(not read and string.find(why, "no PrimaryPart", 1, true))
+    assert(not pcall(function() group:SetPrimaryPartCFrame(target) end))
+end
+missing()
+group.PrimaryPart=root
+root.PivotOffset=CFrame.new(0, 5, 0)
+root.CFrame=CFrame.Angles(0, math.pi/2, 0)
+child.CFrame=root.CFrame*CFrame.new(3,0,0)
+group:SetPrimaryPartCFrame(target)
+assert(group:GetPrimaryPartCFrame()==target and root.CFrame==target)
+assert((child.Position-Vector3.new(7,7,2)).Magnitude<0.001)
+assert(group:GetPivot()==target*root.PivotOffset)
+root:Destroy()
+missing()
+"#,
+            "primary",
+            None,
+        )
+        .unwrap();
+}

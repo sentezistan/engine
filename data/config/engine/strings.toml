@@ -37,6 +37,7 @@
 "luau_physics_part.network_ownership_api_cannot" = "Network Ownership API cannot be called on Anchored parts or parts welded to Anchored parts."
 "luau_physics_world.bulkmoveto_the_part_list" = "BulkMoveTo: the part list and the CFrame list must have the same length"
 "luau_physics_world.invalid_argument_to_bulkmoveto" = "invalid argument #2 to 'BulkMoveTo' (table expected)"
+"luau_model.no_primary" = "Model:{method}() failed because no PrimaryPart has been set, or the PrimaryPart no longer exists. Please set Model.PrimaryPart before using this."
 "luau_pivot.pivotto_requires_a_finite" = "PivotTo requires a finite rigid transform"
 "luau_render_step.invalid_argument_to_bindtorenderstep" = "invalid argument #3 to 'BindToRenderStep' (function expected)"
 "luau_render_step.is_already_bound_to" = "{} is already bound to RenderStep"

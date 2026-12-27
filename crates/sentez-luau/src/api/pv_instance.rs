@@ -38,14 +38,26 @@ fn get_pivot(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 }
 
 fn pivot_to(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
+    move_parts(lua, this, cframe(&args, 0, "PivotTo")?, None)
+}
+
+pub(super) fn move_parts(
+    lua: &Lua,
+    this: &InstanceRef,
+    target: CFrame,
+    primary: Option<(InstanceId, CFrame)>,
+) -> R {
     let invalid = || {
         mlua::Error::runtime(sentez_types::text::get(
             "luau_pivot.pivotto_requires_a_finite",
         ))
     };
-    let target = cframe(&args, 0, "PivotTo")?.rigid().ok_or_else(invalid)?;
+    let target = target.rigid().ok_or_else(invalid)?;
     let mut dm = this.shared.dm.borrow_mut();
-    let origin = pivot_of(&dm, this.id).rigid().ok_or_else(invalid)?;
+    let origin = primary
+        .map_or_else(|| pivot_of(&dm, this.id), |(_, cf)| cf)
+        .rigid()
+        .ok_or_else(invalid)?;
     let delta = target.rotation * origin.rotation.transpose();
     let mut parts = Vec::new();
     if dm.is_a(this.id, sentez_types::names::BasePart) {
@@ -60,7 +72,7 @@ fn pivot_to(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
         .into_iter()
         .map(|part| {
             let old = cf_prop(&dm, part, sentez_types::names::CFrame);
-            let moved = if old == origin {
+            let moved = if old == origin || primary.is_some_and(|(id, _)| id == part) {
                 target
             } else {
                 CFrame {
@@ -80,7 +92,7 @@ fn pivot_to(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
         dm.set_property(part, sentez_types::names::CFrame, Variant::CFrame(moved))
             .map_err(|e| mlua::Error::runtime(e.to_string()))?;
     }
-    if dm.is_a(this.id, sentez_types::names::Model) {
+    if primary.is_none() && dm.is_a(this.id, sentez_types::names::Model) {
         let _ = dm.set_property(
             this.id,
             sentez_types::names::WorldPivot,

@@ -127,3 +127,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Yön küpü ayrıldıktan sonra crates içindeki 545 Rust dosyasının en uzunu 499 satırdı.
 - Kısayollar yükleme ve ayar kaydında ayrıştırılıp sıralanıyor. Etiketler aynı tabloyu paylaşıyor.
   Boş atama ve değiştirici önceliği için test eklendi. Performans ölçümü yapılmadı.
+- Model.GetPrimaryPartCFrame ve SetPrimaryPartCFrame ana parçanın CFrame değerini kullanıyor. PivotTo ile taşıma hesabı ortak.
+  Eksik ve silinmiş ana parça, PivotOffset ve döndürülmüş kardeş parça konumu için Luau testi eklendi.
