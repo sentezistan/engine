@@ -47,7 +47,7 @@ impl Assets {
             rfd::FileDialog::new()
                 .add_filter(
                     sentez_types::text::get("studio_assets.assets"),
-                    &["png", "jpg", "jpeg", "obj", "wav"],
+                    &extensions(),
                 )
                 .pick_file(),
         ) {
@@ -154,7 +154,7 @@ impl Assets {
             ui.label(sentez_types::text::get("studio_assets.select_an_asset"));
             return;
         }
-        if browser::kind(&id) == 1 {
+        if kind(&id) == 1 {
             if let Some(t) = self.thumbs.get(ui.ctx(), s, &id) {
                 crate::ui::retain_texture(ui.ctx(), t);
                 ui.add(egui::Image::new(t).max_width(ui.available_width()));

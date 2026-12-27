@@ -7,6 +7,42 @@ use std::{
     io::{self, Write},
     path::{Path, PathBuf},
 };
+
+#[derive(Clone, Copy, serde::Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "lowercase")]
+enum Format {
+    Png,
+    Jpeg,
+    Wav,
+    Obj,
+}
+
+type Formats = std::collections::BTreeMap<Format, Vec<String>>;
+static FORMATS: std::sync::LazyLock<Formats> = std::sync::LazyLock::new(|| {
+    toml::from_str(include_str!("../../../../../data/config/studio/asset_formats.toml"))
+        .expect("asset_formats.toml")
+});
+
+pub(super) fn extensions() -> Vec<&'static str> {
+    FORMATS.values().flatten().map(String::as_str).collect()
+}
+
+fn format_of(id: &str) -> Option<Format> {
+    let (_, ext) = id.rsplit_once('.')?;
+    FORMATS.iter().find_map(|(format, names)| {
+        names.iter().any(|n| n.eq_ignore_ascii_case(ext)).then_some(*format)
+    })
+}
+
+pub(super) fn kind(id: &str) -> usize {
+    match format_of(id) {
+        Some(Format::Png | Format::Jpeg) => 1,
+        Some(Format::Wav) => 2,
+        Some(Format::Obj) => 3,
+        None => 0,
+    }
+}
+
 pub fn root(s: &EditorSession) -> Option<PathBuf> {
     let root = s.path.as_ref()?.parent()?;
     let dir = root.join("assets");
@@ -44,26 +80,23 @@ pub(super) fn scan(root: &Path, ids: &mut Vec<String>, cancelled: impl Fn() -> b
 }
 
 fn validate(name: &str, b: &[u8]) -> bool {
-    let lower = name.to_ascii_lowercase();
-    match lower.rsplit('.').next() {
-        Some("png" | "jpg" | "jpeg") => {
-            let fmt = if lower.ends_with(sentez_types::text::get(sentez_types::text::get(
-                "studio_files.studio_files_png",
-            ))) {
+    match format_of(name) {
+        Some(format @ (Format::Png | Format::Jpeg)) => {
+            let expected = if format == Format::Png {
                 image::ImageFormat::Png
             } else {
                 image::ImageFormat::Jpeg
             };
-            image::guess_format(b).ok() == Some(fmt) && image::load_from_memory(b).is_ok()
+            image::guess_format(b).ok() == Some(expected) && image::load_from_memory(b).is_ok()
         }
-        Some("wav") => {
+        Some(Format::Wav) => {
             b.len() > 44
                 && b.starts_with(b"RIFF")
                 && &b[8..12] == b"WAVE"
                 && b.windows(4).any(|x| x == b"fmt ")
                 && b.windows(4).any(|x| x == b"data")
         }
-        Some("obj") => std::str::from_utf8(b).is_ok_and(|text| {
+        Some(Format::Obj) => std::str::from_utf8(b).is_ok_and(|text| {
             let mut v = 0;
             let mut faces = 0;
             for line in text.lines() {
@@ -102,7 +135,7 @@ fn validate(name: &str, b: &[u8]) -> bool {
             }
             faces > 0
         }),
-        _ => false,
+        None => false,
     }
 }
 pub fn import(dir: &Path, name: &str, b: &[u8]) -> io::Result<()> {
@@ -169,6 +202,11 @@ fn asset_round_trip() {
         .find(|a| a.1 == "moon.png")
         .unwrap()
         .2;
+    assert!(extensions().contains(&"jpeg"));
+    assert_eq!(kind("icons/face.JpG"), kind("face.png"));
+    assert!(validate("face.PNG", bytes));
+    assert!(!validate("face.jpg", bytes));
+    assert!(!validate("png", bytes));
     assert!(import(&dir, "../bad.png", bytes).is_err());
     assert!(import(&dir, "bad.png", b"invalid").is_err());
     import(&dir, "face.png", bytes).unwrap();

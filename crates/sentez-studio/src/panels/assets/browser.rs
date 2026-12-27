@@ -15,20 +15,6 @@ pub(super) struct Layout {
 pub(super) static L: std::sync::LazyLock<Layout> = std::sync::LazyLock::new(|| {
     toml::from_str(include_str!("../../../../../data/theme/assets.toml")).unwrap()
 });
-pub(super) fn kind(id: &str) -> usize {
-    match id
-        .rsplit('.')
-        .next()
-        .unwrap_or_default()
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "jpg" | "jpeg" | "png" => 1,
-        "wav" => 2,
-        "obj" => 3,
-        _ => 0,
-    }
-}
 fn folders(ids: &[String]) -> std::collections::BTreeSet<String> {
     let mut out = std::collections::BTreeSet::new();
     for id in ids {
@@ -56,11 +42,13 @@ impl Assets {
     fn browse(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         let query = self.query.to_lowercase();
         let list = self.list.clone();
+        let scope = self.scope.clone();
+        let filter = self.filter;
         let mut ids = list
             .iter()
             .filter(|id| {
-                id.starts_with(&self.scope)
-                    && (self.filter == 0 || kind(id) == self.filter)
+                id.starts_with(&scope)
+                    && (filter == 0 || kind(id) == filter)
                     && (query.is_empty() || id.to_lowercase().contains(&query))
             })
             .peekable();

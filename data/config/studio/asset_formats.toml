@@ -1,0 +1,5 @@
+# Asset Manager extensions grouped by decoder.
+png = ["png"]
+jpeg = ["jpg", "jpeg"]
+wav = ["wav"]
+obj = ["obj"]
