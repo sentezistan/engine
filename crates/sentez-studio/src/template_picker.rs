@@ -162,7 +162,7 @@ fn preserved_content_survives_overwrite() {
         folder.preserved.props["FutureValue"],
         sentez_types::Variant::String("kept".into())
     );
-    assert!(folder.preserved.nodes[0].contains("Part"));
+    assert_eq!(folder.preserved.nodes[0].children[0].class, "Part");
     let mut dm = s.dm.borrow_mut();
     let owner = dm.children(dm.root())[0];
     dm.destroy(owner);

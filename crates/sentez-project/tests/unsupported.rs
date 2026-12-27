@@ -81,3 +81,37 @@ fn unsupported_classes_cannot_be_created() {
     let error = dm.create("FutureClass").unwrap_err().to_string();
     assert!(error.contains("FutureClass"), "{error}");
 }
+
+#[test]
+fn clipboard_and_duplicate_remap_opaque_links() {
+    let (mut dm, _) = from_json(sentez_reflection::embedded(), &place()).unwrap();
+    let ws = dm.get_service("Workspace").unwrap();
+    let original = dm.children(ws)[0];
+    let clip = dm.clone_forest(&[original]).unwrap();
+    let copy = dm.clone_forest(&clip).unwrap()[0];
+    dm.set_parent(copy, Some(ws)).unwrap();
+    let saved: Value = serde_json::from_str(&to_json(&dm).unwrap()).unwrap();
+    let models = find(&saved, "Workspace").unwrap()["children"]
+        .as_array()
+        .unwrap();
+    assert_eq!(models.len(), 2);
+    for model in models {
+        check(&model.to_string());
+    }
+    assert_ne!(models[0]["key"], models[1]["key"]);
+    assert_ne!(
+        models[0]["children"][1]["key"],
+        models[1]["children"][1]["key"]
+    );
+}
+
+#[test]
+fn exhausted_keys_fail_without_wrapping() {
+    let (mut dm, _) = from_json(sentez_reflection::embedded(), &place()).unwrap();
+    let ws = dm.get_service("Workspace").unwrap();
+    dm.preserved_mut(ws).unwrap().max_key = u64::MAX;
+    let id = dm.create("Part").unwrap();
+    dm.set_parent(id, Some(ws)).unwrap();
+    assert!(to_json(&dm).is_err());
+    assert!(dm.clone_forest(&[ws]).is_err());
+}

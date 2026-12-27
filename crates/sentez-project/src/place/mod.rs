@@ -39,20 +39,7 @@ struct PlaceFile {
     children: Vec<Node>,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Node {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    key: Option<InstanceId>,
-    class: String,
-    #[serde(default)]
-    props: BTreeMap<String, Variant>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    attributes: BTreeMap<String, Variant>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    tags: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    children: Vec<Node>,
-}
+use sentez_dom::PreservedNode as Node;
 
 type Keys = BTreeMap<InstanceId, InstanceId>;
 

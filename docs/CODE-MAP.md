@@ -15,6 +15,8 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 
 ## Konular
 
+Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `dom/datamodel/cloning.rs`, `dom/instance.rs` ve `project/tests/unsupported.rs` dosyalarına bakın.
+
 | Konu | Yer |
 |---|---|
 | Sınıf/enum tanımları | `reflection/classes/` (grup başına dosya; `gui/`, `services/` konuya göre) |

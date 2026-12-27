@@ -44,7 +44,7 @@ pub fn retains_source(dm: &DataModel, path: &Path) -> bool {
     before.metadata == after.metadata && contains_nodes(before.children, after.children)
 }
 
-pub(super) fn forest(dm: &DataModel, roots: &[InstanceId], place: bool) -> Vec<Node> {
+fn forest(dm: &DataModel, roots: &[InstanceId], place: bool) -> Result<Vec<Node>, ProjectError> {
     let ids: Vec<InstanceId> = roots
         .iter()
         .flat_map(|r| std::iter::once(*r).chain(dm.descendants(*r)))
@@ -65,16 +65,18 @@ pub(super) fn forest(dm: &DataModel, roots: &[InstanceId], place: bool) -> Vec<N
     }
     let mut next = dm.max_preserved_key().max(u64::from(place));
     for id in ids {
-        keys.entry(id).or_insert_with(|| {
-            next += 1;
+        if let std::collections::btree_map::Entry::Vacant(entry) = keys.entry(id) {
+            next = next
+                .checked_add(1)
+                .ok_or_else(|| ProjectError::Other("Place key range exhausted".into()))?;
             used.insert(next);
-            InstanceId(next)
-        });
+            entry.insert(InstanceId(next));
+        }
     }
-    roots
+    Ok(roots
         .iter()
         .filter_map(|id| to_node(dm, *id, &keys, &mut used))
-        .collect()
+        .collect())
 }
 
 /// Preserved subtrees of `id`. A key already taken (a copied instance) is dropped.
@@ -85,11 +87,9 @@ fn preserved_nodes(dm: &DataModel, id: InstanceId, used: &mut HashSet<u64>) -> V
         }
         node.children.iter_mut().for_each(|c| unique(c, used));
     }
-    let texts = dm.instance(id).map(|i| i.preserved.nodes.as_slice());
-    texts
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|text| serde_json::from_str::<Node>(text).ok())
+    dm.instance(id)
+        .into_iter()
+        .flat_map(|inst| inst.preserved.nodes.iter().cloned())
         .map(|mut node| {
             unique(&mut node, used);
             node
@@ -143,7 +143,7 @@ pub fn to_json(dm: &DataModel) -> Result<String, ProjectError> {
         api_version: dm.db().version.clone(),
         metadata: dm.all_metadata().clone(),
         children: {
-            let mut nodes = forest(dm, dm.children(dm.root()), true);
+            let mut nodes = forest(dm, dm.children(dm.root()), true)?;
             let mut used = HashSet::new();
             let mut stack: Vec<&Node> = nodes.iter().collect();
             while let Some(node) = stack.pop() {
@@ -164,7 +164,7 @@ pub fn selection_to_json(dm: &DataModel, ids: &[InstanceId]) -> Result<String, P
         version: VERSION,
         api_version: dm.db().version.clone(),
         metadata: BTreeMap::new(),
-        children: forest(dm, &dm.selection_roots(ids), false),
+        children: forest(dm, &dm.selection_roots(ids), false)?,
     };
     readable(serde_json::to_string_pretty(&file)?)
 }

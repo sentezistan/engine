@@ -15,11 +15,27 @@ pub struct Instance {
     pub preserved: Preserved,
 }
 
+/// A detached subtree with file-local keys, including classes unknown to this build.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PreservedNode {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<InstanceId>,
+    pub class: String,
+    #[serde(default)]
+    pub props: BTreeMap<String, Variant>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, Variant>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<PreservedNode>,
+}
+
 /// Content of a loaded file that this build does not support. It is written back on save.
 #[derive(Clone, Debug, Default)]
 pub struct Preserved {
-    /// Child subtrees of unsupported classes, as the saved JSON of each.
-    pub nodes: Vec<String>,
+    /// Child subtrees of unsupported classes.
+    pub nodes: Vec<PreservedNode>,
     /// Unsupported properties.
     pub props: BTreeMap<String, Variant>,
     /// Saved keys of referenced instances that are inside `nodes`, by property.

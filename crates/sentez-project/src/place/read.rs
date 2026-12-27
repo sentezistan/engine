@@ -19,7 +19,11 @@ pub fn import_model(
     }
     let mut keys = std::collections::HashSet::new();
     let mut children = file.children;
-    offset_keys(&mut children, dm.max_preserved_key());
+    let offset = dm.max_preserved_key();
+    if children.iter().any(|n| max_key(n) > u64::MAX - offset) {
+        return Err(ProjectError::Other("Model key range exhausted".into()));
+    }
+    offset_keys(&mut children, offset);
     let mut pending: Vec<_> = children.iter().collect();
     while let Some(node) = pending.pop() {
         if dm.db().is_service(&node.class) {
@@ -34,7 +38,7 @@ pub fn import_model(
         }
         pending.extend(&node.children);
     }
-    let before: Vec<InstanceId> = dm.children(parent).to_vec();
+    let before: std::collections::HashSet<_> = dm.children(parent).iter().copied().collect();
     let mut warnings = Vec::new();
     restore(dm, children, parent, false, &mut warnings);
     let created = dm
@@ -143,14 +147,9 @@ pub(super) fn build(
         ));
         links.kept = true;
         let largest = max_key(&node);
-        match serde_json::to_string(&node) {
-            Ok(text) => {
-                if let Some(kept) = dm.preserved_mut(parent) {
-                    kept.nodes.push(text);
-                    kept.max_key = kept.max_key.max(largest);
-                }
-            }
-            Err(e) => warnings.push(format!("{}: {e}", node.class)),
+        if let Some(kept) = dm.preserved_mut(parent) {
+            kept.nodes.push(node);
+            kept.max_key = kept.max_key.max(largest);
         }
         return;
     };
