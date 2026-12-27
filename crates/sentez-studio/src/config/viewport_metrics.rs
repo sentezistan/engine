@@ -1,5 +1,49 @@
+#[derive(serde::Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum GuiAction {
+    Convert,
+    Center,
+    Fill,
+    Forward,
+    Backward,
+    Duplicate,
+    Delete,
+}
+
+#[derive(serde::Deserialize)]
+pub struct GuiButton {
+    pub action: GuiAction,
+    pub icon: String,
+    pub tip: String,
+    pub label: String,
+}
+
+type Rgba = (u8, u8, u8, u8);
+#[derive(serde::Deserialize)]
+pub struct GuiBar {
+    pub side: f32,
+    pub gap: f32,
+    pub padding: [f32; 2],
+    pub margin: f32,
+    pub below: f32,
+    pub above: f32,
+    pub rounding: f32,
+    pub hover_rounding: f32,
+    pub inset: f32,
+    pub border_width: f32,
+    pub background: Rgba,
+    pub border: Rgba,
+    pub hover: Rgba,
+    pub danger_hover: Rgba,
+    pub ink: super::Rgb,
+    pub danger: super::Rgb,
+    pub precision: f32,
+    pub buttons: Vec<GuiButton>,
+}
+
 #[derive(serde::Deserialize)]
 pub struct ViewportMetrics {
+    pub gui_bar: GuiBar,
     pub gui_handle_dark: super::Rgb,
     pub gui_handle_hot: super::Rgb,
     pub gui_handle_border: super::Rgb,

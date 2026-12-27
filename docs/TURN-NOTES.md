@@ -167,3 +167,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Liste ve grid konumunu elle taşımama, karma Scale ve Offset değerlerini koruma ve çoklu taşıma testi eklendi.
 - TextBox tek, TextLabel ve TextButton çift tıklamayla yerinde düzenlenebilir. Escape iptal eder, çok satırlı TextBox Enter kabul eder.
   Düzenleme sırasında eski metnin çift çizimi engellendi. Tıklama türü, iptal ve undo testi eklendi.
+- GUI seçim çubuğunda Scale ve Offset dönüştürme, ortalama, doldurma, ZIndex ileri ve geri, çoğaltma ve silme eklendi.
+  Ölçüler, renkler, simgeler, sıra ve metin TOML içinde. Dönüşüm, simgeler ve undo için test eklendi.

@@ -199,6 +199,7 @@ impl Viewport {
         } else if !playing {
             gui.paint(&painter, rect, s);
             self.gui.show_inline(ui, s, rect, &gui);
+            self.gui.toolbar(ui, s, rect, &gui);
         } else if game_view {
             sentez_render::gui::paint(&painter, rect, &s.dm.borrow(), playing);
         }

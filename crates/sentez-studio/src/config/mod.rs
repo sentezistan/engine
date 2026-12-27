@@ -59,7 +59,7 @@ pub use shortcuts::extra_shortcuts;
 pub use syntax::{syntax, SyntaxColors};
 pub use theme::theme;
 pub use ui_text::ui_text;
-pub use viewport_metrics::viewport_metrics;
+pub use viewport_metrics::{viewport_metrics, GuiAction};
 pub use widget_metrics::widget_metrics;
 
 #[cfg(test)]

@@ -22,6 +22,7 @@ pub(super) struct Editor {
 mod anchor;
 mod reorder;
 mod snap;
+mod toolbar;
 mod transform;
 use reorder::{layout, Layout, Reorder};
 use transform::parent_size;
@@ -483,7 +484,7 @@ mod tests {
             overlay
         }
     }
-    fn fixture() -> (EditorSession, InstanceId) {
+    pub(super) fn fixture() -> (EditorSession, InstanceId) {
         let s = EditorSession::new();
         let mut dm = s.dm.borrow_mut();
         let root = dm.get_service(names::StarterGui).unwrap();

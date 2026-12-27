@@ -49,3 +49,31 @@ gui_scale_epsilon = 0.000001
 gui_parent_epsilon = 0.001
 gui_nudge = 1.0
 gui_fast_nudge = 10.0
+
+[gui_bar]
+side = 26.0
+gap = 4.0
+padding = [8.0, 5.0]
+margin = 6.0
+below = 16.0
+above = 36.0
+rounding = 8.0
+hover_rounding = 5.0
+inset = 5.0
+border_width = 1.0
+background = [18,20,26,240]
+border = [255,255,255,32]
+hover = [255,255,255,28]
+danger_hover = [220,50,50,55]
+ink = [232,236,245]
+danger = [245,110,110]
+precision = 1000.0
+buttons = [
+  { action="convert", icon="percentage", tip="Convert Position & Size between Scale and Offset", label="Convert GUI Scale/Offset" },
+  { action="center", icon="focus-centered", tip="Center in Parent (AnchorPoint 0.5, Position 0.5)", label="Center GUI" },
+  { action="fill", icon="arrows-maximize", tip="Fill Parent (Size 1,0,1,0)", label="Fill Parent GUI" },
+  { action="forward", icon="arrow-bar-to-up", tip="Bring Forward (ZIndex + 1)", label="Bring GUI Forward" },
+  { action="backward", icon="arrow-bar-to-down", tip="Send Backward (ZIndex - 1)", label="Send GUI Backward" },
+  { action="duplicate", icon="copy", tip="Duplicate GUI Object", label="Duplicate" },
+  { action="delete", icon="trash", tip="Delete GUI Object", label="Delete" }
+]
