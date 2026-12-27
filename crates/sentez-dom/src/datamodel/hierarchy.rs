@@ -107,7 +107,9 @@ impl DataModel {
         if old == parent {
             return Ok(());
         }
-        let old_index = old.and_then(|o| self.children(o).iter().position(|c| *c == id));
+        let old_index = old
+            .filter(|_| self.recording.is_some())
+            .and_then(|o| self.children(o).iter().position(|c| *c == id));
         self.set_parent_raw(id, parent)?;
         if let Some(rec) = &mut self.recording {
             rec.push(Op::SetParent {
@@ -150,11 +152,18 @@ impl DataModel {
         if old == parent {
             return Ok(());
         }
-        let subtree: std::sync::Arc<[InstanceId]> =
-            std::iter::once(id).chain(self.descendants(id)).collect();
+        let subtree: std::sync::Arc<[InstanceId]> = if self.children(id).is_empty() {
+            std::sync::Arc::from([id])
+        } else {
+            std::iter::once(id).chain(self.descendants(id)).collect()
+        };
         if let Some(o) = old {
             if let Some(oi) = self.instances.get_mut(&o) {
-                oi.children.retain(|c| *c != id);
+                if oi.children.last() == Some(&id) {
+                    oi.children.pop();
+                } else {
+                    oi.children.retain(|c| *c != id);
+                }
             }
             let ancestors = self.lineage(o);
             self.push_event(DomEvent::ChildRemoved {

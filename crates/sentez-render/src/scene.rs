@@ -164,6 +164,7 @@ enum Slot {
 #[derive(Default)]
 pub struct Extractor {
     revision: Option<u64>,
+    order: Vec<InstanceId>,
     slots: std::collections::HashMap<InstanceId, Slot>,
     recomputed: Vec<InstanceId>,
     all: bool,
@@ -199,12 +200,16 @@ impl Extractor {
             None => self.slots.clear(),
         }
         self.all = known.is_none();
-        let mut parts = Vec::new();
+        if known.as_ref().is_none_or(|c| !c.structure.is_empty()) {
+            self.order = dm
+                .find_service(sentez_types::names::Workspace)
+                .map(|ws| dm.descendants(ws))
+                .unwrap_or_default();
+        }
+        let mut parts = Vec::with_capacity(self.order.len());
         let mut skinned_ids = Vec::new();
         let mut surfaces = Vec::new();
-        let ws = dm.find_service(sentez_types::names::Workspace);
-        let ids = ws.map(|ws| dm.descendants(ws)).unwrap_or_default();
-        for &id in &ids {
+        for &id in &self.order {
             let slot = self.slots.entry(id).or_insert_with(|| {
                 if dm.is_a(id, sentez_types::names::Decal) {
                     Slot::Surface
@@ -236,8 +241,8 @@ impl Extractor {
                 skinned.push(draw);
             }
         }
-        if self.slots.len() > ids.len().saturating_mul(2) {
-            let alive: std::collections::HashSet<_> = ids.into_iter().collect();
+        if self.slots.len() > self.order.len().saturating_mul(2) {
+            let alive: std::collections::HashSet<_> = self.order.iter().copied().collect();
             self.slots.retain(|id, _| alive.contains(id));
         }
         self.revision = Some(dm.revision());
@@ -284,6 +289,30 @@ mod tests {
         assert_eq!(fresh.proxies.len(), cached.proxies.len());
         assert_eq!(fresh.surfaces, cached.surfaces);
         extractor.recomputed().is_some()
+    }
+
+    #[test]
+    fn bulk_add_edit_and_detach_preserve_draw_order() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let ws = dm.find_service("Workspace").unwrap();
+        let mut cache = Extractor::default();
+        same(&mut cache, &dm);
+        let mut ids = Vec::new();
+        for _ in 0..512 {
+            let part = dm.create("Part").unwrap();
+            dm.set_parent(part, Some(ws)).unwrap();
+            ids.push(part);
+        }
+        same(&mut cache, &dm);
+        let order = cache.order.as_ptr();
+        dm.set_property(ids[0], "Transparency", Variant::Float(0.5))
+            .unwrap();
+        assert!(same(&mut cache, &dm));
+        assert_eq!(cache.order.as_ptr(), order);
+        for id in ids.into_iter().rev() {
+            dm.set_parent(id, None).unwrap();
+        }
+        same(&mut cache, &dm);
     }
 
     #[test]

@@ -96,7 +96,7 @@ impl PhysicsWorld {
         let Some(ws) = dm.find_service(sentez_types::names::Workspace) else {
             return false;
         };
-        let mut tracked = Vec::new();
+        let mut tracked = Vec::with_capacity(changes.properties.len().max(changes.structure.len()));
         for id in changes.properties {
             if changes.structure.binary_search(&id).is_ok() {
                 continue;
@@ -117,9 +117,8 @@ impl PhysicsWorld {
                 gone.push(id);
                 continue;
             }
-            let mut subtree = dm.descendants(id);
-            subtree.push(id);
-            for n in subtree {
+            let inside = dm.is_descendant_of(id, ws);
+            for n in std::iter::once(id).chain(dm.descendants(id)) {
                 if dm.class(n) == Some(self.cfg.terrain_class.as_str()) {
                     continue;
                 }
@@ -129,7 +128,7 @@ impl PhysicsWorld {
                 if !dm.is_a(n, sentez_types::names::BasePart) {
                     continue;
                 }
-                if dm.is_descendant_of(n, ws) {
+                if inside || id == ws {
                     tracked.push(n);
                 } else {
                     gone.push(n);
@@ -146,7 +145,7 @@ impl PhysicsWorld {
         for id in tracked {
             dirty |= self.sync_part(dm, id);
         }
-        self.apply_massless();
+        // No constraints on this path. New and rebuilt colliders already use the part density.
         if dirty {
             self.bodies
                 .propagate_modified_body_positions_to_colliders(&mut self.colliders);

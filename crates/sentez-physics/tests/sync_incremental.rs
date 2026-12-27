@@ -311,3 +311,25 @@ fn a_declined_incremental_sync_keeps_the_moves_it_already_read() {
         .unwrap();
     agrees_with_fresh(&mut world, &mut dm);
 }
+
+#[test]
+fn bulk_spawn_and_detach_keep_unwelded_mass_and_queries_current() {
+    let (mut dm, _, mut world) = primed();
+    let walks = world.full_walks();
+    let ws = dm.find_service("Workspace").unwrap();
+    let group = dm.create("Folder").unwrap();
+    dm.set_parent(group, Some(ws)).unwrap();
+    for i in 0..256 {
+        let id = dm.create("Part").unwrap();
+        dm.set_property(id, "CFrame", at(-20.0 - i as f32)).unwrap();
+        dm.set_property(id, "Massless", Variant::Bool(true))
+            .unwrap();
+        dm.set_parent(id, Some(group)).unwrap();
+    }
+    world.sync(&mut dm);
+    agrees_with_fresh(&mut world, &mut dm);
+    dm.set_parent(group, None).unwrap();
+    world.sync(&mut dm);
+    agrees_with_fresh(&mut world, &mut dm);
+    assert_eq!(world.full_walks(), walks);
+}
