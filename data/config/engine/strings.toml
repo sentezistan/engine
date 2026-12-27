@@ -55,6 +55,8 @@
 "physics_groups.you_can_only_have" = "You can only have {} collision groups. {} was not registered."
 "player_player.sentez_engine_game" = "Sentez Engine Game"
 "project_read.kept_unsupported_class" = "unsupported class {} was kept and will be saved unchanged"
+"project_read.keys_exhausted" = "Model key range exhausted"
+"project_write.keys_exhausted" = "Place key range exhausted"
 "project_read.not_a_file" = "not a {} file"
 "project_textprops.enum_does_not_exist" = "Enum.{}.{} does not exist"
 "reflection_db.notcreatable" = "NotCreatable"

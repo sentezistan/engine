@@ -109,9 +109,15 @@ fn clipboard_and_duplicate_remap_opaque_links() {
 fn exhausted_keys_fail_without_wrapping() {
     let (mut dm, _) = from_json(sentez_reflection::embedded(), &place()).unwrap();
     let ws = dm.get_service("Workspace").unwrap();
+    let model = selection_to_json(&dm, &[dm.children(ws)[0]]).unwrap();
     dm.preserved_mut(ws).unwrap().max_key = u64::MAX;
     let id = dm.create("Part").unwrap();
     dm.set_parent(id, Some(ws)).unwrap();
-    assert!(to_json(&dm).is_err());
+    let before = dm.len();
+    let error = import_model(&mut dm, &model, ws).unwrap_err();
+    assert!(error.to_string().contains("Model key range exhausted"));
+    assert_eq!(dm.len(), before);
+    let error = to_json(&dm).unwrap_err();
+    assert!(error.to_string().contains("Place key range exhausted"));
     assert!(dm.clone_forest(&[ws]).is_err());
 }

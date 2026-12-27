@@ -68,7 +68,9 @@ fn forest(dm: &DataModel, roots: &[InstanceId], place: bool) -> Result<Vec<Node>
         if let std::collections::btree_map::Entry::Vacant(entry) = keys.entry(id) {
             next = next
                 .checked_add(1)
-                .ok_or_else(|| ProjectError::Other("Place key range exhausted".into()))?;
+                .ok_or_else(|| {
+                    ProjectError::Other(sentez_types::text::get("project_write.keys_exhausted").into())
+                })?;
             used.insert(next);
             entry.insert(InstanceId(next));
         }

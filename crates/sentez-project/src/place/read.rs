@@ -21,7 +21,7 @@ pub fn import_model(
     let mut children = file.children;
     let offset = dm.max_preserved_key();
     if children.iter().any(|n| max_key(n) > u64::MAX - offset) {
-        return Err(ProjectError::Other("Model key range exhausted".into()));
+        return Err(ProjectError::Other(sentez_types::text::get("project_read.keys_exhausted").into()));
     }
     offset_keys(&mut children, offset);
     let mut pending: Vec<_> = children.iter().collect();
