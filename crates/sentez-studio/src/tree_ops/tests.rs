@@ -140,6 +140,9 @@ fn rejected_cut(mixed: bool, nested: bool, populated: bool) {
     s.history.clear();
     s.dirty = false;
     let before = sentez_project::place::to_json(&s.dm.borrow()).unwrap();
+    s.duplicate_selection();
+    assert_eq!(s.selection, selection);
+    assert!(!s.dirty && !s.history.can_undo());
     s.cut_selection();
     assert_eq!(s.selection, selection);
     assert_eq!(s.clipboard, clipboard);

@@ -158,7 +158,10 @@ impl EditorSession {
         self.commit_gui_text();
         match sentez_project::place::save(&self.dm.borrow(), &path) {
             Ok(()) => {
-                self.info(format!("Saved {}", path.display()));
+                self.info(sentez_types::text::fill(
+                    "studio_persistence.saved",
+                    &[&path.display()],
+                ));
                 self.autosave.saved(&path);
                 if let Some(recovery) = &mut self.recovery {
                     recovery.visible = false;

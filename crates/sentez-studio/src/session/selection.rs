@@ -35,45 +35,6 @@ impl EditorSession {
         }
     }
 
-    pub fn delete_selection(&mut self) {
-        let ids = self.movable_selection();
-        if ids.is_empty() {
-            return;
-        }
-        self.selection.clear();
-        self.edit("Delete", None, |dm| {
-            for id in ids {
-                let _ = dm.set_parent(id, None);
-            }
-        });
-    }
-
-    pub fn duplicate_selection(&mut self) {
-        let mut ids = self.movable_selection();
-        let created = self.edit(
-            sentez_types::text::get("studio_selection.duplicate"),
-            None,
-            |dm| {
-                ids.retain(|&id| dm.is_archivable(id));
-                let Ok(out) = dm.clone_forest(&ids) else {
-                    return Vec::new();
-                };
-                for (&copy, id) in out.iter().zip(ids) {
-                    if dm.set_parent(copy, dm.parent(id)).is_err() {
-                        for id in out {
-                            dm.destroy(id);
-                        }
-                        return Vec::new();
-                    }
-                }
-                out
-            },
-        );
-        if !created.is_empty() {
-            self.selection = created;
-        }
-    }
-
     pub fn open_script(&mut self, id: InstanceId) {
         if !self
             .dm

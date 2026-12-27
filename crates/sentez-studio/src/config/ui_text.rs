@@ -4,6 +4,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct ScriptEditorText {
+    pub matches: String,
     pub find_hint: String,
     pub match_case: String,
     pub whole_word: String,
@@ -28,7 +29,18 @@ pub struct AutosaveText {
 }
 
 #[derive(Deserialize)]
+pub struct ActionText {
+    pub cancel: String,
+    pub clear: String,
+    pub clear_reference: String,
+    pub ok: String,
+    pub replace: String,
+    pub run: String,
+}
+
+#[derive(Deserialize)]
 pub struct UiText {
+    pub actions: ActionText,
     pub autosave: AutosaveText,
     pub script_editor: ScriptEditorText,
 }
@@ -38,3 +50,20 @@ embedded_toml!(
     UiText,
     "../../../../data/config/studio/ui_text.toml"
 );
+
+#[test]
+fn embedded_action_labels_and_match_count_are_usable() {
+    let text = ui_text();
+    let labels = &text.actions;
+    for label in [
+        &labels.cancel,
+        &labels.clear,
+        &labels.clear_reference,
+        &labels.ok,
+        &labels.replace,
+        &labels.run,
+    ] {
+        assert!(!label.trim().is_empty());
+    }
+    assert_eq!(text.script_editor.matches.matches("{}").count(), 1);
+}

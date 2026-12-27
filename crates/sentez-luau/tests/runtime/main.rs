@@ -102,3 +102,22 @@ fn play_focus_tracks_the_runtime_textbox() {
     )
     .unwrap();
 }
+
+#[test]
+fn frame_signals_keep_their_argument_counts() {
+    let (runtime, log) = rt();
+    runtime
+        .run_source(
+            r##"
+            local rs = game:GetService("RunService")
+            rs.Stepped:Connect(function(...) print(select("#", ...)) end)
+            rs.Heartbeat:Connect(function(...) print(select("#", ...)) end)
+            "##,
+            "frame_args",
+            None,
+        )
+        .unwrap();
+    runtime.step(1.0 / 60.0);
+    let counts: Vec<_> = log.lines().into_iter().map(|line| line.text).collect();
+    assert_eq!(counts, ["2", "1"]);
+}

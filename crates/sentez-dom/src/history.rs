@@ -213,7 +213,7 @@ impl History {
                 t.state = self.next;
                 t.ops.extend(ops);
             }
-            None => self.commit("Edit", ops),
+            None => self.commit(sentez_types::text::get("history.edit"), ops),
         }
         self.redo.clear();
     }

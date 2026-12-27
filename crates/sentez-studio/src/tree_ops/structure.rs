@@ -1,6 +1,25 @@
 use super::*;
 
 impl EditorSession {
+    pub fn delete_selection(&mut self) {
+        let ids = self.movable_selection();
+        if ids.is_empty() {
+            return;
+        }
+        let label = sentez_types::text::get("studio_selection.delete");
+        let failures = self.edit(label, None, |dm| {
+            ids.into_iter()
+                .filter_map(|id| dm.set_parent(id, None).err().map(|e| (id, e)))
+                .collect::<Vec<_>>()
+        });
+        self.selection.clear();
+        for (id, error) in failures {
+            self.selection.push(id);
+            self.error(error.to_string());
+        }
+        self.prune();
+    }
+
     pub fn group_selection(&mut self, class: &str) {
         let ids = self.dm.borrow().selection_roots(&self.selection);
         let Some(&first) = ids.first() else {

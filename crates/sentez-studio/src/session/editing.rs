@@ -64,8 +64,19 @@ impl EditorSession {
             let r = f(&mut dm);
             (r, dm.end_recording())
         };
+        self.record_edit(label, merge_key, now, ops);
+        r
+    }
+
+    fn record_edit(
+        &mut self,
+        label: &str,
+        merge_key: Option<String>,
+        now: Instant,
+        ops: Vec<sentez_dom::Op>,
+    ) {
         if ops.is_empty() {
-            return r;
+            return;
         }
         self.dirty = true;
         let held = self
@@ -92,7 +103,30 @@ impl EditorSession {
             self.history.commit(label, ops);
         }
         self.last_edit = merge_key.map(|k| (k, now));
-        r
+    }
+
+    /// Script commands borrow the model themselves, so no RefMut may span execution.
+    pub(crate) fn run_command(&mut self, text: &str) {
+        let label = sentez_types::text::get("studio_command_bar.command_bar");
+        if let Some(play) = &self.play {
+            let _ = play.runtime.run_source(text, label, None);
+            return;
+        }
+        let rt = match LuauRuntime::new(self.dm.clone(), self.log.clone(), RunMode::Edit) {
+            Ok(rt) => rt,
+            Err(e) => {
+                self.error(e.to_string());
+                return;
+            }
+        };
+        self.dm.borrow_mut().begin_recording();
+        let _ = rt.run_source(text, label, None);
+        rt.shutdown();
+        let ops = self.dm.borrow_mut().end_recording();
+        if !ops.is_empty() {
+            self.record_edit(label, None, Instant::now(), ops);
+            self.prune();
+        }
     }
 
     pub fn set_property(&mut self, id: InstanceId, name: &str, value: Variant) {

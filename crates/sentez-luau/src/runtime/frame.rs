@@ -20,31 +20,32 @@ impl LuauRuntime {
     }
 
     pub(super) fn step_entered(&self, dt: f64) {
+        use sentez_types::names;
         let rs = self
             .shared
             .dm
             .borrow()
             .find_service(sentez_types::names::RunService);
         let t = self.shared.time.get();
-        let fire = |name: &str, args: Vec<f64>| {
+        let fire = |name: &str, args: &[f64]| {
             let Some(rs) = rs else { return };
             if signals::has_listeners(&self.shared, rs, name) {
-                let args: MultiValue = args.into_iter().map(Value::Number).collect();
+                let args: MultiValue = args.iter().copied().map(Value::Number).collect();
                 signals::fire(&self.lua, &self.shared, rs, name, args);
             }
         };
-        fire("Stepped", vec![t, dt]);
-        fire("PreSimulation", vec![dt]);
+        fire(names::Stepped, &[t, dt]);
+        fire(names::PreSimulation, &[dt]);
         if self.shared.mode.get() != RunMode::Edit {
             physics_step::advance(&self.lua, &self.shared, dt);
         }
         crate::api::animation::step(&self.lua, &self.shared, dt);
         crate::joints::step(&self.shared);
-        fire("Heartbeat", vec![dt]);
-        fire("PostSimulation", vec![dt]);
+        fire(names::Heartbeat, &[dt]);
+        fire(names::PostSimulation, &[dt]);
         if self.mode() != RunMode::Server {
             crate::api::render_step::run(&self.lua, &self.shared, dt);
-            fire("RenderStepped", vec![dt]);
+            fire(names::RenderStepped, &[dt]);
             crate::gameplay::user_input_service::reset_delta(&self.lua);
         }
         scheduler::step(&self.lua, &self.shared, dt);

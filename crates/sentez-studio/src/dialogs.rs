@@ -79,7 +79,9 @@ impl StudioApp {
                     }
                 }
                 ui.horizontal(|ui| {
-                    if d.kind != DialogKind::About && ui.button("OK").clicked() {
+                    if d.kind != DialogKind::About
+                        && ui.button(crate::config::ui_text().actions.ok.as_str()).clicked()
+                    {
                         submit = Some((d.kind, d.path.clone()));
                     }
                     let label = if d.kind == DialogKind::About {

@@ -20,6 +20,4 @@ pub use drop_rules::can_drop;
 use drop_rules::check_class;
 use drop_rules::check_drop;
 
-impl EditorSession {}
-
 type TreeReport = Vec<(InstanceId, Result<InstanceId, String>)>;

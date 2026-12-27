@@ -1,5 +1,13 @@
 # Every user-visible Studio string that Rust draws. One section per surface.
 
+[actions]
+cancel = "Cancel"
+clear = "Clear"
+clear_reference = "nil (clear reference)"
+ok = "OK"
+replace = "Replace"
+run = "Run"
+
 [autosave]
 title = "A newer recovery copy is available"
 hint = "Open the copy as an unsaved project or keep the saved file. Neither choice overwrites the original."
@@ -9,6 +17,7 @@ original = "Keep saved file"
 failed = "Could not write recovery copy"
 
 [script_editor]
+matches = "{} matches"
 find_hint = "Find"
 match_case = "Match case"
 whole_word = "Match Whole Word"

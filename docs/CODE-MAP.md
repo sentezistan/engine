@@ -8,6 +8,8 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 
 | İş | Sahibi |
 |---|---|
+| Komut çalıştırma ve Undo birleştirme | `studio/session/editing.rs`, giriş alanı `studio/command_bar.rs` |
+| Çoğaltma ve silme | `studio/tree_ops/clipboard.rs` ve `studio/tree_ops/structure.rs` |
 | Insert Object adayları ve öneri sırası | `studio/parenting.rs`, `studio/panels/explorer/insert_popup.rs`, `studio/config/insertables.rs` |
 | Ekleme, taşıma, yapıştırma | `studio/tree_ops/{insert,structure,clipboard,drop_rules}.rs`, senaryolar `studio/tree_ops/tests.rs` |
 | Properties satırları ve değerler | `studio/panels/properties/{collect,components,format,editors,reference}.rs`, kapsam `reflected_tests.rs` |

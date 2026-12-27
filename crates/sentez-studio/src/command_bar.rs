@@ -1,5 +1,5 @@
 use crate::session::EditorSession;
-use sentez_luau::{LuauRuntime, RunMode};
+
 #[derive(Default)]
 pub struct CommandBar {
     pub open: bool,
@@ -7,39 +7,7 @@ pub struct CommandBar {
     history: Vec<String>,
     saved: Vec<String>,
 }
-fn run(s: &mut EditorSession, text: &str) {
-    if let Some(p) = &s.play {
-        let _ = p.runtime.run_source(
-            text,
-            sentez_types::text::get("studio_command_bar.command_bar"),
-            None,
-        );
-        return;
-    }
-    let rt = match LuauRuntime::new(s.dm.clone(), s.log.clone(), RunMode::Edit) {
-        Ok(rt) => rt,
-        Err(e) => {
-            s.error(e.to_string());
-            return;
-        }
-    };
-    s.dm.borrow_mut().begin_recording();
-    let _ = rt.run_source(
-        text,
-        sentez_types::text::get("studio_command_bar.command_bar"),
-        None,
-    );
-    rt.shutdown();
-    let ops = s.dm.borrow_mut().end_recording();
-    if !ops.is_empty() {
-        s.history.commit(
-            sentez_types::text::get("studio_command_bar.command_bar"),
-            ops,
-        );
-        s.dirty = true;
-        s.prune()
-    }
-}
+
 impl CommandBar {
     pub fn show(&mut self, ctx: &egui::Context, s: &mut EditorSession) {
         if !self.open {
@@ -91,9 +59,10 @@ impl CommandBar {
                     let enter = r.has_focus()
                         && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
                     let cmd = self.text.trim().to_owned();
-                    if (ui.button("Run").clicked() || enter) && !cmd.is_empty() {
+                    let run = ui.button(crate::config::ui_text().actions.run.as_str());
+                    if (run.clicked() || enter) && !cmd.is_empty() {
                         s.info(format!("> {cmd}"));
-                        run(s, &cmd);
+                        s.run_command(&cmd);
                         self.history.retain(|v| v != &cmd);
                         self.history.push(cmd.clone());
                         if self.history.len() > crate::config::panel_metrics().command_history_limit
@@ -128,8 +97,17 @@ impl CommandBar {
 #[test]
 fn command_is_undoable() {
     let mut s = EditorSession::new();
-    run(&mut s, "workspace.Name = 'Edited'");
+    let ws = s.dm.borrow().find_service("Workspace").unwrap();
+    let rename = |s: &mut EditorSession, value: &str| {
+        s.set_property(ws, "Name", sentez_types::Variant::String(value.into()));
+    };
+    rename(&mut s, "Before");
+    s.run_command("workspace.Name = 'Edited'");
+    rename(&mut s, "After");
+    s.undo();
+    assert_eq!(s.dm.borrow().name(ws), "Edited");
     assert!(s.history.can_undo());
     s.undo();
+    assert_eq!(s.dm.borrow().name(ws), "Before");
     assert!(s.history.can_redo());
 }

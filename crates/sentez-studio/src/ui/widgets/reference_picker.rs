@@ -42,7 +42,8 @@ pub fn reference_picker(
                 ))
                 .desired_width(f32::INFINITY),
         );
-        if ui.button("nil (clear reference)").clicked() {
+        let clear = crate::config::ui_text().actions.clear_reference.as_str();
+        if ui.button(clear).clicked() {
             choice = Some(ReferenceChoice::Clear);
         }
         ui.separator();

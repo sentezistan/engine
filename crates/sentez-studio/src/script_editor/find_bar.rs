@@ -6,6 +6,7 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
     if !st.find.open {
         return;
     }
+    let replace = config::ui_text().actions.replace.as_str();
     let c = &config::theme().colors;
     egui::Frame::none()
         .fill(rgb(c.panel_alt))
@@ -63,9 +64,12 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
                 ui.label(if found.is_empty() {
                     config::ui_text().script_editor.no_results.clone()
                 } else {
-                    format!("{} matches", found.len())
+                    config::ui_text()
+                        .script_editor
+                        .matches
+                        .replace("{}", &found.len().to_string())
                 });
-                ui.toggle_value(&mut st.find.replace, "Replace").clicked();
+                ui.toggle_value(&mut st.find.replace, replace).clicked();
                 if widgets::icon_button(
                     ui,
                     "x",
@@ -100,7 +104,7 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, id: InstanceId, st: &
                     if field.has_focus() {
                         field_shortcuts(ui, st);
                     }
-                    if ui.button("Replace").clicked() && replace_current(st) {
+                    if ui.button(replace).clicked() && replace_current(st) {
                         commit(
                             s,
                             id,

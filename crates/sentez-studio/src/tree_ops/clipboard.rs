@@ -3,22 +3,7 @@ use super::*;
 impl EditorSession {
     pub(super) fn prepare_clipboard(&mut self, ids: &[InstanceId]) -> Result<(), String> {
         let mut dm = self.dm.borrow_mut();
-        let reason = |dm: &DataModel, id| {
-            format!(
-                "{}: {} ({id})",
-                config::explorer().copy_blocked,
-                dm.full_name(id)
-            )
-        };
-        for &root in ids {
-            if let Some(id) = std::iter::once(root)
-                .chain(dm.descendants(root))
-                .find(|&id| !dm.is_archivable(id))
-            {
-                return Err(reason(&dm, id));
-            }
-        }
-        let copies = dm.clone_forest(ids).map_err(|id| reason(&dm, id))?;
+        let copies = clone_selection(&mut dm, ids)?;
         let ready = copies
             .into_iter()
             .zip(ids.iter().map(|&id| dm.parent(id)))
@@ -41,6 +26,30 @@ impl EditorSession {
         } else if cut {
             self.selection = ids;
             self.delete_selection();
+        }
+    }
+
+    pub fn duplicate_selection(&mut self) {
+        let ids = self.movable_selection();
+        if ids.is_empty() {
+            return;
+        }
+        let label = sentez_types::text::get("studio_selection.duplicate");
+        let result = self.edit(label, None, |dm| {
+            let copies = clone_selection(dm, &ids)?;
+            for (&copy, id) in copies.iter().zip(ids) {
+                if let Err(error) = dm.set_parent(copy, dm.parent(id)) {
+                    for &id in &copies {
+                        dm.destroy(id);
+                    }
+                    return Err(error.to_string());
+                }
+            }
+            Ok(copies)
+        });
+        match result {
+            Ok(copies) => self.selection = copies,
+            Err(error) => self.error(error),
         }
     }
 
@@ -133,4 +142,23 @@ impl EditorSession {
         }
         applied
     }
+}
+
+fn clone_selection(dm: &mut DataModel, ids: &[InstanceId]) -> Result<Vec<InstanceId>, String> {
+    let reason = |dm: &DataModel, id| {
+        format!(
+            "{}: {} ({id})",
+            config::explorer().copy_blocked,
+            dm.full_name(id)
+        )
+    };
+    for &root in ids {
+        if let Some(id) = std::iter::once(root)
+            .chain(dm.descendants(root))
+            .find(|&id| !dm.is_archivable(id))
+        {
+            return Err(reason(dm, id));
+        }
+    }
+    dm.clone_forest(ids).map_err(|id| reason(dm, id))
 }

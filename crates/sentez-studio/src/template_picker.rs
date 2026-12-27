@@ -100,7 +100,7 @@ impl Picker {
             {
                 self.confirmed = true;
             }
-            if ui.button("Cancel").clicked() {
+            if ui.button(crate::config::ui_text().actions.cancel.as_str()).clicked() {
                 self.open = false;
             }
             return;

@@ -138,7 +138,8 @@ impl Editor {
                                 ui.add(egui::TextEdit::singleline(k).desired_width(
                                     crate::config::panel_metrics().shortcut_input_width,
                                 ));
-                                if ui.button("Clear").clicked() {
+                                let clear = crate::config::ui_text().actions.clear.as_str();
+                                if ui.button(clear).clicked() {
                                     k.clear()
                                 }
                             });
@@ -166,7 +167,7 @@ impl Editor {
                         Err(e) => self.error = e,
                     }
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(crate::config::ui_text().actions.cancel.as_str()).clicked() {
                     close = true
                 }
             });
