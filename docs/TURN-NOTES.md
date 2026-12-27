@@ -169,3 +169,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Düzenleme sırasında eski metnin çift çizimi engellendi. Tıklama türü, iptal ve undo testi eklendi.
 - GUI seçim çubuğunda Scale ve Offset dönüştürme, ortalama, doldurma, ZIndex ileri ve geri, çoğaltma ve silme eklendi.
   Ölçüler, renkler, simgeler, sıra ve metin TOML içinde. Dönüşüm, simgeler ve undo için test eklendi.
+- GUI etkileşim testleri viewport/gui_edit/tests.rs içine taşındı. CODE-MAP yeni modülleri gösteriyor.
+  Grup boyutlandırmada sabit köşe, iki farklı birim ve tek undo için ek regresyon testi yazıldı.

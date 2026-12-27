@@ -20,7 +20,7 @@ Yollar `crates/sentez-<crate>/src/` yerine `<crate>/` diye kısaltılır (`tests
 | Kayıt/açma, paketleme | `project/place/`, `project/pack.rs`, `runtime/tests/pack.rs` |
 | İçe aktarma | `import/` |
 | Oynatıcı, CLI | `player/`, `cli/` |
-| GUI düzenleme | `studio/viewport/gui_edit.rs`, `gui_edit/{transform,reorder}.rs` |
+| GUI düzenleme | `studio/viewport/gui_edit.rs`, `gui_edit/{transform,anchor,group,snap,reorder}.rs`, `gui_edit/{inline,toolbar,cache,tests}.rs`, `studio/ui/widgets/gui_toolbar.rs` |
 | Editör döngüsü | `studio/app.rs` komut, oturum ve iletişim kutusu işlemlerini sıralar. Duraklatma `studio/session/play.rs` içinde. |
 | Animasyon adımı | `luau/api/animation.rs`, özellik eşleme `animation/properties.rs`, kemik pozu `animation/pose.rs` |
 | Yön küpü | `studio/viewport/view_cube.rs`, `studio/viewport/view_cube/{embedded,mesh,fallback,tests}.rs`, `data/config/studio/view_cube.toml` |
