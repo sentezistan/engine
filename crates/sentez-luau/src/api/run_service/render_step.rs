@@ -19,12 +19,6 @@ fn bind(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
         )));
     };
     let mut steps = this.shared.render_steps.borrow_mut();
-    if steps.iter().any(|(n, _, _)| *n == name) {
-        return Err(mlua::Error::runtime(sentez_types::text::fill(
-            "luau_render_step.is_already_bound_to",
-            &[&name],
-        )));
-    }
     steps.push((name, priority, f.clone()));
     steps.sort_by_key(|(_, p, _)| *p);
     ret(lua, ())

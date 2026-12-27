@@ -183,3 +183,22 @@ missing()
         )
         .unwrap();
 }
+
+/// Roblox keeps every binding made under a name and `UnbindFromRenderStep` removes them all, so a
+/// respawned character script binding the same name again must not error.
+#[test]
+pub(super) fn render_step_names_may_be_bound_again() {
+    let out = run(r#"
+        local rs = game:GetService("RunService")
+        local first, second = 0, 0
+        rs:BindToRenderStep("camera", 100, function() first += 1 end)
+        rs:BindToRenderStep("camera", 100, function() second += 1 end)
+        task.wait(0.1)
+        print(first > 0, first == second)
+        rs:UnbindFromRenderStep("camera")
+        local stopped = { first, second }
+        task.wait(0.1)
+        print(first == stopped[1], second == stopped[2])
+    "#);
+    assert_eq!(out, ["true true", "true true"]);
+}
