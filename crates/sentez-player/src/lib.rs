@@ -3,7 +3,7 @@
 pub mod diagnostics;
 mod viewport;
 use sentez_render::Camera;
-use sentez_runtime::play::{camera::game_camera, cursor::Cursor, input};
+use sentez_runtime::play::{camera::game_camera, cursor::Cursor, input, text_box::TextBoxInput};
 use sentez_runtime::Game;
 
 pub struct Player {
@@ -11,6 +11,7 @@ pub struct Player {
     viewport: Option<viewport::Viewport>,
     camera: Camera,
     cursor: Cursor,
+    text_box: TextBoxInput,
     console: bool,
     ended: Option<String>,
     /// Local assets beside the loaded place or executable.
@@ -24,6 +25,7 @@ impl Player {
             viewport: None,
             camera: Camera::default(),
             cursor: Cursor::default(),
+            text_box: TextBoxInput::default(),
             console: false,
             ended: None,
             assets: None,
@@ -84,14 +86,12 @@ impl Player {
                     sentez_render::egui_paint::paint(&painter, resp.rect, &scene, &self.camera);
                 }
                 sentez_render::gui::set_assets(painter.ctx(), self.assets.as_deref());
-                if let Some(screen) = screen {
-                    sentez_render::gui::paint_elements(
-                        &painter,
-                        resp.rect,
-                        &self.game.dm.borrow(),
-                        &screen.elements,
-                    );
+                if let Some(screen) = screen.filter(|_| self.ended.is_none()) {
+                    self.text_box
+                        .show(ui, &resp, &self.game.runtime, &screen.elements, &painter);
+                    self.end_if_cut(ui.ctx());
                 } else {
+                    self.text_box.clear();
                     sentez_render::gui::paint(&painter, resp.rect, &self.game.dm.borrow(), true);
                 }
                 if self.console {
@@ -211,6 +211,80 @@ mod tests {
             log,
             warnings: Vec::new(),
         }
+    }
+
+    #[test]
+    fn typing_in_a_textbox_edits_it_and_reports_focus() {
+        let game = Game::from_json(include_str!(
+            "../../../examples/button-counter/game.snplace"
+        ))
+        .unwrap();
+        game.start();
+        game.tick(0.016);
+        game.runtime
+            .run_source(
+                r#"
+            local gui = Instance.new("ScreenGui")
+            gui.IgnoreGuiInset = true
+            gui.DisplayOrder = 10
+            gui.Parent = game.Players.LocalPlayer.PlayerGui
+            local box = Instance.new("TextBox")
+            box.Name = "Chat"
+            box.Position = UDim2.fromOffset(200, 150)
+            box.Size = UDim2.fromOffset(150, 40)
+            box.Parent = gui
+            box.Focused:Connect(function() print("focused") end)
+            box.FocusLost:Connect(function(enter) print("lost", enter, box.Text) end)
+        "#,
+                "setup",
+                None,
+            )
+            .unwrap();
+        let mut player = Player::new(game);
+        let ctx = egui::Context::default();
+        let at = egui::pos2(260., 170.);
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        let enter = egui::Event::Key {
+            key: egui::Key::Enter,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Default::default(),
+        };
+        for events in [
+            vec![],
+            vec![egui::Event::PointerMoved(at), button(true)],
+            vec![button(false)],
+            vec![],
+            vec![egui::Event::Text("hello".into())],
+            vec![enter],
+            vec![],
+        ] {
+            let _ = ctx.run(
+                egui::RawInput {
+                    events,
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(400., 300.),
+                    )),
+                    ..Default::default()
+                },
+                |ctx| player.frame(ctx),
+            );
+        }
+        let lines: Vec<_> = player
+            .game()
+            .log
+            .lines()
+            .into_iter()
+            .map(|l| l.text)
+            .collect();
+        assert_eq!(lines, ["focused", "lost true hello"]);
     }
 
     fn closes(output: &egui::FullOutput) -> bool {
