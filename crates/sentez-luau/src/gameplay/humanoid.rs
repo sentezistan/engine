@@ -215,10 +215,10 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
                         .get::<U>("workspace")?
                         .get::<Option<U>>("CurrentCamera")?
                     {
-                        v = cam
-                            .get::<UserDataRef<LCFrame>>("CFrame")?
-                            .0
-                            .vector_to_world(v)
+                        // Only the heading: the right vector stays level while the camera pitches.
+                        let cf = cam.get::<UserDataRef<LCFrame>>("CFrame")?.0;
+                        let right = flat(cf.vector_to_world(V::X_AXIS)).unit();
+                        v = right * v.x + right.cross(V::Y_AXIS) * v.z
                     }
                 }
                 let v = flat(v);

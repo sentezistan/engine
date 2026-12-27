@@ -202,3 +202,22 @@ pub(super) fn render_step_names_may_be_bound_again() {
     "#);
     assert_eq!(out, ["true true", "true true"]);
 }
+
+/// Camera-relative movement follows the camera's heading; its pitch must not slow the character.
+#[test]
+pub(super) fn humanoid_relative_move_keeps_full_speed_under_a_pitched_camera() {
+    let out = run(r#"
+        local cam = Instance.new("Camera"); cam.Parent = workspace; workspace.CurrentCamera = cam
+        local h = Instance.new("Humanoid"); h.Parent = workspace
+        local function show(v)
+            local d = h.MoveDirection
+            print((d - v).Magnitude < 1e-4 or d)
+        end
+        for _, pitch in { 0, -60, -90, 45 } do
+            cam.CFrame = CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(pitch), 0, 0)
+            h:Move(Vector3.new(0, 0, -1), true); show(Vector3.new(-1, 0, 0))
+            h:Move(Vector3.new(0.5, 0, 0), true); show(Vector3.new(0, 0, -0.5))
+        end
+    "#);
+    assert_eq!(out, ["true"; 8]);
+}
