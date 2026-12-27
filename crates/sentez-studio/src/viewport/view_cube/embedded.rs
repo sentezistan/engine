@@ -1,31 +1,33 @@
 use super::{inside, mesh, Camera, Color32, Pos2, Vec3, FACES, STYLE};
 use egui::{Mesh, Painter, TextureHandle, Ui};
 use sentez_types::glam::Mat3;
-use std::path::PathBuf;
-
-fn studio_roots() -> Vec<PathBuf> {
-    let mut versions = Vec::new();
-    for key in &STYLE.roots {
-        let Some(dir) = std::env::var_os(key) else {
-            continue;
-        };
-        let root = PathBuf::from(dir).join(&STYLE.versions);
-        if let Ok(entries) = root.read_dir() {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                let exe = path.join(&STYLE.executable);
-                if exe.is_file() {
-                    versions.push((exe.metadata().and_then(|m| m.modified()).ok(), path));
-                }
-            }
-        }
-    }
-    versions.sort_by_key(|item| std::cmp::Reverse(item.0));
-    let local = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&STYLE.local_content);
-    std::iter::once(local)
-        .chain(versions.into_iter().map(|(_, p)| p))
-        .collect()
-}
+const GEOMETRY: &[u8] = include_bytes!("../../../../../data/studio/view_selector/Basic.mesh");
+const DECALS: [[&[u8]; 2]; 6] = [
+    [
+        include_bytes!("../../../../../data/studio/view_selector/right.png"),
+        include_bytes!("../../../../../data/studio/view_selector/right_hover.png"),
+    ],
+    [
+        include_bytes!("../../../../../data/studio/view_selector/left.png"),
+        include_bytes!("../../../../../data/studio/view_selector/left_hover.png"),
+    ],
+    [
+        include_bytes!("../../../../../data/studio/view_selector/top.png"),
+        include_bytes!("../../../../../data/studio/view_selector/top_hover.png"),
+    ],
+    [
+        include_bytes!("../../../../../data/studio/view_selector/bottom.png"),
+        include_bytes!("../../../../../data/studio/view_selector/bottom_hover.png"),
+    ],
+    [
+        include_bytes!("../../../../../data/studio/view_selector/back.png"),
+        include_bytes!("../../../../../data/studio/view_selector/back_hover.png"),
+    ],
+    [
+        include_bytes!("../../../../../data/studio/view_selector/front.png"),
+        include_bytes!("../../../../../data/studio/view_selector/front_hover.png"),
+    ],
+];
 
 struct Triangle {
     points: [Vec3; 3],
@@ -142,50 +144,38 @@ impl Frame {
     }
 }
 
-pub(super) struct Installed {
+pub(super) struct Model {
     triangles: Vec<Triangle>,
     textures: Vec<[TextureHandle; 2]>,
     frame: Option<Frame>,
 }
 
-impl Installed {
+impl Model {
     pub fn load(ui: &Ui) -> Option<Self> {
-        studio_roots().into_iter().find_map(|root| {
-            let read = |name: &str| {
-                STYLE
-                    .content_dirs
-                    .iter()
-                    .find_map(|dir| std::fs::read(root.join(dir).join(name)).ok())
+        let geometry = mesh::parse(GEOMETRY)?;
+        if geometry.is_empty() {
+            return None;
+        }
+        let mut textures = Vec::new();
+        for (i, [normal, hover]) in DECALS.into_iter().enumerate() {
+            let texture = |bytes: &[u8], highlighted: bool| {
+                let path = format!("selector-{i}-{highlighted}");
+                let img = image::load_from_memory(bytes).ok()?.into_rgba8();
+                let pixels = egui::ColorImage::from_rgba_unmultiplied(
+                    [img.width() as usize, img.height() as usize],
+                    img.as_raw(),
+                );
+                Some(
+                    ui.ctx()
+                        .load_texture(path, pixels, egui::TextureOptions::LINEAR),
+                )
             };
-            let geometry = mesh::parse(&read(&STYLE.geometry)?)?;
-            if geometry.is_empty() {
-                return None;
-            }
-            let mut textures = Vec::new();
-            for label in &STYLE.faces {
-                let texture = |suffix: &str| {
-                    let path = format!(
-                        "{}{}{suffix}.png",
-                        &STYLE.textures,
-                        label.to_ascii_lowercase()
-                    );
-                    let img = image::load_from_memory(&read(&path)?).ok()?.into_rgba8();
-                    let pixels = egui::ColorImage::from_rgba_unmultiplied(
-                        [img.width() as usize, img.height() as usize],
-                        img.as_raw(),
-                    );
-                    Some(
-                        ui.ctx()
-                            .load_texture(path, pixels, egui::TextureOptions::LINEAR),
-                    )
-                };
-                textures.push([texture("")?, texture(&STYLE.hover_suffix)?]);
-            }
-            Some(Self {
-                triangles: geometry.into_iter().map(Triangle::prepare).collect(),
-                textures,
-                frame: None,
-            })
+            textures.push([texture(normal, false)?, texture(hover, true)?]);
+        }
+        Some(Self {
+            triangles: geometry.into_iter().map(Triangle::prepare).collect(),
+            textures,
+            frame: None,
         })
     }
 
@@ -223,6 +213,22 @@ impl Installed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn embedded_geometry_and_decals_decode() {
+        let triangles = mesh::parse(GEOMETRY).unwrap();
+        assert!(!triangles.is_empty());
+        assert_eq!(DECALS.len(), FACES.len());
+        for [normal, hover] in DECALS {
+            let dimensions = |bytes: &[u8]| {
+                image::load_from_memory(bytes)
+                    .unwrap()
+                    .into_rgba8()
+                    .dimensions()
+            };
+            assert_eq!(dimensions(normal), dimensions(hover));
+            assert_ne!(normal, hover);
+        }
+    }
     #[test]
     fn front_projection_clips_corners_and_culls_the_back() {
         let frame = Frame::project(Mat3::IDENTITY, Pos2::ZERO, &[]);

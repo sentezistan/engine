@@ -143,3 +143,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   İki yükleme yolu ve AnimationTrack.Play kaydı için test eklendi.
 - CODE-MAP ve PARITY aktif 119 sınıfın dosya yollarını gösteriyor. 19 servis bu toplama dahil.
   Önceki sınıflandırmada 44 çalışan ve 38 kısmi kayıt vardı. 37 bağımlılık ayrıca gösteriliyor.
+- Basic.mesh ve 12 yüz dokusu data/studio/view_selector altından Studio derlemesine gömülür. Disk araması ve tekrar deneme kaldırıldı.
+  Mesh ile normal ve hover görsellerinin çözümlenmesi için test eklendi. Gerçek pencere denenmedi.

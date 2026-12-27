@@ -4,11 +4,11 @@ Kaynak [rustudio 1c0e264](https://github.com/rustudio-org/rustudio/tree/1c0e264)
 
 ## Paneller ve araçlar
 
-Sentez yolları `crates/sentez-studio/src/` altındadır. İlk açık iş yön küpünün kurulu içerikle Windows kontrolüdür.
+Sentez yolları `crates/sentez-studio/src/` altındadır. İlk açık iş yön küpünün gömülü içerikle Windows kontrolüdür.
 
 | Alan | Referans | Sentez | Durum | Fark veya açık kontrol | Öncelik |
 |---|---|---|---|---|---|
-| Viewport | src/viewport.rs 6459–6698, 7046–7130 | viewport/view_cube.rs, viewport/view_cube/installed.rs | Kısmi | Yüz ve ok hedefleri, hover, gizleme ve yedek çizim pencere kontrolü bekliyor. Kenar ve köşelerde bağımsız çapraz hedef yok. | 1 |
+| Viewport | src/viewport.rs 6459–6698, 7046–7130 | viewport/view_cube.rs, viewport/view_cube/embedded.rs | Kısmi | Yüz ve ok hedefleri, hover, gizleme ve yedek çizim pencere kontrolü bekliyor. Kenar ve köşelerde bağımsız çapraz hedef yok. | 1 |
 | Kamera | crates/rustudio-render/src/camera.rs 161–191 | viewport/view_cube.rs | Kısmi | Sentez ara dönüşte roll saklamıyor. Merkez ışınının isabeti odak uzaklığını belirliyor. | 1 |
 | İçerik | crates/rustudio-core/src/mesh.rs 412–549 | viewport/view_cube/mesh.rs | Kısmi | 1–5 statik biçimleri hedefleniyor. 6–7, kemikli veri ve bulunamayan dosyalar yedek çizime gider. | 1 |
 | Properties | src/props_layout.rs 24–220, src/properties.rs 1750–1819 | panels/properties/collect.rs, panels/properties/mod.rs | Kısmi | Özel Origin ve Pivot satırları, sınıf metadata sırası, karma seçim, salt okunur bileşenler ve undo kontrolü açık. | 2 |

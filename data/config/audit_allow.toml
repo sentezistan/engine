@@ -335,7 +335,7 @@ value = '3\.?'
 reason = "Three coordinate axes and the cubic smoothstep coefficient."
 
 [[allow]]
-file = "crates/sentez-studio/src/viewport/view_cube/installed.rs"
+file = "crates/sentez-studio/src/viewport/view_cube/embedded.rs"
 kind = "numeric literal"
 value = '3|6|8|0\.5'
 reason = "Triangle vertices, cube faces, octagon vertices and signed-to-unit UV conversion."

@@ -37,7 +37,6 @@ bevel = 0.65
 arrow_threshold = 0.999
 arrow_tip = 5.0
 pole_threshold = 0.99
-retry = 1.0
 axis_stroke = 0.76
 x = [239, 65, 87]
 y = [72, 228, 133]
@@ -51,13 +50,3 @@ duration = 0.2
 axes = ["X", "Y", "Z"]
 faces = ["Right", "Left", "Top", "Bottom", "Back", "Front"]
 drift = 0.001
-
-# Runtime-only lookup. The installation and its contents are not packaged.
-local_content = "../../.local"
-roots = ["LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"]
-versions = "Roblox/Versions"
-executable = "RobloxStudioBeta.exe"
-content_dirs = ["content", "StudioContent"]
-geometry = "models/ViewSelector/Basic.mesh"
-textures = "textures/ViewSelector/"
-hover_suffix = "_hover"

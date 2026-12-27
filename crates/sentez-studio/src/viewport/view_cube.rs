@@ -4,21 +4,13 @@ use crate::{config::Rgb, ui::rgb};
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, Ui, Vec2};
 use sentez_render::camera::Camera;
 use sentez_types::glam::Vec3;
-mod installed;
+mod embedded;
 mod mesh;
 use sentez_types::glam::{Mat3, Quat};
 use std::sync::LazyLock;
 
 #[derive(serde::Deserialize)]
 struct Style {
-    local_content: String,
-    roots: Vec<String>,
-    versions: String,
-    executable: String,
-    content_dirs: Vec<String>,
-    geometry: String,
-    textures: String,
-    hover_suffix: String,
     size: f32,
     /// Distance of the square's left edge from the viewport's right edge.
     right: f32,
@@ -60,7 +52,6 @@ struct Style {
     bevel: f32,
     arrow_threshold: f32,
     arrow_tip: f32,
-    retry: f64,
     pole_threshold: f32,
     axis_stroke: f32,
     x: Rgb,
@@ -107,8 +98,7 @@ struct Turn {
 #[derive(Default)]
 pub(super) struct ViewCube {
     turn: Option<Turn>,
-    installed: Option<Box<installed::Installed>>,
-    retry_at: f64,
+    model: std::cell::OnceCell<Option<embedded::Model>>,
 }
 
 pub(super) fn area(viewport: Rect) -> Rect {
@@ -373,11 +363,8 @@ impl ViewCube {
                 color,
             );
         }
-        if self.installed.is_none() && now >= self.retry_at {
-            self.installed = installed::Installed::load(ui).map(Box::new);
-            self.retry_at = now + s.retry;
-        }
-        let over = if let Some(model) = &mut self.installed {
+        self.model.get_or_init(|| embedded::Model::load(ui));
+        let over = if let Some(Some(model)) = self.model.get_mut() {
             model.draw(painter, camera, center, hover)
         } else {
             let over = hover.and_then(|p| face_at(camera, area, p));
