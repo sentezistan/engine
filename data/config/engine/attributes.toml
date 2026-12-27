@@ -1,0 +1,4 @@
+# `Instance:SetAttribute` name rules: ASCII letters, digits and `punctuation` only.
+max_name_length = 100
+punctuation = "._-/"
+reserved_prefix = "RBX"

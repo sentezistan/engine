@@ -401,3 +401,23 @@ fn services_cannot_be_destroyed_or_reparented() {
         ["false true", "false true", "false true", "true true true"]
     );
 }
+
+#[test]
+fn attributes_reject_bad_names_and_unsupported_values() {
+    let lines = run(r#"
+        local part = Instance.new("Part")
+        for _, name in {"", "has space", "a@b", "RBXThing", string.rep("a", 101)} do
+            print((pcall(part.SetAttribute, part, name, 1)))
+        end
+        for _, value in {part, {}, function() end, Ray.new(Vector3.zero, Vector3.one)} do
+            print((pcall(part.SetAttribute, part, "Value", value)))
+        end
+        print(part:GetAttribute("Value"))
+        part:SetAttribute("Good_name-1.x/y", Vector3.one)
+        part:SetAttribute(string.rep("a", 100), Enum.Material.Wood)
+        print(part:GetAttribute("Good_name-1.x/y"), part:GetAttribute(string.rep("a", 100)))
+    "#);
+    let mut expected = vec!["false"; 9];
+    expected.extend(["nil", "1, 1, 1 Enum.Material.Wood"]);
+    assert_eq!(lines, expected);
+}

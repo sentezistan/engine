@@ -160,11 +160,64 @@ fn get_full_name(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     ret(lua, n)
 }
 
+#[derive(serde::Deserialize)]
+struct AttributeRules {
+    max_name_length: usize,
+    punctuation: String,
+    reserved_prefix: String,
+}
+
+fn check_attribute_name(name: &str) -> mlua::Result<()> {
+    static RULES: std::sync::LazyLock<AttributeRules> = std::sync::LazyLock::new(|| {
+        toml::from_str(include_str!(
+            "../../../../data/config/engine/attributes.toml"
+        ))
+        .expect("embedded attributes.toml is valid")
+    });
+    let allowed = |c: char| c.is_ascii_alphanumeric() || RULES.punctuation.contains(c);
+    let valid = !name.is_empty()
+        && name.len() <= RULES.max_name_length
+        && !name.starts_with(&RULES.reserved_prefix)
+        && name.chars().all(allowed);
+    if valid {
+        Ok(())
+    } else {
+        Err(mlua::Error::runtime(sentez_types::text::fill(
+            "luau_instance.attribute_name_not_allowed",
+            &[&name],
+        )))
+    }
+}
+
+/// Only value types: references and tables cannot be saved with the place.
+fn attribute_value(value: &Value) -> mlua::Result<Variant> {
+    match lua_to_variant(value, None) {
+        Ok(
+            v @ (Variant::Bool(_)
+            | Variant::Int(_)
+            | Variant::Float(_)
+            | Variant::String(_)
+            | Variant::Vector2(_)
+            | Variant::Vector3(_)
+            | Variant::CFrame(_)
+            | Variant::Color3(_)
+            | Variant::UDim(_)
+            | Variant::UDim2(_)
+            | Variant::Enum(_)),
+        ) => Ok(v),
+        _ => Err(mlua::Error::runtime(sentez_types::text::fill(
+            "luau_instance.attribute_type_not_supported",
+            &[&value.type_name()],
+        ))),
+    }
+}
+
 fn set_attribute(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let (name, value): (String, Value) = FromLuaMulti::from_lua_multi(args, lua)?;
+    check_attribute_name(&name)?;
     let v = match value {
         Value::Nil => None,
-        other => Some(lua_to_variant(&other, None)?),
+        other => Some(attribute_value(&other)?),
     };
     this.shared.dm.borrow_mut().set_attribute(this.id, &name, v);
     ret(lua, ())
