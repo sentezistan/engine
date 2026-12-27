@@ -219,13 +219,16 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
                         parent,
                         child,
                         ancestors,
+                        subtree,
                     } => {
                         if has_listeners(shared, parent, "ChildAdded") {
                             fire(lua, shared, parent, "ChildAdded", one(inst(child)?));
                         }
                         for a in ancestors {
                             if has_listeners(shared, a, "DescendantAdded") {
-                                fire(lua, shared, a, "DescendantAdded", one(inst(child)?));
+                                for &d in subtree.iter() {
+                                    fire(lua, shared, a, "DescendantAdded", one(inst(d)?));
+                                }
                             }
                         }
                     }
@@ -233,29 +236,33 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
                         parent,
                         child,
                         ancestors,
+                        subtree,
                     } => {
                         if has_listeners(shared, parent, "ChildRemoved") {
                             fire(lua, shared, parent, "ChildRemoved", one(inst(child)?));
                         }
                         for a in ancestors {
                             if has_listeners(shared, a, "DescendantRemoving") {
-                                fire(lua, shared, a, "DescendantRemoving", one(inst(child)?));
+                                for &d in subtree.iter() {
+                                    fire(lua, shared, a, "DescendantRemoving", one(inst(d)?));
+                                }
                             }
                         }
                     }
-                    DomEvent::AncestryChanged { id, new_parent } => {
-                        if has_listeners(shared, id, "AncestryChanged") {
-                            let p = match new_parent {
-                                Some(p) => inst(p)?,
-                                None => Value::Nil,
-                            };
-                            fire(
-                                lua,
-                                shared,
-                                id,
-                                "AncestryChanged",
-                                MultiValue::from_iter([inst(id)?, p]),
-                            );
+                    DomEvent::AncestryChanged {
+                        id,
+                        new_parent,
+                        subtree,
+                    } => {
+                        for &d in subtree.iter() {
+                            if has_listeners(shared, d, "AncestryChanged") {
+                                let p = match new_parent {
+                                    Some(p) => inst(p)?,
+                                    None => Value::Nil,
+                                };
+                                let args = MultiValue::from_iter([inst(id)?, p]);
+                                fire(lua, shared, d, "AncestryChanged", args);
+                            }
                         }
                     }
                     DomEvent::PropertyChanged { id, name } => {

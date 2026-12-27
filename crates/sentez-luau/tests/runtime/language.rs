@@ -304,7 +304,7 @@ pub(super) fn descendant_events_use_the_ancestors_of_the_moment_of_change() {
         table.sort(seen)
         print(table.concat(seen, " "))
     "#);
-    assert_eq!(out, ["A+C A+M A-M B+M"]);
+    assert_eq!(out, ["A+C A+M A-C A-M B+C B+M"]);
 }
 
 #[test]
@@ -330,4 +330,51 @@ pub(super) fn cframe_intrinsic_rotation_orders_and_singularities() {
         None,
     )
     .unwrap();
+}
+
+#[test]
+fn descendant_events_reach_the_whole_subtree() {
+    let lines = run(r#"
+        local added, removing = {}, {}
+        workspace.DescendantAdded:Connect(function(d) table.insert(added, d.Name) end)
+        workspace.DescendantRemoving:Connect(function(d) table.insert(removing, d.Name) end)
+        local model = Instance.new("Model")
+        local folder = Instance.new("Folder", model)
+        folder.Name = "F"
+        local part = Instance.new("Part", folder)
+        part.Name = "P"
+        task.wait()
+        local heard = {}
+        part.AncestryChanged:Connect(function(child, parent)
+            table.insert(heard, child.Name .. ">" .. (parent and parent.Name or "nil"))
+        end)
+        model.Parent = workspace
+        task.wait()
+        model.Parent = nil
+        task.wait()
+        print(table.concat(added, ","))
+        print(table.concat(removing, ","))
+        print(table.concat(heard, ","))
+    "#);
+    assert_eq!(
+        lines,
+        ["Model,F,P", "Model,F,P", "Model>Workspace,Model>nil"]
+    );
+}
+
+#[test]
+fn destroy_reports_removal_of_the_whole_subtree() {
+    let lines = run(r#"
+        local model = Instance.new("Model", workspace)
+        local part = Instance.new("Part", model)
+        part.Name = "P"
+        task.wait()
+        local removing = 0
+        workspace.DescendantRemoving:Connect(function() removing += 1 end)
+        part.Destroying:Connect(function() print("destroying") end)
+        model:Destroy()
+        task.wait()
+        print(removing)
+    "#);
+    assert_eq!(lines, ["destroying", "2"]);
 }

@@ -150,6 +150,8 @@ impl DataModel {
         if old == parent {
             return Ok(());
         }
+        let subtree: std::sync::Arc<[InstanceId]> =
+            std::iter::once(id).chain(self.descendants(id)).collect();
         if let Some(o) = old {
             if let Some(oi) = self.instances.get_mut(&o) {
                 oi.children.retain(|c| *c != id);
@@ -159,6 +161,7 @@ impl DataModel {
                 parent: o,
                 child: id,
                 ancestors,
+                subtree: subtree.clone(),
             });
         }
         self.instances.get_mut(&id).expect("checked").parent = parent;
@@ -170,11 +173,13 @@ impl DataModel {
                 parent: p,
                 child: id,
                 ancestors,
+                subtree: subtree.clone(),
             });
         }
         self.push_event(DomEvent::AncestryChanged {
             id,
             new_parent: parent,
+            subtree,
         });
         self.push_event(DomEvent::PropertyChanged {
             id,
