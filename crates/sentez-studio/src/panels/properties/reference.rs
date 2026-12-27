@@ -5,11 +5,16 @@ pub struct ReferenceTarget {
     pub property: String,
     pub expected_class: String,
     pub query: String,
+    /// The selection the picker was opened for and its document; it never writes to another.
+    pub owners: Vec<InstanceId>,
+    pub epoch: u64,
 }
 
 impl ReferenceTarget {
-    pub fn new(property: &str, expected_class: &str) -> Self {
+    pub fn new(s: &EditorSession, property: &str, expected_class: &str) -> Self {
         Self {
+            owners: s.selection.clone(),
+            epoch: s.documents.epoch,
             property: property.to_owned(),
             expected_class: expected_class.to_owned(),
             query: String::new(),

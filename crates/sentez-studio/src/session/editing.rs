@@ -1,6 +1,42 @@
 use super::*;
 
+/// A held pointer editing one value: one undo step, however long it rests.
+pub(super) struct Gesture {
+    key: String,
+    recorded: bool,
+    dirty: bool,
+}
+
 impl EditorSession {
+    /// Until [`Self::end_gesture`], edits merged under `key` form a single undo step.
+    pub(crate) fn begin_gesture(&mut self, key: &str) {
+        if self.gesture.as_ref().is_none_or(|g| g.key != key) {
+            self.last_edit = None;
+            self.gesture = Some(Gesture {
+                key: key.to_owned(),
+                recorded: false,
+                dirty: self.dirty,
+            });
+        }
+    }
+
+    pub(crate) fn end_gesture(&mut self) {
+        if self.gesture.take().is_some() {
+            self.last_edit = None;
+        }
+    }
+
+    /// Puts back what the gesture changed and leaves nothing to redo.
+    pub(crate) fn cancel_gesture(&mut self) {
+        let Some(gesture) = self.gesture.take() else {
+            return;
+        };
+        self.last_edit = None;
+        if gesture.recorded && self.history.cancel_last(&mut self.dm.borrow_mut()) {
+            self.dirty = gesture.dirty;
+        }
+    }
+
     /// Runs `f` as one undoable step. With a `merge_key`, repeated calls within 600 ms
     /// (a drag, typing in a field) collapse into a single undo entry.
     pub fn edit<R>(
@@ -32,13 +68,23 @@ impl EditorSession {
             return r;
         }
         self.dirty = true;
-        let merge = match (&merge_key, &self.last_edit) {
-            (Some(k), Some((lk, t))) => {
-                k == lk
-                    && now.saturating_duration_since(*t).as_millis()
-                        < u128::from(crate::config::editor_defaults().edit_merge_ms)
+        let held = self
+            .gesture
+            .as_mut()
+            .filter(|g| merge_key.as_ref() == Some(&g.key));
+        let merge = match held {
+            Some(gesture) => std::mem::replace(&mut gesture.recorded, true),
+            None => {
+                self.gesture = None;
+                match (&merge_key, &self.last_edit) {
+                    (Some(k), Some((lk, t))) => {
+                        k == lk
+                            && now.saturating_duration_since(*t).as_millis()
+                                < u128::from(crate::config::editor_defaults().edit_merge_ms)
+                    }
+                    _ => false,
+                }
             }
-            _ => false,
         };
         if merge {
             self.history.extend_last(ops);
@@ -90,6 +136,7 @@ impl EditorSession {
     }
 
     pub fn undo(&mut self) {
+        self.gesture = None;
         let mut dm = self.dm.borrow_mut();
         self.last_edit = None;
         let target = self.history.selection_target(false).map(<[_]>::to_vec);
@@ -102,6 +149,7 @@ impl EditorSession {
     }
 
     pub fn redo(&mut self) {
+        self.gesture = None;
         let mut dm = self.dm.borrow_mut();
         self.last_edit = None;
         let target = self.history.selection_target(true).map(<[_]>::to_vec);

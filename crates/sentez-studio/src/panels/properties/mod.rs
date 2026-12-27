@@ -4,6 +4,8 @@ mod collect;
 mod components;
 mod editors;
 mod format;
+#[cfg(test)]
+mod interaction_tests;
 mod reference;
 #[cfg(test)]
 mod reflected_tests;
@@ -39,6 +41,8 @@ pub struct Properties {
     split: f32,
     seeded: bool,
     reference: Option<ReferenceTarget>,
+    /// Escape ended a drag whose pointer is still down.
+    abandoned: bool,
 }
 
 impl Default for Properties {
@@ -53,15 +57,24 @@ impl Default for Properties {
             split: config::properties_layout().name_column_fraction,
             seeded: false,
             reference: None,
+            abandoned: false,
         }
     }
+}
+
+/// Edits of one property on one set of objects merge into a single undo step.
+fn edit_key(ids: &[InstanceId], name: &str) -> String {
+    let mut targets = ids.to_vec();
+    targets.sort_unstable();
+    targets.dedup();
+    format!("{targets:?}.{name}")
 }
 
 fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
     let mut targets = ids.to_vec();
     targets.sort_unstable();
     targets.dedup();
-    let key = format!("{targets:?}.{name}");
+    let key = edit_key(&targets, name);
     let error = s.edit(
         &sentez_types::text::fill("studio_properties.set", &[&name]),
         Some(key),
@@ -157,6 +170,13 @@ impl Properties {
         }
         self.search_box(ui);
         let ids: Vec<InstanceId> = s.selection.clone();
+        if self
+            .reference
+            .as_ref()
+            .is_some_and(|r| r.owners != ids || r.epoch != s.documents.epoch)
+        {
+            self.reference = None;
+        }
         if ids.is_empty() {
             return;
         }
@@ -224,8 +244,25 @@ impl Properties {
             }
         }
         column_splitter(ui, ui.id().with("props_split"), body, &mut self.split);
-        for (name, edit) in edits {
-            apply(s, &ids, &name, edit);
+        let (held, escape) =
+            ui.input(|i| (i.pointer.primary_down(), i.key_pressed(egui::Key::Escape)));
+        self.abandoned &= held;
+        if escape && held {
+            s.cancel_gesture();
+            ui.ctx().stop_dragging();
+            self.abandoned = true;
+        }
+        if !self.abandoned {
+            for (name, edit) in edits {
+                if held {
+                    // Made with the pointer down: part of the running drag.
+                    s.begin_gesture(&edit_key(&ids, &name));
+                }
+                apply(s, &ids, &name, edit);
+            }
+        }
+        if !held {
+            s.end_gesture();
         }
     }
 
@@ -256,7 +293,7 @@ impl Properties {
                 edits.push((row.name.clone(), e));
             }
             if reference_request {
-                self.reference = Some(ReferenceTarget::new(&row.name, &row.ty.name));
+                self.reference = Some(ReferenceTarget::new(session, &row.name, &row.ty.name));
             }
         }
         if open {

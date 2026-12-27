@@ -168,6 +168,15 @@ impl History {
         true
     }
 
+    /// Reverts the newest step and forgets it, for a gesture the user abandoned.
+    pub fn cancel_last(&mut self, dm: &mut DataModel) -> bool {
+        let reverted = self.undo(dm);
+        if reverted {
+            self.redo.pop();
+        }
+        reverted
+    }
+
     pub fn redo(&mut self, dm: &mut DataModel) -> bool {
         let Some(t) = self.redo.pop() else {
             return false;

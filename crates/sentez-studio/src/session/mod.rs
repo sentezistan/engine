@@ -85,6 +85,7 @@ pub struct EditorSession {
     /// Set by a clickable Output line; the script editor consumes it.
     pub goto_line: Option<(InstanceId, usize)>,
     last_edit: Option<(String, Instant)>,
+    gesture: Option<editing::Gesture>,
     play_budget: Option<sentez_luau::Budget>,
 }
 
@@ -125,6 +126,7 @@ impl EditorSession {
             clear_output_on_play: false,
             goto_line: None,
             last_edit: None,
+            gesture: None,
             play_budget: None,
         }
     }
