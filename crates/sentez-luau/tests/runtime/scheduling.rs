@@ -99,3 +99,29 @@ fn once_still_fires_exactly_once_when_the_event_is_refired_by_a_handler() {
     "#);
     assert_eq!(out, ["once"]);
 }
+
+#[test]
+fn debris_outlives_the_script_that_queued_it() {
+    let (runtime, log) = rt();
+    let dm = runtime.data_model().clone();
+    let script = dm.borrow_mut().create_unchecked("Script").unwrap();
+    let workspace = dm.borrow_mut().get_service("Workspace").unwrap();
+    dm.borrow_mut().set_parent(script, Some(workspace)).unwrap();
+    runtime
+        .run_source(
+            r#"
+            local part = Instance.new("Part", workspace)
+            part.Name = "Bullet"
+            game:GetService("Debris"):AddItem(part, 0.1)
+            script:Destroy()
+            "#,
+            "shot",
+            Some(script),
+        )
+        .unwrap();
+    for _ in 0..30 {
+        runtime.step(1.0 / 60.0);
+    }
+    let left = dm.borrow().find_first_child(workspace, "Bullet", false);
+    assert_eq!(left, None, "{:?}", log.lines());
+}

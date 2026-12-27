@@ -1,12 +1,12 @@
 --!nonstrict
--- `Debris`: `AddItem` is in Luau because it schedules through the script task library.
+-- `Debris`: the timer belongs to the engine, so destroying the calling script keeps it.
 
-local methods, task = ...
+local methods, delay = ...
 
 methods.Debris = {}
 
 function methods.Debris.AddItem(self, item, lifetime)
-	task.delay(lifetime or 10, function()
+	delay(lifetime or 10, function()
 		pcall(function()
 			item:Destroy()
 		end)

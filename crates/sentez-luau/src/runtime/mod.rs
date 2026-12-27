@@ -142,6 +142,17 @@ impl LuauRuntime {
             })?,
         )?;
         let s = shared.clone();
+        // Engine timers such as `Debris`, which must survive the script that asked for them.
+        let unowned_delay = lua.create_function(move |lua, (secs, f): (f64, Function)| {
+            s.scheduler.borrow_mut().push(Scheduled {
+                script: None,
+                thread: lua.create_thread(f)?,
+                at: s.time.get() + secs.max(0.0),
+                wake: Wake::Call(MultiValue::new()),
+            });
+            Ok(())
+        })?;
+        let s = shared.clone();
         native.set(
             "cancel",
             lua.create_function(move |_, t: mlua::Thread| {
@@ -164,10 +175,9 @@ impl LuauRuntime {
         )?;
 
         let prelude: Table = lua.load(PRELUDE).set_name("=prelude").call(native)?;
-        lua.load(DEBRIS).set_name("=debris").call::<()>((
-            prelude.get::<Table>("methods")?,
-            prelude.get::<Table>("task")?,
-        ))?;
+        lua.load(DEBRIS)
+            .set_name("=debris")
+            .call::<()>((prelude.get::<Table>("methods")?, unowned_delay))?;
         lua.set_named_registry_value("sentez.prelude", prelude.clone())?;
         globals::install(&lua, &shared, &prelude)?;
         crate::gameplay::install(&lua, &shared)?;
