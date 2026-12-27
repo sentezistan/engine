@@ -161,3 +161,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Sabit ekran sınırları ve tek undo için test eklendi. Döndürülmüş nesneler ve UIScale ayrıca ele alınmalı.
 - Frame hareketinde ve boyutlandırmada ebeveyn ve kardeşlerin kenar ve merkezlerine yakalama eklendi.
   Hedefler sürükleme başında toplanıyor. Shift yakalamayı, Ctrl simetrik boyutlandırmada kenar yakalamasını kapatıyor.
+- GUI yerleşimi model, belge, sürüm ve viewport boyutu sabitken yeniden kullanılıyor. Son önizleme ayrı tutuluyor.
+  Boyut değişimi, Visible ve undo için önbellek testi eklendi. Hız ölçülmedi.

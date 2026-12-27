@@ -6,11 +6,14 @@ use crate::{
 use egui::{CursorIcon, Painter, Pos2, Rect, Response, Stroke, Vec2};
 use sentez_dom::gui::{self, Element, Placement};
 use sentez_types::{names, Variant, Vector2};
+use std::rc::Rc;
+mod cache;
 
 #[derive(Default)]
 pub(super) struct Editor {
     drag: Option<Drag>,
     reorder: Option<Reorder>,
+    cache: cache::LayoutCache,
 }
 mod anchor;
 mod reorder;
@@ -31,7 +34,7 @@ struct Drag {
 }
 #[derive(Default)]
 pub(super) struct Overlay {
-    elements: Vec<Element>,
+    elements: Rc<[Element]>,
     hot: Option<Vec2>,
     anchor_hot: bool,
     guides: Vec<[Pos2; 2]>,
@@ -188,18 +191,14 @@ impl Editor {
     ) -> Overlay {
         let mut out = Overlay::default();
         if s.is_playing() {
+            self.cache = Default::default();
             self.drag = None;
             self.reorder = None;
             return out;
         }
         let rect = resp.rect;
         let size = Vector2::new(rect.width(), rect.height());
-        let roots = gui::screens(&s.dm.borrow(), false);
-        {
-            let mut dm = s.dm.borrow_mut();
-            out.elements = gui::layout(&dm, &roots, size);
-            gui::publish(&mut dm, &roots, &out.elements, size);
-        }
+        out.elements = self.cache.layout(s, size);
         if blocked || s.tool == Tool::None {
             self.drag = None;
             self.reorder = None;
@@ -347,7 +346,9 @@ impl Editor {
                 _ => p,
             };
             let next = d.placement(aligned, mods);
-            out.elements = gui::layout_preview(&s.dm.borrow(), &roots, size, Some(next));
+            if next.position != d.start.position || next.size != d.start.size {
+                out.elements = self.cache.preview(s, size, next);
+            }
             if released {
                 d.commit(s, next);
                 self.drag = None;
@@ -511,6 +512,21 @@ mod tests {
         let result = drag.placement(pos2(50., 0.), egui::Modifiers::CTRL);
         assert_eq!(result.size, UDim2::new(0.5, 0, 0., 60));
         assert_eq!(result.position, drag.start.position);
+    }
+    #[test]
+    fn layout_cache_invalidates_on_edits_and_resize() {
+        let (mut s, id) = fixture();
+        let mut cache = cache::LayoutCache::default();
+        let size = Vector2::new(400., 300.);
+        let a = cache.layout(&s, size);
+        assert!(Rc::ptr_eq(&a, &cache.layout(&s, size)));
+        let b = cache.layout(&s, Vector2::new(600., 300.));
+        assert!(!Rc::ptr_eq(&a, &b));
+        s.set_property(id, names::Visible, Variant::Bool(false));
+        let c = cache.layout(&s, Vector2::new(600., 300.));
+        assert!(!c.iter().any(|e| e.id == id));
+        s.undo();
+        assert!(cache.layout(&s, size).iter().any(|e| e.id == id));
     }
     #[test]
     fn anchor_drag_preserves_bounds_and_undo_restores_both_properties() {
