@@ -378,3 +378,26 @@ fn destroy_reports_removal_of_the_whole_subtree() {
     "#);
     assert_eq!(lines, ["destroying", "2"]);
 }
+
+#[test]
+fn services_cannot_be_destroyed_or_reparented() {
+    let lines = run(r#"
+        local ws = game:GetService("Workspace")
+        local lighting = game:GetService("Lighting")
+        Instance.new("Part", ws)
+        for _, attempt in {
+            function() ws:Destroy() end,
+            function() lighting.Parent = nil end,
+            function() lighting.Parent = ws end,
+        } do
+            local ok, err = pcall(attempt)
+            print(ok, string.find(tostring(err), "is locked") ~= nil)
+        end
+        game:ClearAllChildren()
+        print(ws.Parent == game, lighting.Parent == game, ws:FindFirstChildOfClass("Part") ~= nil)
+    "#);
+    assert_eq!(
+        lines,
+        ["false true", "false true", "false true", "true true true"]
+    );
+}

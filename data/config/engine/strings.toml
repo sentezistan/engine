@@ -27,6 +27,7 @@
 "luau_http_service.httperror_connectfail" = "HttpError: ConnectFail"
 "luau_instance.is_not_implemented_in" = "{} is not implemented in Sentez Engine yet"
 "luau_instance.the_instance_has_been" = "The Instance has been destroyed"
+"luau_instance.parent_is_locked" = "The Parent property of {} is locked"
 "luau_instance.the_instance_has_been_2" = "The Instance {} has been destroyed"
 "luau_instance_extra.the_instance_has_been" = "The Instance has been destroyed"
 "luau_loading.attempted_to_call_require" = "Attempted to call require with invalid argument(s)."

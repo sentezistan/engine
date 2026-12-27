@@ -126,6 +126,18 @@ fn index(lua: &Lua, this: &InstanceRef, key: &str) -> mlua::Result<Value> {
     }
 }
 
+/// Services stay under `game`: scripts can neither move nor destroy them.
+pub(crate) fn parent_locked(dm: &sentez_dom::DataModel, id: InstanceId) -> bool {
+    dm.class(id).is_some_and(|c| dm.db().is_service(c)) && dm.parent(id) == Some(dm.root())
+}
+
+pub(crate) fn locked_error(dm: &sentez_dom::DataModel, id: InstanceId) -> mlua::Error {
+    mlua::Error::runtime(sentez_types::text::fill(
+        "luau_instance.parent_is_locked",
+        &[&dm.name(id)],
+    ))
+}
+
 fn new_index(lua: &Lua, this: &InstanceRef, key: &str, value: Value) -> mlua::Result<()> {
     let shared = &this.shared;
     let class = shared
@@ -145,6 +157,13 @@ fn new_index(lua: &Lua, this: &InstanceRef, key: &str, value: Value) -> mlua::Re
         )));
     }
     let variant = lua_to_variant(&value, ty.as_ref())?;
+    if key == sentez_types::names::Parent {
+        let dm = shared.dm.borrow();
+        let same = matches!(variant, sentez_types::Variant::Ref(p) if p == dm.parent(this.id));
+        if !same && parent_locked(&dm, this.id) {
+            return Err(locked_error(&dm, this.id));
+        }
+    }
     let health = if class == sentez_types::names::Humanoid && matches!(key, "Health" | "MaxHealth")
     {
         let h = instance_to_lua(lua, shared, this.id)?;

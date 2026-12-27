@@ -3,7 +3,7 @@
 use super::arguments::string;
 use super::{ret, Registry};
 use crate::convert::{lua_to_variant, variant_to_lua};
-use crate::instance::{instance_to_lua, InstanceRef};
+use crate::instance::{instance_to_lua, locked_error, parent_locked, InstanceRef};
 use mlua::{FromLuaMulti, Lua, MultiValue, Value};
 use sentez_types::{InstanceId, Variant};
 
@@ -25,7 +25,12 @@ fn inst_list(lua: &Lua, this: &InstanceRef, ids: Vec<InstanceId>) -> mlua::Resul
 }
 
 fn destroy(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
-    this.shared.dm.borrow_mut().destroy(this.id);
+    let mut dm = this.shared.dm.borrow_mut();
+    if parent_locked(&dm, this.id) {
+        return Err(locked_error(&dm, this.id));
+    }
+    dm.destroy(this.id);
+    drop(dm);
     ret(lua, ())
 }
 
@@ -33,8 +38,11 @@ fn clear_all_children(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     let kids: Vec<_> = this.shared.dm.borrow().children(this.id).to_vec();
     let mut dm = this.shared.dm.borrow_mut();
     for k in kids {
-        dm.destroy(k);
+        if !parent_locked(&dm, k) {
+            dm.destroy(k);
+        }
     }
+    drop(dm);
     ret(lua, ())
 }
 
