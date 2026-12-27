@@ -14,6 +14,8 @@ impl StudioApp {
             playing: s.is_playing(),
             has_selection: !s.selection.is_empty(),
             has_clipboard: !s.clipboard.is_empty(),
+            grid_shown: self.viewport.grid,
+            selector_shown: !self.viewport.hide_selector,
             stats_shown: self.viewport.perf.show,
             tool: s.tool,
             open_panels: config::layout()
@@ -196,6 +198,15 @@ mod tests {
     use super::*;
     use sentez_luau::LogKind;
 
+    #[test]
+    fn view_actions_reflect_the_visibility_state() {
+        let mut app = StudioApp::new(None);
+        for action in ["view.grid", "view.selector"] {
+            let before = app.action_context().state(action).checked;
+            app.run_action(action);
+            assert_ne!(app.action_context().state(action).checked, before);
+        }
+    }
     #[test]
     fn search_actions_reopen_panels_and_keep_them_open() {
         let mut app = StudioApp::new(None);

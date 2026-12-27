@@ -15,6 +15,8 @@ pub struct ActionContext {
     pub playing: bool,
     pub has_selection: bool,
     pub has_clipboard: bool,
+    pub grid_shown: bool,
+    pub selector_shown: bool,
     pub stats_shown: bool,
     pub tool: Tool,
     pub open_panels: HashSet<String>,
@@ -44,6 +46,14 @@ impl ActionContext {
             "window.command_bar" => ActionState {
                 enabled: true,
                 checked: self.open_panels.contains("command_bar"),
+            },
+            "view.grid" => ActionState {
+                enabled: true,
+                checked: self.grid_shown,
+            },
+            "view.selector" => ActionState {
+                enabled: true,
+                checked: self.selector_shown,
             },
             "view.stats" => ActionState {
                 enabled: true,
@@ -80,6 +90,8 @@ mod tests {
             playing,
             has_selection: false,
             has_clipboard: false,
+            grid_shown: false,
+            selector_shown: true,
             stats_shown: false,
             tool: Tool::Select,
             open_panels: ["explorer".to_owned()].into(),

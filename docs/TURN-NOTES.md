@@ -147,3 +147,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Mesh ile normal ve hover görsellerinin çözümlenmesi için test eklendi. Gerçek pencere denenmedi.
 - Uygulama adı ana sayfa, pencere, Hakkında, ayarlar ve paket açıklamasında Sentez Engine olarak birleştirildi.
   Ana sayfa ve pencere adı tutarlılığı için test eklendi. Crate adları değişmedi.
+- Play içinde Script ve LocalScript farklı RunService tarafları bildirir. Izgara ve yön küpü menü işaretleri durumu izler.
+  CanQuery ortak seçimde yalnız tüm parçalar çarpışmasızsa görünür. İki sıra için test eklendi.

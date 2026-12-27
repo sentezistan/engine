@@ -18,6 +18,25 @@ fn rt() -> (LuauRuntime, OutputLog) {
     )
 }
 
+#[test]
+fn play_reports_the_side_of_each_script() {
+    let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
+    let log = OutputLog::default();
+    let runtime = LuauRuntime::new(dm.clone(), log.clone(), RunMode::Play).unwrap();
+    for class in ["Script", "LocalScript"] {
+        let id = dm.borrow_mut().create_unchecked(class).unwrap();
+        runtime
+            .run_source(
+                "local r=game:GetService('RunService') print(r:IsServer(),r:IsClient())",
+                "side",
+                Some(id),
+            )
+            .unwrap();
+    }
+    let lines: Vec<_> = log.lines().into_iter().map(|x| x.text).collect();
+    assert_eq!(lines, ["true false", "false true"]);
+}
+
 fn run(src: &str) -> Vec<String> {
     let (rt, log) = rt();
     rt.run_source(src, "test", None).ok();

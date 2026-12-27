@@ -142,7 +142,7 @@ pub(super) fn display(s: &EditorSession, ids: &[InstanceId]) -> Vec<(String, Vec
             omitted.extend(names);
         }
     }
-    let collides = ids.first().is_some_and(|&id| {
+    let collides = ids.iter().any(|&id| {
         !matches!(
             dm.property(id, sentez_types::names::CanCollide),
             Some(Variant::Bool(false))

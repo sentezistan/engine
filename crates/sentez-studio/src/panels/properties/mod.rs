@@ -321,6 +321,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn mixed_collision_filter_is_order_independent() {
+        let mut session = EditorSession::new();
+        session.insert("Part");
+        let a = session.primary().unwrap();
+        session.insert("Part");
+        let b = session.primary().unwrap();
+        apply(
+            &mut session,
+            &[a],
+            "CanCollide",
+            Edit::Whole(Variant::Bool(false)),
+        );
+        for ids in [[a, b], [b, a]] {
+            assert!(!collect::display(&session, &ids)
+                .iter()
+                .any(|(_, rows)| rows.iter().any(|row| row.name == "CanQuery")));
+        }
+    }
+    #[test]
     fn collision_controls_query_visibility_and_undo_restores_it() {
         let mut session = EditorSession::new();
         session.insert("Part");
