@@ -1,11 +1,23 @@
 # Properties panel layout. Categories come from the API dump; this file only orders and tweaks them.
 category_order = ["Appearance", "Data", "Transform", "Pivot", "Behavior", "Collision", "Part", "Assembly", "Surface Inputs", "Surface"]
-collapsed = ["Surface", "Surface Inputs", "Assembly"]
+collapsed = ["Surface", "Surface Inputs"]
+last_category = "Permissions"
+permission_classes = ["Model", "LuaSourceContainer"]
+omit = ["PredictionMode", "Capabilities", "Sandboxed", "ExtendLightRangeTo120", "ExtentsCFrame", "ExtentsSize", "Pivot Offset"]
 hidden = ["Parent", "Source"]
 priority = ["Name", "Archivable", "Anchored", "CanCollide", "CanQuery", "CanTouch"]
 name_column_fraction = 0.48
 
+[omit_by_base]
+BasePart = ["Rotation"]
+BaseScript = ["Disabled"]
+Model = ["ModelStreamingMode"]
+Sound = ["SoundId"]
+AudioPlayer = ["Asset"]
+Decal = ["ColorMap", "ColorMapContent"]
+
 [category_override]
+Archivable = "Data"
 Position = "Transform"
 Orientation = "Transform"
 Size = "Transform"

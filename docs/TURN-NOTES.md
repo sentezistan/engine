@@ -117,3 +117,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   wip dalları için silme önerisi eklendi. Hiçbir dal silinmedi.
 - Yön küpü yerel Studio mesh ve yüzlerini arar, eksikse eski çizimi kullanır. View menüsünden gizlenebilir.
   Sentetik mesh ve yüz sınırı testleri eklendi. Gerçek pencere ve kurulu içerik denenmedi.
+- Properties araması kenar boşluklarını kırpar. Assembly açık başlar, Permissions sona gelir, sınıfa göre alanlar süzülür.
+  CanCollide değişimi ve undo sonrası CanQuery görünürlüğü için test eklendi. Özel Origin ve Pivot satırları açık.

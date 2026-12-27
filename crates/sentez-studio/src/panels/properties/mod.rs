@@ -152,7 +152,7 @@ impl Properties {
         if ids.is_empty() {
             return;
         }
-        let needle = self.filter.to_lowercase();
+        let needle = self.filter.trim().to_lowercase();
         let revision = s.dm.borrow().revision();
         if self.collected.epoch != s.documents.epoch
             || self.collected.revision != revision
@@ -162,7 +162,7 @@ impl Properties {
                 epoch: s.documents.epoch,
                 revision,
                 selection: ids.clone(),
-                groups: collect::collect(s, &ids),
+                groups: collect::display(s, &ids),
             };
         }
         let groups = std::mem::take(&mut self.collected.groups);
@@ -312,6 +312,27 @@ impl Properties {
 mod tests {
     use super::*;
 
+    #[test]
+    fn collision_controls_query_visibility_and_undo_restores_it() {
+        let mut session = EditorSession::new();
+        session.insert("Part");
+        let id = session.primary().unwrap();
+        let visible = |s: &EditorSession| {
+            collect::display(s, &[id])
+                .iter()
+                .any(|(_, rows)| rows.iter().any(|row| row.name == "CanQuery"))
+        };
+        assert!(!visible(&session));
+        apply(
+            &mut session,
+            &[id],
+            "CanCollide",
+            Edit::Whole(Variant::Bool(false)),
+        );
+        assert!(visible(&session));
+        assert!(session.history.undo(&mut session.dm.borrow_mut()));
+        assert!(!visible(&session));
+    }
     #[test]
     fn reset_uses_each_instances_reflection_default() {
         let mut session = EditorSession::new();

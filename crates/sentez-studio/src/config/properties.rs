@@ -17,6 +17,10 @@ fn default_step() -> f64 {
 #[derive(Deserialize)]
 pub struct PropertiesLayout {
     pub category_order: Vec<String>,
+    pub last_category: String,
+    pub permission_classes: Vec<String>,
+    pub omit: Vec<String>,
+    pub omit_by_base: HashMap<String, Vec<String>>,
     pub collapsed: Vec<String>,
     pub hidden: Vec<String>,
     pub priority: Vec<String>,

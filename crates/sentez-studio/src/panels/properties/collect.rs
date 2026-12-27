@@ -74,6 +74,9 @@ fn category_rank(category: &str) -> (usize, String) {
     let order = &config::properties_layout().category_order;
     match order.iter().position(|c| c == category) {
         Some(i) => (i, String::new()),
+        None if category == config::properties_layout().last_category => {
+            (order.len() + 1, String::new())
+        }
         None => (order.len(), category.to_lowercase()),
     }
 }
@@ -111,7 +114,7 @@ pub fn collect(s: &EditorSession, ids: &[InstanceId]) -> Vec<(String, Vec<Row>)>
             }
         });
     }
-    rows.sort_by_key(|r| (category_rank(&r.category), row_rank(&r.name)));
+    rows.sort_by_cached_key(|r| (category_rank(&r.category), row_rank(&r.name)));
     let mut groups: Vec<(String, Vec<Row>)> = Vec::new();
     for row in rows {
         match groups.last_mut() {
@@ -119,5 +122,40 @@ pub fn collect(s: &EditorSession, ids: &[InstanceId]) -> Vec<(String, Vec<Row>)>
             _ => groups.push((row.category.clone(), vec![row])),
         }
     }
+    groups
+}
+
+pub(super) fn display(s: &EditorSession, ids: &[InstanceId]) -> Vec<(String, Vec<Row>)> {
+    let mut groups = collect(s, ids);
+    let layout = config::properties_layout();
+    let dm = s.dm.borrow();
+    let classes: Vec<_> = ids.iter().filter_map(|&id| dm.class(id)).collect();
+    let permissions = classes.iter().all(|class| {
+        layout
+            .permission_classes
+            .iter()
+            .any(|base| dm.db().is_a(class, base))
+    });
+    let mut omitted: std::collections::HashSet<_> = layout.omit.iter().collect();
+    for (base, names) in &layout.omit_by_base {
+        if classes.iter().any(|class| dm.db().is_a(class, base)) {
+            omitted.extend(names);
+        }
+    }
+    let collides = ids.first().is_some_and(|&id| {
+        !matches!(
+            dm.property(id, sentez_types::names::CanCollide),
+            Some(Variant::Bool(false))
+        )
+    });
+    groups.retain_mut(|(category, rows)| {
+        if category == &layout.last_category && !permissions {
+            return false;
+        }
+        rows.retain(|row| {
+            !(omitted.contains(&row.name) || collides && row.name == sentez_types::names::CanQuery)
+        });
+        !rows.is_empty()
+    });
     groups
 }
