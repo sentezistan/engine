@@ -2,6 +2,17 @@
 
 Yollar `crates/sentez-<crate>/src/` yerine `<crate>/` diye kısaltılır (`tests/` yolları `<crate>/tests/`).
 
+## Studio düzenleme akışı
+
+Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANIZATION.md) kullanın.
+
+| İş | Sahibi |
+|---|---|
+| Insert Object adayları ve öneri sırası | `studio/parenting.rs`, `studio/panels/explorer/insert_popup.rs`, `studio/config/insertables.rs` |
+| Ekleme, taşıma, yapıştırma | `studio/tree_ops/{insert,structure,clipboard,drop_rules}.rs`, senaryolar `studio/tree_ops/tests.rs` |
+| Properties satırları ve değerler | `studio/panels/properties/{collect,components,format,editors,reference}.rs`, kapsam `reflected_tests.rs` |
+| Hücre, ızgara ve slider | `studio/ui/widgets/{cell,property_row,slider}.rs`, sıra ve adım `studio/config/properties.rs`, ölçü ve renk `studio/config/theme.rs` |
+
 ## Konular
 
 | Konu | Yer |

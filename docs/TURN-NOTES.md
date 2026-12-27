@@ -191,3 +191,9 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Play TextBox metin girişi, ClearTextOnFocus, TextEditable, Focused, FocusLost ve GetFocusedTextBox desteği eklendi. Windows denenmedi.
 - Yön küpünün ortam ve yön ışığı kanalları referanstaki sırayla normalize ediliyor. Gövde ve etiket alfa değerleri zaten 128 ve 204 idi.
   Aydınlık ve gölgeli köşe renklerine test eklendi. Görsel farkın kapandığı pencerede doğrulanmadı.
+
+## Explorer ve Properties — referans 1c0e264
+- 57da829: Recommended izinlerden ayrıldı. ServerScriptService altında Part, karma grup, taşıma ve yapıştırma testleri eklendi. Eski aile yasakları yerine kök, servis ve döngü korumaları sürüyor.
+- 64134e2, 9222161, fc27a50: slider, sayı girişi, bileşen hassasiyeti, kategori sırası, GUI Size ve Position grubu, seçili hücre ve ızgara güncellendi.
+- Başlangıç CI yeşildi. Ara audit ve egui hataları düzeltildi. 52092427174 koşusunda son bakışta audit ve Clippy geçti, testler sürüyordu. Yerelde yalnız cargo fmt kullanıldı.
+- Sırada CI sonucu, Escape ve odak kaybı, slider undo, renk seçici, genişletme ve Windows görsel karşılaştırması var. Tam panel eşdeğerliği ve proje geneli organizasyon taraması bitmedi. AGENTS.md üzerinden ORGANIZATION.md rehberini izleyin.

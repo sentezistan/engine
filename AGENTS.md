@@ -1,6 +1,6 @@
 # AGENTS.md — how to work on Sentez Engine
 
-Read this first. It is short on purpose. Architecture: `docs/ARCHITECTURE.md`. Plan: `docs/PLAN.md`.
+Read this first. Before moving code or adding a feature, follow `docs/ORGANIZATION.md` and locate its owner in `docs/CODE-MAP.md`. Architecture: `docs/ARCHITECTURE.md`. Plan: `docs/PLAN.md`.
 
 ## Golden rules
 1. **No hard-coded Roblox knowledge in Rust.** Classes, properties, enums, defaults come from
@@ -51,7 +51,7 @@ SENTEZ_SHOTS_DIR=shots cargo test -p sentez-render --features gpu --test gpu_ren
 | Add a property editor type            | `sentez-studio/src/panels/properties/editors.rs` (+ `components.rs` for compound values) |
 | Change Properties order / categories  | `data/config/studio/properties.toml`                                                    |
 | Change gizmo look, sizes, snap defaults | `data/config/studio/gizmo.toml`; logic in `sentez-studio/src/gizmo/`                       |
-| Change which classes the Insert Object popup offers where | `data/config/studio/insertables.toml` (`restrict` / `only` / `category_rule`); logic in `sentez-studio/src/parenting.rs` |
+| Change Insert Object | `data/config/studio/insertables.toml` for tags, categories and defaults. `parenting.rs` checks eligibility, `panels/explorer/insert_popup.rs` ranks suggestions, `tree_ops/drop_rules.rs` checks the tree. Suggestions never restrict placement. |
 | Change Explorer order / drag timings | `data/config/studio/explorer.toml` |
 | Change script editor metrics, popup glyph colours, marker sizes | `data/config/studio/script_editor.toml` (typed in `sentez-studio/src/config/script_editor.rs`) |
 | Change any Studio UI string | `data/config/studio/ui_text.toml` (one section per surface, typed in `config/ui_text.rs`) |
