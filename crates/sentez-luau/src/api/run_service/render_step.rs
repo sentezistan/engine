@@ -75,6 +75,5 @@ pub fn register(r: &mut Registry) {
         "IsResimulating",
         always_false,
     );
-    r.method(sentez_types::names::RunService, "IsRunMode", always_false);
     r.method(sentez_types::names::RunService, "IsTeamTest", always_false);
 }

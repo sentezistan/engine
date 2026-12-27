@@ -15,8 +15,11 @@ fn is_running(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 fn is_edit(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     ret(lua, this.shared.mode.get() == RunMode::Edit)
 }
-fn is_studio(lua: &Lua, _: &InstanceRef, _: MultiValue) -> R {
-    ret(lua, false)
+fn is_run_mode(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
+    ret(lua, this.shared.mode.get() == RunMode::Server)
+}
+fn is_studio(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
+    ret(lua, this.shared.studio.get())
 }
 // Single-process games are both client and server (see docs/ARCHITECTURE.md, "Networking").
 fn yes(lua: &Lua, _: &InstanceRef, _: MultiValue) -> R {
@@ -29,6 +32,7 @@ fn client(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
 pub fn register(r: &mut Registry) {
     r.method(sentez_types::names::RunService, "IsRunning", is_running);
     r.method(sentez_types::names::RunService, "IsEdit", is_edit);
+    r.method(sentez_types::names::RunService, "IsRunMode", is_run_mode);
     r.method(sentez_types::names::RunService, "IsStudio", is_studio);
     r.method(sentez_types::names::RunService, "IsServer", yes);
     r.method(sentez_types::names::RunService, "IsClient", client);

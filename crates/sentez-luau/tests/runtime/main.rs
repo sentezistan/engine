@@ -26,3 +26,18 @@ fn run(src: &str) -> Vec<String> {
     }
     log.lines().into_iter().map(|l| l.text).collect()
 }
+
+#[test]
+fn studio_host_is_independent_of_run_mode() {
+    let (runtime, _) = rt();
+    for (mode, studio, run, edit) in [
+        (RunMode::Play, false, false, false),
+        (RunMode::Play, true, false, false),
+        (RunMode::Server, true, true, false),
+        (RunMode::Edit, true, false, true),
+    ] {
+        runtime.set_mode(mode);
+        runtime.set_studio(studio);
+        runtime.run_source(&format!("local r=game:GetService('RunService') assert(r:IsStudio()=={studio}) assert(r:IsRunMode()=={run}) assert(r:IsEdit()=={edit}) assert(r:IsRunning()~={edit})"),"mode",None).unwrap();
+    }
+}

@@ -32,6 +32,7 @@ impl EditorSession {
         };
         match built {
             Ok(runtime) => {
+                runtime.set_studio(true);
                 sentez_runtime::install_bone_pose(&runtime, None);
                 for (kind, line) in runtime.defaults_lines(&absent) {
                     self.log.push(kind, line, 0.0);

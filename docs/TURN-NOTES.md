@@ -119,3 +119,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Sentetik mesh ve yüz sınırı testleri eklendi. Gerçek pencere ve kurulu içerik denenmedi.
 - Properties araması kenar boşluklarını kırpar. Assembly açık başlar, Permissions sona gelir, sınıfa göre alanlar süzülür.
   CanCollide değişimi ve undo sonrası CanQuery görünürlüğü için test eklendi. Özel Origin ve Pivot satırları açık.
+- RunService.IsRunMode artık Studio Run modunu ayırt eder. IsStudio editör oturumunu bağımsız oyun oturumundan ayırır.
+  Edit, Play, Run ve bağımsız Play için Luau testi eklendi. Tek süreçli istemci ve sunucu ayrımı açık.

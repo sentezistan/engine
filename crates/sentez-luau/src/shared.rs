@@ -34,6 +34,7 @@ pub struct Shared {
     /// Script whose thread is running; its connections and waits end when it is destroyed.
     pub running: Cell<Option<InstanceId>>,
     pub mode: Cell<RunMode>,
+    pub studio: Cell<bool>,
     /// Results of already-required ModuleScripts.
     pub modules: RefCell<HashMap<InstanceId, Value>>,
     /// ModuleScripts whose code is running right now; detects circular `require`.
@@ -72,6 +73,7 @@ impl Shared {
             scheduler: RefCell::new(Scheduler::default()),
             time: Cell::new(0.0),
             mode: Cell::new(mode),
+            studio: Cell::new(mode == RunMode::Edit),
             modules: RefCell::new(HashMap::new()),
             loading: RefCell::new(std::collections::HashSet::new()),
             physics: RefCell::new(world),

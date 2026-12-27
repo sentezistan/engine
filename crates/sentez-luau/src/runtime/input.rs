@@ -5,6 +5,10 @@ impl LuauRuntime {
         self.shared.mode.get()
     }
 
+    /// Mark a session as hosted by Studio, independently of simulation mode.
+    pub fn set_studio(&self, studio: bool) {
+        self.shared.studio.set(studio);
+    }
     pub fn set_mode(&self, mode: RunMode) {
         self.shared.mode.set(mode);
     }
