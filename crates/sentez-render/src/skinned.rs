@@ -88,7 +88,7 @@ impl SkinnedAsset {
                 let start = indices.len();
                 indices.extend(prim.indices.iter().map(|i| i + base));
                 if det < 0.0 {
-                    for tri in indices[start..].chunks_exact_mut(INDICES_PER_TRIANGLE) {
+                    for tri in indices[start..].as_chunks_mut::<INDICES_PER_TRIANGLE>().0 {
                         tri.swap(1, 2)
                     }
                 }
