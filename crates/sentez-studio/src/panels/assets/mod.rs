@@ -4,6 +4,7 @@ use catalog::Catalog;
 use browser::L;
 pub(super) struct AssetPath(pub String);
 mod files;
+mod thumbnails;
 use crate::session::EditorSession;
 use files::*;
 use sentez_types::Variant;
@@ -11,28 +12,28 @@ use std::{fs, io};
 #[derive(Default)]
 pub struct Assets {
     query: String,
-    thumbs: std::collections::HashMap<String, Option<egui::TextureHandle>>,
+    thumbs: thumbnails::Thumbnails,
     filter: usize,
     scope: String,
     rows: bool,
     zoom: f32,
     focus_rename: bool,
-    size: Option<usize>,
+    size: Option<u64>,
     usages: Vec<(sentez_types::InstanceId, String)>,
     selected: String,
     rename: String,
     status: String,
     catalog: Catalog,
     list: std::sync::Arc<Vec<String>>,
-    preview: Option<egui::TextureHandle>,
     confirm: bool,
 }
-fn bytes(s: &EditorSession, id: &str) -> Option<Vec<u8>> {
-    if let Some(b) = sentez_render::BUILTINS.iter().find(|x| x.0 == id) {
-        return Some(b.2.to_vec());
+fn asset_size(s: &EditorSession, id: &str) -> Option<u64> {
+    if let Some(asset) = sentez_render::BUILTINS.iter().find(|a| a.0 == id) {
+        return Some(asset.2.len() as u64);
     }
-    fs::read(path(&root(s)?, id)?).ok()
+    Some(fs::metadata(path(&root(s)?, id)?).ok()?.len())
 }
+
 impl Assets {
     pub(super) fn import_file(&mut self, s: &mut EditorSession) {
         if root(s).is_none() {
@@ -66,12 +67,11 @@ impl Assets {
         }
     }
     fn refresh(&mut self) {
-        self.thumbs.clear();
+        self.thumbs = Default::default();
         self.usages.clear();
         self.catalog = Catalog::default();
         self.list = Default::default();
         self.selected.clear();
-        self.preview = None;
         self.confirm = false;
     }
     fn apply(&mut self, s: &mut EditorSession, result: io::Result<()>) {
@@ -88,6 +88,7 @@ impl Assets {
             self.refresh();
             self.catalog.start(s, ui.ctx());
         }
+        self.thumbs.poll(ui.ctx());
         self.list = self.catalog.inventory(ui);
         if self.zoom == 0. {
             self.zoom = L.initial;
@@ -153,9 +154,11 @@ impl Assets {
             ui.label(sentez_types::text::get("studio_assets.select_an_asset"));
             return;
         }
-        if let Some(t) = &self.preview {
-            crate::ui::retain_texture(ui.ctx(), t);
-            ui.add(egui::Image::new(t).max_width(ui.available_width()));
+        if browser::kind(&id) == 1 {
+            if let Some(t) = self.thumbs.get(ui.ctx(), s, &id) {
+                crate::ui::retain_texture(ui.ctx(), t);
+                ui.add(egui::Image::new(t).max_width(ui.available_width()));
+            }
         }
         ui.label(&id);
         if let Some(size) = self.size {

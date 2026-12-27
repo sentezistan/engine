@@ -1,6 +1,7 @@
 min = 64.0
 max = 160.0
 initial = 96.0
+thumbnail_queue = 8
 sidebar = 148.0
 details = 210.0
 filters = ["All files", "Images", "Audio", "Meshes"]

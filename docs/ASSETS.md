@@ -7,6 +7,10 @@ Switching documents or saving to a different path invalidates the old result.
 Only paths and file names cross the worker boundary. Luau and the DataModel stay
 on the editor thread.
 
+Image tiles use a separate decoder thread. The editor uploads completed thumbnails
+to egui. `thumbnail_queue` in `data/theme/assets.toml` limits both channels and
+the number of uploads per redraw. Refresh drops the old channels and texture cache.
+
 The v0.10.4 browser separates search, import and DOM usage discovery. This local implementation shares one catalog between the Output dock's Asset Manager tab and the … menu on editable Content and ContentId fields. No network or platform inventory is involved.
 
 - `builtin://materials/` indexes the embedded material maps. `builtin://sky/` includes clouds, clear and two celestial defaults. The two sky background PNGs are previews; the GPU panorama uses the original cloud data. `builtin://samples/` holds an original pyramid OBJ and synthesized chime WAV. Copy creates a distinct project file.

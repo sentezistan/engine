@@ -6,6 +6,7 @@ pub(super) struct Layout {
     pub min: f32,
     pub max: f32,
     pub initial: f32,
+    pub thumbnail_queue: usize,
     sidebar: f32,
     details: f32,
     pub filters: [String; 4],
@@ -14,7 +15,7 @@ pub(super) struct Layout {
 pub(super) static L: std::sync::LazyLock<Layout> = std::sync::LazyLock::new(|| {
     toml::from_str(include_str!("../../../../../data/theme/assets.toml")).unwrap()
 });
-fn kind(id: &str) -> usize {
+pub(super) fn kind(id: &str) -> usize {
     match id
         .rsplit('.')
         .next()
@@ -49,8 +50,7 @@ impl Assets {
         self.selected = id.into();
         self.rename = id.rsplit('/').next().unwrap_or_default().into();
         self.confirm = false;
-        self.preview = self.thumbs.get(id).cloned().flatten();
-        self.size = bytes(s, id).map(|b| b.len());
+        self.size = asset_size(s, id);
         self.usages = uses(s, id);
     }
     fn browse(&mut self, ui: &mut Ui, s: &mut EditorSession) {
@@ -89,23 +89,11 @@ impl Assets {
                 if !ui.is_rect_visible(r) {
                     continue;
                 }
-                let texture = self.thumbs.entry(id.clone()).or_insert_with(|| {
-                    if kind(id) != 1 {
-                        return None;
-                    }
-                    let tex = image::load_from_memory(&bytes(s, id)?)
-                        .ok()?
-                        .thumbnail(L.max as u32, L.max as u32)
-                        .into_rgba8();
-                    Some(ui.ctx().load_texture(
-                        id,
-                        egui::ColorImage::from_rgba_unmultiplied(
-                            [tex.width() as usize, tex.height() as usize],
-                            &tex,
-                        ),
-                        Default::default(),
-                    ))
-                });
+                let texture = if kind(id) == 1 {
+                    self.thumbs.get(ui.ctx(), s, id)
+                } else {
+                    None
+                };
                 let v = ui.style().interact_selectable(&res, self.selected == *id);
                 let p = ui.painter_at(r);
                 p.rect_filled(
@@ -118,7 +106,7 @@ impl Assets {
                     .shrink(crate::config::panel_metrics().thumbnail_inset);
                 if let Some(t) = texture {
                     crate::ui::retain_texture(ui.ctx(), t);
-                    egui::Image::new(&*t).paint_at(ui, img);
+                    egui::Image::new(t).paint_at(ui, img);
                 } else {
                     p.text(
                         img.center(),
