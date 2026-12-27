@@ -150,3 +150,37 @@ pub(super) fn insert_undo_and_script_source() {
     s.prune();
     assert!(s.dm.borrow().find_service("Workspace").is_some());
 }
+
+#[test]
+fn changing_only_the_selection_keeps_redo() {
+    let mut s = EditorSession::new();
+    s.insert("Part");
+    let part = s.primary().unwrap();
+    s.rename(part, "Renamed");
+    s.undo();
+    s.commit_box(Vec::new());
+    assert!(s.history.can_redo(), "selection must not drop redo");
+    // The selection itself stays undoable, and the redo survives that round trip.
+    s.undo();
+    assert_eq!(s.selection, [part]);
+    s.redo();
+    assert!(s.selection.is_empty());
+    s.redo();
+    assert_eq!(s.dm.borrow().name(part), "Renamed");
+}
+
+#[test]
+fn a_new_selection_drops_only_the_undone_selection() {
+    let mut s = EditorSession::new();
+    s.insert("Part");
+    let part = s.primary().unwrap();
+    s.rename(part, "Renamed");
+    s.commit_box(Vec::new());
+    s.undo();
+    s.undo();
+    let root = s.dm.borrow().root();
+    s.commit_box(vec![part, root]);
+    s.redo();
+    assert_eq!(s.dm.borrow().name(part), "Renamed");
+    assert!(!s.history.can_redo(), "the stale selection step is gone");
+}

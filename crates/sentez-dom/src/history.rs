@@ -118,7 +118,9 @@ impl History {
         after: Vec<InstanceId>,
     ) {
         if before != after {
-            self.redo.clear();
+            // Selecting changes no document state, so undone edits stay redoable. Only an undone
+            // selection is stale now.
+            self.redo.retain(|t| t.selection.is_none());
             self.undo.push(Transaction {
                 state: self.state(),
                 label: label.into(),
