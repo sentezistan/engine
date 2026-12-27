@@ -35,7 +35,7 @@ impl LuauRuntime {
         result
     }
 
-    /// Notify input listeners without dispatching gameplay actions for a GUI press.
+    /// Notify input listeners without dispatching gameplay actions for a GUI press or release.
     pub fn button_press(&self, kind: &str, key: &str, phase: &str, point: sentez_types::Vector2) {
         use crate::gameplay::user_input_service::{input_item, notify_input};
         let result = self.entered_result(|| {

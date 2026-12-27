@@ -450,3 +450,22 @@ fn text_box_press_is_processed_by_the_gui() {
     assert!(frame(&ctx, &g, 240., Some(false), true));
     assert_eq!(logs(&g), ["processed"]);
 }
+
+#[test]
+fn button_release_reports_input_ended_as_processed() {
+    let ctx = Context::default();
+    let g = game();
+    script(
+        &g,
+        r#"game:GetService("UserInputService").InputEnded:Connect(function(input, used)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then print("ended " .. tostring(used)) end
+        end)"#,
+    );
+    // Released on the button, then dragged off it before the release.
+    for release_at in [20., 240.] {
+        frame(&ctx, &g, 20., None, true);
+        frame(&ctx, &g, 20., Some(true), true);
+        frame(&ctx, &g, release_at, Some(false), true);
+    }
+    assert_eq!(logs(&g), ["ended true", "click", "activate", "ended true"]);
+}

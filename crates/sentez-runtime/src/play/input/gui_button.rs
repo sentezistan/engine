@@ -93,6 +93,7 @@ pub(super) fn take(
         }
         capture.held
     } else if capture.held {
+        rt.button_press(PRIMARY, UNKNOWN, END, point);
         let clicked = capture.target.filter(|id| Some(*id) == hit);
         if let Some(id) = clicked.filter(|id| !targets.text_boxes.contains(id)) {
             rt.button_click(id, PRIMARY, UNKNOWN, END, point);
