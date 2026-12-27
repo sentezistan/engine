@@ -283,3 +283,74 @@ fn focus_loss_releases_held_keys_once() {
         "{lines:?}"
     );
 }
+
+/// One frame with an egui text field beside the viewport; `typing` gives it keyboard focus.
+fn field_frame(ctx: &Context, g: &Game, typing: bool, focused: bool, keys: &[(egui::Key, bool)]) {
+    let raw = RawInput {
+        focused,
+        events: keys
+            .iter()
+            .map(|&(key, pressed)| Event::Key {
+                key,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: Default::default(),
+            })
+            .collect(),
+        ..Default::default()
+    };
+    let _ = ctx.run(raw, |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let mut text = String::new();
+            let field = ui.text_edit_singleline(&mut text);
+            if typing {
+                field.request_focus();
+            } else {
+                field.surrender_focus();
+            }
+            let (resp, _) = ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+            update(ui, &resp, &g.runtime, egui::Vec2::ZERO);
+        });
+    });
+}
+
+#[test]
+fn typing_holds_keys_back_without_releasing_window_focus() {
+    let g = game();
+    g.runtime
+        .run_source(
+            r#"
+        local uis = game:GetService("UserInputService")
+        uis.WindowFocusReleased:Connect(function() print("window lost") end)
+        uis.WindowFocused:Connect(function() print("window back") end)
+        uis.InputBegan:Connect(function(input) print("began " .. input.KeyCode.Name) end)
+        uis.InputEnded:Connect(function(input) print("ended " .. input.KeyCode.Name) end)
+    "#,
+            "probe",
+            None,
+        )
+        .unwrap();
+    let ctx = Context::default();
+    use egui::Key::{Enter, A, W};
+    field_frame(&ctx, &g, false, true, &[]);
+    field_frame(&ctx, &g, false, true, &[(W, true)]);
+    // The field takes focus: the held key ends once and nothing else reaches the game.
+    field_frame(&ctx, &g, true, true, &[]);
+    field_frame(&ctx, &g, true, true, &[(W, false), (A, true)]);
+    field_frame(&ctx, &g, true, true, &[(A, false), (Enter, true)]);
+    // The key that closed the field stays out until it is released.
+    field_frame(&ctx, &g, false, true, &[]);
+    field_frame(&ctx, &g, false, true, &[(Enter, false)]);
+    let ours: Vec<_> = logs(&g).into_iter().filter(|l| l != "world").collect();
+    assert_eq!(ours, ["began W", "ended W"]);
+    // Losing the window while typing is still reported.
+    field_frame(&ctx, &g, true, false, &[]);
+    field_frame(&ctx, &g, true, false, &[]);
+    field_frame(&ctx, &g, true, true, &[]);
+    let ours: Vec<_> = logs(&g)
+        .into_iter()
+        .filter(|l| l.starts_with("window"))
+        .collect();
+    assert_eq!(ours, ["window lost", "window back"]);
+}

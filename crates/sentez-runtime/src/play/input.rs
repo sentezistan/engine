@@ -98,7 +98,8 @@ pub fn update_with_tool(
         elements,
         consumed: false,
     };
-    let blocked = ui.memory(|m| m.focused().is_some_and(|id| id != resp.id));
+    // A text field has the keyboard. The window itself is still focused and the mouse still plays.
+    let typing = ui.memory(|m| m.focused().is_some_and(|id| id != resp.id));
     let (mut events, delta, wheel, focus, pt) = ui.input(|i| {
         (
             i.events.clone(),
@@ -113,7 +114,7 @@ pub fn update_with_tool(
     };
     // Releasing once per loss keeps `WindowFocusReleased` from firing every frame.
     let lost_id = resp.id.with("focus_lost");
-    if blocked || !focus {
+    if !focus {
         if ui.data(|d| d.get_temp::<bool>(lost_id)).is_none() {
             if ui
                 .data(|d| d.get_temp::<Capture>(resp.id))
@@ -261,8 +262,11 @@ pub fn update_with_tool(
     }
     let gate_id = resp.id.with("key_gate");
     let transitions = ui.data_mut(|d| {
-        d.get_temp_mut_or_default::<KeyGate<String>>(gate_id)
-            .step(&down, &pressed, blocked)
+        d.get_temp_mut_or_default::<KeyGate<String>>(gate_id).step(
+            &down,
+            &pressed,
+            blocked || typing,
+        )
     });
     for (key, state) in transitions {
         send("Keyboard", &key, phase(state), 0.);
