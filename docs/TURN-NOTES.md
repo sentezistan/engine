@@ -139,3 +139,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Mesh 2.00 ve 12 yüz dokusu yalnız yerelde tutulur. Pencerede denenmedi.
 - 180 kullanılmayan sınıf tanımı çıkarıldı. 119 sınıf ve bunların içindeki 19 servis tekil dosyalara ayrıldı.
   Kalıtım, test, şablon ve çalışma zamanı bağımlılıkları korundu. Sınıf kaydı için regresyon testi eklendi.
+- Animator ve AnimationTrack metot kayıtları uygulamaların bulunduğu dosyalara taşındı. Humanoid ortak yükleyiciyi kullanır.
+  İki yükleme yolu ve AnimationTrack.Play kaydı için test eklendi.

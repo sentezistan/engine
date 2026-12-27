@@ -110,3 +110,12 @@ pub(super) fn marker_signal(lua: &Lua, this: &InstanceRef, args: MultiValue) -> 
         })?),
     )
 }
+
+pub(super) fn register(r: &mut Registry) {
+    r.method(n::AnimationTrack, "Play", play);
+    r.method(n::AnimationTrack, "Stop", stop);
+    r.method(n::AnimationTrack, "AdjustSpeed", adjust_speed);
+    r.method(n::AnimationTrack, "AdjustWeight", adjust_weight);
+    r.method(n::AnimationTrack, "GetTimeOfKeyframe", time_of_keyframe);
+    r.method(n::AnimationTrack, "GetMarkerReachedSignal", marker_signal);
+}

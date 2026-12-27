@@ -190,14 +190,23 @@ pub fn step(lua: &Lua, shared: &Rc<Shared>, dt: f64) {
 }
 
 pub fn register(r: &mut Registry) {
-    r.method(n::Animator, "LoadAnimation", load_animation);
-    r.method(n::Animator, "GetPlayingAnimationTracks", playing_tracks);
-    r.method(n::Humanoid, "LoadAnimation", load_animation);
-    r.method(n::Humanoid, "GetPlayingAnimationTracks", playing_tracks);
-    r.method(n::AnimationTrack, "Play", play);
-    r.method(n::AnimationTrack, "Stop", stop);
-    r.method(n::AnimationTrack, "AdjustSpeed", adjust_speed);
-    r.method(n::AnimationTrack, "AdjustWeight", adjust_weight);
-    r.method(n::AnimationTrack, "GetTimeOfKeyframe", time_of_keyframe);
-    r.method(n::AnimationTrack, "GetMarkerReachedSignal", marker_signal);
+    animator::register(r);
+    animation_track::register(r);
+}
+
+#[test]
+fn animation_registry_routes_shared_and_track_methods() {
+    let mut registry = Registry::default();
+    register(&mut registry);
+    for class in [n::Animator, n::Humanoid] {
+        assert!(registry
+            .lookup(&[class.to_owned()], "LoadAnimation")
+            .is_some());
+        assert!(registry
+            .lookup(&[class.to_owned()], "GetPlayingAnimationTracks")
+            .is_some());
+    }
+    assert!(registry
+        .lookup(&[n::AnimationTrack.to_owned()], "Play")
+        .is_some());
 }

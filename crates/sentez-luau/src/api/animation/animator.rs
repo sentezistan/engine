@@ -128,3 +128,10 @@ pub(super) fn playing_tracks(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R 
     }
     ret(lua, list)
 }
+
+pub(super) fn register(r: &mut Registry) {
+    for class in [n::Animator, n::Humanoid] {
+        r.method(class, "LoadAnimation", load_animation);
+        r.method(class, "GetPlayingAnimationTracks", playing_tracks);
+    }
+}
