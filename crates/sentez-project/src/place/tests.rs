@@ -192,3 +192,25 @@ fn remaps_forward_and_duplicate_named_targets() {
         assert_eq!(dm.property(owner, name), Some(Variant::Ref(Some(target))));
     }
 }
+
+/// The temporary file a save goes through is private; the saved place must not end up that way.
+#[cfg(unix)]
+#[test]
+fn saving_keeps_the_file_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    let dm = DataModel::new(sentez_reflection::embedded());
+
+    // A new place gets the same mode as any other new file under this umask.
+    let plain = dir.path().join("plain");
+    std::fs::write(&plain, b"").unwrap();
+    let path = dir.path().join("game.snplace");
+    save(&dm, &path).unwrap();
+    assert_eq!(mode(&path), mode(&plain));
+
+    // Saving over a file keeps what its owner chose.
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+    save(&dm, &path).unwrap();
+    assert_eq!(mode(&path), 0o640);
+}

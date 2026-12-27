@@ -33,10 +33,34 @@ pub(super) fn atomic_write(
     replace: impl FnOnce(NamedTempFile, &Path) -> io::Result<()>,
 ) -> io::Result<()> {
     let dir = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    let mut tmp = NamedTempFile::new_in(dir)?;
+    let mut tmp = temp_file(dir, path)?;
     write(tmp.as_file_mut())?;
     tmp.as_file().sync_all()?;
     replace(tmp, path)
+}
+
+/// The file that will replace `path`. A temporary file is private by default, which the rename
+/// would hand on to the saved place: create it like any new file (the umask applies) and give it
+/// the permissions of the file being replaced.
+#[cfg(unix)]
+fn temp_file(dir: &Path, path: &Path) -> io::Result<NamedTempFile> {
+    let tmp = tempfile::Builder::new().make_in(dir, |p| {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(p)
+    })?;
+    match std::fs::metadata(path) {
+        Ok(existing) => tmp.as_file().set_permissions(existing.permissions())?,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    Ok(tmp)
+}
+
+#[cfg(not(unix))]
+fn temp_file(dir: &Path, _: &Path) -> io::Result<NamedTempFile> {
+    NamedTempFile::new_in(dir)
 }
 
 pub(super) fn persist(tmp: NamedTempFile, path: &Path) -> io::Result<()> {
