@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 
 #[derive(serde::Deserialize)]
 struct Style {
+    local_content: String,
     roots: Vec<String>,
     versions: String,
     executable: String,

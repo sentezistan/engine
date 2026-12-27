@@ -135,3 +135,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Metot adayları statik aramadan geliyor. Pencere ve sınıf davranışı doğrulanmamış satırlar açık tutuldu.
 - Dosyalar için satır sınırı kaldırıldı. Explorer sürükleme kodu ortak bileşeni doğrudan kullanıyor. Sekme ve çalıştırma seçimi chrome içinde.
   RunService kayıtları tek girişte toplandı. Render adımı yalnız bağlama, kaldırma ve çağırmadan sorumlu. Davranış değişikliği amaçlanmadı.
+- Yön küpü önce proje içindeki .local/StudioContent dizinine, sonra kurulu Studio sürümlerine bakar.
+  Mesh 2.00 ve 12 yüz dokusu yalnız yerelde tutulur. Pencerede denenmedi.

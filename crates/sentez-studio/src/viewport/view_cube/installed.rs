@@ -21,7 +21,10 @@ fn studio_roots() -> Vec<PathBuf> {
         }
     }
     versions.sort_by_key(|item| std::cmp::Reverse(item.0));
-    versions.into_iter().map(|(_, p)| p).collect()
+    let local = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&STYLE.local_content);
+    std::iter::once(local)
+        .chain(versions.into_iter().map(|(_, p)| p))
+        .collect()
 }
 
 struct Triangle {

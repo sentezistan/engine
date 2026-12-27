@@ -53,6 +53,7 @@ faces = ["Right", "Left", "Top", "Bottom", "Back", "Front"]
 drift = 0.001
 
 # Runtime-only lookup. The installation and its contents are not packaged.
+local_content = "../../.local"
 roots = ["LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"]
 versions = "Roblox/Versions"
 executable = "RobloxStudioBeta.exe"
