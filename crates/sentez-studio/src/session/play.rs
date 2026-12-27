@@ -1,6 +1,23 @@
 use super::*;
 
 impl EditorSession {
+    pub(crate) fn toggle_pause(&mut self) {
+        if let Some(play) = &mut self.play {
+            play.paused = !play.paused;
+
+            if play.paused && play.runtime.mode() == sentez_luau::RunMode::Play {
+                let _ = play.runtime.input(
+                    sentez_types::text::get("studio_dispatch.blur"),
+                    "",
+                    "End",
+                    0.,
+                    0.,
+                    0.,
+                );
+            }
+        }
+    }
+
     /// Default starter scripts the place lacks (older places saved before they were templated).
     pub fn missing_defaults(&self) -> Vec<&'static str> {
         let dm = self.dm.borrow();

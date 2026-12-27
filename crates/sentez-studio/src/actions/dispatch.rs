@@ -130,22 +130,7 @@ impl StudioApp {
             "view.stats" => self.viewport.perf.show = !self.viewport.perf.show,
             "test.play" => s.play(),
             "test.run" => s.start(sentez_luau::RunMode::Server),
-            "test.pause" => {
-                if let Some(play) = &mut s.play {
-                    play.paused = !play.paused;
-                    let paused = play.paused;
-                    if paused && play.runtime.mode() == sentez_luau::RunMode::Play {
-                        let _ = play.runtime.input(
-                            sentez_types::text::get("studio_dispatch.blur"),
-                            "",
-                            "End",
-                            0.,
-                            0.,
-                            0.,
-                        );
-                    }
-                }
-            }
+            "test.pause" => s.toggle_pause(),
             "test.stop" => s.stop(),
             "file.settings" => self.open_settings(),
             "help.about" => self.dialog = Some(Dialog::about()),

@@ -155,3 +155,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Küp giriş alanı ayrıldı, dönüş odağı Camera.Focus ile aynı uzaklığa alındı. Gerçek pencere denenmedi.
 - GUI seçim tutamaçları köşeli, etkin tutamaç sarı. Grid içindeki nesneler sürüklemeye kapalı.
   Listede yerleştirme çizgisi ve bırakınca tek geri alma ile LayoutOrder düzenlemesi eklendi. Canlı sıralama henüz yok.
+- Editör döngüsünde bekleyen komutlar, oturum adımı ve Escape ayrı fonksiyonlarda. Duraklatma Play oturumunda.
+  Animasyon özellikleri ve kemik pozları ayrıldı. Yön küpü yedek çizimi ayrı modüle alındı, CODE-MAP güncellendi.

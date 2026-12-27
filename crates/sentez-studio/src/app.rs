@@ -156,23 +156,7 @@ impl StudioApp {
         }
     }
 
-    fn editor_frame(&mut self, ctx: &egui::Context) {
-        self.close_guard(ctx);
-        if self.picker.home {
-            chrome::title_bar(
-                ctx,
-                None,
-                &crate::config::editor_defaults().window_title,
-                self.custom_frame,
-            );
-        }
-        if self.session.recovery_prompt(ctx) {
-            return;
-        }
-        if self.picker.home {
-            self.picker.show(ctx, &mut self.session);
-            return;
-        }
+    fn dispatch_pending(&mut self, ctx: &egui::Context) {
         if let Some(cmd) = self.pending_action.take() {
             match cmd.as_str() {
                 "view.full" => ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(
@@ -185,12 +169,8 @@ impl StudioApp {
                 _ => (),
             }
         }
-        crate::actions::model::appearance(ctx, &mut self.session, &mut self.appearance);
-        let frame_started = std::time::Instant::now();
-        let since_last = self
-            .last_frame
-            .replace(frame_started)
-            .map(|t| frame_started.duration_since(t).as_secs_f32());
+    }
+    fn advance_session(&mut self, ctx: &egui::Context) {
         let dt = ctx.input(|i| i.stable_dt) as f64;
         if !self.frozen {
             let stepped = std::time::Instant::now();
@@ -204,6 +184,8 @@ impl StudioApp {
         }
         self.session.prune();
         dock::sync_scripts(&mut self.dock, &self.session.open_scripts);
+    }
+    fn handle_modal_escape(&mut self, ctx: &egui::Context) -> bool {
         let modal = self.dialog.is_some()
             || self.settings.is_some()
             || self.picker.open
@@ -222,6 +204,34 @@ impl StudioApp {
                 self.dialog = None;
             }
         }
+        modal
+    }
+    fn editor_frame(&mut self, ctx: &egui::Context) {
+        self.close_guard(ctx);
+        if self.picker.home {
+            chrome::title_bar(
+                ctx,
+                None,
+                &crate::config::editor_defaults().window_title,
+                self.custom_frame,
+            );
+        }
+        if self.session.recovery_prompt(ctx) {
+            return;
+        }
+        if self.picker.home {
+            self.picker.show(ctx, &mut self.session);
+            return;
+        }
+        self.dispatch_pending(ctx);
+        crate::actions::model::appearance(ctx, &mut self.session, &mut self.appearance);
+        let frame_started = std::time::Instant::now();
+        let since_last = self
+            .last_frame
+            .replace(frame_started)
+            .map(|t| frame_started.duration_since(t).as_secs_f32());
+        self.advance_session(ctx);
+        let modal = self.handle_modal_escape(ctx);
         dock::documents::navigate(ctx, &mut self.dock, &mut self.session, !modal);
         // Idle costs nothing: Play, the Stats overlay and live pointers ask for repaints; a still
         // frame renders once and then waits for input.
