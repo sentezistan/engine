@@ -315,7 +315,6 @@ fn a_declined_incremental_sync_keeps_the_moves_it_already_read() {
 #[test]
 fn bulk_spawn_and_detach_keep_unwelded_mass_and_queries_current() {
     let (mut dm, _, mut world) = primed();
-    let walks = world.full_walks();
     let ws = dm.find_service("Workspace").unwrap();
     let group = dm.create("Folder").unwrap();
     dm.set_parent(group, Some(ws)).unwrap();
@@ -328,6 +327,8 @@ fn bulk_spawn_and_detach_keep_unwelded_mass_and_queries_current() {
     }
     world.sync(&mut dm);
     agrees_with_fresh(&mut world, &mut dm);
+    // The spawn may outrun the change journal and rescan; the detach must not.
+    let walks = world.full_walks();
     dm.set_parent(group, None).unwrap();
     world.sync(&mut dm);
     agrees_with_fresh(&mut world, &mut dm);
