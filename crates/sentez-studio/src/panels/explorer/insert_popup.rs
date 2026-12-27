@@ -216,6 +216,16 @@ mod tests {
             .all(|n| popup.groups.iter().any(|(_, v)| v.contains(n))));
     }
     #[test]
+    fn part_is_searchable_outside_recommended_parents() {
+        let db = sentez_reflection::embedded();
+        let popup = InsertPopup::new(&db, InstanceId(1), "ServerScriptService", Pos2::ZERO);
+        assert!(!popup.recommended.iter().any(|n| n == "Part"));
+        assert!(filter(&popup.groups, "part")
+            .iter()
+            .any(|(_, items)| items.iter().any(|n| n == "Part")));
+    }
+
+    #[test]
     fn empty_query_keeps_every_category() {
         assert_eq!(filter(&groups(), "").len(), 2);
     }

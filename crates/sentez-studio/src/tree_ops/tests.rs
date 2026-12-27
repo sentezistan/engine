@@ -194,7 +194,9 @@ fn safe_cut_single_undo() {
 fn insert_into_obeys_parenting_rules_and_undoes() {
     let mut s = EditorSession::new();
     let lighting = s.dm.borrow_mut().get_service("Lighting").unwrap();
-    assert!(s.insert_into("Part", lighting).is_none());
+    assert!(s.insert_into("Part", lighting).is_some());
+    let root = s.dm.borrow().root();
+    assert!(s.insert_into("Part", root).is_none());
     let ws = workspace(&s);
     let before = count(&s);
     let part = s.insert_into("Part", ws).unwrap();
@@ -296,31 +298,44 @@ mod batch_tree {
         s.copy_selection();
         s.selection = vec![target];
         s.paste(true);
-        assert_eq!(s.dm.borrow().children(target).len(), 1);
-        assert!(s
-            .log
-            .lines()
-            .iter()
-            .any(|l| l.text.contains("ScreenGui") && l.text.contains("Model")));
+        assert_eq!(s.dm.borrow().children(target).len(), 2);
+        s.undo();
+        assert!(s.dm.borrow().children(target).is_empty());
     }
     #[test]
     fn batch_group_move_report() {
         let (mut s, a, b, target) = setup();
-        let original = s.dm.borrow().parent(b);
         s.group_selection("Model");
-        assert_eq!(s.dm.borrow().parent(b), original);
+        let group = s.dm.borrow().parent(a);
+        assert!(group.is_some());
+        assert_eq!(s.dm.borrow().parent(b), group);
         s.reparent(&[a, b], target);
         assert_eq!(s.dm.borrow().parent(a), Some(target));
-        assert_eq!(s.dm.borrow().parent(b), original);
-        assert!(
-            s.log
-                .lines()
-                .iter()
-                .filter(|l| l.text.contains("ScreenGui"))
-                .count()
-                >= 2
-        );
+        assert_eq!(s.dm.borrow().parent(b), Some(target));
+        s.undo();
+        assert_eq!(s.dm.borrow().parent(b), group);
     }
+}
+
+#[test]
+fn script_service_accepts_parts_through_all_tree_operations() {
+    let mut s = EditorSession::new();
+    let service =
+        s.dm.borrow_mut()
+            .get_service("ServerScriptService")
+            .unwrap();
+    let part = s.insert_into("Part", service).unwrap();
+    s.selection = vec![part];
+    s.copy_selection();
+    let ws = workspace(&s);
+    s.reparent(&[part], ws);
+    assert!(s.can_drop(&[part], service));
+    s.reparent(&[part], service);
+    assert_eq!(s.dm.borrow().parent(part), Some(service));
+    let before = s.dm.borrow().children(service).len();
+    s.selection = vec![service];
+    s.paste(true);
+    assert_eq!(s.dm.borrow().children(service).len(), before + 1);
 }
 #[test]
 fn prefs_insertion() {

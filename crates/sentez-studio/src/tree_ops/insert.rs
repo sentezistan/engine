@@ -48,7 +48,7 @@ impl EditorSession {
                     }
                 };
                 let parent_class = dm.class(parent).unwrap_or("").to_owned();
-                if !parenting::allowed(&db, class, &parent_class) {
+                if parent == dm.root() || !parenting::allowed(&db, class, &parent_class) {
                     return Err(sentez_types::text::fill(
                         "studio_insert.unable_to_insert_into",
                         &[&class, &parent_class],

@@ -6,21 +6,7 @@ use sentez_reflection::ClassDb;
 use std::collections::BTreeMap;
 
 pub fn allowed(db: &ClassDb, class: &str, parent: &str) -> bool {
-    if db.is_service(class) || db.class(class).is_none() || db.class(parent).is_none() {
-        return false;
-    }
-    let rules = config::insert_rules();
-    let restricted_ok = rules
-        .restrict
-        .iter()
-        .filter(|r| db.is_a(class, &r.class_is_a))
-        .all(|r| r.parent_is_a.iter().any(|p| db.is_a(parent, p)));
-    let only_ok = rules
-        .only
-        .iter()
-        .filter(|o| db.is_a(parent, &o.parent_is_a))
-        .all(|o| o.class_is_a.iter().any(|c| db.is_a(class, c)));
-    restricted_ok && only_ok
+    !db.is_service(class) && db.class(class).is_some() && db.class(parent).is_some()
 }
 
 pub fn category(db: &ClassDb, class: &str) -> String {
@@ -77,17 +63,17 @@ mod tests {
     }
 
     #[test]
-    fn workspace_takes_parts_and_scripts_but_not_gui() {
+    fn workspace_takes_parts_and_scripts_and_gui() {
         let n = names("Workspace");
         assert!(n.contains(&"Part".to_owned()) && n.contains(&"Script".to_owned()));
-        assert!(!n.contains(&"Frame".to_owned()) && !n.contains(&"ScreenGui".to_owned()));
+        assert!(n.contains(&"Frame".to_owned()) && n.contains(&"ScreenGui".to_owned()));
     }
 
     #[test]
-    fn lighting_takes_effects_only() {
+    fn lighting_takes_effects_and_parts() {
         let n = names("Lighting");
         assert!(n.contains(&"Sky".to_owned()) && n.contains(&"BloomEffect".to_owned()));
-        assert!(!n.contains(&"Part".to_owned()));
+        assert!(n.contains(&"Part".to_owned()));
     }
 
     #[test]
@@ -108,10 +94,10 @@ mod tests {
     }
 
     #[test]
-    fn screen_gui_only_goes_under_starter_gui() {
+    fn gui_placement_is_independent_of_recommendations() {
         let db = sentez_reflection::embedded();
         assert!(allowed(&db, "ScreenGui", "StarterGui"));
-        assert!(!allowed(&db, "ScreenGui", "Workspace"));
+        assert!(allowed(&db, "ScreenGui", "Workspace"));
         assert!(allowed(&db, "Frame", "ScreenGui"));
     }
 }

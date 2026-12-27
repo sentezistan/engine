@@ -18,18 +18,6 @@ pub struct CategoryRule {
 }
 
 #[derive(Deserialize)]
-pub struct Restrict {
-    pub class_is_a: String,
-    pub parent_is_a: Vec<String>,
-}
-
-#[derive(Deserialize)]
-pub struct Only {
-    pub parent_is_a: String,
-    pub class_is_a: Vec<String>,
-}
-
-#[derive(Deserialize)]
 pub struct Insertables {
     pub defaults: Vec<InsertDefaults>,
     pub accepted: String,
@@ -43,10 +31,6 @@ pub struct Insertables {
     pub exclude_tags: Vec<String>,
     #[serde(default)]
     pub category_rule: Vec<CategoryRule>,
-    #[serde(default)]
-    pub restrict: Vec<Restrict>,
-    #[serde(default)]
-    pub only: Vec<Only>,
 }
 
 embedded_toml!(
