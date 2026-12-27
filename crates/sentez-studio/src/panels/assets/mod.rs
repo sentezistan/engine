@@ -1,4 +1,6 @@
 mod browser;
+mod catalog;
+use catalog::Catalog;
 use browser::L;
 pub(super) struct AssetPath(pub String);
 mod files;
@@ -20,8 +22,8 @@ pub struct Assets {
     selected: String,
     rename: String,
     status: String,
-    epoch: u64,
-    list: Vec<String>,
+    catalog: Catalog,
+    list: std::sync::Arc<Vec<String>>,
     preview: Option<egui::TextureHandle>,
     confirm: bool,
 }
@@ -60,14 +62,14 @@ impl Assets {
             } else {
                 s.info(sentez_types::text::get("studio_assets.asset_imported"));
             }
-            self.apply(s, result);
+            self.apply(result);
         }
     }
-    fn refresh(&mut self, s: &EditorSession) {
+    fn refresh(&mut self) {
         self.thumbs.clear();
         self.usages.clear();
-        self.list = entries(s);
-        self.epoch = s.documents.epoch;
+        self.catalog = Catalog::default();
+        self.list = Default::default();
         self.selected.clear();
         self.preview = None;
         self.confirm = false;
@@ -76,15 +78,17 @@ impl Assets {
         match result {
             Ok(()) => {
                 self.status = sentez_types::text::get("studio_assets.asset_updated").into();
-                self.refresh(s);
+                self.refresh();
             }
             Err(e) => self.status = e.to_string(),
         }
     }
     pub fn show(&mut self, ui: &mut egui::Ui, s: &mut EditorSession) {
-        if self.epoch != s.documents.epoch || self.list.is_empty() {
-            self.refresh(s);
+        if !self.catalog.matches(s) {
+            self.refresh();
+            self.catalog.start(s, ui.ctx());
         }
+        self.list = self.catalog.inventory(ui);
         if self.zoom == 0. {
             self.zoom = L.initial;
         }
@@ -120,12 +124,12 @@ impl Assets {
                 .button(sentez_types::text::get("studio_assets.refresh"))
                 .clicked()
             {
-                self.refresh(s);
+                self.refresh();
             }
             if ui
                 .add_enabled(
                     root(s).is_some() && !s.is_playing(),
-                    egui::Button::new("Import…"),
+                    egui::Button::new(sentez_types::text::get("studio_assets.import")),
                 )
                 .clicked()
             {
@@ -192,7 +196,7 @@ impl Assets {
                 .button(sentez_types::text::get("studio_assets.copy_to_project"))
                 .clicked()
             {
-                self.apply(s, import(&dir, name, b));
+                self.apply(import(&dir, name, b));
             }
             return;
         }
@@ -226,7 +230,7 @@ impl Assets {
                     },
                 );
             }
-            self.apply(s, result);
+            self.apply(result);
             return;
         }
         if ui
@@ -242,7 +246,7 @@ impl Assets {
                     sentez_types::text::get("studio_assets.remove_references_before_deleting")
                         .into();
             } else if self.confirm {
-                self.apply(s, fs::remove_file(p));
+                self.apply(fs::remove_file(p));
             } else {
                 self.confirm = true;
             }
@@ -252,18 +256,28 @@ impl Assets {
 pub fn picker(ui: &mut egui::Ui, rect: egui::Rect, s: &EditorSession) -> Option<String> {
     let mut selected = None;
     ui.allocate_new_ui(egui::UiBuilder::new().max_rect(rect), |ui| {
-        ui.menu_button("…", |ui| {
+        let key = ui.next_auto_id();
+        let menu = ui.menu_button("…", |ui| {
+            let mut catalog = ui.data(|d| d.get_temp::<Catalog>(key)).unwrap_or_default();
+            if !catalog.matches(s) {
+                catalog.start(s, ui.ctx());
+                ui.data_mut(|d| d.insert_temp(key, catalog.clone()));
+            }
+            let ids = catalog.inventory(ui);
             egui::ScrollArea::vertical()
                 .max_height(crate::config::panel_metrics().asset_list_height)
                 .show(ui, |ui| {
-                    for id in entries(s) {
-                        if ui.button(&id).clicked() {
-                            selected = Some(id);
+                    for id in ids.iter() {
+                        if ui.button(id).clicked() {
+                            selected = Some(id.clone());
                             ui.close_menu();
                         }
                     }
                 });
         });
+        if menu.inner.is_none() {
+            ui.data_mut(|d| d.remove::<Catalog>(key));
+        }
     });
     selected
 }

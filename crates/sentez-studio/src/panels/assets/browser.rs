@@ -55,17 +55,16 @@ impl Assets {
     }
     fn browse(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         let query = self.query.to_lowercase();
-        let ids: Vec<_> = self
-            .list
+        let list = self.list.clone();
+        let mut ids = list
             .iter()
             .filter(|id| {
                 id.starts_with(&self.scope)
                     && (self.filter == 0 || kind(id) == self.filter)
-                    && id.to_lowercase().contains(&query)
+                    && (query.is_empty() || id.to_lowercase().contains(&query))
             })
-            .cloned()
-            .collect();
-        if ids.is_empty() {
+            .peekable();
+        if ids.peek().is_none() {
             ui.weak(sentez_types::text::get("studio_browser.no_matching_assets"));
             return;
         }
@@ -91,15 +90,15 @@ impl Assets {
                     continue;
                 }
                 let texture = self.thumbs.entry(id.clone()).or_insert_with(|| {
-                    if kind(&id) != 1 {
+                    if kind(id) != 1 {
                         return None;
                     }
-                    let tex = image::load_from_memory(&bytes(s, &id)?)
+                    let tex = image::load_from_memory(&bytes(s, id)?)
                         .ok()?
                         .thumbnail(L.max as u32, L.max as u32)
                         .into_rgba8();
                     Some(ui.ctx().load_texture(
-                        &id,
+                        id,
                         egui::ColorImage::from_rgba_unmultiplied(
                             [tex.width() as usize, tex.height() as usize],
                             &tex,
@@ -107,7 +106,7 @@ impl Assets {
                         Default::default(),
                     ))
                 });
-                let v = ui.style().interact_selectable(&res, self.selected == id);
+                let v = ui.style().interact_selectable(&res, self.selected == *id);
                 let p = ui.painter_at(r);
                 p.rect_filled(
                     r,
@@ -124,7 +123,7 @@ impl Assets {
                     p.text(
                         img.center(),
                         egui::Align2::CENTER_CENTER,
-                        &L.filters[kind(&id)],
+                        &L.filters[kind(id)],
                         egui::FontId::default(),
                         v.text_color(),
                     );
@@ -150,9 +149,11 @@ impl Assets {
                     v.text_color(),
                 );
                 if res.clicked() || res.secondary_clicked() {
-                    self.select(s, &id);
+                    self.select(s, id);
                 }
-                res.dnd_set_drag_payload(AssetPath(id.clone()));
+                if res.drag_started() {
+                    res.dnd_set_drag_payload(AssetPath(id.clone()));
+                }
                 let chosen = popup_menu(&res, || {
                     let editable = !s.is_playing()
                         && id.starts_with(sentez_types::text::get("studio_browser.project"));
@@ -165,7 +166,7 @@ impl Assets {
                         .collect()
                 });
                 if let Some(i) = chosen.and_then(|k| k.parse::<usize>().ok()) {
-                    self.select(s, &id);
+                    self.select(s, id);
                     match i {
                         0 => self.focus_rename = true,
                         1 => self.confirm = true,
@@ -182,10 +183,9 @@ impl Assets {
         s.selection = self.usages.iter().map(|v| v.0).collect();
         s.selection.sort_by_key(|id| id.0);
         s.selection.dedup();
-        self.status = format!(
-            "{} properties on {} objects",
-            self.usages.len(),
-            s.selection.len()
+        self.status = sentez_types::text::fill(
+            "studio_browser.usage_count",
+            &[&self.usages.len(), &s.selection.len()],
         );
     }
     pub(super) fn panes(&mut self, ui: &mut Ui, s: &mut EditorSession) {

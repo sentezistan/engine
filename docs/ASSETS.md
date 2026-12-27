@@ -1,5 +1,12 @@
 # Asset Manager
 
+The browser and Content picker use the same background inventory code. Built-ins
+are available while project directories are scanned. The picker holds one snapshot
+per open menu. Reopen it or use Refresh in the browser for external changes.
+Switching documents or saving to a different path invalidates the old result.
+Only paths and file names cross the worker boundary. Luau and the DataModel stay
+on the editor thread.
+
 The v0.10.4 browser separates search, import and DOM usage discovery. This local implementation shares one catalog between the Output dock's Asset Manager tab and the … menu on editable Content and ContentId fields. No network or platform inventory is involved.
 
 - `builtin://materials/` indexes the embedded material maps. `builtin://sky/` includes clouds, clear and two celestial defaults. The two sky background PNGs are previews; the GPU panorama uses the original cloud data. `builtin://samples/` holds an original pyramid OBJ and synthesized chime WAV. Copy creates a distinct project file.

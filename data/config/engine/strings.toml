@@ -95,6 +95,8 @@
 "studio_assets.search_assets" = "Search assets"
 "studio_assets.select_an_asset" = "Select an asset"
 "studio_bench.none_gpu_columns_skipped" = "none (GPU columns skipped)"
+"studio_assets.import" = "Import…"
+"studio_browser.usage_count" = "{} properties on {} objects"
 "studio_browser.all_assets" = "All assets"
 "studio_browser.builtin" = "builtin://"
 "studio_browser.no_matching_assets" = "No matching assets"

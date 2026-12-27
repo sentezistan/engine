@@ -8,6 +8,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 
 | İş | Sahibi |
 |---|---|
+| Varlık listesi ve Content seçici | `studio/panels/assets/catalog.rs` arka plan taramasını, `files.rs` disk erişimini, `browser.rs` görünümü yönetir. |
 | Komut çalıştırma ve Undo birleştirme | `studio/session/editing.rs`, giriş alanı `studio/command_bar.rs` |
 | Çoğaltma ve silme | `studio/tree_ops/clipboard.rs` ve `studio/tree_ops/structure.rs` |
 | Insert Object adayları ve öneri sırası | `studio/parenting.rs`, `studio/panels/explorer/insert_popup.rs`, `studio/config/insertables.rs` |

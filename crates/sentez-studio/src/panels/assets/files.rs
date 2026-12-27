@@ -10,28 +10,26 @@ pub fn root(s: &EditorSession) -> Option<PathBuf> {
     let dir = root.join("assets");
     (root.join("project.sentez").is_file() && dir.is_dir() && !dir.is_symlink()).then_some(dir)
 }
-pub fn entries(s: &EditorSession) -> Vec<String> {
-    let mut ids: Vec<_> = sentez_render::BUILTINS
-        .iter()
-        .map(|a| a.0.to_owned())
-        .collect();
-    if let Some(p) = root(s) {
-        scan(&p, &p, &mut ids);
-    }
-    ids.sort();
-    ids
-}
-fn scan(root: &Path, dir: &Path, ids: &mut Vec<String>) {
-    if let Ok(list) = fs::read_dir(dir) {
-        for e in list.flatten() {
-            let p = e.path();
-            if p.is_symlink() {
+pub(super) fn scan(root: &Path, ids: &mut Vec<String>, cancelled: impl Fn() -> bool) -> io::Result<()> {
+    let mut pending = vec![root.to_owned()];
+    while let Some(dir) = pending.pop() {
+        if cancelled() {
+            return Ok(());
+        }
+        for entry in fs::read_dir(dir)? {
+            if cancelled() {
+                return Ok(());
+            }
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let path = entry.path();
+            if !entry.file_name().to_str().is_some_and(valid_name) {
                 continue;
             }
-            if p.is_dir() {
-                scan(root, &p, ids);
-            } else if p.is_file() {
-                if let Ok(rel) = p.strip_prefix(root) {
+            if kind.is_dir() {
+                pending.push(path);
+            } else if kind.is_file() {
+                if let Ok(rel) = path.strip_prefix(root) {
                     ids.push(sentez_types::text::fill(
                         "studio_files.project_2",
                         &[&rel.to_string_lossy().replace('\\', "/")],
@@ -40,7 +38,9 @@ fn scan(root: &Path, dir: &Path, ids: &mut Vec<String>) {
             }
         }
     }
+    Ok(())
 }
+
 pub fn path(root: &Path, id: &str) -> Option<PathBuf> {
     let rel = id.strip_prefix(sentez_types::text::get("studio_files.project"))?;
     let mut p = root.to_owned();
@@ -209,7 +209,14 @@ fn asset_round_trip() {
     let parent = s.dm.borrow().parent(*sky);
     s.dm.borrow_mut().set_parent(copy, parent).unwrap();
     assert!(uses(&s, key).contains(&(copy, property.clone())));
-    assert!(entries(&s).contains(&key.to_string()));
+    let mut ids = Vec::new();
+    scan(&dir, &mut ids, || true).unwrap();
+    assert!(ids.is_empty());
+    fs::create_dir(dir.join("nested")).unwrap();
+    import(&dir.join("nested"), "other.png", bytes).unwrap();
+    scan(&dir, &mut ids, || false).unwrap();
+    assert!(ids.contains(&key.to_string()));
+    assert!(ids.contains(&"project://nested/other.png".to_string()));
     fs::remove_file(path(&dir, key).unwrap()).unwrap();
     assert!(path(&dir, key).is_none());
     fs::remove_dir_all(root).unwrap();
