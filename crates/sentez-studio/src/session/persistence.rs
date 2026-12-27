@@ -158,7 +158,7 @@ impl EditorSession {
         match sentez_project::place::save(&self.dm.borrow(), &path) {
             Ok(()) => {
                 self.info(format!("Saved {}", path.display()));
-                self.autosave.saved(self.path.as_ref() == Some(&path));
+                self.autosave.saved(&path);
                 if let Some(recovery) = &mut self.recovery {
                     recovery.visible = false;
                 }

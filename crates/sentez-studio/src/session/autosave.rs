@@ -7,6 +7,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 pub(super) struct Autosave {
     pending: Option<(PathBuf, SystemTime)>,
     output: Option<PathBuf>,
+    /// The place a recovered copy came from; its backups go beside it until the first save.
+    origin: Option<PathBuf>,
     deadline: Option<Instant>,
     written: Option<u64>,
     load_error: Option<String>,
@@ -22,12 +24,16 @@ fn prefix(source: &Path) -> Option<String> {
 }
 
 impl Autosave {
-    pub(super) fn saved(&mut self, same_file: bool) {
-        let output = self.output.take().filter(|_| same_file);
-        *self = Self {
-            output,
-            ..Default::default()
-        };
+    /// The work is now in `target`, so this session's backup is stale. Files this session did
+    /// not write stay.
+    pub(super) fn saved(&mut self, target: &Path) {
+        if let Some(stale) = self.output.take() {
+            if target.canonicalize().map_or(true, |target| target != stale) {
+                // A leftover is harmless: it is older than the save, so it is never offered.
+                let _ = fs::remove_file(stale);
+            }
+        }
+        *self = Self::default();
     }
 
     pub(super) fn discover(&mut self, source: &Path) {
@@ -80,7 +86,7 @@ impl Autosave {
 impl EditorSession {
     /// Schedule a separate recovery file without changing the user's save point.
     pub(crate) fn autosave_due(&mut self, now: Instant) -> Option<Duration> {
-        let source = self.path.as_deref()?;
+        let source = self.path.clone().or_else(|| self.autosave.origin.clone())?;
         if self.is_playing() || self.autosave.pending.is_some() {
             return None;
         }
@@ -98,7 +104,7 @@ impl EditorSession {
             return Some(deadline - now);
         }
         self.autosave.deadline = Some(now + interval);
-        if let Err(error) = self.autosave.write(source, &dm) {
+        if let Err(error) = self.autosave.write(&source, &dm) {
             self.error(format!("{}: {error}", config::ui_text().autosave.failed));
             return Some(interval);
         }
@@ -124,6 +130,7 @@ impl EditorSession {
                 copy.report_load(path, warnings);
                 copy.autosave.pending = None;
                 copy.autosave.recovered = true;
+                copy.autosave.origin = self.path.clone();
                 *self = copy;
             }
             Err(error) => self.autosave.load_error = Some(error.to_string()),
@@ -236,5 +243,70 @@ mod tests {
         assert!(s.autosave.load_error.is_some());
         s.choose_recovery(false);
         assert!(s.autosave.pending.is_none());
+    }
+
+    /// A saved place with one unsaved edit, autosaved once.
+    fn autosaved(source: &Path) -> (EditorSession, PathBuf) {
+        let mut s = EditorSession::new();
+        s.save_to(source.to_owned()).unwrap();
+        fs::File::options()
+            .write(true)
+            .open(source)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(1_700_000_000))
+            .unwrap();
+        s.insert("Part");
+        let now = Instant::now();
+        let due = now + s.autosave_due(now).unwrap();
+        assert!(s.autosave_due(due).is_none());
+        let backup = s.autosave.output.clone().unwrap();
+        (s, backup)
+    }
+
+    #[test]
+    fn a_successful_save_removes_only_this_sessions_stale_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("game.snplace");
+        let (mut s, backup) = autosaved(&source);
+        let other = backup.with_file_name(format!(
+            "{}1",
+            prefix(&source.canonicalize().unwrap()).unwrap()
+        ));
+        fs::write(&other, "another session").unwrap();
+        assert!(s.save_to(dir.path().to_owned()).is_err());
+        assert!(backup.is_file(), "a failed save keeps the backup");
+        s.save_to(source).unwrap();
+        assert!(!backup.exists());
+        assert!(other.is_file());
+    }
+
+    #[test]
+    fn a_recovered_copy_is_autosaved_before_its_first_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("game.snplace");
+        let (_, restored) = autosaved(&source);
+        let original = fs::read(&source).unwrap();
+        let content = fs::read(&restored).unwrap();
+
+        let mut s = EditorSession::new();
+        s.open(source.clone());
+        s.choose_recovery(true);
+        assert!(s.path.is_none());
+        s.insert("Part");
+        let now = Instant::now();
+        let due = now + s.autosave_due(now).expect("recovered copy is scheduled");
+        assert!(s.autosave_due(due).is_none());
+        let backup = s
+            .autosave
+            .output
+            .clone()
+            .expect("recovered copy is written");
+        assert_ne!(backup, restored);
+        assert_eq!(fs::read(&source).unwrap(), original);
+        assert_eq!(fs::read(&restored).unwrap(), content);
+
+        s.save_to(dir.path().join("restored.snplace")).unwrap();
+        assert!(!backup.exists());
+        assert!(restored.is_file(), "an earlier session's file is not ours");
     }
 }
