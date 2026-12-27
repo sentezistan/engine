@@ -18,16 +18,6 @@ impl EditorSession {
         }
     }
 
-    /// Default starter scripts the place lacks (older places saved before they were templated).
-    pub fn missing_defaults(&self) -> Vec<&'static str> {
-        let dm = self.dm.borrow();
-        [false, true]
-            .into_iter()
-            .filter_map(|c| sentez_dom::starters::container(&dm, c))
-            .flat_map(|p| sentez_dom::starters::missing(&dm, p))
-            .collect()
-    }
-
     pub fn play(&mut self) {
         self.start(RunMode::Play);
     }

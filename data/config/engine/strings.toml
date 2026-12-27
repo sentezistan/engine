@@ -242,6 +242,7 @@
 "studio_scene.workspace_exists" = "Workspace exists"
 "studio_search.clear_search" = "Clear search"
 "history.edit" = "Edit"
+"studio_persistence.opened" = "Opened {}"
 "studio_persistence.saved" = "Saved {}"
 "studio_selection.delete" = "Delete"
 "studio_selection.duplicate" = "Duplicate"

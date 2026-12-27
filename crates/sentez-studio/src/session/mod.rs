@@ -20,6 +20,7 @@ pub(crate) mod gui_text;
 mod persistence;
 mod play;
 mod selection;
+mod starters;
 #[cfg(test)]
 mod tests;
 

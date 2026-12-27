@@ -47,7 +47,10 @@ impl EditorSession {
                 let log = self.log.clone();
                 *self = Self::with_model(dm, Some(path.clone()));
                 self.log = log;
-                self.info(format!("Opened {}", path.display()));
+                self.info(sentez_types::text::fill(
+                    "studio_persistence.opened",
+                    &[&path.display()],
+                ));
                 self.report_load(path, warnings);
                 self.adopt_legacy_starters();
             }
@@ -55,41 +58,6 @@ impl EditorSession {
                 "studio_persistence.could_not_open",
                 &[&path.display(), &e],
             )),
-        }
-    }
-
-    /// A pre-template place gets its default content here, visibly and once, so that Play never
-    /// restores what the user later deletes. Nothing reaches the file until it is saved.
-    fn adopt_legacy_starters(&mut self) {
-        if self.recovery.is_some() {
-            return;
-        }
-        let added = sentez_dom::starters::ensure(&mut self.dm.borrow_mut());
-        match added {
-            Ok(added) if !added.is_empty() => {
-                let names: Vec<&str> = added.iter().map(|a| a.name).collect();
-                self.info(sentez_types::text::fill(
-                    "studio_persistence.adopted_defaults",
-                    &[&names.join(", ")],
-                ));
-            }
-            Ok(_) => {}
-            Err(e) => self.error(e),
-        }
-    }
-
-    /// Replaces `StarterPlayer`'s character model with the editable block rig, as one undo step.
-    pub fn use_block_character(&mut self, starter_player: InstanceId) {
-        let name = &sentez_dom::character::CONFIG.starter_character;
-        let result = self.edit(name, None, |dm| {
-            if let Some(old) = dm.find_first_child(starter_player, name, false) {
-                dm.destroy(old);
-            }
-            let model = sentez_dom::block_character::build(dm)?;
-            dm.set_parent(model, Some(starter_player))
-        });
-        if let Err(e) = result {
-            self.error(e.to_string());
         }
     }
 

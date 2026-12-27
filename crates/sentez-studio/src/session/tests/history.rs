@@ -184,3 +184,31 @@ fn a_new_selection_drops_only_the_undone_selection() {
     assert_eq!(s.dm.borrow().name(part), "Renamed");
     assert!(!s.history.can_redo(), "the stale selection step is gone");
 }
+
+#[test]
+fn replacing_a_character_preserves_both_rigs_across_undo_and_redo() {
+    let mut s = EditorSession::new();
+    let service = &sentez_dom::starters::CONFIG.service;
+    let parent = s.dm.borrow_mut().get_service(service).unwrap();
+    let name = &sentez_dom::character::CONFIG.starter_character;
+    let current = |s: &EditorSession| {
+        s.dm.borrow().find_first_child(parent, name, false).unwrap()
+    };
+    s.use_block_character(parent);
+    let first = current(&s);
+    let children = s.dm.borrow().descendants(first);
+    assert!(!children.is_empty());
+    s.history.clear();
+    s.use_block_character(parent);
+    let second = current(&s);
+    assert_ne!(first, second);
+    assert!(!s.dm.borrow().is_in_game(first));
+    s.undo();
+    assert_eq!(current(&s), first);
+    assert_eq!(s.dm.borrow().descendants(first), children);
+    assert!(!s.dm.borrow().is_in_game(second));
+    assert!(!s.history.can_undo());
+    s.redo();
+    assert_eq!(current(&s), second);
+    assert!(!s.dm.borrow().is_in_game(first));
+}
