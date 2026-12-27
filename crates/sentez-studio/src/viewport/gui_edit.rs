@@ -9,6 +9,7 @@ use sentez_types::{names, Variant, Vector2};
 use std::rc::Rc;
 mod cache;
 mod group;
+mod inline;
 
 #[derive(Default)]
 pub(super) struct Editor {
@@ -16,6 +17,7 @@ pub(super) struct Editor {
     reorder: Option<Reorder>,
     cache: cache::LayoutCache,
     group: Option<group::Group>,
+    inline: Option<inline::Inline>,
 }
 mod anchor;
 mod reorder;
@@ -42,6 +44,7 @@ pub(super) struct Overlay {
     guides: Vec<[Pos2; 2]>,
     anchor: Option<Vector2>,
     insert: Option<[Pos2; 2]>,
+    editing: Option<sentez_types::InstanceId>,
     pub consumed: bool,
     pub hover: bool,
 }
@@ -160,7 +163,16 @@ impl Overlay {
         self.elements.iter().find(|e| e.id == id).cloned()
     }
     pub fn paint(&self, painter: &Painter, rect: Rect, s: &EditorSession) {
-        sentez_render::gui::paint_elements(painter, rect, &s.dm.borrow(), &self.elements);
+        sentez_render::gui::paint_editable(
+            painter,
+            rect,
+            &s.dm.borrow(),
+            &self.elements,
+            self.editing,
+        );
+        if self.editing.is_some() {
+            return;
+        }
         if let Some(e) = self.bounds(s) {
             let st = &sentez_render::style().selection;
             let stroke = Stroke::new(st.outline_width, rgb(st.outline));
@@ -206,6 +218,7 @@ impl Editor {
     ) -> Overlay {
         let mut out = Overlay::default();
         if s.is_playing() {
+            self.inline = None;
             self.cache = Default::default();
             self.drag = None;
             self.reorder = None;
@@ -215,6 +228,12 @@ impl Editor {
         let rect = resp.rect;
         let size = Vector2::new(rect.width(), rect.height());
         out.elements = self.cache.layout(s, size);
+        if let Some(edit) = &self.inline {
+            out.editing = Some(edit.id);
+            out.consumed = true;
+            out.hover = true;
+            return out;
+        }
         if blocked || s.tool == Tool::None {
             self.drag = None;
             self.reorder = None;
@@ -296,6 +315,23 @@ impl Editor {
                 }
             });
             let local = p - rect.min;
+            if grip.is_none() && resp.clicked() && !ctx.input(|i| i.modifiers.alt) {
+                let double = resp.double_clicked();
+                if double || ctx.input(|i| i.modifiers == egui::Modifiers::NONE) {
+                    if let Some(id) = gui::hit(&out.elements, Vector2::new(local.x, local.y)) {
+                        if let Some(edit) = inline::Inline::start(s, id, double) {
+                            s.select(id, false);
+                            self.inline = Some(edit);
+                            self.drag = None;
+                            self.reorder = None;
+                            out.editing = Some(id);
+                            out.consumed = true;
+                            out.hover = true;
+                            return out;
+                        }
+                    }
+                }
+            }
             let hit = grip.or_else(|| {
                 let id = gui::hit(&out.elements, Vector2::new(local.x, local.y))?;
                 out.elements
@@ -545,6 +581,24 @@ mod tests {
         let result = drag.placement(pos2(50., 0.), egui::Modifiers::CTRL);
         assert_eq!(result.size, UDim2::new(0.5, 0, 0., 60));
         assert_eq!(result.position, drag.start.position);
+    }
+    #[test]
+    fn inline_text_click_policy_cancel_and_undo() {
+        let (mut s, id) = fixture();
+        let original = s.dm.borrow().property(id, names::Text);
+        assert!(inline::Inline::start(&s, id, false).is_none());
+        let mut draft = inline::Inline::start(&s, id, true).unwrap();
+        draft.text.push('!');
+        draft.finish(&mut s, false);
+        assert_eq!(s.dm.borrow().property(id, names::Text), original);
+        let mut draft = inline::Inline::start(&s, id, true).unwrap();
+        draft.text.push('!');
+        draft.finish(&mut s, true);
+        assert_ne!(s.dm.borrow().property(id, names::Text), original);
+        s.undo();
+        assert_eq!(s.dm.borrow().property(id, names::Text), original);
+        let textbox = s.dm.borrow_mut().create(names::TextBox).unwrap();
+        assert!(inline::Inline::start(&s, textbox, false).is_some());
     }
     #[test]
     fn group_drag_previews_both_objects_and_undo_restores_both() {

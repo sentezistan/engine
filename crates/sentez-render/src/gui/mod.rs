@@ -17,7 +17,13 @@ use image_label::*;
 mod scrolling_frame;
 use scrolling_frame::*;
 
-fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
+fn element(
+    painter: &Painter,
+    origin: egui::Vec2,
+    dm: &DataModel,
+    e: &Element,
+    editing: Option<InstanceId>,
+) {
     let label = dm.is_a(e.id, names::TextLabel)
         || dm.is_a(e.id, names::TextButton)
         || dm.is_a(e.id, names::TextBox);
@@ -66,7 +72,7 @@ fn element(painter: &Painter, origin: egui::Vec2, dm: &DataModel, e: &Element) {
     if dm.is_a(e.id, names::ImageLabel) || dm.is_a(e.id, names::ImageButton) {
         image(&painter, dm, e, bounds, &mask);
     }
-    if label {
+    if label && editing != Some(e.id) {
         text(&painter, dm, e.id, bounds, &mask);
     }
 }
@@ -77,8 +83,19 @@ pub fn paint(painter: &Painter, rect: Rect, dm: &DataModel, playing: bool) {
     paint_elements(painter, rect, dm, &layout(dm, &screens(dm, playing), size));
 }
 pub fn paint_elements(painter: &Painter, rect: Rect, dm: &DataModel, elements: &[Element]) {
+    paint_editable(painter, rect, dm, elements, None);
+}
+
+/// Leave the active text field to the editor overlay.
+pub fn paint_editable(
+    painter: &Painter,
+    rect: Rect,
+    dm: &DataModel,
+    elements: &[Element],
+    editing: Option<InstanceId>,
+) {
     for e in elements {
-        element(painter, rect.min.to_vec2(), dm, e);
+        element(painter, rect.min.to_vec2(), dm, e, editing);
     }
     for e in elements.iter().filter(|e| e.scroll.is_some()) {
         let screen = |r: sentez_types::Rect| {

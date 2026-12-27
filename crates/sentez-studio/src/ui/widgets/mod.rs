@@ -3,6 +3,7 @@
 mod bitset;
 mod brick_color;
 mod cell;
+pub(crate) use cell::select_all_text;
 mod checkbox;
 mod class_row;
 mod context_menu;

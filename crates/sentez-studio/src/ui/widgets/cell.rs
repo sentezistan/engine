@@ -49,12 +49,7 @@ pub fn cell(
             .rect_stroke(rect, 0.0, egui::Stroke::new(1.0_f32, rgb(t.colors.select)));
         if !started {
             r.request_focus();
-            let mut state = TextEdit::load_state(ui.ctx(), edit_id).unwrap_or_default();
-            state.cursor.set_char_range(Some(CCursorRange::two(
-                CCursor::new(0),
-                CCursor::new(buf.chars().count()),
-            )));
-            state.store(ui.ctx(), edit_id);
+            select_all_text(ui, edit_id, &buf);
             ui.memory_mut(|m| m.data.insert_temp(id.with("started"), true));
         }
         let escape = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape));
@@ -103,4 +98,13 @@ pub fn cell(
         return CellEvent::Scrub(resp.drag_delta().x);
     }
     CellEvent::Idle
+}
+
+pub(crate) fn select_all_text(ui: &Ui, id: Id, text: &str) {
+    let mut state = TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
+    state.cursor.set_char_range(Some(CCursorRange::two(
+        CCursor::new(0),
+        CCursor::new(text.chars().count()),
+    )));
+    state.store(ui.ctx(), id);
 }

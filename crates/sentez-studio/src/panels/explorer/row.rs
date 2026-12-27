@@ -118,14 +118,7 @@ impl Explorer {
         );
         if *fresh {
             edit.request_focus();
-            let mut state = TextEdit::load_state(ui.ctx(), edit.id).unwrap_or_default();
-            state
-                .cursor
-                .set_char_range(Some(egui::text::CCursorRange::two(
-                    egui::text::CCursor::new(0),
-                    egui::text::CCursor::new(text.chars().count()),
-                )));
-            state.store(ui.ctx(), edit.id);
+            crate::ui::widgets::select_all_text(ui, edit.id, text);
             *fresh = false;
         }
         let (enter, esc) = ui.input(|i| {

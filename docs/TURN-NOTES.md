@@ -165,3 +165,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Boyut değişimi, Visible ve undo için önbellek testi eklendi. Hız ölçülmedi.
 - Çoklu GUI seçimi grubu taşıma ve boyutlandırma sırasında korunuyor. Önizleme modelden ayrı, bırakma tek undo.
   Liste ve grid konumunu elle taşımama, karma Scale ve Offset değerlerini koruma ve çoklu taşıma testi eklendi.
+- TextBox tek, TextLabel ve TextButton çift tıklamayla yerinde düzenlenebilir. Escape iptal eder, çok satırlı TextBox Enter kabul eder.
+  Düzenleme sırasında eski metnin çift çizimi engellendi. Tıklama türü, iptal ve undo testi eklendi.
