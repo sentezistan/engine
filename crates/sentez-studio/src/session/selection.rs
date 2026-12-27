@@ -36,7 +36,11 @@ impl EditorSession {
     }
 
     pub fn delete_selection(&mut self) {
-        let ids = std::mem::take(&mut self.selection);
+        let ids = self.movable_selection();
+        if ids.is_empty() {
+            return;
+        }
+        self.selection.clear();
         self.edit("Delete", None, |dm| {
             for id in ids {
                 let _ = dm.set_parent(id, None);

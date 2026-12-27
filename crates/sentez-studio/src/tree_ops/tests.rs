@@ -352,3 +352,26 @@ fn prefs_insertion() {
         );
     }
 }
+
+#[test]
+fn delete_leaves_services_in_place() {
+    use sentez_types::names;
+    let mut s = EditorSession::new();
+    let (workspace, part) = {
+        let mut dm = s.dm.borrow_mut();
+        let workspace = dm.get_service(names::Workspace).unwrap();
+        let part = dm.create(names::Part).unwrap();
+        dm.set_parent(part, Some(workspace)).unwrap();
+        (workspace, part)
+    };
+    let root = s.dm.borrow().parent(workspace);
+    s.selection = vec![workspace];
+    s.delete_selection();
+    assert_eq!(s.dm.borrow().parent(workspace), root);
+    assert_eq!(s.selection, [workspace]);
+
+    s.selection = vec![workspace, part];
+    s.delete_selection();
+    assert_eq!(s.dm.borrow().parent(workspace), root);
+    assert_eq!(s.dm.borrow().parent(part), None);
+}
