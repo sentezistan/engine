@@ -8,6 +8,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 
 | İş | Sahibi |
 |---|---|
+| Proje varlık yolu kuralları | `types/asset_id.rs`, dışa aktarma doğrulaması `project/pack.rs` |
 | Eski projelerde başlangıç içeriği, blok karakter ve geri alma | `studio/session/starters.rs`, `studio/session/tests/history.rs` |
 | Varlık önizlemeleri | `studio/panels/assets/thumbnails.rs`, kuyruk boyutu `data/theme/assets.toml` |
 | Varlık listesi ve Content seçici | `studio/panels/assets/catalog.rs` arka plan taramasını, `files.rs` disk erişimini, `browser.rs` görünümü yönetir. |

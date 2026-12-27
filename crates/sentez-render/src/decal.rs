@@ -4,7 +4,7 @@ use crate::scene::{shape_of, Shape};
 use sentez_dom::DataModel;
 use sentez_types::glam::{Vec2, Vec3};
 use sentez_types::{names, Color3, InstanceId, Variant};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Surface {
@@ -141,24 +141,12 @@ pub(crate) fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> 
     })
 }
 
-/// The file behind `project://…`. Unknown schemes and paths leaving `assets` give `None`.
-pub(crate) fn project_file(id: &str, assets: Option<&Path>) -> Option<PathBuf> {
-    let name = id.strip_prefix(sentez_types::text::get("render_sky_images.project"))?;
-    let root = assets?;
-    if root.is_symlink() {
-        return None;
-    }
-    let root = root.canonicalize().ok()?;
-    let path = root.join(name).canonicalize().ok()?;
-    (path.starts_with(root) && path.is_file()).then_some(path)
-}
-
 /// Decodes an embedded or project image. Unknown schemes and paths leaving `assets` give `None`.
 pub fn load_image(id: &str, assets: Option<&Path>) -> Option<image::DynamicImage> {
     if let Some(builtin) = crate::BUILTINS.iter().find(|x| x.0 == id) {
         return image::load_from_memory(builtin.2).ok();
     }
-    let path = project_file(id, assets)?;
+    let path = sentez_types::asset_id::project_file(assets?, id)?;
     let mut reader = image::ImageReader::open(path)
         .ok()?
         .with_guessed_format()

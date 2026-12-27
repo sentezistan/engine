@@ -6,6 +6,7 @@
 
 pub use glam;
 
+pub mod asset_id;
 pub mod cframe;
 pub mod color3;
 pub mod direction;

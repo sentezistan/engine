@@ -12,13 +12,7 @@ struct Worker {
 }
 
 fn decode(dir: Option<&std::path::Path>, id: &str) -> Option<ColorImage> {
-    let image = match sentez_render::BUILTINS.iter().find(|a| a.0 == id) {
-        Some(asset) => image::load_from_memory(asset.2).ok()?,
-        None => {
-            let path = files::path(dir?, id)?;
-            image::load_from_memory(&std::fs::read(path).ok()?).ok()?
-        }
-    };
+    let image = sentez_render::decal::load_image(id, dir)?;
     let thumb = image.thumbnail(L.max as u32, L.max as u32).into_rgba8();
     let size = [thumb.width() as usize, thumb.height() as usize];
     Some(ColorImage::from_rgba_unmultiplied(size, &thumb))

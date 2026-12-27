@@ -164,7 +164,6 @@
 "studio_export.save_the_place_before" = "Save the place before exporting."
 "studio_files.invalid_asset_expected_png" = "Invalid asset: expected PNG, JPEG, WAV or OBJ"
 "studio_files.png" = ".png"
-"studio_files.project" = "project://"
 "studio_files.project_2" = "project://{}"
 "studio_files.studio_files_png" = "studio_files.png"
 "studio_frame_graph.frame_ms_target_ms" = "Frame {} ms · target {} ms"

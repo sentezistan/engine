@@ -1,5 +1,11 @@
 # Asset Manager
 
+Studio, rendering and package checks resolve project IDs through
+`sentez_types::asset_id::project_file`. Each component must be a file name.
+Absolute paths, parent components and symbolic links are rejected. Package
+diagnostics inspect reflected content properties, so an object name starting
+with the project scheme does not count as an asset dependency.
+
 The browser and Content picker use the same background inventory code. Built-ins
 are available while project directories are scanned. The picker holds one snapshot
 per open menu. Reopen it or use Refresh in the browser for external changes.

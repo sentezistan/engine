@@ -1,4 +1,6 @@
 use crate::session::EditorSession;
+pub(super) use sentez_types::asset_id::project_file as path;
+use sentez_types::asset_id::valid_name;
 use sentez_types::{InstanceId, Variant};
 use std::{
     fs,
@@ -41,23 +43,6 @@ pub(super) fn scan(root: &Path, ids: &mut Vec<String>, cancelled: impl Fn() -> b
     Ok(())
 }
 
-pub fn path(root: &Path, id: &str) -> Option<PathBuf> {
-    let rel = id.strip_prefix(sentez_types::text::get("studio_files.project"))?;
-    let mut p = root.to_owned();
-    for part in rel.split('/') {
-        if !valid_name(part) {
-            return None;
-        }
-        p.push(part);
-        if p.is_symlink() {
-            return None;
-        }
-    }
-    p.is_file().then_some(p)
-}
-fn valid_name(n: &str) -> bool {
-    !n.is_empty() && n != ".." && n != "." && !n.contains(['/', '\\', ':'])
-}
 fn validate(name: &str, b: &[u8]) -> bool {
     let lower = name.to_ascii_lowercase();
     match lower.rsplit('.').next() {
@@ -154,8 +139,7 @@ pub fn uses(s: &EditorSession, id: &str) -> Vec<(InstanceId, String)> {
                     let sentez_reflection::MemberKind::Property { ty, .. } = &member.kind else {
                         return None;
                     };
-                    matches!(ty.name.as_str(), sentez_types::names::ContentId | "Content")
-                        .then_some(member.name.as_str())
+                    ty.is_content().then_some(member.name.as_str())
                 })
                 .collect::<Vec<_>>()
         });

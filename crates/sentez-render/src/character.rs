@@ -116,7 +116,7 @@ pub(crate) fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<
     type Stamp = (PathBuf, Option<SystemTime>, u64);
     static CACHE: LazyLock<Mutex<HashMap<Stamp, Option<Arc<SkinnedAsset>>>>> =
         LazyLock::new(Default::default);
-    let path = crate::decal::project_file(content, assets)?;
+    let path = sentez_types::asset_id::project_file(assets?, content)?;
     let meta = path.metadata().ok()?;
     let stamp = (path, meta.modified().ok(), meta.len());
     let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());

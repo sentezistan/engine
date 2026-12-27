@@ -79,22 +79,27 @@ pub fn assets_beside(file: &Path) -> std::path::PathBuf {
 
 /// `project://` references of the place with no file under `assets`, sorted and without repeats.
 pub fn missing_assets(dm: &sentez_dom::DataModel, assets: &Path) -> Vec<String> {
-    let scheme = sentez_types::text::get("render_sky_images.project");
+    let scheme = sentez_types::asset_id::project_prefix();
     let mut missing = std::collections::BTreeSet::new();
     for id in dm.descendants(dm.root()) {
         let Some(instance) = dm.instance(id) else {
             continue;
         };
-        for value in instance.props.values() {
+        for (property, value) in &instance.props {
             let (sentez_types::Variant::String(text) | sentez_types::Variant::Content(text)) =
                 value
             else {
                 continue;
             };
-            if let Some(name) = text.strip_prefix(scheme) {
-                if !assets.join(name).is_file() {
-                    missing.insert(text.clone());
-                }
+            if !text.starts_with(scheme) {
+                continue;
+            }
+            let content = dm
+                .db()
+                .property_type(&instance.class, property)
+                .is_some_and(sentez_reflection::ValueType::is_content);
+            if content && sentez_types::asset_id::project_file(assets, text).is_none() {
+                missing.insert(text.clone());
             }
         }
     }
@@ -222,7 +227,11 @@ mod tests {
         let skipped = copy_assets(&place, &base.path().join("out/game")).unwrap();
         assert_eq!(skipped.len(), usize::from(cfg!(unix)));
         let mut dm = sentez_dom::DataModel::new(sentez_reflection::embedded());
-        for file in ["models/here.obj", "models/gone.obj"] {
+        fs::write(base.path().join("out/outside.obj"), b"mesh").unwrap();
+        let ws = dm.find_service("Workspace").unwrap();
+        dm.set_property(ws, "Name", sentez_types::Variant::String("project://label".into()))
+            .unwrap();
+        for file in ["models/here.obj", "models/gone.obj", "../outside.obj"] {
             let part = dm.create("MeshPart").unwrap();
             let workspace = dm.find_service("Workspace").unwrap();
             dm.set_parent(part, Some(workspace)).unwrap();
@@ -237,7 +246,7 @@ mod tests {
         fs::rename(base.path().join("out"), &moved).unwrap();
         assert_eq!(
             missing_assets(&dm, &moved.join("assets")),
-            ["project://models/gone.obj"]
+            ["project://../outside.obj", "project://models/gone.obj"]
         );
     }
 }

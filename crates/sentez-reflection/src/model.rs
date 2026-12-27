@@ -17,6 +17,13 @@ pub struct ValueType {
     pub name: String,
 }
 
+impl ValueType {
+    /// Properties that can carry a project asset identifier.
+    pub fn is_content(&self) -> bool {
+        matches!(self.name.as_str(), sentez_types::names::ContentId | "Content")
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct ParamInfo {
     pub name: String,
