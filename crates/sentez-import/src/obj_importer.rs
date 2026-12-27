@@ -18,7 +18,8 @@ struct PrimBuilder {
     dedupe: HashMap<Corner, u32>,
     prim: Primitive,
     has_uv: bool,
-    has_normal: bool,
+    /// Vertices whose face corner named no normal.
+    unlit: Vec<usize>,
 }
 
 struct Group {
@@ -37,14 +38,17 @@ impl Group {
     }
 }
 
+/// Reads the first `N` numbers; extra ones such as `w` or vertex colours are ignored.
 fn floats<const N: usize>(parts: &[&str], line: usize) -> Result<[f32; N], ImportError> {
     let mut out = [0.0; N];
     for (slot, text) in out.iter_mut().zip(parts) {
         *slot = text
             .parse()
-            .map_err(|_| malformed(FORMAT, format!("line {line}: \"{text}\" is not a number")))?;
+            .ok()
+            .filter(|v: &f32| v.is_finite())
+            .ok_or_else(|| malformed(FORMAT, format!("line {line}: \"{text}\" is not a number")))?;
     }
-    if parts.len() < N.min(2) {
+    if parts.len() < N {
         return Err(malformed(FORMAT, format!("line {line}: too few numbers")));
     }
     Ok(out)
@@ -88,9 +92,17 @@ impl ModelImporter for ObjImporter {
         let mut material_ids: HashMap<String, usize> = HashMap::new();
         let mut current_material = None;
 
+        let mut continued = String::new();
         for (n, raw) in text.lines().enumerate() {
             let line = n + 1;
             let raw = raw.split('#').next().unwrap_or("").trim();
+            if let Some(head) = raw.strip_suffix('\\') {
+                continued.push_str(head);
+                continued.push(' ');
+                continue;
+            }
+            continued.push_str(raw);
+            let raw = std::mem::take(&mut continued);
             let mut parts = raw.split_whitespace();
             let Some(key) = parts.next() else { continue };
             let args: Vec<&str> = parts.collect();
@@ -106,8 +118,12 @@ impl ModelImporter for ObjImporter {
                     }
                 }
                 "vt" => {
-                    let t = floats::<2>(&args, line)?;
-                    uv.push([t[0], 1.0 - t[1]]);
+                    let [u] = floats::<1>(&args, line)?;
+                    let v = match args.get(1..) {
+                        Some(rest) if !rest.is_empty() => floats::<1>(rest, line)?[0],
+                        _ => 0.0,
+                    };
+                    uv.push([u, 1.0 - v]);
                 }
                 "vn" => nor.push(floats::<3>(&args, line)?),
                 "o" | "g" => {
@@ -186,8 +202,11 @@ impl ModelImporter for ObjImporter {
                 primitives: Vec::new(),
             };
             for (material, mut b) in g.prims {
-                if !b.has_normal {
-                    b.prim.normals = normals::smooth(&b.prim.positions, &b.prim.indices);
+                if !b.unlit.is_empty() {
+                    let smooth = normals::smooth(&b.prim.positions, &b.prim.indices);
+                    for i in b.unlit {
+                        b.prim.normals[i] = smooth[i];
+                    }
                 }
                 if !b.has_uv {
                     b.prim.uvs.clear();
@@ -227,7 +246,9 @@ impl PrimBuilder {
         let i = self.prim.positions.len() as u32;
         self.prim.positions.push(pos[c.0]);
         self.has_uv |= c.1.is_some();
-        self.has_normal |= c.2.is_some();
+        if c.2.is_none() {
+            self.unlit.push(i as usize);
+        }
         self.prim.uvs.push(c.1.map_or([0.0; 2], |t| uv[t]));
         self.prim
             .normals

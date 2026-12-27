@@ -315,3 +315,43 @@ fn gltf_node_cycles_are_rejected() {
         );
     }
 }
+
+#[test]
+fn obj_accepts_one_component_texture_coordinates() {
+    let m = import(
+        "u.obj",
+        b"v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0.5\nf 1/1 2/1 3/1\n",
+    )
+    .unwrap();
+    assert_eq!(m.meshes[0].primitives[0].uvs[0], [0.5, 1.0]);
+}
+
+#[test]
+fn obj_rejects_short_and_non_finite_vectors() {
+    let face = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+    for bad in ["v 1 2", "vn 0 1", "vn nan 0 0", "vt inf 0"] {
+        let text = format!("{bad}\n{face}");
+        let result = import("bad.obj", text.as_bytes());
+        assert!(
+            matches!(result, Err(ImportError::Malformed { .. })),
+            "{bad}: {result:?}"
+        );
+    }
+}
+
+#[test]
+fn obj_corners_without_a_normal_get_a_face_normal() {
+    let text = b"v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nvn 0 0 1\nf 1//1 2//1 3//1\nf 1 3 4\n";
+    let m = import("mixed.obj", text).unwrap();
+    let p = &m.meshes[0].primitives[0];
+    let corner = p.indices[5] as usize;
+    assert_eq!(p.positions[corner], [0.0, 0.0, 1.0]);
+    assert_eq!(p.normals[corner], [1.0, 0.0, 0.0]);
+    assert_eq!(p.normals[p.indices[0] as usize], [0.0, 0.0, 1.0]);
+}
+
+#[test]
+fn obj_backslash_continues_a_line() {
+    let m = import("long.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 \\\n3\n").unwrap();
+    assert_eq!(m.meshes[0].primitives[0].indices.len(), 3);
+}
