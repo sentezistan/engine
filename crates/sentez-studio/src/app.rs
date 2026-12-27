@@ -318,8 +318,10 @@ impl StudioApp {
                     let tool = format!("{:?}", self.session.tool);
                     let snap = if self.session.snap.move_on {
                         format!(
-                            "{} st / {}°",
-                            self.session.snap.move_step, self.session.snap.rotate_step
+                            "{}{} / {}°",
+                            crate::units::meters(self.session.snap.move_step),
+                            crate::config::ribbon().snap.move_suffix,
+                            self.session.snap.rotate_step
                         )
                     } else {
                         "Off".to_owned()

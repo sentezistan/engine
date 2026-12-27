@@ -116,21 +116,44 @@ impl Preferences {
                 &mut self.rotate_on,
                 sentez_types::text::get("studio_studio_settings.rotate_snap"),
             );
-            for (label, v) in [
-                ("Move", &mut self.step),
-                (sentez_types::names::Scale, &mut self.scale),
-                (sentez_types::names::Rotate, &mut self.angle),
+            let snap = &crate::config::ribbon().snap;
+            for (label, v, suffix, scale) in [
+                (
+                    "Move",
+                    &mut self.step,
+                    &snap.move_suffix,
+                    crate::units::world_to_meters(),
+                ),
+                (
+                    sentez_types::names::Scale,
+                    &mut self.scale,
+                    &snap.move_suffix,
+                    crate::units::world_to_meters(),
+                ),
+                (
+                    sentez_types::names::Rotate,
+                    &mut self.angle,
+                    &snap.rotate_suffix,
+                    1.0,
+                ),
             ] {
                 ui.horizontal(|ui| {
                     ui.label(label);
-                    ui.add(
-                        egui::DragValue::new(v)
-                            .speed(crate::config::panel_metrics().preference_speed)
-                            .range(
-                                crate::config::panel_metrics().preference_min
-                                    ..=crate::config::panel_metrics().preference_max,
-                            ),
-                    );
+                    let mut display = *v * scale;
+                    if ui
+                        .add(
+                            egui::DragValue::new(&mut display)
+                                .suffix(suffix.as_str())
+                                .speed(crate::config::panel_metrics().preference_speed)
+                                .range(
+                                    crate::config::panel_metrics().preference_min
+                                        ..=crate::config::panel_metrics().preference_max,
+                                ),
+                        )
+                        .changed()
+                    {
+                        *v = display / scale;
+                    }
                 });
             }
         }

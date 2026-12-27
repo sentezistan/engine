@@ -9,7 +9,8 @@ run_types = [
 ]
 
 [snap]
-move_suffix = " studs"
+move_suffix = " m"
+move_decimals = 3
 rotate_suffix = "°"
 mode_icon = "pointer-pin"
 

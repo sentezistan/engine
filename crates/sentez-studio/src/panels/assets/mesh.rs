@@ -84,6 +84,7 @@ pub(super) fn controls(ui: &mut egui::Ui, s: &mut EditorSession, id: &str) {
             s.error(text::get("studio_assets.invalid_mesh"));
             return;
         };
+        let size = size / crate::units::world_to_meters();
         match assign(
             s,
             target,

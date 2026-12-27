@@ -1,0 +1,2 @@
+# Compatibility scale for existing place coordinates and Luau.
+meters_per_unit = 0.28

@@ -238,15 +238,15 @@ action = "view.grid"
 shortcut = "Alt+G"
 
 [[menu.item]]
-label = "Grid: 2 Studs"
+label = "Grid: 0.56 m"
 action = "grid.2"
 
 [[menu.item]]
-label = "Grid: 4 Studs"
+label = "Grid: 1.12 m"
 action = "grid.4"
 
 [[menu.item]]
-label = "Grid: 16 Studs"
+label = "Grid: 4.48 m"
 action = "grid.16"
 
 [[menu]]

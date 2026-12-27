@@ -138,16 +138,21 @@ pub fn snap_widget(ui: &mut Ui, controls: &mut RibbonControls) {
         )
     };
     let snap = &mut *controls.snap;
+    let previous = crate::units::meters(snap.move_step);
+    let mut distance = previous;
     step_row(
         ui,
         row(0.0),
         "arrows-move",
         &mut snap.move_on,
-        &mut snap.move_step,
+        &mut distance,
         &cfg.move_suffix,
-        1,
+        cfg.move_decimals,
         "snap_move",
     );
+    if previous != distance {
+        snap.move_step = crate::units::world(distance);
+    }
     step_row(
         ui,
         row(1.0),
@@ -166,7 +171,7 @@ mod tests {
 
     #[test]
     fn parses_numbers_with_unit_suffixes() {
-        assert_eq!(leading_number("2.5 studs"), Some(2.5));
+        assert_eq!(leading_number("2.5 m"), Some(2.5));
         assert_eq!(leading_number("45°"), Some(45.0));
         assert_eq!(leading_number("abc"), None);
         assert_eq!(leading_number("0"), None);

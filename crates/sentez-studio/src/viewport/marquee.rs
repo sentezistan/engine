@@ -118,7 +118,7 @@ impl Marquee {
             return;
         };
         let area = Rect::from_two_pos(drag.origin, view.rect.clamp(end));
-        if (end - drag.origin).length() < config::explorer().marquee.min_drag {
+        if (end - drag.origin).length() <= config::explorer().marquee.min_drag {
             if released {
                 if !drag.toggle && !resp.clicked_by(primary) {
                     s.commit_box(Vec::new());
@@ -140,10 +140,14 @@ impl Marquee {
         if let Some((rect, _)) = &self.preview {
             let style = &config::explorer().marquee;
             let (r, g, b) = style.color;
-            painter.rect(
+            painter.rect_filled(
                 *rect,
                 0.,
                 egui::Color32::from_rgba_unmultiplied(r, g, b, style.opacity),
+            );
+            painter.rect_stroke(
+                rect.shrink(style.stroke / 2.0),
+                0.,
                 egui::Stroke::new(style.stroke, egui::Color32::from_rgb(r, g, b)),
             );
         }
@@ -155,6 +159,14 @@ mod tests {
     use super::*;
     use sentez_render::camera::Camera;
     use sentez_types::{glam::Vec3, names, CFrame, Variant, Vector3};
+    #[test]
+    fn selection_overlay_style() {
+        let style = &config::explorer().marquee;
+        assert_eq!(style.color, (90, 170, 255));
+        assert_eq!(style.opacity, 30);
+        assert_eq!(style.stroke, 1.);
+    }
+
     fn fixture() -> (EditorSession, InstanceId, Camera) {
         let s = EditorSession::new();
         let id = {

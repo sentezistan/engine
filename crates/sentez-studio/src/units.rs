@@ -1,0 +1,61 @@
+//! Studio distances are metric. Files and scripts retain their original coordinates.
+use sentez_types::{names as n, Variant};
+use std::sync::LazyLock;
+
+#[derive(serde::Deserialize)]
+struct Units {
+    meters_per_unit: f32,
+}
+
+pub fn world_to_meters() -> f32 {
+    static SCALE: LazyLock<f32> = LazyLock::new(|| {
+        let units: Units = toml::from_str(include_str!("../../../data/config/engine/units.toml"))
+            .expect(stringify!(Units));
+        assert!(units.meters_per_unit.is_finite() && units.meters_per_unit > 0.);
+        units.meters_per_unit
+    });
+    *SCALE
+}
+pub fn meters(value: f32) -> f32 {
+    value * world_to_meters()
+}
+pub fn world(value: f32) -> f32 {
+    value / world_to_meters()
+}
+
+pub fn component_scale(name: &str, value: &Variant, index: usize) -> f64 {
+    let distance = match value {
+        Variant::Vector3(_) => matches!(name, n::Size | n::Position),
+        Variant::CFrame(_) => index <= 2,
+        _ => false,
+    };
+    if distance {
+        f64::from(world_to_meters())
+    } else {
+        1.
+    }
+}
+
+pub fn scaled(name: &str, mut value: Variant, scale: f32) -> Variant {
+    match &mut value {
+        Variant::Vector3(v) if matches!(name, n::Size | n::Position) => *v = *v * scale,
+        Variant::CFrame(cf) => cf.position = cf.position * scale,
+        _ => {}
+    }
+    value
+}
+
+#[test]
+fn distances_round_trip_without_changing_rotation_or_direction() {
+    use sentez_types::{CFrame, Vector3};
+    let v = Vector3::new(1., 2., -4.);
+    let cf = Variant::CFrame(CFrame::from_position(v));
+    let display = scaled(n::CFrame, cf.clone(), world_to_meters());
+    assert_eq!(component_scale(n::CFrame, &cf, 3), 1.);
+    assert_eq!(scaled(n::CFrame, display, world(1.)), cf);
+    assert_eq!(meters(10.), 2.8);
+    assert_eq!(
+        scaled(n::Orientation, Variant::Vector3(v), world_to_meters()),
+        Variant::Vector3(v)
+    );
+}

@@ -161,7 +161,12 @@ pub fn paint(
             .find(|s| moving.is_some_and(|d| d.handle == s.handle)),
     ) {
         if let Some(tip) = shape.points.last() {
-            readout(&painter, *tip, d.amount, "");
+            readout(
+                &painter,
+                *tip,
+                crate::units::meters(d.amount),
+                &config::ribbon().snap.move_suffix,
+            );
         }
     }
     if let Some(d) = rotating {

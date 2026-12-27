@@ -91,7 +91,13 @@ fn compound_cell(ui: &mut Ui, id: Id, rect: Rect, row: &Row, text_rect: Rect) ->
     let text = if row.mixed() {
         String::new()
     } else {
-        format::summary(v).unwrap_or_default()
+        let display = crate::units::scaled(&row.name, v.clone(), crate::units::world_to_meters());
+        let mut summary = format::summary(&display).unwrap_or_default();
+        if matches!(v, Variant::Vector3(_)) && crate::units::component_scale(&row.name, v, 0) != 1.
+        {
+            summary.push_str(&crate::config::ribbon().snap.move_suffix);
+        }
+        summary
     };
     match cell(
         ui,
@@ -102,7 +108,16 @@ fn compound_cell(ui: &mut Ui, id: Id, rect: Rect, row: &Row, text_rect: Rect) ->
         !row.read_only,
         false,
     ) {
-        CellEvent::Commit(t) => format::parse_compound(v, &t).map(Edit::Whole),
+        CellEvent::Commit(t) => {
+            let raw = t.trim_end_matches(crate::config::ribbon().snap.move_suffix.as_str());
+            format::parse_compound(v, raw).map(|value| {
+                Edit::Whole(crate::units::scaled(
+                    &row.name,
+                    value,
+                    crate::units::world(1.),
+                ))
+            })
+        }
         _ => {
             let _ = rect;
             None
@@ -336,15 +351,22 @@ pub fn value(
 pub fn component(ui: &mut Ui, rect: Rect, row: &Row, index: usize) -> Option<Edit> {
     let id = ui.id().with(("prop", &row.name, index));
     let comp = |v: &Variant| components::get(v).and_then(|n| n.get(index).copied());
+    let scale = crate::units::component_scale(&row.name, row.first(), index);
+    let suffix = if scale == 1. {
+        ""
+    } else {
+        crate::config::ribbon().snap.move_suffix.as_str()
+    };
     let current = comp(row.first())?;
     let mixed = row.values.iter().skip(1).any(|v| comp(v) != Some(current));
     let text = if mixed {
         String::new()
     } else {
-        format::number(current)
+        format!("{}{suffix}", format::number(current * scale))
     };
     match number_cell(ui, id, rect, &text, row.read_only) {
-        CellEvent::Commit(t) => format::parse_number(&t).map(|x| Edit::Component(index, x)),
+        CellEvent::Commit(t) => format::parse_number(t.trim_end_matches(suffix))
+            .map(|x| Edit::Component(index, x / scale)),
         CellEvent::Scrub(dx) => {
             let step = scrub_step(row.first(), index);
             let d = scrub_amount(
@@ -354,7 +376,7 @@ pub fn component(ui: &mut Ui, rect: Rect, row: &Row, index: usize) -> Option<Edi
                 step,
                 step >= crate::config::panel_metrics().whole_component_step,
             );
-            (d != 0.0).then_some(Edit::Component(index, current + d))
+            (d != 0.0).then_some(Edit::Component(index, current + d / scale))
         }
         CellEvent::Idle => None,
     }

@@ -16,6 +16,7 @@ pub struct TopRow {
 #[derive(Deserialize)]
 pub struct Snap {
     pub move_suffix: String,
+    pub move_decimals: usize,
     pub rotate_suffix: String,
     pub mode_icon: String,
 }
