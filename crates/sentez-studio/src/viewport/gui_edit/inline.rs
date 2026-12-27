@@ -1,17 +1,10 @@
 use super::{names, screen, EditorSession, Overlay, Rect, Variant};
+use crate::session::gui_text::GuiText;
 use egui::Ui;
 use sentez_runtime::play::text_box::{Field, Outcome};
 use sentez_types::InstanceId;
 
-pub(super) struct Inline {
-    pub(super) id: InstanceId,
-    epoch: u64,
-    original: String,
-    select_all: bool,
-    pub(super) field: Field,
-}
-
-impl Inline {
+impl GuiText {
     pub(super) fn start(s: &EditorSession, id: InstanceId, double: bool) -> Option<Self> {
         let dm = s.dm.borrow();
         let textbox = dm.is_a(id, names::TextBox);
@@ -31,15 +24,6 @@ impl Inline {
             select_all: double,
             field: Field::new(id, text, multiline),
         })
-    }
-
-    pub(super) fn finish(self, s: &mut EditorSession, save: bool) {
-        if save && self.epoch == s.documents.epoch && self.field.text != self.original {
-            let current = s.dm.borrow().property(self.id, names::Text);
-            if current == Some(Variant::String(self.original)) {
-                s.set_property(self.id, names::Text, Variant::String(self.field.text));
-            }
-        }
     }
 
     fn show(&mut self, ui: &mut Ui, s: &EditorSession, bounds: Rect) -> Option<bool> {
@@ -67,7 +51,9 @@ impl super::Editor {
         rect: Rect,
         out: &Overlay,
     ) {
-        let Some(edit) = &mut self.inline else { return };
+        let Some(mut edit) = s.gui_text.take() else {
+            return;
+        };
         let save = if edit.epoch != s.documents.epoch || s.primary() != Some(edit.id) {
             Some(true)
         } else if let Some(item) = out.selected(s) {
@@ -82,10 +68,9 @@ impl super::Editor {
         } else {
             Some(true)
         };
-        if let Some(save) = save {
-            if let Some(edit) = self.inline.take() {
-                edit.finish(s, save);
-            }
+        match save {
+            Some(save) => edit.finish(s, save),
+            None => s.gui_text = Some(edit),
         }
     }
 }

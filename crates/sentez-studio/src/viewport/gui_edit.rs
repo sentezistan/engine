@@ -1,6 +1,6 @@
 use crate::{
     config::viewport_metrics,
-    session::{EditorSession, Tool},
+    session::{gui_text::GuiText, EditorSession, Tool},
     ui::rgb,
 };
 use egui::{CursorIcon, Painter, Pos2, Rect, Response, Stroke, Vec2};
@@ -17,7 +17,6 @@ pub(super) struct Editor {
     reorder: Option<Reorder>,
     cache: cache::LayoutCache,
     group: Option<group::Group>,
-    inline: Option<inline::Inline>,
     pub(super) play_text: sentez_runtime::play::text_box::TextBoxInput,
 }
 mod anchor;
@@ -206,7 +205,6 @@ impl Editor {
     ) -> Overlay {
         let mut out = Overlay::default();
         if s.is_playing() {
-            self.inline = None;
             self.cache = Default::default();
             self.drag = None;
             self.reorder = None;
@@ -217,7 +215,7 @@ impl Editor {
         let rect = resp.rect;
         let size = Vector2::new(rect.width(), rect.height());
         out.elements = self.cache.layout(s, size);
-        if let Some(edit) = &self.inline {
+        if let Some(edit) = &s.gui_text {
             out.editing = Some(edit.id);
             out.consumed = true;
             out.hover = true;
@@ -308,9 +306,9 @@ impl Editor {
                 let double = resp.double_clicked();
                 if double || ctx.input(|i| i.modifiers == egui::Modifiers::NONE) {
                     if let Some(id) = gui::hit(&out.elements, Vector2::new(local.x, local.y)) {
-                        if let Some(edit) = inline::Inline::start(s, id, double) {
+                        if let Some(edit) = GuiText::start(s, id, double) {
                             s.select(id, false);
-                            self.inline = Some(edit);
+                            s.gui_text = Some(edit);
                             self.drag = None;
                             self.reorder = None;
                             out.editing = Some(id);

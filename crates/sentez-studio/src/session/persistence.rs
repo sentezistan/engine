@@ -155,6 +155,7 @@ impl EditorSession {
             ));
             return Err(SaveError::Playing);
         }
+        self.commit_gui_text();
         match sentez_project::place::save(&self.dm.borrow(), &path) {
             Ok(()) => {
                 self.info(format!("Saved {}", path.display()));

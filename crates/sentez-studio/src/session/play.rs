@@ -36,6 +36,9 @@ impl EditorSession {
         if self.play.is_some() {
             return;
         }
+        // Before the snapshot, so the run sees it and Stop keeps it.
+        self.commit_gui_text();
+        self.gui_text = None;
         if self.clear_output_on_play {
             self.log.clear();
         }

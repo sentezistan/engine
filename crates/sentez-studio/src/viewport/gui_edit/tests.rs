@@ -155,19 +155,19 @@ fn corner_modifiers_preserve_aspect_or_anchor() {
 fn inline_text_click_policy_cancel_and_undo() {
     let (mut s, id) = fixture();
     let original = s.dm.borrow().property(id, names::Text);
-    assert!(inline::Inline::start(&s, id, false).is_none());
-    let mut draft = inline::Inline::start(&s, id, true).unwrap();
+    assert!(GuiText::start(&s, id, false).is_none());
+    let mut draft = GuiText::start(&s, id, true).unwrap();
     draft.field.text.push('!');
     draft.finish(&mut s, false);
     assert_eq!(s.dm.borrow().property(id, names::Text), original);
-    let mut draft = inline::Inline::start(&s, id, true).unwrap();
+    let mut draft = GuiText::start(&s, id, true).unwrap();
     draft.field.text.push('!');
     draft.finish(&mut s, true);
     assert_ne!(s.dm.borrow().property(id, names::Text), original);
     s.undo();
     assert_eq!(s.dm.borrow().property(id, names::Text), original);
     let textbox = s.dm.borrow_mut().create(names::TextBox).unwrap();
-    assert!(inline::Inline::start(&s, textbox, false).is_some());
+    assert!(GuiText::start(&s, textbox, false).is_some());
 }
 #[test]
 fn group_drag_previews_both_objects_and_undo_restores_both() {

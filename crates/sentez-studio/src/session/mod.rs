@@ -16,6 +16,7 @@ pub use crate::gizmo::Tool;
 
 mod autosave;
 mod editing;
+pub(crate) mod gui_text;
 mod persistence;
 mod play;
 mod selection;
@@ -86,6 +87,7 @@ pub struct EditorSession {
     pub goto_line: Option<(InstanceId, usize)>,
     last_edit: Option<(String, Instant)>,
     gesture: Option<editing::Gesture>,
+    pub(crate) gui_text: Option<gui_text::GuiText>,
     play_budget: Option<sentez_luau::Budget>,
 }
 
@@ -127,6 +129,7 @@ impl EditorSession {
             goto_line: None,
             last_edit: None,
             gesture: None,
+            gui_text: None,
             play_budget: None,
         }
     }

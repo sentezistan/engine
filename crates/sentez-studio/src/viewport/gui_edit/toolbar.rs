@@ -90,7 +90,7 @@ impl super::Editor {
         if self.drag.is_some()
             || self.group.is_some()
             || self.reorder.is_some()
-            || self.inline.is_some()
+            || s.gui_text.is_some()
             || out.editing.is_some()
             || s.tool == super::Tool::None
         {
