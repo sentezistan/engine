@@ -60,3 +60,11 @@ pub struct Home {
 }
 
 embedded_toml!(home, Home, "../../../../data/theme/home.toml");
+
+#[test]
+fn home_and_window_use_the_same_product_name() {
+    assert_eq!(
+        crate::config::home().brand,
+        crate::config::editor_defaults().window_title
+    );
+}

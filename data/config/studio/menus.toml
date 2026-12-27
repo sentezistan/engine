@@ -72,7 +72,7 @@ action = "file.export"
 separator = true
 
 [[menu.item]]
-label = "Studio Settings"
+label = "Sentez Engine Settings"
 shortcut = "Alt+S"
 action = "file.settings"
 

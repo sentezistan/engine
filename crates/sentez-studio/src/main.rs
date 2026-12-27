@@ -1,4 +1,4 @@
-//! Sentez Engine Studio entry point.
+//! Sentez Engine entry point.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 

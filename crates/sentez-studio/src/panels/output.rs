@@ -18,7 +18,7 @@ fn contexts() -> [&'static str; 4] {
         sentez_types::text::get("studio_output.all_contexts"),
         sentez_types::text::get("studio_output.server"),
         sentez_types::text::get("studio_output.client"),
-        sentez_types::names::Studio,
+        crate::config::editor_defaults().window_title.as_str(),
     ]
 }
 

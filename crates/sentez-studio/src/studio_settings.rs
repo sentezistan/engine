@@ -87,7 +87,7 @@ impl Preferences {
         let terms = &crate::config::settings_labels().search;
         let words = search_words(&self.query);
         if matches_terms(&words, &terms.studio) {
-            ui.heading(sentez_types::names::Studio);
+            ui.heading(&crate::config::editor_defaults().window_title);
             ui.checkbox(
                 &mut self.commands,
                 sentez_types::text::get("studio_studio_settings.show_command_bar_at"),

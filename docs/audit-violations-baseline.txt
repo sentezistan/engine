@@ -781,7 +781,7 @@ crates/sentez-studio/src/actions/model.rs:50:'Select the required parts first':u
 crates/sentez-studio/src/actions/model.rs:119:'Select editable parts first':user-visible text
 crates/sentez-studio/src/actions/shortcuts.rs:8:'Del':user-visible text
 crates/sentez-studio/src/actions/shortcuts.rs:24:'Cmd':user-visible text
-crates/sentez-studio/src/app.rs:59:'Sentez Engine Studio ready':user-visible text
+crates/sentez-studio/src/app.rs:59:'Sentez Engine ready':user-visible text
 crates/sentez-studio/src/app.rs:96:'Graphics adapter: {}':user-visible text
 crates/sentez-studio/src/app.rs:125:'file.gltf':path/asset name
 crates/sentez-studio/src/app.rs:125:'file.obj':path/asset name
@@ -936,7 +936,7 @@ crates/sentez-studio/src/crash.rs:43:'Unexpected error. Cannot write crash repor
 crates/sentez-studio/src/dialogs.rs:45:'Save place as':user-visible text
 crates/sentez-studio/src/dialogs.rs:46:'Save selection as':user-visible text
 crates/sentez-studio/src/dialogs.rs:47:'About Sentez Engine':user-visible text
-crates/sentez-studio/src/dialogs.rs:57:'Sentez Engine Studio: an open, Roblox-API-compatible game engine.':user-visible text
+crates/sentez-studio/src/dialogs.rs:57:'Sentez Engine: an open, Roblox-API-compatible game engine.':user-visible text
 crates/sentez-studio/src/dialogs.rs:58:'No Roblox servers. Games ship as standalone executables.':user-visible text
 crates/sentez-studio/src/dialogs.rs:60:'API dump: Roblox public API. Icons: Tabler (MIT). Font: Inter (OFL).':user-visible text
 crates/sentez-studio/src/dialogs.rs:64:'Path of the .snmodel file:':user-visible text
@@ -977,7 +977,7 @@ crates/sentez-studio/src/gizmo/part_drag.rs:120:'1.5':numeric literal
 crates/sentez-studio/src/gizmo/settings.rs:15:'3':numeric literal
 crates/sentez-studio/src/gizmo/view.rs:31:'0.05':numeric literal
 crates/sentez-studio/src/gizmo/view.rs:33:'0.5':numeric literal
-crates/sentez-studio/src/main.rs:37:'Sentez Engine Studio':user-visible text
+crates/sentez-studio/src/main.rs:37:'Sentez Engine':user-visible text
 crates/sentez-studio/src/panels/assets/browser.rs:10:'4':numeric literal
 crates/sentez-studio/src/panels/assets/browser.rs:11:'4':numeric literal
 crates/sentez-studio/src/panels/assets/browser.rs:14:'../../../../../data/theme/assets.toml':path/asset name

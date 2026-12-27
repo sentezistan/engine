@@ -145,3 +145,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Önceki sınıflandırmada 44 çalışan ve 38 kısmi kayıt vardı. 37 bağımlılık ayrıca gösteriliyor.
 - Basic.mesh ve 12 yüz dokusu data/studio/view_selector altından Studio derlemesine gömülür. Disk araması ve tekrar deneme kaldırıldı.
   Mesh ile normal ve hover görsellerinin çözümlenmesi için test eklendi. Gerçek pencere denenmedi.
+- Uygulama adı ana sayfa, pencere, Hakkında, ayarlar ve paket açıklamasında Sentez Engine olarak birleştirildi.
+  Ana sayfa ve pencere adı tutarlılığı için test eklendi. Crate adları değişmedi.

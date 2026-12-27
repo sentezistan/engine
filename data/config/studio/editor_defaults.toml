@@ -1,7 +1,7 @@
 idle_repaint_ms = 500
 max_frame_gap_seconds = 0.25
 layout_file = "layout.json"
-window_title = "Sentez Engine Studio"
+window_title = "Sentez Engine"
 recent_limit = 15
 place_file = "game.snplace"
 projects_directory = "Sentez Engine/Projects"
