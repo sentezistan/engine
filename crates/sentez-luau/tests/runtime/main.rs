@@ -8,6 +8,7 @@ mod camera_input;
 mod language;
 mod physics;
 mod player;
+mod scheduling;
 
 fn rt() -> (LuauRuntime, OutputLog) {
     let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));

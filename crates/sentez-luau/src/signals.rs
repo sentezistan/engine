@@ -9,6 +9,7 @@ use mlua::{
     Function, Lua, MetaMethod, MultiValue, UserData, UserDataFields, UserDataMethods, Value,
 };
 use sentez_types::InstanceId;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -17,7 +18,12 @@ struct Connection {
     func: Function,
     once: bool,
     script: Option<InstanceId>,
+    /// Cleared by `Disconnect`, which also reaches a fire that is already under way.
+    live: Rc<Cell<bool>>,
 }
+
+/// A handler picked up by a fire: function, owning script, still connected.
+type Pending = (Function, Option<InstanceId>, Rc<Cell<bool>>);
 
 #[derive(Default)]
 pub struct SignalHub {
@@ -33,9 +39,10 @@ impl SignalHub {
         func: Function,
         once: bool,
         script: Option<InstanceId>,
-    ) -> u64 {
+    ) -> (u64, Rc<Cell<bool>>) {
         self.next_id += 1;
         let id = self.next_id;
+        let live = Rc::new(Cell::new(true));
         self.handlers
             .entry((owner, name.to_owned()))
             .or_default()
@@ -44,8 +51,9 @@ impl SignalHub {
                 func,
                 once,
                 script,
+                live: live.clone(),
             });
-        id
+        (id, live)
     }
     fn disconnect(&mut self, id: u64) {
         for list in self.handlers.values_mut() {
@@ -68,15 +76,14 @@ impl SignalHub {
             .is_some_and(|l| !l.is_empty())
     }
     /// Snapshot of handlers; `Once` handlers are removed so they cannot fire twice.
-    fn take_for_fire(
-        &mut self,
-        owner: InstanceId,
-        name: &str,
-    ) -> Vec<(Function, Option<InstanceId>)> {
+    fn take_for_fire(&mut self, owner: InstanceId, name: &str) -> Vec<Pending> {
         let Some(list) = self.handlers.get_mut(&(owner, name.to_owned())) else {
             return Vec::new();
         };
-        let funcs = list.iter().map(|c| (c.func.clone(), c.script)).collect();
+        let funcs = list
+            .iter()
+            .map(|c| (c.func.clone(), c.script, c.live.clone()))
+            .collect();
         list.retain(|c| !c.once);
         funcs
     }
@@ -102,7 +109,10 @@ pub fn has_listeners(shared: &Shared, owner: InstanceId, name: &str) -> bool {
 /// Runs every handler of `(owner, name)` in its own coroutine, like Roblox does.
 pub fn fire(lua: &Lua, shared: &Rc<Shared>, owner: InstanceId, name: &str, args: MultiValue) {
     let funcs = shared.signals.borrow_mut().take_for_fire(owner, name);
-    for (f, script) in funcs {
+    for (f, script, live) in funcs {
+        if !live.get() {
+            continue;
+        }
         match lua.create_thread(f) {
             Ok(t) => shared.run_as(script, || scheduler::resume(lua, shared, t, args.clone())),
             Err(e) => shared.log(crate::log::LogKind::Error, e.to_string()),
@@ -151,7 +161,7 @@ pub(crate) fn connect(
     f: Function,
     once: bool,
 ) -> mlua::Result<mlua::AnyUserData> {
-    let id = sig.shared.signals.borrow_mut().connect(
+    let (id, live) = sig.shared.signals.borrow_mut().connect(
         sig.owner,
         &sig.name,
         f,
@@ -161,12 +171,14 @@ pub(crate) fn connect(
     lua.create_userdata(LConnection {
         shared: sig.shared.clone(),
         id,
+        live,
     })
 }
 
 pub struct LConnection {
     shared: Rc<Shared>,
     id: u64,
+    live: Rc<Cell<bool>>,
 }
 
 impl UserData for LConnection {
@@ -178,6 +190,7 @@ impl UserData for LConnection {
     }
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("Disconnect", |_, this, ()| {
+            this.live.set(false);
             this.shared.signals.borrow_mut().disconnect(this.id);
             Ok(())
         });

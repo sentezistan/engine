@@ -108,6 +108,12 @@ pub fn step(lua: &Lua, shared: &Rc<Shared>, dt: f64) {
     shared.time.set(now);
     let due = shared.scheduler.borrow_mut().take_due(now);
     for item in due {
+        // An earlier thread of this batch may have cancelled this one or destroyed its script.
+        if item.thread.status() != ThreadStatus::Resumable
+            || item.script.is_some_and(|s| !shared.dm.borrow().exists(s))
+        {
+            continue;
+        }
         shared.run_as(item.script, || match item.wake {
             Wake::Wait { started } => resume(lua, shared, item.thread, now - started),
             Wake::Call(args) => resume(lua, shared, item.thread, args),

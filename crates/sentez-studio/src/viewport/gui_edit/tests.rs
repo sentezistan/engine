@@ -361,3 +361,86 @@ fn group_resize_scales_anchors_from_the_fixed_corner() {
     s.undo();
     assert_eq!(prop(&s, other, names::Size), UDim2::new(0., 50, 0., 60));
 }
+impl Harness {
+    fn type_text(&mut self, s: &mut EditorSession, text: &str) {
+        let raw = RawInput {
+            events: vec![Event::Text(text.into())],
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(400., 300.))),
+            ..Default::default()
+        };
+        let _ = self.ctx.run(raw, |ctx| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::none())
+                .show(ctx, |ui| {
+                    let (resp, painter) =
+                        ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+                    let overlay = self.editor.update_blocked(&resp, s, false);
+                    overlay.paint(&painter, resp.rect, s);
+                    self.editor.show_inline(ui, s, resp.rect, &overlay);
+                });
+        });
+    }
+
+    /// Double-clicks `id`, which opens its text for editing, and types over it.
+    fn edit_text(&mut self, s: &mut EditorSession, id: InstanceId, text: &str) {
+        let out = self.frame(s, pos2(1., 1.), None, false);
+        let at = out
+            .elements
+            .iter()
+            .find(|e| e.id == id)
+            .map(|e| screen(e.rect, Pos2::ZERO).center())
+            .unwrap();
+        for press in [None, Some(true), Some(false), Some(true), Some(false)] {
+            self.frame(s, at, press, false);
+        }
+        self.type_text(s, "");
+        self.type_text(s, text);
+    }
+}
+
+#[test]
+fn play_keeps_the_text_being_edited() {
+    let (mut s, id) = fixture();
+    let mut h = Harness::default();
+    h.edit_text(&mut s, id, "Typed");
+    assert_ne!(
+        s.dm.borrow().property(id, names::Text),
+        Some(Variant::String("Typed".into())),
+        "still being edited"
+    );
+    s.play();
+    h.frame(&mut s, pos2(1., 1.), None, false);
+    assert_eq!(
+        s.dm.borrow().property(id, names::Text),
+        Some(Variant::String("Typed".into())),
+        "the running game sees the text"
+    );
+    s.stop();
+    assert_eq!(
+        s.dm.borrow().property(id, names::Text),
+        Some(Variant::String("Typed".into()))
+    );
+    assert!(s.dirty);
+    s.undo();
+    assert_ne!(
+        s.dm.borrow().property(id, names::Text),
+        Some(Variant::String("Typed".into()))
+    );
+}
+
+#[test]
+fn save_includes_the_text_being_edited_and_typing_continues() {
+    let (mut s, id) = fixture();
+    let mut h = Harness::default();
+    h.edit_text(&mut s, id, "Typed");
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("gui.snplace");
+    s.save_to(path.clone()).unwrap();
+    assert!(std::fs::read_to_string(&path).unwrap().contains("Typed"));
+    h.type_text(&mut s, " more");
+    s.play();
+    assert_eq!(
+        s.dm.borrow().property(id, names::Text),
+        Some(Variant::String("Typed more".into()))
+    );
+}

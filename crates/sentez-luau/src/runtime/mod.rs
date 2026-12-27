@@ -101,6 +101,17 @@ impl LuauRuntime {
             })?,
         )?;
         let s = shared.clone();
+        // `signal:Wait()` resuming its thread, which `task.cancel` may have closed meanwhile.
+        native.set(
+            "wake",
+            lua.create_function(move |lua, (thread, args): (mlua::Thread, MultiValue)| {
+                if thread.status() == mlua::ThreadStatus::Resumable {
+                    scheduler::resume(lua, &s, thread, args);
+                }
+                Ok(())
+            })?,
+        )?;
+        let s = shared.clone();
         native.set(
             "defer",
             lua.create_function(move |lua, (f, args): (Function, MultiValue)| {

@@ -2,12 +2,13 @@
 -- Engine API implemented in Luau. Anything that has to *yield* belongs here, because a Rust
 -- callback cannot yield across the C boundary.
 --
--- Receives `native` from Rust: { spawn, defer, delay, cancel, time }.
+-- Receives `native` from Rust: { spawn, wake, defer, delay, cancel, time }.
 -- Returns the table that Rust keeps in the registry as "sentez.prelude".
 
 local native = ...
 
 local yield = coroutine.yield
+local rawpcall, rawxpcall = pcall, xpcall
 local running = coroutine.running
 
 ---------------------------------------------------------------------------------- task library
@@ -15,7 +16,13 @@ local task = {}
 task.spawn = native.spawn
 task.defer = native.defer
 task.delay = native.delay
-task.cancel = native.cancel
+local close = coroutine.close
+-- Dropping the timer is not enough: a signal or an already due batch still holds the thread.
+function task.cancel(thread)
+	native.cancel(thread)
+	-- The running thread (or its resumer) cannot be closed; it carries on until it yields.
+	rawpcall(close, thread)
+end
 
 function task.wait(seconds)
 	return yield("wait", seconds or 0)
@@ -43,7 +50,7 @@ end
 local function signal_wait(signal)
 	local thread = running()
 	signal:Once(function(...)
-		native.spawn(thread, ...)
+		native.wake(thread, ...)
 	end)
 	return yield("signal")
 end
@@ -73,8 +80,6 @@ end
 ---------------------------------------------------------------------------------- pcall / xpcall
 -- Errors raised by Rust callbacks reach Luau with mlua's "runtime error: " prefix and a
 -- traceback; Roblox scripts only ever see the bare message.
-local rawpcall, rawxpcall = pcall, xpcall
-
 local function clean(e)
 	if type(e) == "userdata" then
 		local text = tostring(e)
