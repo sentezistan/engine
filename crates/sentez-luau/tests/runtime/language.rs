@@ -125,7 +125,39 @@ pub(super) fn module_scripts_and_wait_for_child() {
 pub(super) fn coverage_report_counts_implemented_members() {
     let r = sentez_luau::coverage_report();
     assert!(r.implemented_functions >= 25, "{}", r.implemented_functions);
-    assert!(r.total_functions > 600, "{}", r.total_functions);
+    let db = sentez_reflection::embedded();
+    let mut total = 0;
+    let mut implemented = 0;
+    for class in db.classes() {
+        let mut expected: Vec<_> = class
+            .members
+            .iter()
+            .filter(|m| {
+                matches!(m.kind, sentez_reflection::MemberKind::Function { .. })
+                    && m.is_scriptable()
+                    && !m.has_tag(sentez_types::names::Deprecated)
+            })
+            .map(|m| m.name.as_str())
+            .collect();
+        expected.sort_unstable();
+        total += expected.len();
+        let mut reported = Vec::new();
+        if let Some(entry) = r.by_class.get(&class.name) {
+            implemented += entry.implemented.len();
+            reported.extend(
+                entry
+                    .implemented
+                    .iter()
+                    .chain(&entry.missing)
+                    .map(String::as_str),
+            );
+        }
+        reported.sort_unstable();
+        assert_eq!(reported, expected, "{}", class.name);
+    }
+    assert!(r.by_class.keys().all(|name| db.class(name).is_some()));
+    assert_eq!(r.total_functions, total);
+    assert_eq!(r.implemented_functions, implemented);
     assert!(r.by_class["Instance"]
         .implemented
         .contains(&"FindFirstChild".to_string()));
