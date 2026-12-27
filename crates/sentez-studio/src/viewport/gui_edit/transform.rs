@@ -11,7 +11,7 @@ pub(super) fn parent_size(dm: &DataModel, id: InstanceId) -> Option<Vec2> {
     Some(egui::vec2(v.x, v.y))
 }
 
-fn adjust(value: &mut UDim, delta: f32, parent: f32) {
+pub(super) fn adjust(value: &mut UDim, delta: f32, parent: f32) {
     if delta == 0. {
         return;
     }

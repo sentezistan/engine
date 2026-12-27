@@ -12,6 +12,7 @@ pub(super) struct Editor {
     drag: Option<Drag>,
     reorder: Option<Reorder>,
 }
+mod anchor;
 mod reorder;
 mod transform;
 use reorder::{layout, Layout, Reorder};
@@ -24,11 +25,14 @@ struct Drag {
     extent: Vec2,
     origin: Pos2,
     edge: Vec2,
+    anchor_origin: Option<Pos2>,
 }
 #[derive(Default)]
 pub(super) struct Overlay {
     elements: Vec<Element>,
     hot: Option<Vec2>,
+    anchor_hot: bool,
+    anchor: Option<Vector2>,
     insert: Option<[Pos2; 2]>,
     pub consumed: bool,
     pub hover: bool,
@@ -106,6 +110,7 @@ impl Drag {
             extent: screen(e.rect, Pos2::ZERO).size(),
             origin,
             edge,
+            anchor_origin: None,
         })
     }
     fn commit(&self, s: &mut EditorSession, next: Placement) {
@@ -149,6 +154,7 @@ impl Overlay {
             if layout(&s.dm.borrow(), e.id) == Layout::Grid {
                 return;
             }
+            self.paint_anchor(painter, s, &e, rect.min);
             for (p, edge) in handles(&e, rect.min) {
                 let (fill, border) = if self.hot == Some(edge) {
                     (m.gui_handle_hot, m.gui_handle_dark)
@@ -243,10 +249,18 @@ impl Editor {
             return out;
         }
         if !cancel && (resp.hovered() || resp.is_pointer_button_down_on() || resp.clicked()) {
-            let grip = out
+            let selected = out
                 .selected(s)
-                .filter(|e| layout(&s.dm.borrow(), e.id) != Layout::Grid)
-                .and_then(|e| nearest_handle(handles(&e, rect.min), p).map(|d| (e, d)));
+                .filter(|e| layout(&s.dm.borrow(), e.id) != Layout::Grid);
+            let grip = selected.and_then(|e| {
+                if self.drag.is_none() && s.selection.len() == 1 && anchor::hit(s, &e, rect.min, p)
+                {
+                    out.anchor_hot = true;
+                    Some((e, Vec2::ZERO))
+                } else {
+                    nearest_handle(handles(&e, rect.min), p).map(|d| (e, d))
+                }
+            });
             let local = p - rect.min;
             let hit = grip.or_else(|| {
                 let id = gui::hit(&out.elements, Vector2::new(local.x, local.y))?;
@@ -260,6 +274,7 @@ impl Editor {
                 let mode = layout(&s.dm.borrow(), e.id);
                 out.hot = Some(edge);
                 ctx.set_cursor_icon(match (edge.x, edge.y) {
+                    _ if out.anchor_hot => CursorIcon::Crosshair,
                     (0., 0.) if mode == Layout::Grid => CursorIcon::Default,
                     (0., 0.) => CursorIcon::Move,
                     (_, 0.) => CursorIcon::ResizeHorizontal,
@@ -270,6 +285,13 @@ impl Editor {
                 if pressed {
                     s.select(e.id, false);
                     match mode {
+                        _ if out.anchor_hot => {
+                            let min = screen(e.rect, rect.min).min;
+                            self.drag = Drag::begin(s, e, p, edge).map(|mut d| {
+                                d.anchor_origin = Some(min);
+                                d
+                            });
+                        }
                         Layout::Grid => {}
                         Layout::List(horizontal) if edge == Vec2::ZERO => {
                             self.reorder = Reorder::begin(
@@ -288,6 +310,21 @@ impl Editor {
         }
         if let Some(d) = &self.drag {
             out.consumed = true;
+            if let Some(min) = d.anchor_origin {
+                ctx.set_cursor_icon(CursorIcon::Crosshair);
+                out.anchor_hot = true;
+                if p != d.origin {
+                    let a = d.anchor_at(min, p, ctx.input(|i| i.modifiers.shift));
+                    out.anchor = Some(a);
+                    if released {
+                        d.commit_anchor(s, a);
+                    }
+                }
+                if released {
+                    self.drag = None;
+                }
+                return out;
+            }
             out.hot = Some(d.edge);
             let next = d.placement(p, ctx.input(|i| i.modifiers));
             out.elements = gui::layout_preview(&s.dm.borrow(), &roots, size, Some(next));
@@ -446,6 +483,7 @@ mod tests {
             extent: egui::vec2(100., 60.),
             origin: Pos2::ZERO,
             edge: egui::vec2(1., 1.),
+            anchor_origin: None,
         };
         let result = drag.placement(pos2(50., 0.), egui::Modifiers::SHIFT);
         assert_eq!(result.size, UDim2::new(0.375, 0, 0., 90));
@@ -454,11 +492,38 @@ mod tests {
         assert_eq!(result.position, drag.start.position);
     }
     #[test]
+    fn anchor_drag_preserves_bounds_and_undo_restores_both_properties() {
+        let (mut s, id) = fixture();
+        let mut h = Harness::default();
+        s.select(id, false);
+        let p = pos2(200., 150.);
+        let q = pos2(246., 135.);
+        let before = h.frame(&mut s, p, None, false).selected(&s).unwrap().rect;
+        let pos = prop(&s, id, names::Position);
+        assert!(h.frame(&mut s, p, Some(true), false).anchor_hot);
+        let preview = h.frame(&mut s, q, None, false);
+        assert_eq!(preview.anchor, Some(Vector2::new(1., 0.25)));
+        assert_eq!(prop(&s, id, names::Position), pos);
+        h.frame(&mut s, q, Some(false), false);
+        let after = h.frame(&mut s, q, None, false).selected(&s).unwrap().rect;
+        assert_eq!(before, after);
+        assert_eq!(
+            s.dm.borrow().property(id, names::AnchorPoint),
+            Some(Variant::Vector2(Vector2::new(1., 0.25)))
+        );
+        s.undo();
+        assert_eq!(prop(&s, id, names::Position), pos);
+        assert_eq!(
+            s.dm.borrow().property(id, names::AnchorPoint),
+            Some(Variant::Vector2(Vector2::new(0.5, 0.5)))
+        );
+    }
+    #[test]
     fn move_selects_and_escape_discards_preview() {
         let (mut s, id) = fixture();
         let mut h = Harness::default();
-        let p = pos2(200., 150.);
-        let q = pos2(240., 165.);
+        let p = pos2(185., 150.);
+        let q = pos2(225., 165.);
         h.frame(&mut s, p, None, false);
         assert!(h.frame(&mut s, p, Some(true), false).consumed);
         assert_eq!(s.primary(), Some(id));

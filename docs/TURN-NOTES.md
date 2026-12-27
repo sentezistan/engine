@@ -157,3 +157,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Listede yerleştirme çizgisi ve bırakınca tek geri alma ile LayoutOrder düzenlemesi eklendi. Canlı sıralama henüz yok.
 - Editör döngüsünde bekleyen komutlar, oturum adımı ve Escape ayrı fonksiyonlarda. Duraklatma Play oturumunda.
   Animasyon özellikleri ve kemik pozları ayrıldı. Yön küpü yedek çizimi ayrı modüle alındı, CODE-MAP güncellendi.
+- Tek GUI seçimi için AnchorPoint tutamacı, Shift ile yakalamayı kapatma ve Position telafisi eklendi.
+  Sabit ekran sınırları ve tek undo için test eklendi. Döndürülmüş nesneler ve UIScale ayrıca ele alınmalı.
