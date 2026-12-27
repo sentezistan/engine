@@ -71,7 +71,6 @@ pub fn registry() -> &'static Registry {
         pv_instance::register(&mut r);
         model::register(&mut r);
         http_service::register(&mut r);
-        run_service::render_step::register(&mut r);
         animation::register(&mut r);
         camera::register(&mut r);
         r

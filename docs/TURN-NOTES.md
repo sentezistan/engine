@@ -133,3 +133,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Sabit dosya biçimi ve geometri sayıları için dosya bazlı audit gerekçeleri eklendi. Baseline değişmedi.
 - PARITY.md içine 299 sınıf tanımı ve panel karşılaştırma sırası eklendi. Yeni sistem gerektiren sınıflar listeye ayrıldı.
   Metot adayları statik aramadan geliyor. Pencere ve sınıf davranışı doğrulanmamış satırlar açık tutuldu.
+- Dosyalar için satır sınırı kaldırıldı. Explorer sürükleme kodu ortak bileşeni doğrudan kullanıyor. Sekme ve çalıştırma seçimi chrome içinde.
+  RunService kayıtları tek girişte toplandı. Render adımı yalnız bağlama, kaldırma ve çağırmadan sorumlu. Davranış değişikliği amaçlanmadı.

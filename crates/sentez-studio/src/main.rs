@@ -32,7 +32,6 @@ mod studio_settings;
 mod template_picker;
 mod tree_ops;
 mod ui;
-mod ui_state;
 mod viewport;
 
 use sentez_player::diagnostics;

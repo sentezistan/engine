@@ -1,8 +1,7 @@
-use super::StateFn;
+use super::{StateFn, UiState};
 use crate::config;
 use crate::ui::rgb;
 use crate::ui::widgets::{ribbon_tabs, tinted_icon_button};
-use crate::ui_state::UiState;
 use egui::{Ui, Vec2};
 
 /// Run-type selector, Play / Pause / Stop, and the centred ribbon tabs.

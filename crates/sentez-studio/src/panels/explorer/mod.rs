@@ -4,7 +4,6 @@
 mod actions;
 mod context_menu;
 mod drag;
-mod drop_zone;
 mod flatten;
 mod insert_popup;
 mod keys;

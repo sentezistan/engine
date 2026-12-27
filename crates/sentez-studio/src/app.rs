@@ -1,5 +1,5 @@
 use crate::actions::handle_shortcuts;
-use crate::chrome;
+use crate::chrome::{self, UiState};
 use crate::config;
 use crate::dialogs::Dialog;
 use crate::dock::{self, DockCommand, DockTab, LayoutSaver, Viewer};
@@ -8,7 +8,6 @@ use crate::session::EditorSession;
 use crate::settings::RenderSettings;
 use crate::ui::widgets::{status_bar, window_resize, StatusBarState};
 use crate::ui::{dock_style, rgb};
-use crate::ui_state::UiState;
 use crate::viewport::Viewport;
 use egui::{CentralPanel, Frame, Margin, TopBottomPanel};
 use egui_dock::{DockArea, DockState};

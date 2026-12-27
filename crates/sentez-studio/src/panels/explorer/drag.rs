@@ -1,9 +1,8 @@
-use super::drop_zone::{zone, Zone};
 use super::flatten::Row;
 use super::Explorer;
 use crate::config;
 use crate::session::EditorSession;
-use crate::ui::widgets::{drag_label, drop_marker};
+use crate::ui::widgets::{drag_label, drop_marker, zone, Zone};
 use egui::{Rect, Ui};
 use sentez_types::InstanceId;
 use std::time::Instant;

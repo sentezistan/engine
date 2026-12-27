@@ -39,14 +39,6 @@ fn unbind(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     ret(lua, ())
 }
 
-fn step_id(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
-    ret(lua, this.shared.physics.borrow().steps_taken() as i64)
-}
-
-fn always_false(lua: &Lua, _: &InstanceRef, _: MultiValue) -> R {
-    ret(lua, false)
-}
-
 /// Calls every bound function in priority order, each in its own coroutine.
 pub fn run(lua: &Lua, shared: &Rc<Shared>, dt: f64) {
     let bound: Vec<_> = shared
@@ -69,11 +61,4 @@ pub fn register(r: &mut Registry) {
         "UnbindFromRenderStep",
         unbind,
     );
-    r.method(sentez_types::names::RunService, "GetPhysicsStepId", step_id);
-    r.method(
-        sentez_types::names::RunService,
-        "IsResimulating",
-        always_false,
-    );
-    r.method(sentez_types::names::RunService, "IsTeamTest", always_false);
 }
