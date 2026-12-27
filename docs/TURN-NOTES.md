@@ -183,3 +183,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   Luau kapsam testi eski 600 eşiği yerine sınıf başına fonksiyon adlarını ve toplamları doğruluyor.
 - Instance.new otomatik tamamlama testi Pa için kayıtlı Part sınıfını bekliyor.
   GUI sürükleme testi piksel hesabında f32 yuvarlamasını kabul ediyor. Escape, konum ve undo kontrolleri korundu.
+- Explorer ekleme listesi ekrana göre sabit yükseklik kullanıyor. Arama ve Enter aynı karedeki sonucu kullanıyor.
+  Recommended için yerel ekleme kuralları ve referans testlerinde belirtilen sınıflar filtreleniyor. Studio XML kapsamı birebir değil.
