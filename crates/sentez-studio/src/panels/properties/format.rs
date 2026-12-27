@@ -3,6 +3,10 @@
 use super::components;
 use sentez_types::Variant;
 
+pub fn parse_number(text: &str) -> Option<f64> {
+    text.trim().parse::<f64>().ok().filter(|v| v.is_finite())
+}
+
 pub fn number(x: f64) -> String {
     let s = format!("{:.3}", x);
     let s = s.trim_end_matches('0').trim_end_matches('.');
@@ -39,22 +43,28 @@ pub fn parse_compound(template: &Variant, text: &str) -> Option<Variant> {
             }
         })
         .collect();
-    let nums: Option<Vec<f64>> = cleaned
+    let nums = cleaned
         .split(',')
-        .map(|p| p.trim())
-        .filter(|p| !p.is_empty())
-        .map(|p| p.parse::<f64>().ok())
-        .collect();
-    components::from_all(template, &nums?).filter(|_| {
-        components::labels(template)
-            .is_some_and(|l| l.len() == cleaned.split(',').filter(|p| !p.trim().is_empty()).count())
-    })
+        .map(parse_number)
+        .collect::<Option<Vec<_>>>()?;
+    if nums.len() != components::labels(template)?.len() {
+        return None;
+    }
+    components::from_all(template, &nums)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use sentez_types::{UDim2, Vector3};
+
+    #[test]
+    fn invalid_input_cannot_shift_axes_or_overflow() {
+        let v = Variant::Vector3(sentez_types::Vector3::new(1.0, 2.0, 3.0));
+        for input in ["1,,2,3", "NaN,2,3", "1,inf,3", "1,2,1e99"] {
+            assert!(parse_compound(&v, input).is_none());
+        }
+    }
 
     #[test]
     fn numbers_drop_trailing_zeros() {

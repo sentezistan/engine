@@ -1,4 +1,5 @@
 # Properties panel layout. Categories come from the API dump; this file only orders and tweaks them.
+slider_precision = 1000000.0
 category_order = ["Appearance", "Data", "Transform", "Pivot", "Behavior", "Collision", "Part", "Assembly", "Surface Inputs", "Surface"]
 collapsed = ["Surface", "Surface Inputs"]
 last_category = "Permissions"

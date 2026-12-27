@@ -14,7 +14,8 @@ impl SliderSpec {
     pub fn snap(&self, value: f64, offset: f64) -> f64 {
         let tick = ((value - self.min) / self.step).round() + offset;
         let raw = self.min + tick * self.step;
-        ((raw * 1e6).round() / 1e6).clamp(self.min, self.max)
+        let precision = properties_layout().slider_precision;
+        ((raw * precision).round() / precision).clamp(self.min, self.max)
     }
 }
 
@@ -24,6 +25,7 @@ fn default_step() -> f64 {
 
 #[derive(Deserialize)]
 pub struct PropertiesLayout {
+    pub slider_precision: f64,
     pub category_order: Vec<String>,
     pub last_category: String,
     pub permission_classes: Vec<String>,

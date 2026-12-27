@@ -176,11 +176,9 @@ pub fn value(
         (Variant::Int(i), _) => {
             let text = if mixed { String::new() } else { i.to_string() };
             match number_cell(ui, id, rect, &text, row.read_only) {
-                CellEvent::Commit(t) => t
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .map(|x| Edit::Whole(Variant::Int(x.round() as i64))),
+                CellEvent::Commit(t) => {
+                    format::parse_number(&t).map(|x| Edit::Whole(Variant::Int(x.round() as i64)))
+                }
                 CellEvent::Scrub(dx) => {
                     let n = scrub_amount(
                         ui,
@@ -201,11 +199,9 @@ pub fn value(
                 format::number(*f)
             };
             match number_cell(ui, id, rect, &text, row.read_only) {
-                CellEvent::Commit(t) => t
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .map(|x| Edit::Whole(Variant::Float(x))),
+                CellEvent::Commit(t) => {
+                    format::parse_number(&t).map(|x| Edit::Whole(Variant::Float(x)))
+                }
                 CellEvent::Scrub(dx) => {
                     let d =
                         scrub_amount(ui, id, dx, crate::config::panel_metrics().float_step, false);
@@ -348,11 +344,7 @@ pub fn component(ui: &mut Ui, rect: Rect, row: &Row, index: usize) -> Option<Edi
         format::number(current)
     };
     match number_cell(ui, id, rect, &text, row.read_only) {
-        CellEvent::Commit(t) => t
-            .trim()
-            .parse::<f64>()
-            .ok()
-            .map(|x| Edit::Component(index, x)),
+        CellEvent::Commit(t) => format::parse_number(&t).map(|x| Edit::Component(index, x)),
         CellEvent::Scrub(dx) => {
             let step = scrub_step(row.first(), index);
             let d = scrub_amount(

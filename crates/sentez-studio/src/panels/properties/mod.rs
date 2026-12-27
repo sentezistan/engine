@@ -236,7 +236,8 @@ impl Properties {
         edits: &mut Vec<(String, Edit)>,
         session: &EditorSession,
     ) {
-        let compound = components::labels(row.first()).is_some();
+        let labels = components::labels(row.first());
+        let compound = labels.is_some();
         let open = compound && self.expanded.contains(&row.name);
         let rect = self.row_frame(
             ui,
@@ -260,7 +261,7 @@ impl Properties {
             }
         }
         if open {
-            let labels = components::labels(row.first()).unwrap_or_default();
+            let labels = labels.unwrap_or_default();
             for (i, label) in labels.iter().enumerate() {
                 let key = format!("{}.{label}", row.name);
                 if let Some((r, _)) = self.row_frame(ui, &key, 1, None, row.read_only, label) {
