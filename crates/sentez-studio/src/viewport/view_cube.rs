@@ -331,19 +331,20 @@ impl ViewCube {
         painter: &Painter,
         viewport: Rect,
         camera: &Camera,
-        distance: f32,
+        response: &egui::Response,
     ) {
+        let distance = crate::config::viewport_metrics().focus_distance;
         let s = &*STYLE;
         let area = area(viewport);
         let center = cube_center(area);
         let (pointer, clicked, now) = ui.input(|i| {
             (
                 i.pointer.hover_pos().or_else(|| i.pointer.interact_pos()),
-                i.pointer.primary_clicked(),
+                response.clicked(),
                 i.time,
             )
         });
-        let hover = pointer.filter(|p| area.contains(*p));
+        let hover = pointer.filter(|p| response.hovered() && area.contains(*p));
         let rotation = Mat3::from_mat4(camera.view());
         for (i, axis) in Vec3::AXES.into_iter().enumerate() {
             let mid = Vec3::from_array(s.axis_mid[i]) / s.axis_unit;

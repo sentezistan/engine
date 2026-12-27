@@ -24,5 +24,10 @@ stats_text_y = 6.0
 snap_distance_px = 6.0
 
 gui_handle_radius = 4.0
-gui_hit_radius = 7.0
-gui_min_size = 4.0
+gui_hit_radius = 9.0
+gui_min_size = 1.0
+gui_scale_precision = 10000.0
+gui_scale_epsilon = 0.000001
+gui_parent_epsilon = 0.001
+gui_nudge = 1.0
+gui_fast_nudge = 10.0

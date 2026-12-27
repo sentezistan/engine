@@ -84,6 +84,13 @@ impl Viewport {
                 .push(extract_started.elapsed().as_secs_f32() * 1000.0);
         }
         let scene = self.scene_cache.scene();
+        let selector = (!playing && !self.hide_selector).then(|| {
+            ui.interact(
+                view_cube::area(rect),
+                resp.id.with("selector"),
+                Sense::click_and_drag(),
+            )
+        });
         let motion = self.controls.pointer(ui, &resp, s, client.is_some());
         let screen = client.filter(|p| !p.paused).map(|play| {
             sentez_runtime::play::input::update_with_tool(
@@ -118,7 +125,6 @@ impl Viewport {
             rect,
         };
         sentez_render::gui::set_assets(ui.ctx(), self.scene_cache.assets());
-        let gui = self.gui.update(&resp, s);
         let over_cube = !playing
             && !self.hide_selector
             && ui.input(|i| {
@@ -127,6 +133,7 @@ impl Viewport {
                     .or(p.interact_pos())
                     .is_some_and(|p| view_cube::area(rect).contains(p))
             });
+        let gui = self.gui.update_blocked(&resp, s, over_cube);
         let has_tool = s.tool != crate::gizmo::Tool::None;
         let world = has_tool && !gui.consumed && self.flag.is_none() && !over_cube;
         self.marquee.update(&resp, s, &view, world, &scene.skinned);
@@ -226,11 +233,9 @@ impl Viewport {
                 }
             }
         }
-        if !playing && !self.hide_selector {
-            let distance = pick(self.scene_cache.scene(), view.ray(rect.center()))
-                .map_or(crate::config::viewport_metrics().focus_distance, |h| h.1);
+        if let Some(selector) = selector {
             self.view_cube
-                .show(ui, &painter, rect, &self.camera, distance);
+                .show(ui, &painter, rect, &self.camera, &selector);
         }
         if let Some(gpu) = &self.gpu {
             let stats = gpu.frame_stats().clone();

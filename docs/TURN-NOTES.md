@@ -151,3 +151,5 @@ Eski bölümler: [archive/TURN-NOTES-2026.md](archive/TURN-NOTES-2026.md).
   CanQuery ortak seçimde yalnız tüm parçalar çarpışmasızsa görünür. İki sıra için test eklendi.
 - Sınıf dosyaları derlemede sıralanarak kaydedilir. Elle tutulan 119 satırlık liste kaldırıldı.
   Kaldırılmış 15 türün imzaları ExternalClass olarak ayrıldı. Düzenlenemez başvurular gizlendi ve imza bütünlüğü testi eklendi.
+- Frame düzenlemesinde en yakın tutamaç, ölçeği koruyan sürükleme, Shift oran kilidi, Ctrl simetri ve ok tuşları eklendi.
+  Küp giriş alanı ayrıldı, dönüş odağı Camera.Focus ile aynı uzaklığa alındı. Gerçek pencere denenmedi.

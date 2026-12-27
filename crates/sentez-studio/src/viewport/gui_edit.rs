@@ -11,7 +11,10 @@ use sentez_types::{names, Variant, Vector2};
 pub(super) struct Editor {
     drag: Option<Drag>,
 }
+mod transform;
+use transform::parent_size;
 struct Drag {
+    parent: Vec2,
     epoch: u64,
     start: Placement,
     anchor: Vector2,
@@ -34,12 +37,47 @@ fn screen(r: sentez_types::Rect, origin: Pos2) -> Rect {
 fn handles(e: &Element, origin: Pos2) -> impl Iterator<Item = (Pos2, Vec2)> {
     let rect = screen(e.rect, origin);
     let clip = screen(e.clip, origin);
-    [-1., 0., 1.]
-        .into_iter()
-        .flat_map(move |x| [-1., 0., 1.].into_iter().map(move |y| egui::vec2(x, y)))
-        .filter(|&d| d != Vec2::ZERO)
-        .map(move |d| (rect.center() + d * rect.size() / 2., d))
-        .filter(move |(p, _)| clip.contains(*p))
+    [
+        (-1., -1.),
+        (0., -1.),
+        (1., -1.),
+        (1., 0.),
+        (1., 1.),
+        (0., 1.),
+        (-1., 1.),
+        (-1., 0.),
+    ]
+    .into_iter()
+    .map(|(x, y)| egui::vec2(x, y))
+    .map(move |d| (rect.center() + d * rect.size() / 2., d))
+    .filter(move |(p, _)| clip.contains(*p))
+}
+fn nearest_handle(points: impl Iterator<Item = (Pos2, Vec2)>, p: Pos2) -> Option<Vec2> {
+    points
+        .map(|(a, d)| (a.distance(p), d))
+        .filter(|(distance, _)| *distance <= viewport_metrics().gui_hit_radius)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, d)| d)
+}
+
+#[test]
+fn overlapping_handles_choose_the_nearest_then_the_first() {
+    let points = [
+        (Pos2::ZERO, egui::vec2(-1., 0.)),
+        (egui::pos2(6., 0.), egui::vec2(1., 0.)),
+    ];
+    assert_eq!(
+        nearest_handle(points.into_iter(), egui::pos2(5., 0.)),
+        Some(egui::vec2(1., 0.))
+    );
+    assert_eq!(
+        nearest_handle(points.into_iter(), egui::pos2(3., 0.)),
+        Some(egui::vec2(-1., 0.))
+    );
+    assert_eq!(
+        nearest_handle(points.into_iter(), egui::pos2(15., 0.)),
+        Some(egui::vec2(1., 0.))
+    );
 }
 impl Drag {
     fn begin(s: &EditorSession, e: Element, origin: Pos2, edge: Vec2) -> Option<Self> {
@@ -56,6 +94,7 @@ impl Drag {
             _ => Vector2::ZERO,
         };
         Some(Self {
+            parent: parent_size(&dm, id)?,
             epoch: s.documents.epoch,
             start: Placement { id, position, size },
             anchor,
@@ -63,38 +102,6 @@ impl Drag {
             origin,
             edge,
         })
-    }
-    fn placement(&self, p: Pos2) -> Placement {
-        let delta = (p - self.origin).round();
-        let mut out = self.start;
-        let axis = |pos: &mut i32, size: &mut i32, edge: f32, extent: f32, anchor: f32, d: f32| {
-            if self.edge == Vec2::ZERO {
-                *pos = pos.saturating_add(d as i32);
-            } else if edge != 0. && d != 0. {
-                let change =
-                    (edge * d).max((viewport_metrics().gui_min_size - extent).ceil()) as i32;
-                *size = size.saturating_add(change);
-                let factor = if edge < 0. { anchor - 1. } else { anchor };
-                *pos = pos.saturating_add((factor * change as f32).round() as i32);
-            }
-        };
-        axis(
-            &mut out.position.x.offset,
-            &mut out.size.x.offset,
-            self.edge.x,
-            self.extent.x,
-            self.anchor.x,
-            delta.x,
-        );
-        axis(
-            &mut out.position.y.offset,
-            &mut out.size.y.offset,
-            self.edge.y,
-            self.extent.y,
-            self.anchor.y,
-            delta.y,
-        );
-        out
     }
     fn commit(&self, s: &mut EditorSession, next: Placement) {
         if self.start.position == next.position && self.start.size == next.size {
@@ -139,7 +146,12 @@ impl Overlay {
     }
 }
 impl Editor {
-    pub fn update(&mut self, resp: &Response, s: &mut EditorSession) -> Overlay {
+    pub fn update_blocked(
+        &mut self,
+        resp: &Response,
+        s: &mut EditorSession,
+        blocked: bool,
+    ) -> Overlay {
         let mut out = Overlay::default();
         if s.is_playing() {
             self.drag = None;
@@ -153,7 +165,7 @@ impl Editor {
             out.elements = gui::layout(&dm, &roots, size);
             gui::publish(&mut dm, &roots, &out.elements, size);
         }
-        if s.tool == Tool::None {
+        if blocked || s.tool == Tool::None {
             self.drag = None;
             return out;
         }
@@ -180,13 +192,20 @@ impl Editor {
         {
             self.drag = None;
         }
+        if self.drag.is_none()
+            && !cancel
+            && !pressed
+            && !down
+            && !ctx.wants_keyboard_input()
+            && !ctx.memory(|m| m.any_popup_open())
+        {
+            transform::nudge(ctx, s, &out.elements);
+        }
         let Some(p) = pos else { return out };
         if !cancel && (resp.hovered() || resp.is_pointer_button_down_on() || resp.clicked()) {
-            let grip = out.selected(s).and_then(|e| {
-                handles(&e, rect.min)
-                    .find(|(a, _)| a.distance(p) <= viewport_metrics().gui_hit_radius)
-                    .map(|(_, d)| (e, d))
-            });
+            let grip = out
+                .selected(s)
+                .and_then(|e| nearest_handle(handles(&e, rect.min), p).map(|d| (e, d)));
             let local = p - rect.min;
             let hit = grip.or_else(|| {
                 let id = gui::hit(&out.elements, Vector2::new(local.x, local.y))?;
@@ -213,7 +232,7 @@ impl Editor {
         }
         if let Some(d) = &self.drag {
             out.consumed = true;
-            let next = d.placement(p);
+            let next = d.placement(p, ctx.input(|i| i.modifiers));
             out.elements = gui::layout_preview(&s.dm.borrow(), &roots, size, Some(next));
             if released {
                 d.commit(s, next);
@@ -273,7 +292,7 @@ mod tests {
                     .show(ctx, |ui| {
                         let (resp, painter) =
                             ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
-                        overlay = self.editor.update(&resp, s);
+                        overlay = self.editor.update_blocked(&resp, s, false);
                         overlay.paint(&painter, resp.rect, s);
                     });
             });
@@ -312,6 +331,28 @@ mod tests {
         v
     }
     #[test]
+    fn corner_modifiers_preserve_aspect_or_anchor() {
+        let (s, id) = fixture();
+        let drag = Drag {
+            parent: egui::vec2(400., 300.),
+            epoch: s.documents.epoch,
+            start: Placement {
+                id,
+                position: prop(&s, id, names::Position),
+                size: prop(&s, id, names::Size),
+            },
+            anchor: Vector2::new(0.5, 0.5),
+            extent: egui::vec2(100., 60.),
+            origin: Pos2::ZERO,
+            edge: egui::vec2(1., 1.),
+        };
+        let result = drag.placement(pos2(50., 0.), egui::Modifiers::SHIFT);
+        assert_eq!(result.size, UDim2::new(0.375, 0, 0., 90));
+        let result = drag.placement(pos2(50., 0.), egui::Modifiers::CTRL);
+        assert_eq!(result.size, UDim2::new(0.5, 0, 0., 60));
+        assert_eq!(result.position, drag.start.position);
+    }
+    #[test]
     fn move_selects_and_escape_discards_preview() {
         let (mut s, id) = fixture();
         let mut h = Harness::default();
@@ -330,7 +371,7 @@ mod tests {
         assert!(!s.dirty);
         h.frame(&mut s, p, Some(true), false);
         h.frame(&mut s, q, Some(false), false);
-        assert_eq!(prop(&s, id, names::Position), UDim2::new(0.5, 40, 0.5, 15));
+        assert_eq!(prop(&s, id, names::Position), UDim2::new(0.6, 0, 0.55, 0));
         s.undo();
         assert_eq!(prop(&s, id, names::Position), original);
     }
@@ -347,14 +388,11 @@ mod tests {
         let r = result.selected(&s).unwrap().rect;
         assert_eq!(r.min, Vector2::new(110., 90.));
         assert_eq!(r.max, Vector2::new(250., 180.));
-        assert_eq!(prop(&s, id, names::Size), UDim2::new(0.25, 40, 0., 90));
+        assert_eq!(prop(&s, id, names::Size), UDim2::new(0.35, 0, 0., 90));
         s.undo();
         assert_eq!(prop(&s, id, names::Position), UDim2::new(0.5, 0, 0.5, 0));
         assert_eq!(prop(&s, id, names::Size), UDim2::new(0.25, 0, 0., 60));
         s.redo();
-        assert_eq!(
-            prop(&s, id, names::Position),
-            UDim2::new(0.5, -20, 0.5, -15)
-        );
+        assert_eq!(prop(&s, id, names::Position), UDim2::new(0.45, 0, 0.45, 0));
     }
 }

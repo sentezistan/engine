@@ -2,6 +2,11 @@
 pub struct ViewportMetrics {
     pub gui_handle_radius: f32,
     pub gui_hit_radius: f32,
+    pub gui_scale_precision: f32,
+    pub gui_scale_epsilon: f32,
+    pub gui_parent_epsilon: f32,
+    pub gui_nudge: f32,
+    pub gui_fast_nudge: f32,
     pub gui_min_size: f32,
     pub parallel_epsilon: f32,
     pub min_extent: f32,
