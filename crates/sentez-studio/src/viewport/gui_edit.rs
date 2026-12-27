@@ -18,7 +18,7 @@ pub(super) struct Editor {
     cache: cache::LayoutCache,
     group: Option<group::Group>,
     inline: Option<inline::Inline>,
-    play_text: Option<inline::Inline>,
+    pub(super) play_text: sentez_runtime::play::text_box::TextBoxInput,
 }
 mod anchor;
 mod reorder;
@@ -213,7 +213,7 @@ impl Editor {
             self.group = None;
             return out;
         }
-        self.play_text = None;
+        self.play_text.clear();
         let rect = resp.rect;
         let size = Vector2::new(rect.width(), rect.height());
         out.elements = self.cache.layout(s, size);

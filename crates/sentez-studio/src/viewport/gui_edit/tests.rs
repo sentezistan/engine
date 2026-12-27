@@ -157,11 +157,11 @@ fn inline_text_click_policy_cancel_and_undo() {
     let original = s.dm.borrow().property(id, names::Text);
     assert!(inline::Inline::start(&s, id, false).is_none());
     let mut draft = inline::Inline::start(&s, id, true).unwrap();
-    draft.text.push('!');
+    draft.field.text.push('!');
     draft.finish(&mut s, false);
     assert_eq!(s.dm.borrow().property(id, names::Text), original);
     let mut draft = inline::Inline::start(&s, id, true).unwrap();
-    draft.text.push('!');
+    draft.field.text.push('!');
     draft.finish(&mut s, true);
     assert_ne!(s.dm.borrow().property(id, names::Text), original);
     s.undo();
@@ -360,19 +360,4 @@ fn group_resize_scales_anchors_from_the_fixed_corner() {
     assert_eq!(prop(&s, id, names::Position), UDim2::new(0.875, 0, 0.6, 0));
     s.undo();
     assert_eq!(prop(&s, other, names::Size), UDim2::new(0., 50, 0., 60));
-}
-
-#[test]
-fn play_text_respects_editability_and_clear_on_focus() {
-    let (s, _) = fixture();
-    let id = s.dm.borrow_mut().create(names::TextBox).unwrap();
-    assert!(inline::Inline::start_play(&s, id).unwrap().text.is_empty());
-    s.dm.borrow_mut()
-        .set_property(id, names::ClearTextOnFocus, Variant::Bool(false))
-        .unwrap();
-    assert_eq!(inline::Inline::start_play(&s, id).unwrap().text, "TextBox");
-    s.dm.borrow_mut()
-        .set_property(id, names::TextEditable, Variant::Bool(false))
-        .unwrap();
-    assert!(inline::Inline::start_play(&s, id).is_none());
 }

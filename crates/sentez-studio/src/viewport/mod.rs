@@ -195,7 +195,12 @@ impl Viewport {
         self.marquee.paint(&painter);
         // Edit shows `StarterGui`, a Play client its own `PlayerGui`; a server run has no screen.
         if let Some(screen) = &mut screen {
-            screen.consumed |= self.gui.play_text(ui, &resp, s, &screen.elements, &painter);
+            if let Some(play) = &s.play {
+                screen.consumed |=
+                    self.gui
+                        .play_text
+                        .show(ui, &resp, &play.runtime, &screen.elements, &painter);
+            }
         } else if !playing {
             gui.paint(&painter, rect, s);
             self.gui.show_inline(ui, s, rect, &gui);
