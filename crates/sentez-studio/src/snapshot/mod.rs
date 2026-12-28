@@ -13,7 +13,10 @@ pub use raster::Canvas;
 use textures::Textures;
 
 pub(crate) fn asset_snapshot(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(egui::Id::new("asset_snapshot")).unwrap_or_default())
+    ctx.data(|d| {
+        d.get_temp::<bool>(egui::Id::new("asset_snapshot"))
+            .unwrap_or_default()
+    })
 }
 
 fn raw_input(args: &Args, time: f64, events: Vec<Event>) -> RawInput {
@@ -46,6 +49,9 @@ fn click_events(at: Pos2, button: PointerButton) -> [Vec<Event>; 3] {
 
 /// Renders the editor as configured by `args` and returns the finished canvas.
 pub fn render(args: &Args) -> Canvas {
+    render_with(args, |_| {})
+}
+fn render_with(args: &Args, setup: impl FnOnce(&mut StudioApp)) -> Canvas {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(args.pixels_per_point);
     crate::ui::install(&ctx);
@@ -58,6 +64,7 @@ pub fn render(args: &Args) -> Canvas {
         StudioApp::new(args.open.clone())
     };
     setup::prepare(&mut app, args);
+    setup(&mut app);
     let mut textures = Textures::default();
     let mut frame = 0usize;
     let mut last = None;
@@ -205,3 +212,6 @@ mod tests {
         assert_eq!(&bytes[1..4], b"PNG");
     }
 }
+
+#[cfg(test)]
+mod joint_capture;

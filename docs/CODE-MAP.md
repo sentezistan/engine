@@ -199,3 +199,5 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 - `sentez-render/src/pick/tree.rs` builds the shared rigid mesh triangle hierarchy during model import.
 
 - `sentez-types/src/timing.rs` reads the headless host rate from `data/config/engine/timing.toml`. Studio distance fields are configured in `data/config/engine/units.toml`.
+
+- `.github/workflows/scene-profile.yml` compares warmed Studio benchmarks on one runner and captures `snapshot/joint_capture.rs` with the GPU integration suite.
