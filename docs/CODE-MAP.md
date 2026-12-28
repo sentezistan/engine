@@ -51,6 +51,7 @@ Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `
 | Kayıt/açma, paketleme | `project/place/`, `project/pack.rs`, `runtime/tests/pack.rs` |
 | İçe aktarma | `import/` |
 | Oynatıcı, CLI | `player/`, `cli/` |
+| Viewport sağ tık menüsü | `studio/viewport/context_menu.rs`, `data/config/studio/viewport_menu.toml` |
 | GUI düzenleme | `studio/viewport/gui_edit.rs`, `gui_edit/{transform,anchor,group,snap,reorder}.rs`, `gui_edit/{inline,toolbar,cache,tests}.rs`, `studio/ui/widgets/gui_toolbar.rs` |
 | Editör döngüsü | `studio/app.rs` komut, oturum ve iletişim kutusu işlemlerini sıralar. Duraklatma `studio/session/play.rs` içinde. |
 | Animasyon adımı | `luau/api/animation.rs`, özellik eşleme `animation/properties.rs`, kemik pozu `animation/pose.rs` |

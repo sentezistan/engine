@@ -29,8 +29,13 @@ impl Targets {
                     sentez_types::Vector2::ZERO,
                     sentez_types::Vector2::new(viewport.width(), viewport.height()),
                 );
+                // Root rulers measure the visible canvas, even when layout reserves the top bar.
+                boxes.push(viewport);
                 let frame = sentez_dom::gui::screen_frame(&dm, parent, bounds);
-                boxes.push(screen(sentez_dom::gui::padded(&dm, parent, frame), origin));
+                let content = screen(sentez_dom::gui::padded(&dm, parent, frame), origin);
+                if content != viewport {
+                    boxes.push(content);
+                }
             }
             container_bounds = boxes.first().copied();
             boxes.extend(

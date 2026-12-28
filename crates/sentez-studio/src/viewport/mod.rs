@@ -2,6 +2,7 @@
 
 mod camera_input;
 pub(crate) mod camera_sync;
+mod context_menu;
 mod frame_graph;
 mod gui_edit;
 mod marquee;
@@ -280,6 +281,9 @@ impl Viewport {
                     None => {}
                 }
             }
+        }
+        if !playing && !over_cube && !gui.consumed && !over_gizmo {
+            context_menu::show(&resp, s, &view, scene);
         }
         if let Some(selector) = selector {
             self.view_cube

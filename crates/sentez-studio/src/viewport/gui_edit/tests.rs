@@ -77,6 +77,31 @@ pub(super) fn fixture() -> (EditorSession, InstanceId) {
     drop(dm);
     (s, id)
 }
+#[test]
+fn root_rulers_include_top_bar_and_snap_to_viewport_center() {
+    let (s, id) = fixture();
+    let mut dm = s.dm.borrow_mut();
+    let gui = dm.parent(id).unwrap();
+    dm.set_property(gui, names::IgnoreGuiInset, Variant::Bool(false))
+        .unwrap();
+    let items = gui::layout(&dm, &[gui], Vector2::new(400., 300.));
+    drop(dm);
+    let view = Rect::from_min_size(pos2(61., 73.), egui::vec2(400., 300.));
+    let t = snap::Targets::collect(&s, &items[0], &items, view);
+    assert_eq!(t.parent, Some(view));
+    let delta = view.center() - screen(items[0].rect, view.min).center();
+    let mut guides = vec![];
+    assert_eq!(
+        t.align(
+            delta + Vec2::splat(1.),
+            Vec2::ZERO,
+            egui::Modifiers::NONE,
+            &mut guides
+        ),
+        delta
+    );
+    assert_eq!(guides.len(), 2);
+}
 fn prop(s: &EditorSession, id: InstanceId, key: &str) -> UDim2 {
     let Some(Variant::UDim2(v)) = s.dm.borrow().property(id, key) else {
         panic!()

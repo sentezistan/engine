@@ -1,0 +1,44 @@
+[[item]]
+id = "cut"
+label = "Cut"
+shortcut = "Ctrl+X"
+
+[[item]]
+id = "copy"
+label = "Copy"
+shortcut = "Ctrl+C"
+
+[[item]]
+id = "paste"
+label = "Paste"
+shortcut = "Ctrl+V"
+
+[[item]]
+id = "paste_into"
+label = "Paste Into"
+shortcut = "Ctrl+Shift+V"
+
+[[item]]
+id = "duplicate"
+label = "Duplicate"
+shortcut = "Ctrl+D"
+
+[[item]]
+id = "delete"
+label = "Delete"
+shortcut = "Del"
+
+[[item]]
+id = "group"
+label = "Group"
+shortcut = "Ctrl+G"
+
+[[item]]
+id = "ungroup"
+label = "Ungroup"
+shortcut = "Ctrl+U"
+
+[[item]]
+id = "focus"
+label = "Focus"
+shortcut = "F"
