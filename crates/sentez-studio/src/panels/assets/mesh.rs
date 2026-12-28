@@ -18,10 +18,15 @@ impl Pending {
                     .file_name()
                     .and_then(|n| n.to_str())
                     .unwrap_or_default();
-                if is_model(name)
-                    && path.metadata()?.len() > sentez_render::mesh_byte_limit() as u64
-                {
-                    return Err(io::Error::other(text::get("studio_assets.invalid_mesh")));
+                if is_model(name) {
+                    let size = path.metadata()?.len() as usize;
+                    let limit = sentez_render::mesh_byte_limit();
+                    if size > limit {
+                        return Err(io::Error::other(sentez_import::ImportError::TooLarge {
+                            size,
+                            limit,
+                        }));
+                    }
                 }
                 import(&target, name, &fs::read(&path)?)?;
                 Ok(format!(
@@ -47,7 +52,7 @@ impl Assets {
                 self.assignment = None;
             } else {
                 match job.size.try_recv() {
-                    Ok(Some(size)) => {
+                    Ok(Ok(size)) => {
                         let size = size * (job.meters / crate::units::world_to_meters());
                         match assign(
                             s,
@@ -61,6 +66,10 @@ impl Assets {
                             Ok(obj) => s.select(obj, false),
                             Err(e) => s.error(e.to_string()),
                         }
+                        self.assignment = None;
+                    }
+                    Ok(Err(error)) => {
+                        s.error(error);
                         self.assignment = None;
                     }
                     Err(mpsc::TryRecvError::Empty) => {}
@@ -112,7 +121,7 @@ pub(super) struct Assignment {
     target: Option<InstanceId>,
     id: String,
     label: &'static str,
-    size: mpsc::Receiver<Option<sentez_types::glam::Vec3>>,
+    size: mpsc::Receiver<Result<sentez_types::glam::Vec3, String>>,
 }
 pub(super) fn controls(
     ui: &mut egui::Ui,

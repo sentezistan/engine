@@ -9,6 +9,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | İş | Sahibi |
 |---|---|
 | Asset Manager yerleşimi ve araç çubukları | `studio/panels/assets/chrome.rs`, klasör geçmişi `navigation.rs`, sıralama ve görünür satırlar `browser.rs` |
+| Gömülü renk haritaları | `studio/panels/properties/mesh_part.rs`, `render/mesh_part.rs` |
 | Mesh malzemesi ve UV | `render/skinned.rs`, `render/gpu/skin.rs`, `render/gpu/shaders/part.wgsl`, `import/validate.rs` |
 | Varlık kartları ve simgeler | `studio/ui/widgets/asset.rs`, `data/theme/assets.toml`, etiketler `data/config/studio/ui_text.toml` |
 | Asset Manager dosya türleri ve doğrulayıcılar | `data/config/studio/asset_formats.toml`, `studio/panels/assets/files.rs` |

@@ -114,6 +114,13 @@ impl SkinnedAsset {
                 Mat4::IDENTITY
             };
             let det = world.determinant();
+            // A collapsed instance has no triangles, but its mesh may also have visible instances.
+            if world.x_axis.truncate() == Vec3::ZERO
+                && world.y_axis.truncate() == Vec3::ZERO
+                && world.z_axis.truncate() == Vec3::ZERO
+            {
+                continue;
+            }
             if det == 0. || !det.is_finite() {
                 return Err(invalid());
             }
@@ -165,7 +172,12 @@ impl SkinnedAsset {
                                 .saturating_mul(std::mem::size_of::<u32>()),
                         );
                         if image_bytes > limits.max_file_bytes {
-                            return Err(invalid());
+                            return Err(sentez_import::ImportError::LimitExceeded {
+                                what: sentez_types::text::get("studio_assets.decoded_bytes"),
+                                count: image_bytes,
+                                limit: limits.max_file_bytes,
+                            }
+                            .to_string());
                         }
                         entry.insert(
                             image::load_from_memory(bytes)
@@ -228,7 +240,10 @@ impl SkinnedAsset {
                 }
             }
         }
-        if indices.is_empty() || !(hi - lo).is_finite() {
+        if indices.is_empty() {
+            return Err(sentez_types::text::get("studio_assets.no_triangles").to_owned());
+        }
+        if !(hi - lo).is_finite() {
             return Err(invalid());
         }
         let (parents, rest) = if rigid {
@@ -393,6 +408,15 @@ mod tests {
         let a = SkinnedAsset::scene(&m, &registry.limits).unwrap();
         assert_eq!(a.triangle_count(), 2);
         assert_eq!(a.surfaces[0].0, 0..6);
+        m.nodes[1].local.scale = Vec3::ZERO;
+        assert_eq!(
+            SkinnedAsset::scene(&m, &registry.limits)
+                .unwrap()
+                .triangle_count(),
+            1
+        );
+        m.nodes[0].local.scale = Vec3::ZERO;
+        assert!(SkinnedAsset::scene(&m, &registry.limits).is_err());
     }
     fn asset() -> SkinnedAsset {
         let bytes = std::fs::read(concat!(

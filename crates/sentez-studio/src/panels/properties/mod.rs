@@ -6,6 +6,7 @@ mod editors;
 mod format;
 #[cfg(test)]
 mod interaction_tests;
+mod mesh_part;
 mod reference;
 #[cfg(test)]
 mod reflected_tests;
@@ -225,6 +226,9 @@ impl Properties {
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                if let [id] = ids.as_slice() {
+                    mesh_part::show(ui, s, *id, &needle);
+                }
                 for (category, rows) in &groups {
                     let mut rows = rows
                         .iter()

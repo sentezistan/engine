@@ -48,7 +48,8 @@ pub(crate) struct Policy {
 pub(crate) static POLICY: LazyLock<Policy> = LazyLock::new(|| {
     toml::from_str(include_str!("../../../data/config/engine/mesh_cache.toml")).unwrap()
 });
-type MeshCache = HashMap<Stamp, (Option<Arc<SkinnedAsset>>, std::time::Instant, usize)>;
+type MeshResult = Result<Arc<SkinnedAsset>, String>;
+type MeshCache = HashMap<Stamp, (MeshResult, std::time::Instant, usize)>;
 static MESHES: LazyLock<Mutex<MeshCache>> = LazyLock::new(Default::default);
 static FORMATS: LazyLock<FormatRegistry> = LazyLock::new(FormatRegistry::embedded);
 
@@ -74,7 +75,7 @@ fn stamp(path: &Path) -> Option<Stamp> {
     let meta = path.metadata().ok()?;
     Some((path.to_owned(), meta.modified().ok(), meta.len()))
 }
-fn remember(key: Stamp, asset: Option<Arc<SkinnedAsset>>) {
+fn remember(key: Stamp, asset: MeshResult) {
     let mut cache = MESHES.lock().unwrap_or_else(|e| e.into_inner());
     cache.retain(|k, _| k.0 != key.0);
     let bytes = asset.as_ref().map_or(0, |a| a.bytes());
@@ -83,7 +84,7 @@ fn remember(key: Stamp, asset: Option<Arc<SkinnedAsset>>) {
     while cache.len() > POLICY.entries || total > POLICY.cpu_bytes {
         let Some(old) = cache
             .iter()
-            .filter(|(_, v)| v.0.as_ref().is_none_or(|a| Arc::strong_count(a) == 1))
+            .filter(|(_, v)| v.0.as_ref().map_or(true, |a| Arc::strong_count(a) == 1))
             .min_by_key(|(_, v)| v.1)
             .map(|(k, _)| k.clone())
         else {
@@ -94,14 +95,28 @@ fn remember(key: Stamp, asset: Option<Arc<SkinnedAsset>>) {
 }
 pub fn cache_mesh(path: &Path, asset: Arc<SkinnedAsset>) {
     if let Some(key) = stamp(path) {
-        remember(key, Some(asset));
+        remember(key, Ok(asset));
     }
 }
 pub(crate) fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<SkinnedAsset>> {
-    let path = sentez_types::asset_id::project_file(assets?, content)?;
-    let key = stamp(&path)?;
+    load_project_asset(assets?, content).ok()
+}
+
+fn load_project_asset(root: &Path, content: &str) -> MeshResult {
+    let missing = || {
+        format!(
+            "{} {content}",
+            sentez_types::text::get("studio_assets.missing_model")
+        )
+    };
+    let path = sentez_types::asset_id::project_file(root, content).ok_or_else(missing)?;
+    let key = stamp(&path).ok_or_else(missing)?;
     if key.2 > mesh_byte_limit() as u64 {
-        return None;
+        return Err(sentez_import::ImportError::TooLarge {
+            size: key.2 as usize,
+            limit: mesh_byte_limit(),
+        }
+        .to_string());
     }
     if let Some(hit) = MESHES
         .lock()
@@ -114,15 +129,39 @@ pub(crate) fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<
     {
         return hit;
     }
-    let asset = prepare_mesh(path.file_name()?.to_str()?, &std::fs::read(&path).ok()?).ok();
+    let asset = prepare_mesh(
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(missing)?,
+        &std::fs::read(&path).map_err(|e| e.to_string())?,
+    );
     remember(key, asset.clone());
     asset
 }
 
+/// Inspect already decoded color maps without loading the model on the editor thread.
+pub fn cached_color_maps(root: &Path, id: &str) -> Vec<(usize, u32, u32)> {
+    let Some(key) = sentez_types::asset_id::project_file(root, id).and_then(|p| stamp(&p)) else {
+        return Vec::new();
+    };
+    let cache = MESHES.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((Ok(asset), _, _)) = cache.get(&key) else {
+        return Vec::new();
+    };
+    let mut maps: Vec<_> = asset
+        .images
+        .iter()
+        .map(|(&slot, image)| (slot, image.width(), image.height()))
+        .collect();
+    drop(cache);
+    maps.sort_unstable();
+    maps
+}
+
 /// Natural size before fitting the geometry to a part.
-pub fn mesh_extent(root: &Path, id: &str) -> Option<sentez_types::glam::Vec3> {
-    let asset = project_asset(id, Some(root))?;
-    Some(asset.bind_max - asset.bind_min)
+pub fn mesh_extent(root: &Path, id: &str) -> Result<sentez_types::glam::Vec3, String> {
+    let asset = load_project_asset(root, id)?;
+    Ok(asset.bind_max - asset.bind_min)
 }
 
 pub(crate) fn draw_model(
