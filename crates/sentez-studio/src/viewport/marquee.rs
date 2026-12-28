@@ -18,12 +18,23 @@ pub(super) struct Marquee {
 
 /// A selectable is boxed when the centre of its bounds is in front of the camera and
 /// inside the rectangle, whatever covers it.
+#[cfg(test)]
 fn selection(
     s: &EditorSession,
     view: &View,
     area: Rect,
     toggle: bool,
     skins: &[sentez_render::skinned::SkinnedDraw],
+) -> Vec<InstanceId> {
+    selection_with_markers(s, view, area, toggle, skins, &Default::default())
+}
+fn selection_with_markers(
+    s: &EditorSession,
+    view: &View,
+    area: Rect,
+    toggle: bool,
+    skins: &[sentez_render::skinned::SkinnedDraw],
+    markers: &crate::gizmo::joints::Markers,
 ) -> Vec<InstanceId> {
     let dm = s.dm.borrow();
     let mut order = Vec::new();
@@ -40,7 +51,7 @@ fn selection(
             indexed.get(&p.id).map_or(&[], Vec::as_slice),
         ));
     }
-    let hits: Vec<_> = order
+    let mut hits: Vec<_> = order
         .into_iter()
         .filter(|id| {
             !s.explorer_matches
@@ -51,6 +62,17 @@ fn selection(
                     .is_some_and(|p| area.contains(p))
         })
         .collect();
+    hits.extend(
+        markers
+            .centers()
+            .filter(|(id, pos)| {
+                s.explorer_matches
+                    .as_ref()
+                    .is_none_or(|set| set.contains(id))
+                    && view.project(*pos).is_some_and(|p| area.contains(p))
+            })
+            .map(|(id, _)| id),
+    );
     if !toggle {
         return hits;
     }
@@ -69,6 +91,7 @@ impl Marquee {
         view: &View,
         enabled: bool,
         skins: &[sentez_render::skinned::SkinnedDraw],
+        markers: &crate::gizmo::joints::Markers,
     ) {
         self.preview = None;
         let primary = PointerButton::Primary;
@@ -131,7 +154,7 @@ impl Marquee {
             }
             return;
         }
-        let ids = selection(s, view, area, drag.toggle, skins);
+        let ids = selection_with_markers(s, view, area, drag.toggle, skins, markers);
         if released {
             self.pending = None;
             s.commit_box(ids);

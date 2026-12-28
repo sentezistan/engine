@@ -63,6 +63,11 @@ snap_enabled = false
 pivot = "local"
 
 [joints]
+segments = 12
+ambient = 0.68
+link_width = 2.0
+link = [246,186,81,210]
+disabled_link = [139,145,153,144]
 attachment = [0,255,0,204]
 primary = [255,255,0,204]
 secondary = [255,128,0,204]

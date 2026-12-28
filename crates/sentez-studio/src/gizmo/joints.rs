@@ -68,6 +68,8 @@ struct Marker {
     selected: bool,
     axes: bool,
     bone: bool,
+    link: bool,
+    enabled: bool,
     children: Vec<Vec3>,
 }
 
@@ -75,12 +77,35 @@ struct Marker {
 pub struct Markers {
     revision: Option<u64>,
     ids: Vec<InstanceId>,
+    epoch: u64,
+    selection: Vec<InstanceId>,
+    details: bool,
+    scene_key: u64,
+    hidden: std::collections::HashSet<InstanceId>,
     visible: Vec<Marker>,
 }
 
 impl Markers {
+    #[cfg(test)]
     pub fn prepare(&mut self, s: &EditorSession, details: bool) {
+        self.refresh(s, details, 0);
+    }
+    pub fn refresh(&mut self, s: &EditorSession, details: bool, scene_key: u64) {
         let dm = s.dm.borrow();
+        if self.epoch != s.documents.epoch {
+            self.epoch = s.documents.epoch;
+            self.revision = None;
+        }
+        if self.revision == Some(dm.revision())
+            && self.selection == s.selection
+            && self.details == details
+            && self.scene_key == scene_key
+        {
+            return;
+        }
+        self.scene_key = scene_key;
+        self.selection.clone_from(&s.selection);
+        self.details = details;
         if self.revision != Some(dm.revision()) {
             if self
                 .revision
@@ -89,11 +114,13 @@ impl Markers {
             {
                 self.ids.clear();
                 if let Some(ws) = dm.find_service(n::Workspace) {
-                    self.ids.extend(
-                        dm.descendants(ws)
-                            .into_iter()
-                            .filter(|&id| dm.is_a(id, n::Attachment)),
-                    );
+                    self.ids
+                        .extend(dm.descendants(ws).into_iter().filter(|&id| {
+                            dm.is_a(id, n::Attachment)
+                                || dm.is_a(id, n::Constraint)
+                                || dm.is_a(id, n::WeldConstraint)
+                                || dm.is_a(id, n::JointInstance)
+                        }));
                 }
             }
             self.revision = Some(dm.revision());
@@ -112,8 +139,51 @@ impl Markers {
                 .or_insert_with(|| poses.resolve(&dm, id, assets.as_deref()))
         };
         for &id in &self.ids {
+            if std::iter::successors(dm.parent(id), |&p| dm.parent(p))
+                .find(|&p| dm.is_a(p, n::BasePart))
+                .is_some_and(|p| matches!(dm.property(p, n::Locked), Some(Variant::Bool(true))))
+            {
+                continue;
+            }
             let bone = dm.is_a(id, n::Bone);
             let selected = selection.contains(&id);
+            if !dm.is_a(id, n::Attachment) {
+                if !details
+                    && !selected
+                    && !matches!(dm.property(id, n::Visible), Some(Variant::Bool(true)))
+                {
+                    continue;
+                }
+                let mut endpoint = |attachment: &str, part: &str| match dm
+                    .property(id, attachment)
+                    .or_else(|| dm.property(id, part))
+                {
+                    Some(Variant::Ref(Some(at))) if dm.is_a(at, n::Attachment) => {
+                        resolve(at).map(|cf| cf.position.to_glam())
+                    }
+                    Some(Variant::Ref(Some(at))) => dm
+                        .property(at, n::CFrame)?
+                        .as_cframe()
+                        .map(|cf| cf.position.to_glam()),
+                    _ => None,
+                };
+                if let (Some(start), Some(end)) = (
+                    endpoint(n::Attachment0, n::Part0),
+                    endpoint(n::Attachment1, n::Part1),
+                ) {
+                    self.visible.push(Marker {
+                        id,
+                        frame: CFrame::from_position(sentez_types::Vector3::from_glam(start)),
+                        selected,
+                        axes: false,
+                        bone: false,
+                        link: true,
+                        enabled: !matches!(dm.property(id, n::Enabled), Some(Variant::Bool(false))),
+                        children: vec![end],
+                    });
+                }
+                continue;
+            }
             let inherited = bone
                 && !selection.is_empty()
                 && std::iter::successors(dm.parent(id), |&p| dm.parent(p))
@@ -140,6 +210,8 @@ impl Markers {
                 id,
                 frame,
                 bone,
+                link: false,
+                enabled: true,
                 children,
                 selected,
                 axes: selected || (!bone && details),
@@ -147,11 +219,39 @@ impl Markers {
         }
     }
 
+    pub fn centers(&self) -> impl Iterator<Item = (InstanceId, Vec3)> + '_ {
+        self.visible
+            .iter()
+            .filter(|m| !self.hidden.contains(&m.id))
+            .map(|m| (m.id, m.center()))
+    }
+    pub fn occlusion(&mut self, view: &View, scene: &sentez_render::Scene, on_top: bool) {
+        self.hidden.clear();
+        if on_top {
+            return;
+        }
+        for marker in &self.visible {
+            let center = marker.center();
+            let Some(p) = view.project(center) else {
+                continue;
+            };
+            let ray = view.ray(p);
+            let depth = (center - ray.origin).dot(ray.dir);
+            if sentez_render::pick::pick(scene, ray)
+                .is_some_and(|(_, d)| d + config::gizmo().joints.joint_radius < depth)
+            {
+                self.hidden.insert(marker.id);
+            }
+        }
+    }
     pub fn pick(&self, ray: Ray) -> Option<InstanceId> {
         let style = &config::gizmo().joints;
         let mut nearest = f32::INFINITY;
         let mut hit = None;
         for marker in &self.visible {
+            if self.hidden.contains(&marker.id) {
+                continue;
+            }
             let center = marker.frame.position.to_glam();
             let radius = if marker.bone {
                 style.pick_joint
@@ -167,14 +267,18 @@ impl Markers {
                     hit = Some(marker.id);
                 }
             };
-            test(center, radius);
+            if !marker.link {
+                test(center, radius);
+            }
             for &end in &marker.children {
                 let axis = end - center;
                 let across = axis - ray.dir * axis.dot(ray.dir);
                 let len = across.length_squared();
                 if len > f32::EPSILON {
                     let fraction = ((ray.origin - center).dot(across) / len).clamp(0., 1.);
-                    test(center + axis * fraction, style.pick_link);
+                    if !marker.link || (fraction > 0. && fraction < 1.) {
+                        test(center + axis * fraction, style.pick_link);
+                    }
                 }
             }
         }
@@ -182,6 +286,16 @@ impl Markers {
     }
 }
 
+impl Marker {
+    fn center(&self) -> Vec3 {
+        let p = self.frame.position.to_glam();
+        if self.link {
+            (p + self.children[0]) / 2.
+        } else {
+            p
+        }
+    }
+}
 /// A marker drag stays on the camera-facing plane through the grabbed joint.
 pub struct JointDrag {
     start: Vec<super::drag::Start>,
@@ -202,6 +316,9 @@ fn intersection(ray: Ray, anchor: Vec3, normal: Vec3) -> Option<Vec3> {
 impl JointDrag {
     pub fn begin(s: &EditorSession, id: InstanceId, view: &View, pos: egui::Pos2) -> Option<Self> {
         let assets = s.path.as_deref().map(sentez_project::pack::assets_beside);
+        if !s.dm.borrow().is_a(id, n::Attachment) {
+            return None;
+        }
         let anchor = Poses::default()
             .resolve(&s.dm.borrow(), id, assets.as_deref())?
             .position
@@ -292,6 +409,7 @@ mod tests {
             Some(bone)
         );
         m.prepare(&s, true);
+        assert_eq!(m.centers().count(), m.visible.len());
         assert!(m.visible.iter().any(|x| x.id == point && x.axes));
     }
 

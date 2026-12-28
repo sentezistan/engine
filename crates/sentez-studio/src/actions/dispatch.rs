@@ -15,6 +15,7 @@ impl StudioApp {
             has_selection: !s.selection.is_empty(),
             has_clipboard: !s.clipboard.is_empty(),
             joints_shown: self.viewport.joint_details,
+            joints_on_top: !self.viewport.depth_joints,
             grid_shown: self.viewport.grid,
             selector_shown: !self.viewport.hide_selector,
             stats_shown: self.viewport.perf.show,
@@ -72,6 +73,7 @@ impl StudioApp {
                 self.panels.focus_search(panel);
             }
             "view.selector" => self.viewport.hide_selector = !self.viewport.hide_selector,
+            "view.joints_on_top" => self.viewport.depth_joints = !self.viewport.depth_joints,
             "view.joints" => self.viewport.joint_details = !self.viewport.joint_details,
             "view.grid" => self.viewport.grid = !self.viewport.grid,
             cmd if cmd.starts_with("grid.") => {
@@ -188,7 +190,12 @@ mod tests {
     #[test]
     fn view_actions_reflect_the_visibility_state() {
         let mut app = StudioApp::new(None);
-        for action in ["view.grid", "view.selector", "view.joints"] {
+        for action in [
+            "view.grid",
+            "view.selector",
+            "view.joints",
+            "view.joints_on_top",
+        ] {
             let before = app.action_context().state(action).checked;
             app.run_action(action);
             assert_ne!(app.action_context().state(action).checked, before);

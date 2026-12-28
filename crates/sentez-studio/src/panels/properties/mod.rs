@@ -105,6 +105,31 @@ fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
 }
 
 impl Properties {
+    pub(crate) fn joint_picker(&self, s: &EditorSession) -> Option<String> {
+        let target = self.reference.as_ref()?;
+        (target.owners == s.selection
+            && target.epoch == s.documents.epoch
+            && s.dm
+                .borrow()
+                .db()
+                .is_a(&target.expected_class, sentez_types::names::Attachment))
+        .then(|| target.expected_class.clone())
+    }
+    pub(crate) fn accept_joint(&mut self, s: &mut EditorSession, id: InstanceId) {
+        if self
+            .joint_picker(s)
+            .is_some_and(|class| s.dm.borrow().is_a(id, &class))
+        {
+            if let Some(target) = self.reference.take() {
+                apply(
+                    s,
+                    &target.owners,
+                    &target.property,
+                    Edit::Whole(Variant::Ref(Some(id))),
+                );
+            }
+        }
+    }
     pub fn title(&self, s: &EditorSession) -> String {
         match s.selection.len() {
             0 => sentez_types::text::get("studio_properties.properties").into(),

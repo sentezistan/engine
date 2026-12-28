@@ -30,6 +30,9 @@ pub struct Viewport {
     pub flag: Option<&'static str>,
     pub grid: bool,
     pub joint_details: bool,
+    pub depth_joints: bool,
+    pub(crate) joint_picker: Option<String>,
+    pub(crate) picked_joint: Option<sentez_types::InstanceId>,
     pub hide_selector: bool,
     pub camera: Camera,
     gui: gui_edit::Editor,
@@ -139,13 +142,28 @@ impl Viewport {
         let world = has_tool && !gui.consumed && self.flag.is_none() && !over_cube;
         let mut marker_pressed = false;
         if world && !playing {
-            self.tool.markers.prepare(s, self.joint_details);
+            self.tool.markers.refresh(
+                s,
+                self.joint_details || self.joint_picker.is_some(),
+                self.scene_cache.view().key,
+            );
+            self.tool.markers.occlusion(
+                &view,
+                scene,
+                !self.depth_joints || self.joint_picker.is_some(),
+            );
             marker_pressed = ui
                 .input(|i| i.pointer.press_origin())
                 .is_some_and(|p| self.tool.markers.pick(view.ray(p)).is_some());
         }
-        self.marquee
-            .update(&resp, s, &view, world && !marker_pressed, &scene.skinned);
+        self.marquee.update(
+            &resp,
+            s,
+            &view,
+            world && !marker_pressed && self.joint_picker.is_none(),
+            &scene.skinned,
+            &self.tool.markers,
+        );
         let selected = self
             .marquee
             .preview
@@ -200,9 +218,18 @@ impl Viewport {
         if world && !playing {
             self.tool.markers.paint(&painter, &view);
         }
-        let over_gizmo = self.marquee.preview.is_none()
-            && world
-            && self.tool.show(ui, &resp, &painter, &view, s, scene);
+        if let Some(class) = &self.joint_picker {
+            if world && !playing && resp.clicked_by(egui::PointerButton::Primary) {
+                self.picked_joint = resp
+                    .interact_pointer_pos()
+                    .and_then(|p| self.tool.markers.pick(view.ray(p)))
+                    .filter(|&id| s.dm.borrow().is_a(id, class));
+            }
+        }
+        let over_gizmo = self.joint_picker.is_some()
+            || self.marquee.preview.is_none()
+                && world
+                && self.tool.show(ui, &resp, &painter, &view, s, scene);
 
         self.marquee.paint(&painter);
         // Edit shows `StarterGui`, a Play client its own `PlayerGui`; a server run has no screen.

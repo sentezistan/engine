@@ -16,6 +16,7 @@ pub struct ActionContext {
     pub has_selection: bool,
     pub has_clipboard: bool,
     pub joints_shown: bool,
+    pub joints_on_top: bool,
     pub grid_shown: bool,
     pub selector_shown: bool,
     pub stats_shown: bool,
@@ -47,6 +48,10 @@ impl ActionContext {
             "window.command_bar" => ActionState {
                 enabled: true,
                 checked: self.open_panels.contains("command_bar"),
+            },
+            "view.joints_on_top" => ActionState {
+                enabled: !self.playing,
+                checked: self.joints_on_top,
             },
             "view.joints" => ActionState {
                 enabled: !self.playing,
@@ -96,6 +101,7 @@ mod tests {
             has_selection: false,
             has_clipboard: false,
             joints_shown: false,
+            joints_on_top: true,
             grid_shown: false,
             selector_shown: true,
             stats_shown: false,

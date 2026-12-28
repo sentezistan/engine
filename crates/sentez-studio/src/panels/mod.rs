@@ -16,7 +16,7 @@ use crate::session::EditorSession;
 #[derive(Default)]
 pub struct Panels {
     pub explorer: Explorer,
-    properties: Properties,
+    pub(crate) properties: Properties,
     output: Output,
     assets: assets::Assets,
 }

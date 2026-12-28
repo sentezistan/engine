@@ -237,6 +237,10 @@ label = "Show Constraint Details"
 action = "view.joints"
 
 [[menu.item]]
+label = "Constraints on Top"
+action = "view.joints_on_top"
+
+[[menu.item]]
 label = "Show Grid"
 action = "view.grid"
 shortcut = "Alt+G"

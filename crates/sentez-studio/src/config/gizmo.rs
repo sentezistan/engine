@@ -81,6 +81,11 @@ pub struct GizmoDefaults {
 
 #[derive(Deserialize)]
 pub struct JointStyle {
+    pub segments: usize,
+    pub ambient: f32,
+    pub link_width: f32,
+    pub link: (u8, u8, u8, u8),
+    pub disabled_link: (u8, u8, u8, u8),
     pub attachment: (u8, u8, u8, u8),
     pub primary: (u8, u8, u8, u8),
     pub secondary: (u8, u8, u8, u8),

@@ -97,7 +97,13 @@ impl egui_dock::TabViewer for Viewer<'_> {
 
     fn ui(&mut self, ui: &mut Ui, tab: &mut DockTab) {
         match tab {
-            DockTab::Viewport => self.viewport.show(ui, self.session),
+            DockTab::Viewport => {
+                self.viewport.joint_picker = self.panels.properties.joint_picker(self.session);
+                self.viewport.show(ui, self.session);
+                if let Some(id) = self.viewport.picked_joint.take() {
+                    self.panels.properties.accept_joint(self.session, id);
+                }
+            }
             DockTab::Script(id) => script_editor::show(ui, self.session, *id),
             DockTab::Panel(id) => {
                 if !self

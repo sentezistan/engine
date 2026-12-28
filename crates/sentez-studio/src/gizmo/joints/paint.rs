@@ -10,21 +10,50 @@ fn color((r, g, b, a): Tint) -> Color32 {
 }
 
 fn taper(painter: &Painter, view: &View, base: Vec3, tip: Vec3, radius: f32, tint: Tint) {
-    let (Some(a), Some(b)) = (view.project(base), view.project(tip)) else {
+    let g = &config::gizmo().joints;
+    let Some(direction) = (tip - base).try_normalize() else {
         return;
     };
-    let direction = b - a;
-    let width = radius / view.world_per_px(base);
-    if direction.length_sq() <= f32::EPSILON {
-        painter.circle_filled(a, width, color(tint));
+    let u = direction.any_orthonormal_vector();
+    let v = direction.cross(u);
+    let ring = |i: usize| {
+        let (sin, cos) = (std::f32::consts::TAU * i as f32 / g.segments as f32).sin_cos();
+        u * cos + v * sin
+    };
+    let Some(apex) = view.project(tip) else {
         return;
+    };
+    let mut mesh = egui::Mesh::default();
+    let light = -view.camera.forward();
+    let slope = radius / (tip - base).length();
+    for i in 0..g.segments {
+        let a = ring(i);
+        let b = ring(i + 1);
+        let n = ((a + b) / 2. + direction * slope).normalize();
+        if n.dot(light) <= 0. {
+            continue;
+        }
+        let (Some(left), Some(right)) = (
+            view.project(base + a * radius),
+            view.project(base + b * radius),
+        ) else {
+            continue;
+        };
+        let shade = g.ambient + (1. - g.ambient) * n.dot(light);
+        let tint = color(tint).gamma_multiply(shade);
+        let first = mesh.vertices.len() as u32;
+        for p in [left, right, apex] {
+            mesh.colored_vertex(p, tint);
+        }
+        mesh.add_triangle(first, first + 1, first + 2);
     }
-    let side = egui::vec2(-direction.y, direction.x).normalized() * width;
-    painter.add(Shape::convex_polygon(
-        vec![a - side, b, a + side],
-        color(tint),
-        Stroke::NONE,
-    ));
+    if mesh.indices.is_empty() {
+        if let Some(p) = view.project(base) {
+            painter.circle_filled(p, radius / view.world_per_px(base), color(tint));
+        }
+    } else {
+        painter.add(Shape::mesh(mesh));
+    }
 }
 
 fn arrow(painter: &Painter, view: &View, origin: Vec3, axis: Vec3, tint: Tint) {
@@ -43,7 +72,11 @@ fn arrow(painter: &Painter, view: &View, origin: Vec3, axis: Vec3, tint: Tint) {
 impl Markers {
     pub fn paint(&self, painter: &Painter, view: &View) {
         let g = &config::gizmo().joints;
-        let mut sorted: Vec<_> = self.visible.iter().collect();
+        let mut sorted: Vec<_> = self
+            .visible
+            .iter()
+            .filter(|m| !self.hidden.contains(&m.id))
+            .collect();
         sorted.sort_unstable_by(|a, b| {
             let depth = |m: &super::Marker| {
                 (m.frame.position.to_glam() - view.camera.eye).dot(view.camera.forward())
@@ -55,6 +88,19 @@ impl Markers {
             let Some(p) = view.project(start) else {
                 continue;
             };
+            if m.link {
+                if let Some(end) = view.project(m.children[0]) {
+                    let tint = if m.selected {
+                        g.selected_bone
+                    } else if m.enabled {
+                        g.link
+                    } else {
+                        g.disabled_link
+                    };
+                    painter.line_segment([p, end], Stroke::new(g.link_width, color(tint)));
+                }
+                continue;
+            }
             let (radius, tint) = if !m.bone {
                 (g.radius, g.attachment)
             } else if m.selected {
