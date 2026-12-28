@@ -195,3 +195,5 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 | WorldRoot | kısmi | `parts/world_root.rs` | `luau/api/world_root.rs`, `luau/api/physics_service.rs` | API 18/20; test yok; kod: `luau/api/world_root.rs` |
 
 - `sentez-render/src/mesh_stream.rs` loads project models for live viewports. Cache budgets and polling intervals live in `data/config/engine/mesh_cache.toml`.
+
+- `sentez-render/src/pick/tree.rs` builds the shared rigid mesh triangle hierarchy during model import.

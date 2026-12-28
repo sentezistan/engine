@@ -104,18 +104,15 @@ pub fn collect(s: &EditorSession, ids: &[InstanceId]) -> Vec<(String, Vec<Row>)>
     let mut rows = rows_of(s, first);
     for &id in rest {
         let other = rows_of(s, id);
-        rows.retain_mut(|row| {
-            match other
-                .iter()
-                .find(|o| o.name == row.name && o.ty.name == row.ty.name)
-            {
-                Some(o) => {
-                    row.values.push(o.values[0].clone());
-                    row.read_only |= o.read_only;
-                    true
-                }
-                None => false,
+        let by_name: std::collections::HashMap<_, _> =
+            other.iter().map(|o| ((&o.name, &o.ty.name), o)).collect();
+        rows.retain_mut(|row| match by_name.get(&(&row.name, &row.ty.name)) {
+            Some(o) => {
+                row.values.push(o.values[0].clone());
+                row.read_only |= o.read_only;
+                true
             }
+            None => false,
         });
     }
     rows.sort_by_cached_key(|r| (category_rank(&r.category), row_rank(&r.category, &r.name)));

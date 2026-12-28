@@ -43,7 +43,7 @@ impl PhysicsWorld {
             let wanted = if weightless.contains(id) {
                 MASSLESS_DENSITY
             } else {
-                tracked.state.density.max(0.0001)
+                tracked.state.density
             };
             if let Some(c) = self.colliders.get_mut(tracked.collider) {
                 if c.density() != wanted {

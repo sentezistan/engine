@@ -28,13 +28,17 @@ fn selection(
     let dm = s.dm.borrow();
     let mut order = Vec::new();
     let mut groups: HashMap<InstanceId, Vec<Bounds>> = HashMap::new();
+    let indexed = selectable::index(skins);
     for p in selectable::parts(&dm) {
         let owner = selectable::owner(&dm, p.id);
         let group = groups.entry(owner).or_insert_with(|| {
             order.push(owner);
             Vec::new()
         });
-        group.push(selectable::visible_bounds(&p, skins));
+        group.push(selectable::indexed_bounds(
+            &p,
+            indexed.get(&p.id).map_or(&[], Vec::as_slice),
+        ));
     }
     let hits: Vec<_> = order
         .into_iter()

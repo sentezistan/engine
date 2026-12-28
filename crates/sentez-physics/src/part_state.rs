@@ -76,7 +76,7 @@ pub fn read(dm: &DataModel, id: InstanceId, cfg: &Config) -> Option<PartState> {
         can_query: flag(dm, id, sentez_types::names::CanQuery, true),
         massless: flag(dm, id, sentez_types::names::Massless, false),
         shape: shape_of(dm, id, cfg),
-        density,
+        density: density.max(cfg.minimum_density),
         friction,
         elasticity,
         group: dm

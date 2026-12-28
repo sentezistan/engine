@@ -39,6 +39,7 @@ pub struct SkinnedAsset {
     pub surfaces: Vec<(std::ops::Range<u32>, Option<usize>)>,
     pub images: std::collections::HashMap<usize, image::RgbaImage>,
     pub rigid: bool,
+    pub(crate) tree: Option<crate::pick::Tree>,
     rest: Vec<Trs>,
     joints: Vec<usize>,
     inverse_bind: Vec<Mat4>,
@@ -46,7 +47,8 @@ pub struct SkinnedAsset {
 
 impl SkinnedAsset {
     pub(crate) fn bytes(&self) -> usize {
-        std::mem::size_of_val(self.vertices.as_slice())
+        self.tree.as_ref().map_or(0, |t| t.bytes())
+            + std::mem::size_of_val(self.vertices.as_slice())
             + std::mem::size_of_val(self.indices.as_slice())
             + self
                 .images
@@ -248,6 +250,7 @@ impl SkinnedAsset {
         Ok(Self {
             key: NEXT_KEY.fetch_add(1, Ordering::Relaxed),
             name: model.name.clone(),
+            tree: rigid.then(|| crate::pick::Tree::build(&vertices, &indices)),
             vertices,
             indices,
             bind_min: lo,

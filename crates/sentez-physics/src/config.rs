@@ -12,6 +12,7 @@ pub struct MaterialProps {
 
 #[derive(Debug, Deserialize)]
 pub struct Config {
+    pub minimum_density: f32,
     pub step_hz: f64,
     pub max_substeps_per_frame: u32,
     pub max_collision_groups: usize,

@@ -42,7 +42,7 @@ pub fn build_collider(
     let (shape, offset) = build_shape(state);
     ColliderBuilder::new(shape)
         .position(offset)
-        .density(state.density.max(0.0001))
+        .density(state.density)
         .friction(state.friction)
         .restitution(state.elasticity)
         .friction_combine_rule(CoefficientCombineRule::Average)

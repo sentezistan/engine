@@ -189,7 +189,7 @@ fn a_part_whose_collision_group_changes_still_follows_the_group_table() {
 }
 
 #[test]
-fn joints_force_the_full_walk_for_property_edits() {
+fn joints_only_force_the_full_walk_for_related_part_edits() {
     let (mut dm, ids, mut world) = primed();
     let ws = dm.get_service("Workspace").unwrap();
     let weld = dm.create("WeldConstraint").unwrap();
@@ -200,6 +200,9 @@ fn joints_force_the_full_walk_for_property_edits() {
     dm.set_parent(weld, Some(ws)).unwrap();
     agrees_with_fresh(&mut world, &mut dm);
     let walks = world.full_walks();
+    dm.set_property(ids[2], "CFrame", at(17.0)).unwrap();
+    agrees_with_fresh(&mut world, &mut dm);
+    assert_eq!(world.full_walks(), walks);
     dm.set_property(ids[0], "CFrame", at(7.0)).unwrap();
     agrees_with_fresh(&mut world, &mut dm);
     assert!(world.full_walks() > walks);

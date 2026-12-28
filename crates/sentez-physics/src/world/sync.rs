@@ -61,9 +61,12 @@ impl PhysicsWorld {
             self.remove_part(id);
         }
         self.no_collide = no_collide;
+        let update_mass = constraints_seen || self.constraints_seen;
         self.constraints_seen = constraints_seen;
         dirty |= self.sync_joints(dm, &found);
-        self.apply_massless();
+        if update_mass {
+            self.apply_massless();
+        }
         if dirty {
             self.bodies
                 .propagate_modified_body_positions_to_colliders(&mut self.colliders);
@@ -81,13 +84,13 @@ impl PhysicsWorld {
 
     /// Re-reads only the Parts that were edited, added, removed or moved in the tree since the last
     /// sync. Declines (so the caller walks the whole Workspace) when attributes or tags changed,
-    /// the journal no longer reaches the last sync, joints or no-collision pairs exist, or a changed
+    /// the journal no longer reaches the last sync, joint endpoints may have changed, or a changed
     /// instance is one the walk would treat specially. It decides before it applies anything.
     pub(super) fn sync_changed_parts(&mut self, dm: &mut DataModel, key: (u64, u64)) -> bool {
         let Some((from, group_version)) = self.synced else {
             return false;
         };
-        if group_version != key.1 || self.constraints_seen {
+        if group_version != key.1 {
             return false;
         }
         let Some(changes) = dm.changes_since(from) else {
@@ -96,6 +99,19 @@ impl PhysicsWorld {
         let Some(ws) = dm.find_service(sentez_types::names::Workspace) else {
             return false;
         };
+        if self.constraints_seen
+            && (!changes.structure.is_empty()
+                || changes
+                    .properties
+                    .iter()
+                    .any(|id| !self.parts.contains_key(id))
+                || self.joints.values().any(|j| {
+                    changes.properties.binary_search(&j.spec.part0).is_ok()
+                        || changes.properties.binary_search(&j.spec.part1).is_ok()
+                }))
+        {
+            return false;
+        }
         let mut tracked = Vec::with_capacity(changes.properties.len().max(changes.structure.len()));
         for id in changes.properties {
             if changes.structure.binary_search(&id).is_ok() {
@@ -111,12 +127,13 @@ impl PhysicsWorld {
                 return false;
             }
         }
-        let mut gone = Vec::new();
-        for id in changes.structure {
-            if !dm.exists(id) {
-                gone.push(id);
-                continue;
-            }
+        let mut gone: Vec<_> = changes
+            .structure
+            .iter()
+            .copied()
+            .filter(|&id| !dm.exists(id))
+            .collect();
+        for id in dm.selection_roots(&changes.structure) {
             let inside = dm.is_descendant_of(id, ws);
             for n in std::iter::once(id).chain(dm.descendants(id)) {
                 if dm.class(n) == Some(self.cfg.terrain_class.as_str()) {
@@ -145,7 +162,7 @@ impl PhysicsWorld {
         for id in tracked {
             dirty |= self.sync_part(dm, id);
         }
-        // No constraints on this path. New and rebuilt colliders already use the part density.
+        // No joint endpoints changed on this path. New and rebuilt colliders already use the part density.
         if dirty {
             self.bodies
                 .propagate_modified_body_positions_to_colliders(&mut self.colliders);

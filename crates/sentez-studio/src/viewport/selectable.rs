@@ -17,8 +17,20 @@ impl Part {
     }
 }
 
+type Draw = sentez_render::skinned::SkinnedDraw;
+pub(super) fn index(skins: &[Draw]) -> std::collections::HashMap<InstanceId, Vec<&Draw>> {
+    let mut map = std::collections::HashMap::new();
+    for draw in skins {
+        map.entry(draw.id).or_insert_with(Vec::new).push(draw);
+    }
+    map
+}
+#[cfg(test)]
+pub(super) fn visible_bounds(part: &Part, skins: &[Draw]) -> Bounds {
+    indexed_bounds(part, index(skins).get(&part.id).map_or(&[], Vec::as_slice))
+}
 /// The box of what is on screen: a skinned part follows its pose, not its `CFrame`.
-pub(super) fn visible_bounds(part: &Part, skins: &[sentez_render::skinned::SkinnedDraw]) -> Bounds {
+pub(super) fn indexed_bounds(part: &Part, skins: &[&Draw]) -> Bounds {
     let posed: Vec<_> = skins
         .iter()
         .filter(|d| d.id == part.id)
@@ -81,14 +93,14 @@ pub(super) fn pick(
     skins: &[sentez_render::skinned::SkinnedDraw],
     ray: Ray,
 ) -> Option<(InstanceId, f32)> {
+    let groups = index(skins);
     parts(dm)
         .iter()
         .filter_map(|p| {
             // A mesh may be drawn in several pieces; the nearest one counts.
-            let t = if skins.iter().any(|d| d.id == p.id) {
-                skins
+            let t = if let Some(draws) = groups.get(&p.id) {
+                draws
                     .iter()
-                    .filter(|d| d.id == p.id)
                     .filter_map(|d| sentez_render::pick::hit_skin(d, ray))
                     .min_by(f32::total_cmp)?
             } else {

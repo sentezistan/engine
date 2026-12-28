@@ -1,3 +1,4 @@
+minimum_density = 0.0001
 # Physics tuning. Material densities / friction / elasticity follow Roblox's published material table.
 step_hz = 240.0
 max_substeps_per_frame = 8

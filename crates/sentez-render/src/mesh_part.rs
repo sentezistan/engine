@@ -37,6 +37,7 @@ pub(crate) fn asset_for(
 type Stamp = (PathBuf, Option<SystemTime>, u64);
 #[derive(serde::Deserialize)]
 pub(crate) struct Policy {
+    pub leaf_triangles: usize,
     pub cpu_bytes: usize,
     pub gpu_bytes: usize,
     pub entries: usize,
