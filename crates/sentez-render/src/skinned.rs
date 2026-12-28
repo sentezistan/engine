@@ -45,6 +45,15 @@ pub struct SkinnedAsset {
 }
 
 impl SkinnedAsset {
+    pub(crate) fn bytes(&self) -> usize {
+        std::mem::size_of_val(self.vertices.as_slice())
+            + std::mem::size_of_val(self.indices.as_slice())
+            + self
+                .images
+                .values()
+                .map(|i| i.as_raw().len())
+                .sum::<usize>()
+    }
     pub(crate) fn scene(
         model: &ImportedModel,
         limits: &sentez_import::Limits,

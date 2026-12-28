@@ -98,6 +98,10 @@ impl DataModel {
         self.events.push(event);
     }
 
+    /// Edit mode has no script consumer. Keep the revision journal for incremental readers.
+    pub fn discard_pending_events(&mut self) {
+        self.events.clear();
+    }
     pub fn drain_events(&mut self) -> Vec<DomEvent> {
         std::mem::take(&mut self.events)
     }

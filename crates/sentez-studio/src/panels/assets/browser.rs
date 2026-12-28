@@ -8,6 +8,7 @@ pub(super) struct Layout {
     pub max: f32,
     pub initial: f32,
     pub thumbnail_queue: usize,
+    pub thumbnail_cache: usize,
     pub sidebar: f32,
     pub sidebar_min: f32,
     pub sidebar_max: f32,

@@ -81,6 +81,7 @@ pub fn pack(vertices: &[SkinVertex]) -> Vec<u8> {
 }
 
 pub struct SkinMesh {
+    bytes: usize,
     vertices: Buffer,
     indices: Buffer,
     surfaces: Vec<(Range<u32>, Option<usize>)>,
@@ -307,8 +308,28 @@ impl SkinStore {
         texture_layout: &BindGroupLayout,
         frame: &SkinFrame,
     ) -> bool {
+        if self.meshes.values().map(|m| m.bytes).sum::<usize>()
+            + frame
+                .assets
+                .iter()
+                .filter(|a| !self.meshes.contains_key(&a.key))
+                .map(|a| a.bytes())
+                .sum::<usize>()
+            > crate::mesh_part::POLICY.gpu_bytes
+        {
+            let active: std::collections::HashSet<_> = frame.assets.iter().map(|a| a.key).collect();
+            self.meshes.retain(|k, _| active.contains(k));
+        }
         for asset in &frame.assets {
+            if (asset.vertices.len() as u64) * stride(VERTEX_FORMATS)
+                > device.limits().max_buffer_size
+                || std::mem::size_of_val(asset.indices.as_slice()) as u64
+                    > device.limits().max_buffer_size
+            {
+                continue;
+            }
             self.meshes.entry(asset.key).or_insert_with(|| SkinMesh {
+                bytes: asset.bytes(),
                 vertices: device.create_buffer_init(&util::BufferInitDescriptor {
                     label: Some("skin-vertices"),
                     contents: &pack(&asset.vertices),

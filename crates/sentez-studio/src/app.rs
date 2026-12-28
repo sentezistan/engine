@@ -135,6 +135,9 @@ impl StudioApp {
         crate::ui::begin_frame(ctx);
         self.panels.finish_import(&mut self.session);
         let playing = self.session.is_playing();
+        if !playing {
+            self.session.dm.borrow_mut().discard_pending_events();
+        }
         self.viewport.controls.seen = false;
         if self.custom_frame != self.prefs.custom_frame() {
             self.custom_frame = !self.custom_frame;

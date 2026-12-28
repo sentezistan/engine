@@ -32,6 +32,7 @@ pub mod gui;
 mod lighting;
 pub mod mesh;
 mod mesh_part;
+mod mesh_stream;
 pub use bone::{bone_world, frames as bone_frames};
 pub mod pick;
 pub mod raster;

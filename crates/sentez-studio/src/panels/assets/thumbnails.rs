@@ -39,6 +39,7 @@ impl Worker {
 #[derive(Default)]
 pub(super) struct Thumbnails {
     worker: Option<Worker>,
+    recent: std::collections::VecDeque<String>,
     cache: HashMap<String, Option<TextureHandle>>,
 }
 
@@ -47,7 +48,9 @@ impl Thumbnails {
         let Some(worker) = &self.worker else { return };
         for (id, image) in worker.results.try_iter().take(L.thumbnail_queue.max(1)) {
             let texture = image.map(|img| ctx.load_texture(&id, img, Default::default()));
-            self.cache.insert(id, texture);
+            if let Some(tile) = self.cache.get_mut(&id) {
+                *tile = texture;
+            }
         }
     }
 
@@ -57,6 +60,15 @@ impl Thumbnails {
         session: &crate::session::EditorSession,
         id: &str,
     ) -> Option<&TextureHandle> {
+        if let Some(i) = self.recent.iter().position(|k| k == id) {
+            self.recent.remove(i);
+        }
+        self.recent.push_back(id.to_owned());
+        while self.recent.len() > L.thumbnail_cache.max(1) {
+            if let Some(key) = self.recent.pop_front() {
+                self.cache.remove(&key);
+            }
+        }
         if !self.cache.contains_key(id) {
             // Headless capture advances a fixed number of frames without a live event loop.
             if crate::snapshot::asset_snapshot(ctx) {
@@ -87,13 +99,20 @@ impl Thumbnails {
 #[test]
 fn worker_returns_a_bounded_preview_and_survives_missing_assets() {
     let worker = Worker::start(None, Context::default()).unwrap();
-    let moon = sentez_render::BUILTINS.iter().find(|a| a.1 == "moon.png").unwrap();
+    let moon = sentez_render::BUILTINS
+        .iter()
+        .find(|a| a.1 == "moon.png")
+        .unwrap();
     for id in ["project://missing.png", moon.0] {
         worker.requests.send(id.to_owned()).unwrap();
         let (actual, image) = worker.results.recv().unwrap();
         assert_eq!(actual, id);
         if id == moon.0 {
-            assert!(image.unwrap().size.iter().all(|&n| n > 0 && n <= L.max as usize));
+            assert!(image
+                .unwrap()
+                .size
+                .iter()
+                .all(|&n| n > 0 && n <= L.max as usize));
         } else {
             assert!(image.is_none());
         }

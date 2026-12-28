@@ -169,6 +169,7 @@ pub struct Extractor {
     recomputed: Vec<InstanceId>,
     all: bool,
     assets: Option<PathBuf>,
+    stream: Option<crate::mesh_stream::Stream>,
 }
 
 impl Extractor {
@@ -182,10 +183,17 @@ impl Extractor {
     pub fn set_assets(&mut self, assets: Option<PathBuf>) {
         if self.assets != assets {
             self.assets = assets;
+            self.stream = None;
             self.revision = None;
         }
     }
 
+    pub fn poll_models(&mut self) -> (bool, Option<std::time::Duration>) {
+        let Some(root) = self.assets.as_deref() else {
+            return (false, None);
+        };
+        self.stream.get_or_insert_with(Default::default).poll(root)
+    }
     pub fn extract(&mut self, dm: &DataModel) -> Scene {
         let assets = self.assets.as_deref();
         let known = self.revision.and_then(|r| dm.changes_since(r));
@@ -217,7 +225,7 @@ impl Extractor {
                     || dm.is_a(id, sentez_types::names::Terrain)
                 {
                     Slot::Skip
-                } else if crate::mesh_part::asset_for(dm, id, assets).is_some() {
+                } else if dm.is_a(id, sentez_types::names::MeshPart) {
                     Slot::Skinned
                 } else {
                     draw_part(dm, id).map_or(Slot::Skip, Slot::Part)
@@ -231,15 +239,35 @@ impl Extractor {
             }
         }
         let (mut proxies, mut skinned) = (Vec::new(), Vec::new());
+        let mut used = std::collections::HashSet::new();
         for &id in &skinned_ids {
             self.recomputed.push(id);
-            if let Some(draw) = crate::character::extract(dm, id, assets) {
+            let content = dm.property(id, sentez_types::names::MeshId);
+            let model = match (&mut self.stream, content.as_ref().and_then(|v| v.as_str())) {
+                (Some(stream), Some(name))
+                    if name.starts_with(sentez_types::asset_id::project_prefix()) =>
+                {
+                    used.insert(name.to_owned());
+                    stream.lookup(name).map(|a| (a, false))
+                }
+                _ => crate::mesh_part::asset_for(dm, id, assets),
+            };
+            let Some(model) = model else {
+                if let Some(part) = draw_part(dm, id) {
+                    parts.push(part);
+                }
+                continue;
+            };
+            if let Some(draw) = crate::character::draw_model(dm, id, model) {
                 if let Some(mut proxy) = draw_part(dm, id) {
                     proxy.transparency = 1.0 - draw.opacity;
                     proxies.push(proxy);
                 }
                 skinned.push(draw);
             }
+        }
+        if let Some(stream) = &mut self.stream {
+            stream.retain(&used);
         }
         if self.slots.len() > self.order.len().saturating_mul(2) {
             let alive: std::collections::HashSet<_> = self.order.iter().copied().collect();

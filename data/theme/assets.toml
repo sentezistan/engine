@@ -2,6 +2,7 @@ min = 76.0
 max = 164.0
 initial = 112.0
 thumbnail_queue = 8
+thumbnail_cache = 256
 sidebar = 180.0
 sidebar_min = 140.0
 sidebar_max = 340.0

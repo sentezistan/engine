@@ -39,13 +39,12 @@ impl CameraSync {
     /// Called once per frame. A change to the instance made by someone else (Properties, a
     /// script) wins over the editor camera; otherwise the editor camera is written out.
     pub fn sync(&mut self, dm: &mut DataModel, camera: &mut Camera) {
-        dm.untracked(|dm| self.sync_tracked(dm, camera));
-    }
-
-    fn sync_tracked(&mut self, dm: &mut DataModel, camera: &mut Camera) {
         let Some(id) = camera_of(dm).or_else(|| create_camera(dm)) else {
             return;
         };
+        dm.untracked(|dm| self.sync_tracked(dm, camera, id));
+    }
+    fn sync_tracked(&mut self, dm: &mut DataModel, camera: &mut Camera, id: InstanceId) {
         let stored = dm
             .property(id, sentez_types::names::CFrame)
             .and_then(|v| v.as_cframe());
@@ -100,8 +99,10 @@ mod tests {
         let id = camera_of(&dm).unwrap();
         dm.destroy(id);
         assert!(camera_of(&dm).is_none());
+        let revision = dm.revision();
         CameraSync::default().sync(&mut dm, &mut Camera::default());
         assert!(camera_of(&dm).is_some());
+        assert!(revision < dm.revision());
     }
 
     #[test]

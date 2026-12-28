@@ -35,7 +35,18 @@ pub(crate) fn asset_for(
 }
 
 type Stamp = (PathBuf, Option<SystemTime>, u64);
-type MeshCache = HashMap<Stamp, Option<Arc<SkinnedAsset>>>;
+#[derive(serde::Deserialize)]
+pub(crate) struct Policy {
+    pub cpu_bytes: usize,
+    pub gpu_bytes: usize,
+    pub entries: usize,
+    pub refresh_ms: u64,
+    pub poll_ms: u64,
+}
+pub(crate) static POLICY: LazyLock<Policy> = LazyLock::new(|| {
+    toml::from_str(include_str!("../../../data/config/engine/mesh_cache.toml")).unwrap()
+});
+type MeshCache = HashMap<Stamp, (Option<Arc<SkinnedAsset>>, std::time::Instant, usize)>;
 static MESHES: LazyLock<Mutex<MeshCache>> = LazyLock::new(Default::default);
 static FORMATS: LazyLock<FormatRegistry> = LazyLock::new(FormatRegistry::embedded);
 
@@ -61,7 +72,20 @@ fn stamp(path: &Path) -> Option<Stamp> {
 fn remember(key: Stamp, asset: Option<Arc<SkinnedAsset>>) {
     let mut cache = MESHES.lock().unwrap_or_else(|e| e.into_inner());
     cache.retain(|k, _| k.0 != key.0);
-    cache.insert(key, asset);
+    let bytes = asset.as_ref().map_or(0, |a| a.bytes());
+    cache.insert(key, (asset, std::time::Instant::now(), bytes));
+    let mut total = cache.values().map(|v| v.2).sum::<usize>();
+    while cache.len() > POLICY.entries || total > POLICY.cpu_bytes {
+        let Some(old) = cache
+            .iter()
+            .filter(|(_, v)| v.0.as_ref().is_none_or(|a| Arc::strong_count(a) == 1))
+            .min_by_key(|(_, v)| v.1)
+            .map(|(k, _)| k.clone())
+        else {
+            break;
+        };
+        total -= cache.remove(&old).unwrap().2;
+    }
 }
 pub fn cache_mesh(path: &Path, asset: Arc<SkinnedAsset>) {
     if let Some(key) = stamp(path) {
@@ -77,8 +101,11 @@ pub(crate) fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<
     if let Some(hit) = MESHES
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .get(&key)
-        .cloned()
+        .get_mut(&key)
+        .map(|v| {
+            v.1 = std::time::Instant::now();
+            v.0.clone()
+        })
     {
         return hit;
     }

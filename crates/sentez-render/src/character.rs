@@ -86,7 +86,13 @@ pub(crate) struct Posed {
 }
 
 pub(crate) fn posed(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Option<Posed> {
-    let (asset, embedded) = asset_for(dm, id, assets)?;
+    pose_model(dm, id, asset_for(dm, id, assets)?)
+}
+fn pose_model(
+    dm: &DataModel,
+    id: InstanceId,
+    (asset, embedded): (Arc<SkinnedAsset>, bool),
+) -> Option<Posed> {
     let cf = dm.property(id, n::CFrame)?.as_cframe()?;
     let size = dm.property(id, n::Size)?.as_vector3()?.to_glam();
     let scale = scale_of(&asset, size);
@@ -147,12 +153,19 @@ pub(crate) fn posed(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Op
 
 /// Draw for a skinned `MeshPart`; every input comes from that object, its asset and its bones.
 pub fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Option<SkinnedDraw> {
+    draw_model(dm, id, asset_for(dm, id, assets)?)
+}
+pub(crate) fn draw_model(
+    dm: &DataModel,
+    id: InstanceId,
+    model: (Arc<SkinnedAsset>, bool),
+) -> Option<SkinnedDraw> {
     let Posed {
         asset,
         origin,
         locals,
         ..
-    } = posed(dm, id, assets)?;
+    } = pose_model(dm, id, model)?;
     let number = |part: InstanceId, name: &str| {
         dm.property(part, name)
             .and_then(|v| v.as_f64())

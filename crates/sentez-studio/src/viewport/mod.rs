@@ -79,7 +79,7 @@ impl Viewport {
         let extract_started = std::time::Instant::now();
         self.scene_cache
             .project(s.documents.epoch, s.path.as_deref());
-        if self.scene_cache.refresh(&s.dm.borrow()) {
+        if self.scene_cache.refresh_live(&s.dm.borrow(), ui.ctx()) {
             self.perf
                 .extract
                 .push(extract_started.elapsed().as_secs_f32() * 1000.0);

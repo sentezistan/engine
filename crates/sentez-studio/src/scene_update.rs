@@ -30,6 +30,7 @@ impl SceneCache {
             self.path = path.map(ToOwned::to_owned);
             self.revision = None;
             self.epoch = epoch;
+            self.extractor = Extractor::default();
             self.assets = path.and_then(|p| p.parent()).map(|p| p.join("assets"));
         }
     }
@@ -37,6 +38,21 @@ impl SceneCache {
         self.assets.as_deref()
     }
 
+    pub fn refresh_live(&mut self, dm: &DataModel, ctx: &egui::Context) -> bool {
+        self.extractor.set_assets(self.assets.clone());
+        let (updated, delay) = self.extractor.poll_models();
+        if updated {
+            self.revision = None;
+        }
+        let changed = self.refresh(dm);
+        if let Some(wait) = delay {
+            ctx.request_repaint_after(wait);
+        }
+        if changed && self.assets.is_some() {
+            ctx.request_repaint();
+        }
+        changed
+    }
     /// Returns true when the scene was rebuilt.
     pub fn refresh(&mut self, dm: &DataModel) -> bool {
         if self.revision == Some(dm.revision()) {

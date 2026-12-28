@@ -1,0 +1,6 @@
+cpu_bytes = 268435456
+gpu_bytes = 268435456
+entries = 256
+refresh_ms = 1500
+poll_ms = 40
+leaf_triangles = 12
