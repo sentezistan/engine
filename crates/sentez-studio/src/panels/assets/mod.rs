@@ -185,7 +185,7 @@ impl Assets {
                 self.status =
                     sentez_types::text::get("studio_assets.remove_references_before_deleting")
                         .into();
-            } else if s.history.references_asset(&id) || s.dirty {
+            } else if s.protects_asset(&id) {
                 self.status = sentez_types::text::get("studio_assets.history").into();
             } else if self.confirm {
                 self.apply(fs::remove_file(p));

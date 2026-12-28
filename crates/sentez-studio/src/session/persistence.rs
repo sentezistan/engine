@@ -135,6 +135,7 @@ impl EditorSession {
                     recovery.visible = false;
                 }
                 self.path = Some(path);
+                self.saved_assets = sentez_project::pack::project_assets(&self.dm.borrow());
                 self.history.mark_saved();
                 self.last_edit = None;
                 self.dirty = false;

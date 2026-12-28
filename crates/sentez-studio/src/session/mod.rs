@@ -65,6 +65,7 @@ pub struct EditorSession {
     pub(crate) recovery: Option<Recovery>,
     pub dm: Rc<RefCell<DataModel>>,
     pub history: History,
+    saved_assets: std::collections::BTreeSet<String>,
     pub selection: Vec<InstanceId>,
     pub(crate) explorer_matches: Option<std::collections::HashSet<InstanceId>>,
     pub path: Option<PathBuf>,
@@ -93,6 +94,20 @@ pub struct EditorSession {
 }
 
 impl EditorSession {
+    pub(crate) fn protects_asset(&self, id: &str) -> bool {
+        if self.saved_assets.contains(id) || self.history.references_asset(id) {
+            return true;
+        }
+        let dm = self.dm.borrow();
+        self.clipboard.iter().any(|&(root, _)| {
+            std::iter::once(root)
+                .chain(dm.descendants(root))
+                .any(|obj| {
+                    dm.instance(obj)
+                        .is_some_and(|i| i.props.values().any(|v| v.as_str() == Some(id)))
+                })
+        })
+    }
     pub fn new() -> Self {
         let db = sentez_reflection::embedded();
         let template = sentez_project::templates::builtin()
@@ -106,6 +121,11 @@ impl EditorSession {
     pub(crate) fn with_model(dm: DataModel, path: Option<PathBuf>) -> Self {
         let log = OutputLog::default();
         Self {
+            saved_assets: if path.is_some() {
+                sentez_project::pack::project_assets(&dm)
+            } else {
+                Default::default()
+            },
             dm: Rc::new(RefCell::new(dm)),
             history: History::default(),
             selection: Vec::new(),

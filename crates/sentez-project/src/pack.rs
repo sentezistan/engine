@@ -82,8 +82,15 @@ pub fn assets_beside(file: &Path) -> std::path::PathBuf {
 
 /// `project://` references of the place with no file under `assets`, sorted and without repeats.
 pub fn missing_assets(dm: &sentez_dom::DataModel, assets: &Path) -> Vec<String> {
+    project_assets(dm)
+        .into_iter()
+        .filter(|id| sentez_types::asset_id::project_file(assets, id).is_none())
+        .collect()
+}
+/// Unique project content IDs referenced by the attached scene.
+pub fn project_assets(dm: &sentez_dom::DataModel) -> std::collections::BTreeSet<String> {
     let scheme = sentez_types::asset_id::project_prefix();
-    let mut missing = std::collections::BTreeSet::new();
+    let mut referenced = std::collections::BTreeSet::new();
     for id in dm.descendants(dm.root()) {
         let Some(instance) = dm.instance(id) else {
             continue;
@@ -101,12 +108,12 @@ pub fn missing_assets(dm: &sentez_dom::DataModel, assets: &Path) -> Vec<String> 
                 .db()
                 .property_type(&instance.class, property)
                 .is_some_and(sentez_reflection::ValueType::is_content);
-            if content && sentez_types::asset_id::project_file(assets, text).is_none() {
-                missing.insert(text.clone());
+            if content {
+                referenced.insert(text.clone());
             }
         }
     }
-    missing.into_iter().collect()
+    referenced
 }
 
 /// Copy a project tree without following symlinks or entering the output recursively.

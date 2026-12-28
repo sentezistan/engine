@@ -156,7 +156,7 @@ pub(super) fn rename_asset(
     let dir = source.parent().ok_or(io::ErrorKind::InvalidInput)?;
     let prefix = id.rsplit_once('/').ok_or(io::ErrorKind::InvalidInput)?.0;
     let refs = uses(s, id);
-    let retain = s.dirty || !refs.is_empty() || s.history.references_asset(id);
+    let retain = !refs.is_empty() || s.protects_asset(id);
     import(dir, new, &fs::read(source)?)?;
     let target = format!("{prefix}/{new}");
     let result = if retain {
@@ -249,6 +249,9 @@ fn asset_round_trip() {
     let file = root.join("game.snplace");
     s.save_to(file.clone()).unwrap();
     s.open(file);
+    assert!(s.protects_asset(key));
+    s.dirty = true;
+    assert!(!s.protects_asset("project://unused.png"));
     let refs = uses(&s, key);
     assert_eq!(refs.len(), 1);
     let (sky, property) = &refs[0];
