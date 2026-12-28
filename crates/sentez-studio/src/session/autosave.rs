@@ -90,7 +90,13 @@ impl EditorSession {
         if self.is_playing() || self.autosave.pending.is_some() {
             return None;
         }
+        if self.gesture.is_some() {
+            return None;
+        }
         if !self.dirty {
+            if self.autosave.output.is_some() {
+                self.autosave.saved(&source);
+            }
             self.autosave.deadline = None;
             return None;
         }
@@ -261,6 +267,33 @@ mod tests {
         assert!(s.autosave_due(due).is_none());
         let backup = s.autosave.output.clone().unwrap();
         (s, backup)
+    }
+
+    #[test]
+    fn undo_to_saved_retires_current_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut s, backup) = autosaved(&dir.path().join("game.snplace"));
+        s.undo();
+        s.autosave_due(Instant::now());
+        assert!(!backup.exists());
+    }
+
+    #[test]
+    fn cancel_gesture_keeps_redo_and_skips_autosave() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut s, _) = autosaved(&dir.path().join("game.snplace"));
+        s.undo();
+        assert!(s.history.can_redo());
+        s.begin_gesture("drag");
+        s.edit("drag", Some("drag".into()), |dm| {
+            dm.set_attribute(dm.root(), "drag", Some(sentez_types::Variant::Bool(true)))
+        });
+        s.cancel_gesture();
+        assert!(s.history.can_redo());
+        s.redo();
+        assert!(s.dirty);
+        s.begin_gesture("drag");
+        assert!(s.autosave_due(Instant::now()).is_none());
     }
 
     #[test]

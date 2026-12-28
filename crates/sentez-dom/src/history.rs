@@ -116,7 +116,18 @@ pub struct History {
     redo: Vec<Transaction>,
 }
 
+/// Redo branch held aside until an interactive edit commits or is cancelled.
+pub struct RedoBranch(Vec<Transaction>);
+
 impl History {
+    pub fn suspend_redo(&mut self) -> RedoBranch {
+        RedoBranch(std::mem::take(&mut self.redo))
+    }
+
+    pub fn restore_redo(&mut self, branch: RedoBranch) {
+        self.redo = branch.0;
+    }
+
     fn state(&self) -> usize {
         self.undo.last().map(|t| t.state).unwrap_or_default()
     }

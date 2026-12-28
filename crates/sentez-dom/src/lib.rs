@@ -24,5 +24,5 @@ mod virtual_props;
 pub use datamodel::{Changes, DataModel};
 pub use error::DomError;
 pub use event::DomEvent;
-pub use history::{History, Op};
+pub use history::{History, Op, RedoBranch};
 pub use instance::{Instance, Preserved, PreservedNode};

@@ -3,7 +3,7 @@ use super::*;
 /// A held pointer editing one value: one undo step, however long it rests.
 pub(super) struct Gesture {
     key: String,
-    recorded: bool,
+    branch: Option<sentez_dom::RedoBranch>,
     dirty: bool,
 }
 
@@ -14,7 +14,7 @@ impl EditorSession {
             self.last_edit = None;
             self.gesture = Some(Gesture {
                 key: key.to_owned(),
-                recorded: false,
+                branch: None,
                 dirty: self.dirty,
             });
         }
@@ -32,7 +32,9 @@ impl EditorSession {
             return;
         };
         self.last_edit = None;
-        if gesture.recorded && self.history.cancel_last(&mut self.dm.borrow_mut()) {
+        let Some(branch) = gesture.branch else { return };
+        if self.history.cancel_last(&mut self.dm.borrow_mut()) {
+            self.history.restore_redo(branch);
             self.dirty = gesture.dirty;
         }
     }
@@ -101,7 +103,11 @@ impl EditorSession {
             .as_mut()
             .filter(|g| merge_key.as_ref() == Some(&g.key));
         let merge = match held {
-            Some(gesture) => std::mem::replace(&mut gesture.recorded, true),
+            Some(gesture) if gesture.branch.is_some() => true,
+            Some(gesture) => {
+                gesture.branch = Some(self.history.suspend_redo());
+                false
+            }
             None => {
                 self.gesture = None;
                 match (&merge_key, &self.last_edit) {
