@@ -142,7 +142,7 @@ impl eframe::App for Player {
 pub fn run() -> eframe::Result<()> {
     let title = sentez_types::text::get("player_player.sentez_engine_game");
     let loaded = sentez_runtime::locate_game()
-        .and_then(|(json, source)| Ok((Game::from_json(&json)?, source)));
+        .and_then(|(json, source)| Ok((Game::from_source(&json, Some(&source))?, source)));
     let (game, source) = match loaded {
         Ok(loaded) => loaded,
         Err(e) => {

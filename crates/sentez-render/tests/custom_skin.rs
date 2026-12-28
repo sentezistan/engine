@@ -82,6 +82,14 @@ fn any_skinned_mesh_part_is_drawn_from_its_own_file_and_follows_its_bones() {
     let (low, high) = draw.asset.bounds(&draw.palette);
     assert!((high - low - sentez_types::glam::Vec3::new(4.0, 4.0, 2.0)).length() < 1e-4);
 
+    let original = sentez_render::bone_world(&dm, bone, Some(&dir)).unwrap();
+    let edit = CFrame::from_position(Vector3::new(1., 0., 0.));
+    dm.set_property(bone, n::CFrame, Variant::CFrame(edit))
+        .unwrap();
+    let changed = sentez_render::bone_world(&dm, bone, Some(&dir)).unwrap();
+    assert!(((changed.position - original.position).magnitude() - 1.).abs() < 1e-4);
+    dm.set_property(bone, n::CFrame, Variant::CFrame(CFrame::IDENTITY))
+        .unwrap();
     let turn = CFrame::from_position(Vector3::new(0.0, 1.0, 0.0));
     dm.set_property(bone, n::Transform, Variant::CFrame(turn))
         .unwrap();

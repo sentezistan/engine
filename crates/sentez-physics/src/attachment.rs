@@ -10,10 +10,5 @@ pub(crate) fn attachment(
     prop: &str,
 ) -> Option<(InstanceId, CFrame)> {
     let att = ref_prop(dm, id, prop)?;
-    let part = dm.parent(att)?;
-    if !dm.is_a(part, sentez_types::names::BasePart) {
-        return None;
-    }
-    let cf = dm.property(att, sentez_types::names::CFrame)?.as_cframe()?;
-    Some((part, cf))
+    sentez_dom::attachment::in_part(dm, att)
 }

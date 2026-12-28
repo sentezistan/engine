@@ -214,7 +214,7 @@ impl SkinnedAsset {
         self.world_of(node, locals, &mut vec![None; self.parents.len()])
     }
 
-    fn world_of(&self, node: usize, locals: &[Trs], memo: &mut [Option<Mat4>]) -> Mat4 {
+    pub(crate) fn world_of(&self, node: usize, locals: &[Trs], memo: &mut [Option<Mat4>]) -> Mat4 {
         if let Some(m) = memo[node] {
             return m;
         }

@@ -25,13 +25,17 @@ pub struct Game {
 
 impl Game {
     pub fn from_json(json: &str) -> Result<Self, String> {
+        Self::from_source(json, None)
+    }
+
+    pub fn from_source(json: &str, source: Option<&Path>) -> Result<Self, String> {
         let (dm, warnings) = sentez_project::place::from_json(sentez_reflection::embedded(), json)
             .map_err(|e| e.to_string())?;
         let dm = Rc::new(RefCell::new(dm));
         let log = OutputLog::default();
         let runtime =
             LuauRuntime::new(dm.clone(), log.clone(), RunMode::Play).map_err(|e| e.to_string())?;
-        install_bone_pose(&runtime, None);
+        install_bone_pose(&runtime, source.map(sentez_project::pack::assets_beside));
         Ok(Self {
             dm,
             runtime,
@@ -41,8 +45,9 @@ impl Game {
     }
 
     pub fn from_path(path: &Path) -> Result<Self, String> {
-        Self::from_json(
+        Self::from_source(
             &std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?,
+            Some(path),
         )
     }
 

@@ -9,20 +9,25 @@ pub(super) fn target(
 ) -> Option<(InstanceId, CFrame)> {
     let a0 = reference(dm, joint, n::Attachment0)?;
     let a1 = reference(dm, joint, n::Attachment1)?;
-    let part = dm.parent(a1).filter(|&p| dm.is_a(p, n::BasePart))?;
-    let parent = dm.parent(a0)?;
-    let bone = |id| {
-        let pose = world.pose.as_ref()?;
-        pose(dm, id)
+    let (part, offset) = sentez_dom::attachment::in_part(dm, a1)?;
+    let mut relative = CFrame::IDENTITY;
+    let mut at = a0;
+    let from = loop {
+        if dm.is_a(at, n::Bone) {
+            if let Some(pose) = world.pose.as_ref().and_then(|resolve| resolve(dm, at)) {
+                break pose.mul_cframe(relative);
+            }
+        }
+        if dm.is_a(at, n::BasePart) {
+            if !in_character(dm, part) {
+                return None;
+            }
+            break cframe(dm, at, n::CFrame).mul_cframe(relative);
+        }
+        if dm.is_a(at, n::Attachment) {
+            relative = sentez_dom::attachment::local(dm, at, true)?.mul_cframe(relative)
+        }
+        at = dm.parent(at)?;
     };
-    let from = if dm.is_a(a0, n::Bone) {
-        bone(a0)?
-    } else if dm.is_a(parent, n::Bone) {
-        bone(parent)?.mul_cframe(cframe(dm, a0, n::CFrame))
-    } else if dm.is_a(parent, n::BasePart) && in_character(dm, part) {
-        cframe(dm, parent, n::CFrame).mul_cframe(cframe(dm, a0, n::CFrame))
-    } else {
-        return None;
-    };
-    Some((part, from.mul_cframe(cframe(dm, a1, n::CFrame).inverse())))
+    Some((part, from.mul_cframe(offset.inverse())))
 }

@@ -21,11 +21,11 @@ pub fn selected_starts(s: &EditorSession) -> Vec<Start> {
     let dm = s.dm.borrow();
     let mut seen = HashSet::new();
     let mut out = Vec::new();
-    for &root in &s.selection {
+    let mut poses = super::joints::Poses::default();
+    let assets = s.path.as_deref().map(sentez_project::pack::assets_beside);
+    for root in dm.selection_roots(&s.selection) {
         if dm.is_a(root, sentez_types::names::Attachment) {
-            // A selected ancestor already carries this attachment along.
-            let carried = s.selection.iter().any(|&o| o != root && dm.is_descendant_of(root, o));
-            if let Some(cf) = super::joints::world(&dm, root).filter(|_| !carried) {
+            if let Some(cf) = poses.resolve(&dm, root, assets.as_deref()) {
                 if seen.insert(root) {
                     let xf = PartXf {
                         position: cf.position.to_glam(),
@@ -92,6 +92,8 @@ pub fn write_updates(s: &mut EditorSession, tool: Tool, drag_key: u64, updates: 
     let key = format!("gizmo.{drag_key}");
     let resize = tool == Tool::Scale;
     let selection = s.selection.clone();
+    let mut poses = super::joints::Poses::default();
+    let assets = s.path.as_deref().map(sentez_project::pack::assets_beside);
     s.edit(tool.undo_label(), Some(key), |dm| {
         if !resize {
             carry_pivots(dm, &selection, updates);
@@ -104,7 +106,7 @@ pub fn write_updates(s: &mut EditorSession, tool: Tool, drag_key: u64, updates: 
             if dm.is_a(u.id, sentez_types::names::Attachment) {
                 // `cf` is in world space; attachments store it relative to their parent.
                 if !resize {
-                    super::joints::write(dm, u.id, cf);
+                    super::joints::write(dm, u.id, cf, &mut poses, assets.as_deref());
                 }
                 continue;
             }

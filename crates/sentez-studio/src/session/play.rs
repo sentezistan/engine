@@ -43,7 +43,12 @@ impl EditorSession {
         match built {
             Ok(runtime) => {
                 runtime.set_studio(true);
-                sentez_runtime::install_bone_pose(&runtime, None);
+                sentez_runtime::install_bone_pose(
+                    &runtime,
+                    self.path
+                        .as_deref()
+                        .map(sentez_project::pack::assets_beside),
+                );
                 for (kind, line) in runtime.defaults_lines(&absent) {
                     self.log.push(kind, line, 0.0);
                 }

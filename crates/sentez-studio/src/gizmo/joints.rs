@@ -7,48 +7,59 @@ mod paint;
 use sentez_dom::DataModel;
 use sentez_types::{names as n, CFrame, InstanceId, Variant};
 
-fn local(dm: &DataModel, id: InstanceId) -> Option<CFrame> {
-    let cf = dm.property(id, n::CFrame)?.as_cframe()?;
-    if dm.is_a(id, n::Bone) {
-        Some(cf.mul_cframe(dm.property(id, n::Transform)?.as_cframe()?))
-    } else {
-        Some(cf)
-    }
-}
-
-pub(super) fn world(dm: &DataModel, id: InstanceId) -> Option<CFrame> {
-    let mut cf = CFrame::IDENTITY;
-    for at in std::iter::successors(Some(id), |&p| dm.parent(p)) {
-        if dm.is_a(at, n::Attachment) {
-            cf = local(dm, at)?.mul_cframe(cf);
-        } else if dm.is_a(at, n::Terrain) || dm.is_a(at, n::Workspace) {
-            break;
-        } else if dm.is_a(at, n::BasePart) || dm.is_a(at, n::Camera) {
-            return Some(local(dm, at)?.mul_cframe(cf));
-        } else if dm.is_a(at, n::Model) {
-            let pivot = match dm.property(at, n::PrimaryPart) {
-                Some(Variant::Ref(Some(part))) => local(dm, part),
-                _ => None,
+type Frames = std::collections::HashMap<InstanceId, CFrame>;
+#[derive(Default)]
+pub(super) struct Poses(std::collections::HashMap<InstanceId, Frames>);
+impl Poses {
+    pub(super) fn resolve(
+        &mut self,
+        dm: &DataModel,
+        id: InstanceId,
+        assets: Option<&std::path::Path>,
+    ) -> Option<CFrame> {
+        let mut offset = CFrame::IDENTITY;
+        let mut at = id;
+        while dm.is_a(at, n::Attachment) {
+            if dm.is_a(at, n::Bone) {
+                if let Some(mesh) = std::iter::successors(dm.parent(at), |&p| dm.parent(p))
+                    .find(|&p| dm.is_a(p, n::BasePart))
+                    .filter(|&p| dm.is_a(p, n::MeshPart))
+                {
+                    let frames = self.0.entry(mesh).or_insert_with(|| {
+                        sentez_render::bone_frames(dm, mesh, assets).unwrap_or_default()
+                    });
+                    if let Some(cf) = frames.get(&at) {
+                        return Some(cf.mul_cframe(offset));
+                    }
+                }
             }
-            .or_else(|| dm.property(at, n::WorldPivot)?.as_cframe())
-            .unwrap_or_default();
-            return Some(pivot.mul_cframe(cf));
+            offset = sentez_dom::attachment::local(dm, at, true)?.mul_cframe(offset);
+            let Some(parent) = dm.parent(at) else { break };
+            at = parent;
         }
+        sentez_dom::attachment::world(dm, id, true)
     }
-    Some(cf)
 }
-
-pub(super) fn write(dm: &mut DataModel, id: InstanceId, target: CFrame) {
-    let Some(parent) = dm.parent(id).and_then(|p| world(dm, p)) else {
+pub(super) fn write(
+    dm: &mut DataModel,
+    id: InstanceId,
+    target: CFrame,
+    poses: &mut Poses,
+    assets: Option<&std::path::Path>,
+) {
+    let Some(current) = poses.resolve(dm, id, assets) else {
         return;
     };
-    let mut cf = parent.inverse().mul_cframe(target);
+    let Some(old) = sentez_dom::attachment::local(dm, id, true) else {
+        return;
+    };
+    let mut updated = old.mul_cframe(current.inverse().mul_cframe(target));
     if dm.is_a(id, n::Bone) {
         if let Some(delta) = dm.property(id, n::Transform).and_then(|v| v.as_cframe()) {
-            cf = cf.mul_cframe(delta.inverse());
+            updated = updated.mul_cframe(delta.inverse());
         }
     }
-    let _ = dm.set_property(id, n::CFrame, Variant::CFrame(cf));
+    let _ = dm.set_property(id, n::CFrame, Variant::CFrame(updated));
 }
 
 struct Marker {
@@ -93,7 +104,13 @@ impl Markers {
         }
         let selection: std::collections::HashSet<_> = s.selection.iter().copied().collect();
         let mut frames = std::collections::HashMap::new();
-        let mut resolve = |id| *frames.entry(id).or_insert_with(|| world(&dm, id));
+        let assets = s.path.as_deref().map(sentez_project::pack::assets_beside);
+        let mut poses = Poses::default();
+        let mut resolve = |id| {
+            *frames
+                .entry(id)
+                .or_insert_with(|| poses.resolve(&dm, id, assets.as_deref()))
+        };
         for &id in &self.ids {
             let bone = dm.is_a(id, n::Bone);
             let selected = selection.contains(&id);
@@ -184,7 +201,11 @@ fn intersection(ray: Ray, anchor: Vec3, normal: Vec3) -> Option<Vec3> {
 
 impl JointDrag {
     pub fn begin(s: &EditorSession, id: InstanceId, view: &View, pos: egui::Pos2) -> Option<Self> {
-        let anchor = world(&s.dm.borrow(), id)?.position.to_glam();
+        let assets = s.path.as_deref().map(sentez_project::pack::assets_beside);
+        let anchor = Poses::default()
+            .resolve(&s.dm.borrow(), id, assets.as_deref())?
+            .position
+            .to_glam();
         let normal = view.camera.forward();
         let grab = intersection(view.ray(pos), anchor, normal)?;
         let start = super::apply::selected_starts(s);
@@ -228,6 +249,12 @@ impl JointDrag {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn world(dm: &DataModel, id: InstanceId) -> Option<CFrame> {
+        sentez_dom::attachment::world(dm, id, true)
+    }
+    fn write(dm: &mut DataModel, id: InstanceId, target: CFrame) {
+        super::write(dm, id, target, &mut Poses::default(), None)
+    }
     use sentez_types::Vector3;
 
     #[test]

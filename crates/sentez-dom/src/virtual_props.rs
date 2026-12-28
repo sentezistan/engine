@@ -2,6 +2,60 @@
 //! the Properties panel read and write `Position` / `Orientation`.
 
 use crate::DataModel;
+use sentez_types::names as n;
+fn spatial(name: &str) -> bool {
+    matches!(
+        name,
+        n::WorldCFrame
+            | n::WorldPosition
+            | n::WorldOrientation
+            | n::WorldRotation
+            | n::WorldAxis
+            | n::WorldSecondaryAxis
+    )
+}
+fn attachment_field(name: &str) -> bool {
+    spatial(name)
+        || matches!(
+            name,
+            n::Axis | n::SecondaryAxis | n::Position | n::Orientation | n::Rotation
+        )
+}
+fn attachment_write(dm: &DataModel, id: InstanceId, name: &str, value: &Variant) -> Option<CFrame> {
+    if name == n::WorldRotation {
+        return None;
+    }
+    let parent = if spatial(name) {
+        dm.parent(id)
+            .and_then(|p| crate::attachment::world(dm, p, true))
+            .unwrap_or_default()
+    } else {
+        CFrame::IDENTITY
+    };
+    if name == n::WorldCFrame {
+        return Some(parent.inverse().mul_cframe(value.as_cframe()?));
+    }
+    let v = value.as_vector3()?;
+    let mut cf = parent.mul_cframe(crate::attachment::local(dm, id, false)?);
+    match name {
+        n::Position | n::WorldPosition => cf.position = v,
+        n::Axis | n::WorldAxis | n::SecondaryAxis | n::WorldSecondaryAxis => {
+            let primary = matches!(name, n::Axis | n::WorldAxis);
+            let old = if primary {
+                cf.rotation.x_axis
+            } else {
+                cf.rotation.y_axis
+            };
+            let Some(dir) = v.to_glam().try_normalize() else {
+                return crate::attachment::local(dm, id, false);
+            };
+            cf.rotation =
+                Mat3::from_quat(Quat::from_rotation_arc(old.normalize(), dir)) * cf.rotation;
+        }
+        _ => cf.rotation = rotation_from(v),
+    }
+    Some(parent.inverse().mul_cframe(cf))
+}
 use sentez_types::glam::{EulerRot, Mat3, Quat};
 use sentez_types::{CFrame, InstanceId, Variant, Vector3};
 
@@ -69,6 +123,28 @@ fn is_script_enabled(dm: &DataModel, id: InstanceId, name: &str) -> bool {
 }
 
 pub fn get(dm: &DataModel, id: InstanceId, name: &str) -> Option<Variant> {
+    if matches!(name, n::TransformedWorldCFrame | n::TransformedCFrame) && dm.is_a(id, n::Bone) {
+        return if name == n::TransformedWorldCFrame {
+            crate::attachment::world(dm, id, true)
+        } else {
+            crate::attachment::local(dm, id, true)
+        }
+        .map(Variant::CFrame);
+    }
+    if attachment_field(name) && dm.is_a(id, n::Attachment) {
+        let cf = if spatial(name) {
+            crate::attachment::world(dm, id, false)?
+        } else {
+            crate::attachment::local(dm, id, false)?
+        };
+        return Some(match name {
+            n::WorldCFrame => Variant::CFrame(cf),
+            n::Position | n::WorldPosition => Variant::Vector3(cf.position),
+            n::Axis | n::WorldAxis => Variant::Vector3(cf.right_vector()),
+            n::SecondaryAxis | n::WorldSecondaryAxis => Variant::Vector3(cf.up_vector()),
+            _ => Variant::Vector3(orientation_of(cf)),
+        });
+    }
     if is_script_enabled(dm, id, name) {
         let disabled = dm
             .property(id, sentez_types::names::Disabled)
@@ -118,6 +194,9 @@ pub fn translate_set(
     name: &str,
     value: &Variant,
 ) -> Option<(&'static str, Variant)> {
+    if attachment_field(name) && dm.is_a(id, n::Attachment) {
+        return attachment_write(dm, id, name, value).map(|cf| (n::CFrame, Variant::CFrame(cf)));
+    }
     if is_script_enabled(dm, id, name) {
         let enabled = value.as_bool()?;
         return Some((sentez_types::names::Disabled, Variant::Bool(!enabled)));

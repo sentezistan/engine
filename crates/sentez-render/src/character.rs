@@ -101,6 +101,14 @@ pub(crate) fn posed(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Op
         * Mat4::from_scale(scale)
         * Mat4::from_translation(-Vec3::Y * (asset.bind_min.y + asset.bind_max.y) / 2.0);
     let mut locals = asset.rest_locals().to_vec();
+    if dm.children(id).is_empty() {
+        return Some(Posed {
+            asset,
+            origin,
+            locals,
+            facing,
+        });
+    }
     for bone in dm.descendants(id) {
         if !dm.is_a(bone, n::Bone) {
             continue;
@@ -109,9 +117,24 @@ pub(crate) fn posed(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Op
             asset.node_index(dm.name(bone)),
             dm.property(bone, n::Transform),
         ) {
-            let local = &mut locals[i];
-            local.translation += local.rotation * delta.position.to_glam() / scale.y;
-            local.rotation *= Quat::from_mat3(&delta.rotation);
+            let edit = dm
+                .property(bone, n::CFrame)
+                .and_then(|v| v.as_cframe())
+                .unwrap_or_default();
+            let delta = edit.mul_cframe(delta);
+            if delta.position != sentez_types::Vector3::ZERO {
+                let global = asset.node_world(i, &locals);
+                let parent = global * locals[i].matrix().inverse();
+                let inv = (origin * parent).inverse();
+                let direction = Quat::from_rotation_y(facing)
+                    * global.to_scale_rotation_translation().1
+                    * delta.position.to_glam();
+                let shift = inv.transform_vector3(direction);
+                if shift.is_finite() {
+                    locals[i].translation += shift;
+                }
+            }
+            locals[i].rotation *= Quat::from_mat3(&delta.rotation);
         }
     }
     Some(Posed {
