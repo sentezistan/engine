@@ -19,10 +19,17 @@ enum Format {
 
 type Formats = std::collections::BTreeMap<Format, Vec<String>>;
 static FORMATS: std::sync::LazyLock<Formats> = std::sync::LazyLock::new(|| {
-    toml::from_str(include_str!(
+    let mut formats: Formats = toml::from_str(include_str!(
         "../../../../../data/config/studio/asset_formats.toml"
     ))
-    .expect(stringify!(FORMATS))
+    .expect(stringify!(FORMATS));
+    formats.insert(
+        Format::Model,
+        sentez_render::model_extensions()
+            .map(str::to_owned)
+            .collect(),
+    );
+    formats
 });
 
 pub(super) fn extensions() -> Vec<&'static str> {
@@ -109,15 +116,13 @@ fn validate(name: &str, b: &[u8]) -> bool {
                 && b.windows(4).any(|x| x == b"fmt ")
                 && b.windows(4).any(|x| x == b"data")
         }
-        Some(Format::Model) => sentez_render::prepare_mesh(name, b).is_some(),
+        Some(Format::Model) => sentez_render::prepare_mesh(name, b).is_ok(),
         None => false,
     }
 }
 pub fn import(dir: &Path, name: &str, b: &[u8]) -> io::Result<()> {
     let mesh = if valid_name(name) && is_model(name) {
-        Some(sentez_render::prepare_mesh(name, b).ok_or_else(|| {
-            io::Error::other(sentez_types::text::get("studio_assets.invalid_mesh"))
-        })?)
+        Some(sentez_render::prepare_mesh(name, b).map_err(io::Error::other)?)
     } else {
         None
     };

@@ -23,6 +23,7 @@ pub struct SkinVertex {
     pub color: Vec4,
     /// Roughness, metallic.
     pub pbr: Vec2,
+    pub uv: Vec2,
 }
 
 #[derive(Clone, Debug)]
@@ -34,139 +35,207 @@ pub struct SkinnedAsset {
     pub bind_min: Vec3,
     pub bind_max: Vec3,
     parents: Vec<Option<usize>>,
-    names: Vec<String>,
+    nodes: std::collections::HashMap<String, usize>,
+    pub surfaces: Vec<(std::ops::Range<u32>, Option<usize>)>,
+    pub images: std::collections::HashMap<usize, image::RgbaImage>,
+    pub rigid: bool,
     rest: Vec<Trs>,
     joints: Vec<usize>,
     inverse_bind: Vec<Mat4>,
 }
 
 impl SkinnedAsset {
-    /// Bake static scene nodes into one rigid draw shared by all instances.
-    pub(crate) fn rigid(model: &ImportedModel, limit: usize) -> Option<Self> {
+    pub(crate) fn scene(
+        model: &ImportedModel,
+        limits: &sentez_import::Limits,
+    ) -> Result<Self, String> {
+        Self::assemble(model, None, limits)
+    }
+
+    /// Load the selected skin for the embedded character and animation tools.
+    pub fn from_model(model: &ImportedModel, skin: usize) -> Result<Self, String> {
+        Self::assemble(
+            model,
+            Some(skin),
+            &sentez_import::FormatRegistry::embedded().limits,
+        )
+    }
+
+    fn assemble(
+        model: &ImportedModel,
+        filter: Option<usize>,
+        limits: &sentez_import::Limits,
+    ) -> Result<Self, String> {
+        let invalid = || sentez_types::text::get("studio_assets.invalid_mesh").to_owned();
+        let mut active = vec![false; model.nodes.len()];
+        let mut pending = model.roots.clone();
+        while let Some(index) = pending.pop() {
+            if !std::mem::replace(&mut active[index], true) {
+                pending.extend_from_slice(&model.nodes[index].children);
+            }
+        }
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
+        let mut surfaces: Vec<(std::ops::Range<u32>, Option<usize>)> = Vec::new();
+        let mut images = std::collections::HashMap::new();
+        let mut image_bytes = 0usize;
+        let mut joints = Vec::new();
+        let mut inverse_bind = Vec::new();
+        let mut offsets = std::collections::HashMap::new();
+        let mut nodes = std::collections::HashMap::new();
         let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+        let rigid = !model
+            .nodes
+            .iter()
+            .enumerate()
+            .any(|(i, n)| active[i] && n.skin.is_some() && n.mesh.is_some());
         for (i, node) in model.nodes.iter().enumerate() {
-            let Some(mesh) = node.mesh else { continue };
-            let world = model.world_matrix(i);
-            let det = world.determinant();
-            if det == 0.0 || !det.is_finite() {
-                return None;
+            if !rigid {
+                nodes.entry(node.name.clone()).or_insert(i);
             }
-            let normal_matrix = world.inverse().transpose();
-            for prim in &model.meshes.get(mesh)?.primitives {
-                if vertices.len().checked_add(prim.positions.len())? > limit {
-                    return None;
+            let Some(mesh) = node.mesh else { continue };
+            if !active[i] || filter.is_some_and(|s| node.skin != Some(s)) {
+                continue;
+            }
+            let world = if rigid {
+                model.world_matrix(i)
+            } else {
+                Mat4::IDENTITY
+            };
+            let det = world.determinant();
+            if det == 0. || !det.is_finite() {
+                return Err(invalid());
+            }
+            let normals = world.inverse().transpose();
+            let offset = if let Some(skin) = node.skin {
+                *offsets.entry(skin).or_insert_with(|| {
+                    let start = joints.len();
+                    joints.extend_from_slice(&model.skins[skin].joints);
+                    inverse_bind.extend_from_slice(&model.skins[skin].inverse_bind);
+                    start
+                })
+            } else if rigid {
+                0
+            } else {
+                joints.push(i);
+                inverse_bind.push(Mat4::IDENTITY);
+                joints.len() - 1
+            };
+            if joints.len() > usize::from(u16::MAX) {
+                return Err(invalid());
+            }
+            for prim in &model.meshes[mesh].primitives {
+                if prim.indices.is_empty() {
+                    continue;
                 }
-                let base = u32::try_from(vertices.len()).ok()?;
-                let (color, pbr) = match prim.material.and_then(|m| model.materials.get(m)) {
-                    Some(m) => (Vec4::from(m.base_color), Vec2::new(m.roughness, m.metallic)),
-                    None => (Vec4::ONE, Vec2::X),
-                };
+                if vertices.len().saturating_add(prim.positions.len()) > limits.max_vertices
+                    || indices.len().saturating_add(prim.indices.len()) > limits.index_limit()
+                {
+                    return Err(invalid());
+                }
+                let base = vertices.len() as u32;
+                let material = prim.material.and_then(|m| model.materials.get(m));
+                let (color, pbr) = material.map_or((Vec4::ONE, Vec2::X), |m| {
+                    (Vec4::from(m.base_color), Vec2::new(m.roughness, m.metallic))
+                });
+                let texture = material
+                    .and_then(|m| m.base_color_texture)
+                    .filter(|_| !prim.uvs.is_empty());
+                if let Some(index) = texture {
+                    if let std::collections::hash_map::Entry::Vacant(entry) = images.entry(index) {
+                        let bytes = &model.textures.get(index).ok_or_else(invalid)?.bytes;
+                        let reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+                            .with_guessed_format()
+                            .map_err(|e| e.to_string())?;
+                        let (w, h) = reader.into_dimensions().map_err(|e| e.to_string())?;
+                        image_bytes = image_bytes.saturating_add(
+                            (w as usize)
+                                .saturating_mul(h as usize)
+                                .saturating_mul(std::mem::size_of::<u32>()),
+                        );
+                        if image_bytes > limits.max_file_bytes {
+                            return Err(invalid());
+                        }
+                        entry.insert(
+                            image::load_from_memory(bytes)
+                                .map_err(|e| e.to_string())?
+                                .into_rgba8(),
+                        );
+                    }
+                }
                 vertices.reserve(prim.positions.len());
                 for (j, p) in prim.positions.iter().enumerate() {
                     let position = world.transform_point3(Vec3::from(*p));
                     if !position.is_finite() {
-                        return None;
+                        return Err(invalid());
                     }
                     lo = lo.min(position);
                     hi = hi.max(position);
-                    let normal = prim.normals.get(j).map_or(Vec3::Y, |v| {
-                        normal_matrix
-                            .transform_vector3(Vec3::from(*v))
-                            .normalize_or_zero()
-                    });
+                    let normal = normals
+                        .transform_vector3(Vec3::from(prim.normals[j]))
+                        .normalize_or_zero();
+                    let (indices, weights) = if node.skin.is_some() {
+                        let src = prim.joints.get(j).ok_or_else(invalid)?;
+                        let weights = Vec4::from(*prim.weights.get(j).ok_or_else(invalid)?);
+                        let total = weights.element_sum();
+                        if !total.is_finite() {
+                            return Err(invalid());
+                        }
+                        (
+                            U16Vec4::from(src.map(|v| v + offset as u16)),
+                            if total > f32::EPSILON {
+                                weights / total
+                            } else {
+                                Vec4::X
+                            },
+                        )
+                    } else {
+                        (U16Vec4::splat(offset as u16), Vec4::X)
+                    };
+                    let uv = prim.uvs.get(j).copied().map(Vec2::from).unwrap_or_default();
                     vertices.push(SkinVertex {
                         position,
                         normal,
-                        joints: U16Vec4::ZERO,
-                        weights: Vec4::X,
+                        joints: indices,
+                        weights,
                         color,
                         pbr,
+                        uv,
                     });
                 }
                 let start = indices.len();
-                indices.extend(prim.indices.iter().map(|i| i + base));
-                if det < 0.0 {
+                indices.extend(prim.indices.iter().map(|i| *i + base));
+                if det < 0. {
                     for tri in indices[start..].as_chunks_mut::<INDICES_PER_TRIANGLE>().0 {
                         tri.swap(1, 2)
                     }
                 }
+                let end = indices.len() as u32;
+                match surfaces.last_mut() {
+                    Some((range, previous)) if *previous == texture => range.end = end,
+                    _ => surfaces.push((start as u32..end, texture)),
+                }
             }
         }
         if indices.is_empty() || !(hi - lo).is_finite() {
-            return None;
+            return Err(invalid());
         }
-        let center = lo + (hi - lo) / 2.0;
-        for v in &mut vertices {
-            v.position -= center;
-        }
-        Some(Self {
-            key: NEXT_KEY.fetch_add(1, Ordering::Relaxed),
-            name: model.name.clone(),
-            vertices,
-            indices,
-            bind_min: lo - center,
-            bind_max: hi - center,
-            parents: vec![None],
-            names: vec![String::new()],
-            rest: vec![Trs::IDENTITY],
-            joints: vec![0],
-            inverse_bind: vec![Mat4::IDENTITY],
-        })
-    }
-
-    /// Merges every primitive of the mesh that `model.skins[skin]` deforms into one vertex stream.
-    pub fn from_model(model: &ImportedModel, skin: usize) -> Result<Self, String> {
-        let s = model
-            .skins
-            .get(skin)
-            .ok_or_else(|| format!("model has no skin {skin}"))?;
-        let mesh_index = model
-            .nodes
-            .iter()
-            .find(|n| n.skin == Some(skin))
-            .and_then(|n| n.mesh)
-            .ok_or_else(|| format!("no mesh node uses skin \"{}\"", s.name))?;
-        let mesh = &model.meshes[mesh_index];
-        let mut vertices = Vec::new();
-        let mut indices = Vec::new();
-        for prim in &mesh.primitives {
-            if !prim.is_skinned() {
-                return Err(format!(
-                    "mesh \"{}\" has a primitive without joints and weights",
-                    mesh.name
-                ));
+        let (parents, rest) = if rigid {
+            let center = lo + (hi - lo) / 2.;
+            for v in &mut vertices {
+                v.position -= center;
             }
-            let (color, pbr) = match prim.material.and_then(|m| model.materials.get(m)) {
-                Some(m) => (Vec4::from(m.base_color), Vec2::new(m.roughness, m.metallic)),
-                None => (Vec4::ONE, Vec2::new(1.0, 0.0)),
-            };
-            let base = vertices.len() as u32;
-            for i in 0..prim.positions.len() {
-                let mut weights = Vec4::from(prim.weights[i]);
-                let sum = weights.element_sum();
-                weights = if sum > f32::EPSILON {
-                    weights / sum
-                } else {
-                    Vec4::X
-                };
-                vertices.push(SkinVertex {
-                    position: Vec3::from(prim.positions[i]),
-                    normal: prim.normals.get(i).map_or(Vec3::Y, |n| Vec3::from(*n)),
-                    joints: U16Vec4::from(prim.joints[i]),
-                    weights,
-                    color,
-                    pbr,
-                });
-            }
-            indices.extend(prim.indices.iter().map(|i| i + base));
-        }
-        let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
-        for v in &vertices {
-            lo = lo.min(v.position);
-            hi = hi.max(v.position);
-        }
+            lo -= center;
+            hi -= center;
+            joints.push(0);
+            inverse_bind.push(Mat4::IDENTITY);
+            (vec![None], vec![Trs::IDENTITY])
+        } else {
+            (
+                model.nodes.iter().map(|n| n.parent).collect(),
+                model.nodes.iter().map(|n| n.local).collect(),
+            )
+        };
         Ok(Self {
             key: NEXT_KEY.fetch_add(1, Ordering::Relaxed),
             name: model.name.clone(),
@@ -174,14 +243,16 @@ impl SkinnedAsset {
             indices,
             bind_min: lo,
             bind_max: hi,
-            parents: model.nodes.iter().map(|n| n.parent).collect(),
-            names: model.nodes.iter().map(|n| n.name.clone()).collect(),
-            rest: model.nodes.iter().map(|n| n.local).collect(),
-            joints: s.joints.clone(),
-            inverse_bind: s.inverse_bind.clone(),
+            parents,
+            nodes,
+            rest,
+            joints,
+            inverse_bind,
+            surfaces,
+            images,
+            rigid,
         })
     }
-
     pub fn triangle_count(&self) -> u32 {
         (self.indices.len() / INDICES_PER_TRIANGLE) as u32
     }
@@ -196,11 +267,14 @@ impl SkinnedAsset {
     }
 
     pub fn node_index(&self, name: &str) -> Option<usize> {
-        self.names.iter().position(|n| n == name)
+        self.nodes.get(name).copied()
     }
 
     /// Joint matrices `root * jointWorld * inverseBind`, one per skin joint, from per-node locals.
     pub fn palette(&self, root: Mat4, locals: &[Trs]) -> Vec<Mat4> {
+        if self.rigid {
+            return vec![root];
+        }
         let mut world: Vec<Option<Mat4>> = vec![None; self.parents.len()];
         self.joints
             .iter()
@@ -262,6 +336,30 @@ mod tests {
     use super::*;
     use sentez_import::{FormatRegistry, ImportContext};
 
+    #[test]
+    fn active_scene_includes_all_mesh_instances() {
+        let registry = sentez_import::FormatRegistry::embedded();
+        let mut m = registry
+            .import(
+                "part.obj",
+                b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+                &Default::default(),
+            )
+            .unwrap();
+        let mut second = m.nodes[0].clone();
+        second.local.translation = Vec3::X;
+        m.nodes.push(second);
+        assert_eq!(
+            SkinnedAsset::scene(&m, &registry.limits)
+                .unwrap()
+                .triangle_count(),
+            1
+        );
+        m.roots.push(1);
+        let a = SkinnedAsset::scene(&m, &registry.limits).unwrap();
+        assert_eq!(a.triangle_count(), 2);
+        assert_eq!(a.surfaces[0].0, 0..6);
+    }
     fn asset() -> SkinnedAsset {
         let bytes = std::fs::read(concat!(
             env!("CARGO_MANIFEST_DIR"),

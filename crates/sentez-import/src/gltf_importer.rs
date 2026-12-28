@@ -29,6 +29,35 @@ impl ModelImporter for GltfImporter {
                 limit: self.limits.max_nodes,
             });
         }
+        let mut vertices = 0usize;
+        let mut indices = 0usize;
+        for source_mesh in doc.meshes() {
+            for primitive in source_mesh.primitives() {
+                let count = primitive
+                    .get(&gltf::Semantic::Positions)
+                    .map_or(0, |a| a.count());
+                vertices = vertices.saturating_add(count);
+                let raw = primitive.indices().map_or(count, |a| a.count());
+                let factor = if primitive.mode() == gltf::mesh::Mode::Triangles {
+                    1
+                } else {
+                    std::mem::size_of::<glam::UVec3>() / std::mem::size_of::<u32>()
+                };
+                indices = indices.saturating_add(raw.saturating_mul(factor));
+                for (count, limit) in [
+                    (vertices, self.limits.max_vertices),
+                    (indices, self.limits.index_limit()),
+                ] {
+                    if count > limit {
+                        return Err(ImportError::LimitExceeded {
+                            what: FORMAT,
+                            count,
+                            limit,
+                        });
+                    }
+                }
+            }
+        }
         let buffers = load_buffers(doc, gltf.blob.as_deref(), ctx)?;
         let data = |b: gltf::Buffer| buffers.get(b.index()).map(Vec::as_slice);
 
@@ -96,9 +125,12 @@ impl ModelImporter for GltfImporter {
                 }
             }
         }
-        model.roots = (0..model.nodes.len())
-            .filter(|&i| model.nodes[i].parent.is_none())
-            .collect();
+        model.roots = match doc.default_scene().or_else(|| doc.scenes().next()) {
+            Some(scene) => scene.nodes().map(|n| n.index()).collect(),
+            None => (0..model.nodes.len())
+                .filter(|&i| model.nodes[i].parent.is_none())
+                .collect(),
+        };
 
         for skin in doc.skins() {
             let joints: Vec<usize> = skin.joints().map(|j| j.index()).collect();

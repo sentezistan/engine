@@ -136,7 +136,7 @@ pub struct SurfaceStore {
 }
 
 /// Uploads `image` with a full mip chain so dense tiling does not shimmer in the distance.
-fn upload(device: &Device, queue: &Queue, image: image::RgbaImage) -> TextureView {
+pub(super) fn upload(device: &Device, queue: &Queue, image: image::RgbaImage) -> TextureView {
     let (width, height) = image.dimensions();
     let levels = u32::BITS - width.max(height).leading_zeros();
     let mut bytes = Vec::new();

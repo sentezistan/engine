@@ -355,7 +355,7 @@ impl Pipelines {
         let skin_pl = |label: &str, first: &BindGroupLayout| {
             device.create_pipeline_layout(&PipelineLayoutDescriptor {
                 label: Some(label),
-                bind_group_layouts: &[first, &layouts.skin],
+                bind_group_layouts: &[first, &layouts.skin, &layouts.surface],
                 push_constant_ranges: &[],
             })
         };

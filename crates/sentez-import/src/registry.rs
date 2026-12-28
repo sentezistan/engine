@@ -19,6 +19,12 @@ pub struct Limits {
     pub max_nodes: usize,
 }
 
+impl Limits {
+    pub fn index_limit(&self) -> usize {
+        self.max_file_bytes / std::mem::size_of::<u32>()
+    }
+}
+
 /// Fallback names for unnamed things in imported files.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Names {

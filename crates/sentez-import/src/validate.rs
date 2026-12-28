@@ -23,7 +23,7 @@ pub fn validate(model: &ImportedModel, limits: &Limits) -> Result<(), ImportErro
             && node.skin.is_none_or(|s| s < model.skins.len())
             && node.parent.is_none_or(|p| p < model.nodes.len())
             && node.children.iter().all(|c| *c < model.nodes.len());
-        if !refs_ok {
+        if !refs_ok || !node.local.matrix().is_finite() {
             return Err(malformed(
                 FORMAT,
                 format!("node {i} has an invalid reference"),
@@ -48,7 +48,15 @@ pub fn validate(model: &ImportedModel, limits: &Limits) -> Result<(), ImportErro
                     format!("mesh \"{}\" has mismatched vertex attributes", mesh.name),
                 ));
             }
-            if p.positions.iter().flatten().any(|v| !v.is_finite()) {
+            if p.positions
+                .iter()
+                .flatten()
+                .chain(p.normals.iter().flatten())
+                .chain(p.uvs.iter().flatten())
+                .chain(p.weights.iter().flatten())
+                .any(|v| !v.is_finite())
+                || p.weights.iter().flatten().any(|&w| w < 0.)
+            {
                 return Err(malformed(
                     FORMAT,
                     format!("mesh \"{}\" has non-finite positions", mesh.name),
@@ -68,8 +76,9 @@ pub fn validate(model: &ImportedModel, limits: &Limits) -> Result<(), ImportErro
             }
         }
     }
-    for skin in &model.skins {
-        if skin.joints.len() != skin.inverse_bind.len()
+    for (skin_id, skin) in model.skins.iter().enumerate() {
+        if skin.inverse_bind.iter().any(|m| !m.is_finite())
+            || skin.joints.len() != skin.inverse_bind.len()
             || skin.joints.iter().any(|j| *j >= model.nodes.len())
         {
             return Err(malformed(
@@ -78,7 +87,7 @@ pub fn validate(model: &ImportedModel, limits: &Limits) -> Result<(), ImportErro
             ));
         }
         let max_joint = skin.joints.len();
-        for mesh_node in model.nodes.iter().filter(|n| n.skin.is_some()) {
+        for mesh_node in model.nodes.iter().filter(|n| n.skin == Some(skin_id)) {
             let Some(mesh) = mesh_node.mesh else { continue };
             let bad = model.meshes[mesh]
                 .primitives
@@ -105,7 +114,10 @@ pub fn validate(model: &ImportedModel, limits: &Limits) -> Result<(), ImportErro
                     format!("animation \"{}\" has an inconsistent channel", clip.name),
                 ));
             }
-            if ch.times.windows(2).any(|w| w[1] < w[0]) {
+            if ch.times.iter().any(|t| !t.is_finite())
+                || ch.values.iter().any(|v| !v.is_finite())
+                || ch.times.windows(2).any(|w| w[1] < w[0])
+            {
                 return Err(malformed(
                     FORMAT,
                     format!("animation \"{}\" has unsorted keyframes", clip.name),
@@ -134,4 +146,40 @@ fn node_on_parent_cycle(model: &ImportedModel) -> Option<usize> {
         }
     }
     None
+}
+
+#[test]
+fn each_mesh_uses_its_own_joint_range() {
+    use crate::{ImportedNode, MeshData, Primitive, Skin, Trs};
+    let mut model = ImportedModel::default();
+    for index in 0..2 {
+        model.nodes.push(ImportedNode {
+            name: String::new(),
+            parent: None,
+            children: vec![],
+            local: Trs::IDENTITY,
+            mesh: Some(index),
+            skin: Some(index),
+        });
+        model.meshes.push(MeshData {
+            name: String::new(),
+            primitives: vec![Primitive {
+                positions: vec![[0.; 3]],
+                normals: vec![[0.; 3]],
+                joints: vec![[index as u16; 4]],
+                weights: vec![[0.25; 4]],
+                ..Default::default()
+            }],
+        });
+        model.skins.push(Skin {
+            name: String::new(),
+            joints: (0..=index).collect(),
+            inverse_bind: vec![glam::Mat4::IDENTITY; index + 1],
+            skeleton_root: None,
+        });
+    }
+    let limits = crate::FormatRegistry::embedded().limits;
+    validate(&model, &limits).unwrap();
+    model.meshes[0].primitives[0].joints[0][0] = 1;
+    assert!(validate(&model, &limits).is_err());
 }

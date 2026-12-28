@@ -256,6 +256,7 @@ impl GpuRenderer {
             &self.device,
             &self.queue,
             &self.res.layouts.skin,
+            &self.res.layouts.surface,
             &skin_frame,
         );
         self.surfaces

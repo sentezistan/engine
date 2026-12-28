@@ -101,7 +101,7 @@ pub(crate) fn posed(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Op
         * Mat4::from_scale(scale)
         * Mat4::from_translation(-Vec3::Y * (asset.bind_min.y + asset.bind_max.y) / 2.0);
     let mut locals = asset.rest_locals().to_vec();
-    if dm.children(id).is_empty() {
+    if asset.rigid || dm.children(id).is_empty() {
         return Some(Posed {
             asset,
             origin,

@@ -32,8 +32,9 @@ struct SIn {
     @location(3) weights: vec4<f32>,
     @location(4) color: vec4<f32>,
     @location(5) pbr: vec2<f32>,
-    @location(6) inst: vec2<u32>,
-    @location(7) tint: vec3<f32>,
+    @location(6) uv: vec2<f32>,
+    @location(7) inst: vec2<u32>,
+    @location(8) tint: vec3<f32>,
 };
 
 fn skin_matrix(v: SIn) -> mat4x4<f32> {

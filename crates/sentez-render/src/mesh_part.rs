@@ -43,15 +43,15 @@ pub fn mesh_byte_limit() -> usize {
     FORMATS.limits.max_file_bytes
 }
 
-pub fn prepare_mesh(name: &str, bytes: &[u8]) -> Option<Arc<SkinnedAsset>> {
+pub fn model_extensions() -> impl Iterator<Item = &'static str> {
+    FORMATS.extensions()
+}
+
+pub fn prepare_mesh(name: &str, bytes: &[u8]) -> Result<Arc<SkinnedAsset>, String> {
     let model = FORMATS
         .import(name, bytes, &ImportContext::default())
-        .ok()?;
-    match model.nodes.iter().find_map(|n| n.mesh.and(n.skin)) {
-        Some(skin) => SkinnedAsset::from_model(&model, skin).ok(),
-        None => SkinnedAsset::rigid(&model, FORMATS.limits.max_vertices),
-    }
-    .map(Arc::new)
+        .map_err(|e| e.to_string())?;
+    SkinnedAsset::scene(&model, &FORMATS.limits).map(Arc::new)
 }
 
 fn stamp(path: &Path) -> Option<Stamp> {
@@ -82,7 +82,7 @@ pub(crate) fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<
     {
         return hit;
     }
-    let asset = prepare_mesh(path.file_name()?.to_str()?, &std::fs::read(&path).ok()?);
+    let asset = prepare_mesh(path.file_name()?.to_str()?, &std::fs::read(&path).ok()?).ok();
     remember(key, asset.clone());
     asset
 }

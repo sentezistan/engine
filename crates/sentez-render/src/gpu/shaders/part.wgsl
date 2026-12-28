@@ -165,7 +165,11 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
     return vec4<f32>(premult, out_alpha);
 }
 
+@group(2) @binding(0) var mesh_albedo: texture_2d<f32>;
+@group(2) @binding(1) var mesh_sampler: sampler;
+
 struct SOut {
+    @location(5) uv: vec2<f32>,
     @location(4) opacity: f32,
     @builtin(position) pos: vec4<f32>,
     @location(0) world: vec3<f32>,
@@ -184,18 +188,18 @@ fn vs_skin(v: SIn) -> SOut {
     o.opacity = bitcast<f32>(v.inst.y);
     o.color = v.color.rgb * v.tint;
     o.pbr = v.pbr;
+    o.uv = v.uv;
     return o;
 }
 
-// Same lighting as `fs_part` without the material texture: colour and PBR factors come from the
-// vertices. Meshes are double sided, so the normal is flipped on back faces.
+// Double-sided meshes use the imported base colour texture and vertex factors.
 @fragment
 fn fs_skin(in: SOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     var n = normalize(in.normal);
     if !front {
         n = -n;
     }
-    let base = in.color;
+    let base = in.color * textureSample(mesh_albedo, mesh_sampler, in.uv).rgb;
     let rough = clamp(in.pbr.x, 0.04, 1.0);
     let metal = clamp(in.pbr.y, 0.0, 1.0);
     let v = normalize(g.eye.xyz - in.world);

@@ -21,6 +21,7 @@ pub const VERTEX_FORMATS: &[VertexFormat] = &[
     VertexFormat::Float32x4,
     VertexFormat::Float32x4,
     VertexFormat::Float32x2,
+    VertexFormat::Float32x2,
 ];
 /// First palette entry, opacity bits and RGB multiplier.
 pub const INSTANCE_FORMATS: &[VertexFormat] = &[VertexFormat::Uint32x2, VertexFormat::Float32x3];
@@ -74,6 +75,7 @@ pub fn pack(vertices: &[SkinVertex]) -> Vec<u8> {
         floats(&mut out, &v.weights.to_array());
         floats(&mut out, &v.color.to_array());
         floats(&mut out, &v.pbr.to_array());
+        floats(&mut out, &v.uv.to_array());
     }
     out
 }
@@ -81,7 +83,8 @@ pub fn pack(vertices: &[SkinVertex]) -> Vec<u8> {
 pub struct SkinMesh {
     vertices: Buffer,
     indices: Buffer,
-    index_count: u32,
+    surfaces: Vec<(Range<u32>, Option<usize>)>,
+    textures: HashMap<Option<usize>, BindGroup>,
 }
 
 pub struct SkinBatch {
@@ -173,7 +176,7 @@ impl SkinFrame {
 
     /// Draw calls and triangles for one pass over every instance.
     pub fn tally(&self) -> (u32, u64) {
-        let draws = self.batches.len() as u32;
+        let draws = self.assets.iter().map(|a| a.surfaces.len() as u32).sum();
         let tris = self
             .batches
             .iter()
@@ -222,6 +225,59 @@ fn bind_group(device: &Device, layout: &BindGroupLayout, palettes: &Buffer) -> B
     })
 }
 
+fn mesh_textures(
+    device: &Device,
+    queue: &Queue,
+    layout: &BindGroupLayout,
+    asset: &SkinnedAsset,
+) -> HashMap<Option<usize>, BindGroup> {
+    let sampler = device.create_sampler(&SamplerDescriptor {
+        address_mode_u: AddressMode::Repeat,
+        address_mode_v: AddressMode::Repeat,
+        mag_filter: FilterMode::Linear,
+        min_filter: FilterMode::Linear,
+        mipmap_filter: FilterMode::Linear,
+        ..Default::default()
+    });
+    let mut textures = HashMap::new();
+    for &(_, key) in &asset.surfaces {
+        textures.entry(key).or_insert_with(|| {
+            let pixels = key
+                .and_then(|i| asset.images.get(&i))
+                .cloned()
+                .unwrap_or_else(|| {
+                    image::RgbaImage::from_pixel(1, 1, image::Rgba(u32::MAX.to_le_bytes()))
+                });
+            let limit = device.limits().max_texture_dimension_2d;
+            let pixels = if pixels.width().max(pixels.height()) > limit {
+                image::imageops::thumbnail(
+                    &pixels,
+                    pixels.width().min(limit),
+                    pixels.height().min(limit),
+                )
+            } else {
+                pixels
+            };
+            let view = super::surface::upload(device, queue, pixels);
+            device.create_bind_group(&BindGroupDescriptor {
+                label: None,
+                layout,
+                entries: &[
+                    BindGroupEntry {
+                        binding: 0,
+                        resource: BindingResource::TextureView(&view),
+                    },
+                    BindGroupEntry {
+                        binding: 1,
+                        resource: BindingResource::Sampler(&sampler),
+                    },
+                ],
+            })
+        });
+    }
+    textures
+}
+
 impl SkinStore {
     pub fn new(device: &Device, layout: &BindGroupLayout) -> Self {
         let skinning = &config().skinning;
@@ -248,6 +304,7 @@ impl SkinStore {
         device: &Device,
         queue: &Queue,
         layout: &BindGroupLayout,
+        texture_layout: &BindGroupLayout,
         frame: &SkinFrame,
     ) -> bool {
         for asset in &frame.assets {
@@ -262,7 +319,8 @@ impl SkinStore {
                     contents: bytemuck::cast_slice(&asset.indices),
                     usage: BufferUsages::INDEX,
                 }),
-                index_count: asset.indices.len() as u32,
+                surfaces: asset.surfaces.clone(),
+                textures: mesh_textures(device, queue, texture_layout, asset),
             });
         }
         let matrices = frame.matrices as u64;
@@ -309,7 +367,10 @@ impl SkinStore {
         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
         pass.set_vertex_buffer(1, self.instances.slice(..));
         pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint32);
-        pass.draw_indexed(0..mesh.index_count, 0, instances);
+        for (range, key) in &mesh.surfaces {
+            pass.set_bind_group(2, &mesh.textures[key], &[]);
+            pass.draw_indexed(range.clone(), 0, instances.clone());
+        }
     }
 }
 
@@ -330,6 +391,7 @@ mod tests {
             weights: sentez_types::glam::Vec4::X,
             color: sentez_types::glam::Vec4::ONE,
             pbr: Default::default(),
+            uv: Default::default(),
         };
         assert_eq!(pack(&[v, v]).len() as u64, 2 * stride(VERTEX_FORMATS));
     }

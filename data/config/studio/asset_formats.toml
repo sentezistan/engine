@@ -2,4 +2,4 @@
 png = ["png"]
 jpeg = ["jpg", "jpeg"]
 wav = ["wav"]
-model = ["obj", "glb", "gltf"]
+# Model extensions come from the engine importer registry.
