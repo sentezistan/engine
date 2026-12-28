@@ -12,6 +12,10 @@ pub struct Controls {
     game_input: Option<egui::Id>,
 }
 impl Controls {
+    pub(super) fn orbit_distance(&self) -> f32 {
+        self.depth
+            .unwrap_or_else(|| crate::config::viewport_metrics().focus_distance)
+    }
     pub fn release(&mut self, ctx: &Context, s: &EditorSession) {
         self.cursor.release(ctx);
         self.gate.reset();
@@ -278,6 +282,7 @@ fn focus_shortcut_from_explorer_without_viewport_hover() {
         });
     });
     assert!(ctl.depth.is_some());
+    assert_eq!(ctl.orbit_distance(), ctl.depth.unwrap());
     let framed = cam.eye;
     assert_ne!(framed, Camera::default().eye, "F frames in the same frame");
     ctl.integrate(&mut cam, Vec3::ZERO, 0.02);

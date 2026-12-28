@@ -114,6 +114,13 @@ fn a_clicked_face_turns_the_camera_around_the_same_point() {
 }
 
 #[test]
+fn quarter_turn_arrows_land_on_an_exact_face_after_near_alignment() {
+    let cam = camera(0.01, -0.02);
+    assert_eq!(cardinal(cam.right()), Vec3::X);
+    assert_eq!(cardinal(cam.right().cross(cam.forward())), Vec3::Y);
+}
+
+#[test]
 fn moving_the_camera_ends_the_turn() {
     let mut cam = camera(0., 0.);
     let mut cube = ViewCube::default();

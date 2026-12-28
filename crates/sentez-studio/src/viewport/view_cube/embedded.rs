@@ -198,12 +198,16 @@ impl Model {
         }
         let frame = self.frame.as_ref()?;
         painter.add(egui::Shape::mesh(frame.body.clone()));
-        let mut hit = None;
-        for (i, polygon, mesh) in &frame.layers {
-            let hover = pointer.is_some_and(|p| inside(polygon, p));
-            if hover {
-                hit = Some(*i);
-            }
+        let hit = pointer.and_then(|p| {
+            frame
+                .layers
+                .iter()
+                .rev()
+                .find(|(_, polygon, _)| inside(polygon, p))
+                .map(|(i, _, _)| *i)
+        });
+        for (i, _, mesh) in &frame.layers {
+            let hover = Some(*i) == hit;
             let mut layer = mesh.clone();
             layer.texture_id = self.textures[*i][usize::from(hover)].id();
             painter.add(egui::Shape::mesh(layer));

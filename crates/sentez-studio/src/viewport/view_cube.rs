@@ -130,6 +130,14 @@ fn inside(points: &[Pos2], p: Pos2) -> bool {
     })
 }
 
+fn cardinal(v: Vec3) -> Vec3 {
+    Vec3::AXES
+        .into_iter()
+        .max_by(|a, b| a.dot(v).abs().total_cmp(&b.dot(v).abs()))
+        .map(|axis| axis * axis.dot(v).signum())
+        .unwrap()
+}
+
 fn orientation(back: Vec3, up: Vec3) -> Quat {
     let right = up.cross(back).normalize();
     Quat::from_mat3(&Mat3::from_cols(right, back.cross(right), back))
@@ -193,8 +201,8 @@ impl ViewCube {
         viewport: Rect,
         camera: &Camera,
         response: &egui::Response,
+        distance: f32,
     ) {
-        let distance = crate::config::viewport_metrics().focus_distance;
         let s = &*STYLE;
         let area = area(viewport);
         let center = cube_center(area);
@@ -247,7 +255,7 @@ impl ViewCube {
                     Rect::from_center_size(at, Vec2::splat(s.arrow_hit)).contains(p)
                 });
                 if hovered {
-                    target = Some(normal);
+                    target = Some(cardinal(normal));
                 }
                 let base = at - offset * s.arrow_size;
                 painter.add(Shape::convex_polygon(

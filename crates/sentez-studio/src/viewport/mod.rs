@@ -286,8 +286,14 @@ impl Viewport {
             context_menu::show(&resp, s, &view, scene);
         }
         if let Some(selector) = selector {
-            self.view_cube
-                .show(ui, &painter, rect, &self.camera, &selector);
+            self.view_cube.show(
+                ui,
+                &painter,
+                rect,
+                &self.camera,
+                &selector,
+                self.controls.orbit_distance(),
+            );
         }
         if let Some(gpu) = &self.gpu {
             let stats = gpu.frame_stats().clone();
