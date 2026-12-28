@@ -15,6 +15,7 @@ pub struct EditorDefaults {
     pub keyword_rank: u8,
     pub inference_depth: usize,
     pub edit_merge_ms: u64,
+    pub undo_steps:usize,
     pub insert_height: f32,
     pub autosave_seconds: u64,
     pub autosave_suffix: String,

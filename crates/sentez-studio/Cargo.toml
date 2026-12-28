@@ -16,6 +16,7 @@ sentez-types.workspace = true
 sentez-reflection.workspace = true
 sentez-dom.workspace = true
 sentez-physics.workspace = true
+sentez-import = { path = "../sentez-import" }
 sentez-luau.workspace = true
 sentez-runtime = { workspace = true, features = ["egui"] }
 sentez-project.workspace = true
@@ -38,7 +39,6 @@ base64 = "0.22"
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_System_Com"] }
 
 [dev-dependencies]
-sentez-import = { path = "../sentez-import" }
 tempfile = "3"
 
 [build-dependencies]

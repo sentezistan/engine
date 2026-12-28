@@ -8,6 +8,10 @@ pub(super) struct Gesture {
 }
 
 impl EditorSession {
+    fn trim_history(&mut self) {
+        self.history
+            .trim(config::editor_defaults().undo_steps.max(1));
+    }
     /// Until [`Self::end_gesture`], edits merged under `key` form a single undo step.
     pub(crate) fn begin_gesture(&mut self, key: &str) {
         if self.gesture.as_ref().is_none_or(|g| g.key != key) {
@@ -22,11 +26,12 @@ impl EditorSession {
 
     pub(crate) fn end_gesture(&mut self) {
         if self.gesture.take().is_some() {
+            self.trim_history();
             self.last_edit = None;
         }
     }
 
-    /// Puts back what the gesture changed and leaves nothing to redo.
+    /// Revert the temporary step and reinstate the previous redo branch.
     pub(crate) fn cancel_gesture(&mut self) {
         let Some(gesture) = self.gesture.take() else {
             return;
@@ -125,6 +130,9 @@ impl EditorSession {
         } else {
             self.history.commit(label, ops);
         }
+        if self.gesture.is_none() {
+            self.trim_history();
+        }
         self.last_edit = merge_key.map(|k| (k, now));
     }
 
@@ -190,6 +198,7 @@ impl EditorSession {
             std::mem::replace(&mut self.selection, ids.clone()),
             ids,
         );
+        self.trim_history();
     }
 
     pub fn undo(&mut self) {

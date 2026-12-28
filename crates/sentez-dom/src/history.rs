@@ -71,22 +71,31 @@ impl Op {
 }
 
 fn replay(dm: &mut DataModel, ops: &[Op], forward: bool) -> bool {
-    let properties = ops
-        .iter()
-        .all(|op| matches!(op,Op::SetProperty{name,..} if name!=sentez_types::names::Parent));
-    if properties {
+    let structural = ops.iter().any(|op| match op {
+        Op::SetParent { .. } => true,
+        Op::SetProperty { name, .. } => name == sentez_types::names::Parent,
+        _ => false,
+    });
+    if !structural {
         for op in ops {
-            if let Op::SetProperty { id, name, old, new } = op {
-                let value = if forward { Some(new) } else { old.as_ref() };
-                if !dm.exists(*id)
-                    || value.is_some_and(|v| dm.checked_value(*id, name, v.clone(), false).is_err())
-                {
-                    return false;
+            let id = match op {
+                Op::SetProperty { id, name, old, new } => {
+                    let value = if forward { Some(new) } else { old.as_ref() };
+                    if value.is_some_and(|v| dm.checked_value(*id, name, v.clone(), false).is_err())
+                    {
+                        return false;
+                    }
+                    *id
                 }
+                Op::Tag { id, .. } | Op::Attribute { id, .. } => *id,
+                Op::SetParent { .. } => unreachable!(),
+            };
+            if !dm.exists(id) {
+                return false;
             }
         }
     }
-    let mut staged = (!properties).then(|| dm.clone());
+    let mut staged = structural.then(|| dm.clone());
     let target = staged.as_mut().unwrap_or(dm);
     let ok = if forward {
         ops.iter().all(|op| op.apply(target, true).is_ok())
@@ -112,7 +121,8 @@ struct Transaction {
 pub struct History {
     next: usize,
     saved: usize,
-    undo: Vec<Transaction>,
+    base: usize,
+    undo: std::collections::VecDeque<Transaction>,
     redo: Vec<Transaction>,
 }
 
@@ -129,7 +139,14 @@ impl History {
     }
 
     fn state(&self) -> usize {
-        self.undo.last().map(|t| t.state).unwrap_or_default()
+        self.undo.back().map_or(self.base, |t| t.state)
+    }
+
+    /// Preserve the state reached by undoing every retained transaction.
+    pub fn trim(&mut self, limit: usize) {
+        while self.undo.len() > limit {
+            self.base = self.undo.pop_front().unwrap().state;
+        }
     }
     pub fn mark_saved(&mut self) {
         self.saved = self.state();
@@ -145,7 +162,7 @@ impl History {
         }
         self.redo.clear();
         self.next += 1;
-        self.undo.push(Transaction {
+        self.undo.push_back(Transaction {
             state: self.next,
             label: label.into(),
             ops,
@@ -163,7 +180,7 @@ impl History {
             // Selecting changes no document state, so undone edits stay redoable. Only an undone
             // selection is stale now.
             self.redo.retain(|t| t.selection.is_none());
-            self.undo.push(Transaction {
+            self.undo.push_back(Transaction {
                 state: self.state(),
                 label: label.into(),
                 ops: Vec::new(),
@@ -173,8 +190,12 @@ impl History {
     }
 
     pub fn selection_target(&self, forward: bool) -> Option<&[InstanceId]> {
-        let stack = if forward { &self.redo } else { &self.undo };
-        let (before, after) = stack.last()?.selection.as_ref()?;
+        let step = if forward {
+            self.redo.last()
+        } else {
+            self.undo.back()
+        }?;
+        let (before, after) = step.selection.as_ref()?;
         Some(if forward { after } else { before })
     }
 
@@ -199,18 +220,18 @@ impl History {
         !self.redo.is_empty()
     }
     pub fn undo_label(&self) -> Option<&str> {
-        self.undo.last().map(|t| t.label.as_str())
+        self.undo.back().map(|t| t.label.as_str())
     }
     pub fn redo_label(&self) -> Option<&str> {
         self.redo.last().map(|t| t.label.as_str())
     }
 
     pub fn undo(&mut self, dm: &mut DataModel) -> bool {
-        let Some(t) = self.undo.pop() else {
+        let Some(t) = self.undo.pop_back() else {
             return false;
         };
         if !replay(dm, &t.ops, false) {
-            self.undo.push(t);
+            self.undo.push_back(t);
             return false;
         }
         self.redo.push(t);
@@ -234,7 +255,7 @@ impl History {
             self.redo.push(t);
             return false;
         }
-        self.undo.push(t);
+        self.undo.push_back(t);
         true
     }
 
@@ -246,13 +267,24 @@ impl History {
 impl History {
     /// Folds `ops` into the newest transaction (used to merge a drag into one undo step).
     pub fn extend_last(&mut self, ops: Vec<Op>) {
-        match self.undo.last_mut() {
+        match self.undo.back_mut() {
             Some(t) => {
                 self.next += 1;
                 t.state = self.next;
-                if t.ops.len()==ops.len() && t.ops.iter().zip(&ops).all(|(a,b)|matches!((a,b),(Op::SetProperty{id:i,name:n,..},Op::SetProperty{id:j,name:m,..}) if i==j && n==m)){
-for (a,b) in t.ops.iter_mut().zip(ops){if let (Op::SetProperty{new,..},Op::SetProperty{new:value,..})=(a,b){*new=value;}}
-}else{t.ops.extend(ops);}
+                let same_properties=t.ops.len()==ops.len() && t.ops.iter().zip(&ops).all(|(a,b)| matches!((a,b),
+                    (Op::SetProperty{id:i,name:n,..},Op::SetProperty{id:j,name:m,..}) if i==j && n==m
+                ));
+                if same_properties {
+                    for (a, b) in t.ops.iter_mut().zip(ops) {
+                        if let (Op::SetProperty { new, .. }, Op::SetProperty { new: value, .. }) =
+                            (a, b)
+                        {
+                            *new = value;
+                        }
+                    }
+                } else {
+                    t.ops.extend(ops);
+                }
             }
             None => self.commit(sentez_types::text::get("history.edit"), ops),
         }
@@ -263,6 +295,24 @@ for (a,b) in t.ops.iter_mut().zip(ops){if let (Op::SetProperty{new,..},Op::SetPr
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn trimmed_history_remembers_the_saved_boundary() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let mut h = History::default();
+        for i in 0..3 {
+            dm.begin_recording();
+            dm.set_attribute(dm.root(), "revision", Some(Variant::Int(i)));
+            h.commit("attribute", dm.end_recording());
+            if i == 0 {
+                h.mark_saved();
+            }
+        }
+        h.trim(2);
+        assert!(h.undo(&mut dm) && h.undo(&mut dm));
+        assert!(!h.can_undo() && !h.is_dirty());
+        assert!(h.redo(&mut dm) && h.is_dirty());
+    }
+
     #[test]
     fn explicit_default_pivot_is_reversible() {
         let mut dm = DataModel::new(sentez_reflection::embedded());

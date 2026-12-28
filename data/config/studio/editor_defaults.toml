@@ -12,6 +12,7 @@ subsequence_rank = 3
 keyword_rank = 3
 inference_depth = 4
 edit_merge_ms = 600
+undo_steps = 512
 insert_height = 4.0
 autosave_seconds = 120
 autosave_suffix = ".sentez-recovery-"

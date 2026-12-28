@@ -1,6 +1,23 @@
 use super::*;
 
 #[test]
+#[ignore = "manual repeated Play/Stop resource check"]
+fn repeated_play_drops_runtime_references_and_restores_the_scene() {
+    let mut s = EditorSession::new();
+    script_with(&mut s,"game:GetService('RunService').Heartbeat:Connect(function() end)\nInstance.new('Part').Parent=workspace");
+    let count = s.dm.borrow().len();
+    let refs = std::rc::Rc::strong_count(&s.dm);
+    for cycle in 0..100 {
+        s.play();
+        assert!(s.is_playing());
+        s.tick(0.016);
+        s.stop();
+        assert_eq!(s.dm.borrow().len(), count, "cycle {cycle}");
+        assert_eq!(std::rc::Rc::strong_count(&s.dm), refs, "cycle {cycle}");
+    }
+}
+
+#[test]
 pub(super) fn play_runs_scripts_and_stop_restores() {
     let mut s = EditorSession::new();
     s.insert("Script");
