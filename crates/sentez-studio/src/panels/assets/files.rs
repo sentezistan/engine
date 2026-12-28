@@ -57,7 +57,7 @@ pub(super) fn kind(id: &str) -> usize {
 
 pub fn root(s: &EditorSession) -> Option<PathBuf> {
     let root = s.path.as_ref()?.parent()?;
-    let dir = root.join("assets");
+    let dir = sentez_project::pack::assets_beside(s.path.as_deref()?);
     (root.join("project.sentez").is_file() && dir.is_dir() && !dir.is_symlink()).then_some(dir)
 }
 pub(super) fn scan(

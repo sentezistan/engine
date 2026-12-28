@@ -46,4 +46,29 @@ impl Menus {
     }
 }
 
-embedded_toml!(menus, Menus, "../../../../data/config/studio/menus.toml");
+pub fn menus() -> &'static Menus {
+    static MENUS: std::sync::LazyLock<Menus> = std::sync::LazyLock::new(|| {
+        let mut menus: Menus =
+            toml::from_str(include_str!("../../../../data/config/studio/menus.toml"))
+                .expect(stringify!(Menus));
+        fn labels(items: &mut [MenuItem]) {
+            for item in items {
+                if let (Some(step), Some(label)) = (
+                    item.action
+                        .as_deref()
+                        .and_then(|s| s.strip_prefix("grid."))
+                        .and_then(|v| v.parse::<f32>().ok()),
+                    &mut item.label,
+                ) {
+                    *label = label.replace("{}", &crate::units::meters(step).to_string());
+                }
+                labels(&mut item.sub);
+            }
+        }
+        for menu in &mut menus.menu {
+            labels(&mut menu.item);
+        }
+        menus
+    });
+    &MENUS
+}

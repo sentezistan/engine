@@ -134,8 +134,8 @@ pub fn extract_with(dm: &DataModel, assets: Option<&Path>) -> Scene {
             {
                 continue;
             }
-            if crate::mesh_part::asset_for(dm, id, assets).is_some() {
-                if let Some(draw) = crate::character::extract(dm, id, assets) {
+            if let Some(model) = crate::mesh_part::asset_for(dm, id, assets) {
+                if let Some(draw) = crate::mesh_part::draw_model(dm, id, model) {
                     if let Some(mut proxy) = draw_part(dm, id) {
                         proxy.transparency = 1.0 - draw.opacity;
                         proxies.push(proxy);
@@ -170,6 +170,7 @@ pub struct Extractor {
     all: bool,
     assets: Option<PathBuf>,
     stream: Option<crate::mesh_stream::Stream>,
+    positions: std::collections::HashMap<InstanceId, usize>,
 }
 
 impl Extractor {
@@ -192,9 +193,53 @@ impl Extractor {
         let Some(root) = self.assets.as_deref() else {
             return (false, None);
         };
-        self.stream.get_or_insert_with(Default::default).poll(root)
+        let status = self.stream.get_or_insert_with(Default::default).poll(root);
+        if status.0 {
+            self.revision = None;
+        }
+        status
+    }
+    /// Update an existing scene in place when only independent visible parts changed.
+    pub fn refresh(&mut self, dm: &DataModel, scene: &mut Scene) {
+        if !scene.surfaces.is_empty() || !self.patch_parts(dm, scene) {
+            *scene = self.extract(dm);
+            self.positions
+                .extend(scene.parts.iter().enumerate().map(|(i, p)| (p.id, i)));
+        }
+    }
+    fn patch_parts(&mut self, dm: &DataModel, scene: &mut Scene) -> bool {
+        let Some(ids) = self.revision.and_then(|r| dm.property_changes_since(r)) else {
+            return false;
+        };
+        if ids.is_empty() {
+            return false;
+        }
+        let mut updates = Vec::with_capacity(ids.len());
+        for &id in &ids {
+            let Some(&i) = self.positions.get(&id) else {
+                return false;
+            };
+            if !matches!(self.slots.get(&id), Some(Slot::Part(_)))
+                || scene.parts.get(i).is_none_or(|p| p.id != id)
+            {
+                return false;
+            }
+            let Some(p) = draw_part(dm, id) else {
+                return false;
+            };
+            updates.push((i, p));
+        }
+        for (i, p) in updates {
+            self.slots.insert(p.id, Slot::Part(p.clone()));
+            scene.parts[i] = p;
+        }
+        self.recomputed = ids;
+        self.all = false;
+        self.revision = Some(dm.revision());
+        true
     }
     pub fn extract(&mut self, dm: &DataModel) -> Scene {
+        self.positions.clear();
         let assets = self.assets.as_deref();
         let known = self.revision.and_then(|r| dm.changes_since(r));
         self.recomputed.clear();
@@ -258,7 +303,7 @@ impl Extractor {
                 }
                 continue;
             };
-            if let Some(draw) = crate::character::draw_model(dm, id, model) {
+            if let Some(draw) = crate::mesh_part::draw_model(dm, id, model) {
                 if let Some(mut proxy) = draw_part(dm, id) {
                     proxy.transparency = 1.0 - draw.opacity;
                     proxies.push(proxy);

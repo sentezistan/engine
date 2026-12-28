@@ -38,6 +38,39 @@ impl Pending {
 
 impl Assets {
     pub(crate) fn finish_import(&mut self, s: &mut EditorSession) {
+        if let Some(job) = &self.assignment {
+            if job.epoch != s.documents.epoch
+                || s.is_playing()
+                || job.selection != s.selection
+                || root(s).as_ref() != Some(&job.dir)
+            {
+                self.assignment = None;
+            } else {
+                match job.size.try_recv() {
+                    Ok(Some(size)) => {
+                        let size = size / crate::units::world_to_meters();
+                        match assign(
+                            s,
+                            job.target,
+                            &job.id,
+                            Vector3::from_glam(size.max(sentez_types::glam::Vec3::splat(
+                                crate::config::gizmo().scale.min_size,
+                            ))),
+                            job.label,
+                        ) {
+                            Ok(obj) => s.select(obj, false),
+                            Err(e) => s.error(e.to_string()),
+                        }
+                        self.assignment = None;
+                    }
+                    Err(mpsc::TryRecvError::Empty) => {}
+                    _ => {
+                        s.error(text::get("studio_assets.invalid_mesh"));
+                        self.assignment = None;
+                    }
+                }
+            }
+        }
         let Some(job) = &self.pending else { return };
         let result = match job.result.try_recv() {
             Err(mpsc::TryRecvError::Empty) => return,
@@ -71,7 +104,21 @@ impl Assets {
     }
 }
 
-pub(super) fn controls(ui: &mut egui::Ui, s: &mut EditorSession, id: &str) {
+pub(super) struct Assignment {
+    epoch: u64,
+    selection: Vec<InstanceId>,
+    dir: PathBuf,
+    target: Option<InstanceId>,
+    id: String,
+    label: &'static str,
+    size: mpsc::Receiver<Option<sentez_types::glam::Vec3>>,
+}
+pub(super) fn controls(
+    ui: &mut egui::Ui,
+    s: &mut EditorSession,
+    id: &str,
+    pending: &mut Option<Assignment>,
+) {
     let target = s
         .selection
         .first()
@@ -82,24 +129,27 @@ pub(super) fn controls(ui: &mut egui::Ui, s: &mut EditorSession, id: &str) {
     } else {
         "studio_assets.insert_mesh"
     });
-    if ui.button(label).clicked() {
-        let Some(size) = root(s).and_then(|dir| sentez_render::mesh_extent(&dir, id)) else {
-            s.error(text::get("studio_assets.invalid_mesh"));
-            return;
-        };
-        let size = size / crate::units::world_to_meters();
-        match assign(
-            s,
+    if ui
+        .add_enabled(pending.is_none(), egui::Button::new(label))
+        .clicked()
+    {
+        let Some(dir) = root(s) else { return };
+        let ctx = ui.ctx().clone();
+        let id = id.to_owned();
+        let (tx, size) = mpsc::channel();
+        *pending = Some(Assignment {
+            epoch: s.documents.epoch,
+            selection: s.selection.clone(),
+            dir: dir.clone(),
             target,
-            id,
-            Vector3::from_glam(size.max(sentez_types::glam::Vec3::splat(
-                crate::config::gizmo().scale.min_size,
-            ))),
+            id: id.clone(),
             label,
-        ) {
-            Ok(obj) => s.select(obj, false),
-            Err(e) => s.error(e.to_string()),
-        }
+            size,
+        });
+        std::thread::spawn(move || {
+            let _ = tx.send(sentez_render::mesh_extent(&dir, &id));
+            ctx.request_repaint();
+        });
     }
 }
 

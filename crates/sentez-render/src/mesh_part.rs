@@ -4,10 +4,11 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::character::ASSET;
-use crate::skinned::SkinnedAsset;
+use crate::skinned::{SkinnedAsset, SkinnedDraw};
 use sentez_dom::character::RIG;
 use sentez_dom::DataModel;
 use sentez_import::{FormatRegistry, ImportContext};
+use sentez_types::glam::{Mat4, Vec3};
 use sentez_types::{names as n, InstanceId};
 use std::{
     collections::HashMap,
@@ -119,4 +120,41 @@ pub(crate) fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<
 pub fn mesh_extent(root: &Path, id: &str) -> Option<sentez_types::glam::Vec3> {
     let asset = project_asset(id, Some(root))?;
     Some(asset.bind_max - asset.bind_min)
+}
+
+pub(crate) fn draw_model(
+    dm: &DataModel,
+    id: InstanceId,
+    model: (Arc<SkinnedAsset>, bool),
+) -> Option<SkinnedDraw> {
+    let (asset, palette) = if model.0.rigid {
+        let asset = model.0;
+        let cf = dm.property(id, n::CFrame)?.as_cframe()?;
+        let size = dm.property(id, n::Size)?.as_vector3()?.to_glam();
+        let matrix =
+            Mat4::from(cf.to_affine()) * Mat4::from_scale(crate::character::scale_of(&asset, size));
+        (asset, vec![matrix])
+    } else {
+        let pose = crate::character::pose_model(dm, id, model)?;
+        let palette = pose.asset.palette(pose.origin, &pose.locals);
+        (pose.asset, palette)
+    };
+    let number = |part: InstanceId, name: &str| {
+        dm.property(part, name)
+            .and_then(|v| v.as_f64())
+            .unwrap_or_default()
+    };
+    let fade = number(id, n::LocalTransparencyModifier);
+    let opacity = ((1.0 - number(id, n::Transparency)) * (1.0 - fade)) as f32;
+    if opacity <= 0.0 {
+        return None;
+    }
+    let tint = dm.property(id, n::Color)?.as_color3()?;
+    Some(SkinnedDraw {
+        opacity: opacity.clamp(0., 1.),
+        id,
+        palette,
+        asset,
+        tint: Vec3::new(tint.r, tint.g, tint.b),
+    })
 }

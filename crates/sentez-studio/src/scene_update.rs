@@ -31,7 +31,7 @@ impl SceneCache {
             self.revision = None;
             self.epoch = epoch;
             self.extractor = Extractor::default();
-            self.assets = path.and_then(|p| p.parent()).map(|p| p.join("assets"));
+            self.assets = path.map(sentez_project::pack::assets_beside);
         }
     }
     pub fn assets(&self) -> Option<&std::path::Path> {
@@ -59,7 +59,7 @@ impl SceneCache {
             return false;
         }
         self.extractor.set_assets(self.assets.clone());
-        self.scene = self.extractor.extract(dm);
+        self.extractor.refresh(dm, &mut self.scene);
         self.scene.sky_settings.assets.clone_from(&self.assets);
         match self.extractor.recomputed() {
             Some(ids) => ids.iter().for_each(|id| {

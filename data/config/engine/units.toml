@@ -1,2 +1,3 @@
 # Compatibility scale for existing place coordinates and Luau.
 meters_per_unit = 0.28
+distance_vectors = ["Size", "Position", "WorldPosition", "CameraOffset", "StudsOffset", "StudsOffsetWorldSpace"]

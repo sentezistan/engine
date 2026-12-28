@@ -11,11 +11,13 @@ use std::hash::{BuildHasher, Hasher};
 
 type R = mlua::Result<MultiValue>;
 
-const JSON_ENCODE_ERROR: &str = "Can't convert to JSON";
+fn encode_error() -> &'static str {
+    sentez_types::text::get("luau_http_service.encode_error")
+}
 
 fn to_json(v: &Value, depth: usize) -> mlua::Result<Json> {
     if depth > 128 {
-        return Err(mlua::Error::runtime(JSON_ENCODE_ERROR));
+        return Err(mlua::Error::runtime(encode_error()));
     }
     Ok(match v {
         Value::Nil => Json::Null,
@@ -23,10 +25,10 @@ fn to_json(v: &Value, depth: usize) -> mlua::Result<Json> {
         Value::Integer(i) => Json::from(*i as i64),
         Value::Number(n) => serde_json::Number::from_f64(*n)
             .map(Json::Number)
-            .ok_or_else(|| mlua::Error::runtime(JSON_ENCODE_ERROR))?,
+            .ok_or_else(|| mlua::Error::runtime(encode_error()))?,
         Value::String(s) => Json::String(s.to_str()?.to_string()),
         Value::Table(t) => table_to_json(t, depth)?,
-        _ => return Err(mlua::Error::runtime(JSON_ENCODE_ERROR)),
+        _ => return Err(mlua::Error::runtime(encode_error())),
     })
 }
 
@@ -46,7 +48,7 @@ fn table_to_json(t: &Table, depth: usize) -> mlua::Result<Json> {
     let mut map = serde_json::Map::new();
     for (k, v) in pairs {
         let Value::String(k) = k else {
-            return Err(mlua::Error::runtime(JSON_ENCODE_ERROR));
+            return Err(mlua::Error::runtime(encode_error()));
         };
         map.insert(k.to_str()?.to_string(), to_json(&v, depth + 1)?);
     }

@@ -23,6 +23,7 @@
 "luau_enums.is_not_a_valid" = "{} is not a valid member of Enums"
 "luau_enums.is_not_a_valid_2" = "{} is not a valid EnumItem of Enum.{}"
 "luau_http_service.can_t_parse_json" = "Can't parse JSON"
+"luau_http_service.encode_error" = "Can't convert to JSON"
 "luau_http_service.http_requests_are_not" = "Http requests are not enabled. Enable via game settings"
 "luau_http_service.httperror_connectfail" = "HttpError: ConnectFail"
 "luau_instance.is_not_implemented_in" = "{} is not implemented in Sentez Engine yet"

@@ -19,6 +19,9 @@ pub(crate) struct Stream {
 }
 impl Stream {
     pub fn lookup(&mut self, id: &str) -> Option<Arc<SkinnedAsset>> {
+        if let Some(found) = self.models.get(id) {
+            return found.clone();
+        }
         self.models
             .entry(id.to_owned())
             .or_insert_with(|| {

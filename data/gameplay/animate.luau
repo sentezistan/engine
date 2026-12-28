@@ -167,7 +167,7 @@ refresh()
 humanoid.StateChanged:Connect(function(_, state) apply(state) end)
 apply(humanoid:GetState())
 
-local root = character.PrimaryPart or character:FindFirstChild('HumanoidRootPart')
+local root = character.PrimaryPart or (Config.player and Config.player.character and character:FindFirstChild(Config.player.character.root_name))
 local previous = root and root.Position
 local connection
 connection = RunService.Heartbeat:Connect(function(dt)

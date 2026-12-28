@@ -197,3 +197,5 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 - `sentez-render/src/mesh_stream.rs` loads project models for live viewports. Cache budgets and polling intervals live in `data/config/engine/mesh_cache.toml`.
 
 - `sentez-render/src/pick/tree.rs` builds the shared rigid mesh triangle hierarchy during model import.
+
+- `sentez-types/src/timing.rs` reads the headless host rate from `data/config/engine/timing.toml`. Studio distance fields are configured in `data/config/engine/units.toml`.

@@ -16,6 +16,7 @@ pub mod physical_properties;
 pub mod sequences;
 pub mod spatial;
 pub mod text;
+pub mod timing;
 pub mod udim;
 pub mod variant;
 pub mod vector;

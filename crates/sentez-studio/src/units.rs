@@ -1,20 +1,26 @@
 //! Studio distances are metric. Files and scripts retain their original coordinates.
-use sentez_types::{names as n, Variant};
+#[cfg(test)]
+use sentez_types::names as n;
+use sentez_types::Variant;
 use std::sync::LazyLock;
 
 #[derive(serde::Deserialize)]
 struct Units {
     meters_per_unit: f32,
+    distance_vectors: std::collections::HashSet<String>,
 }
 
-pub fn world_to_meters() -> f32 {
-    static SCALE: LazyLock<f32> = LazyLock::new(|| {
+fn units() -> &'static Units {
+    static SCALE: LazyLock<Units> = LazyLock::new(|| {
         let units: Units = toml::from_str(include_str!("../../../data/config/engine/units.toml"))
             .expect(stringify!(Units));
         assert!(units.meters_per_unit.is_finite() && units.meters_per_unit > 0.);
-        units.meters_per_unit
+        units
     });
-    *SCALE
+    &SCALE
+}
+pub fn world_to_meters() -> f32 {
+    units().meters_per_unit
 }
 pub fn meters(value: f32) -> f32 {
     value * world_to_meters()
@@ -25,7 +31,7 @@ pub fn world(value: f32) -> f32 {
 
 pub fn component_scale(name: &str, value: &Variant, index: usize) -> f64 {
     let distance = match value {
-        Variant::Vector3(_) => matches!(name, n::Size | n::Position),
+        Variant::Vector3(_) => units().distance_vectors.contains(name),
         Variant::CFrame(_) => index <= 2,
         _ => false,
     };
@@ -38,7 +44,7 @@ pub fn component_scale(name: &str, value: &Variant, index: usize) -> f64 {
 
 pub fn scaled(name: &str, mut value: Variant, scale: f32) -> Variant {
     match &mut value {
-        Variant::Vector3(v) if matches!(name, n::Size | n::Position) => *v = *v * scale,
+        Variant::Vector3(v) if units().distance_vectors.contains(name) => *v = *v * scale,
         Variant::CFrame(cf) => cf.position = cf.position * scale,
         _ => {}
     }
@@ -49,6 +55,10 @@ pub fn scaled(name: &str, mut value: Variant, scale: f32) -> Variant {
 fn distances_round_trip_without_changing_rotation_or_direction() {
     use sentez_types::{CFrame, Vector3};
     let v = Vector3::new(1., 2., -4.);
+    assert_eq!(
+        component_scale(n::WorldPosition, &Variant::Vector3(v), 0),
+        f64::from(world_to_meters())
+    );
     let cf = Variant::CFrame(CFrame::from_position(v));
     let display = scaled(n::CFrame, cf.clone(), world_to_meters());
     assert_eq!(component_scale(n::CFrame, &cf, 3), 1.);

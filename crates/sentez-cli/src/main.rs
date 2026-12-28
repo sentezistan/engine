@@ -77,9 +77,10 @@ fn run(place: &str, seconds: f64) -> Result<(), String> {
         eprintln!("{line}");
     }
     let mut printed = 0;
-    let steps = (seconds * 60.0).ceil() as usize;
+    let hz = sentez_types::timing::headless_hz();
+    let steps = (seconds * hz).ceil() as usize;
     for _ in 0..steps {
-        game.tick(1.0 / 60.0);
+        game.tick(1.0 / hz);
         for l in game.log.since(printed) {
             println!("[{:?}] {}", l.kind, l.text);
         }

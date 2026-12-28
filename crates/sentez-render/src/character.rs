@@ -1,6 +1,6 @@
 //! Convert the runtime skeleton into a draw sharing one imported mesh.
 use crate::mesh_part::asset_for;
-use crate::skinned::{SkinnedAsset, SkinnedDraw};
+use crate::skinned::SkinnedAsset;
 use sentez_dom::{
     character::{Rig, CONFIG, RIG},
     DataModel,
@@ -88,7 +88,7 @@ pub(crate) struct Posed {
 pub(crate) fn posed(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Option<Posed> {
     pose_model(dm, id, asset_for(dm, id, assets)?)
 }
-fn pose_model(
+pub(crate) fn pose_model(
     dm: &DataModel,
     id: InstanceId,
     (asset, embedded): (Arc<SkinnedAsset>, bool),
@@ -148,41 +148,6 @@ fn pose_model(
         origin,
         locals,
         facing,
-    })
-}
-
-/// Draw for a skinned `MeshPart`; every input comes from that object, its asset and its bones.
-pub fn extract(dm: &DataModel, id: InstanceId, assets: Option<&Path>) -> Option<SkinnedDraw> {
-    draw_model(dm, id, asset_for(dm, id, assets)?)
-}
-pub(crate) fn draw_model(
-    dm: &DataModel,
-    id: InstanceId,
-    model: (Arc<SkinnedAsset>, bool),
-) -> Option<SkinnedDraw> {
-    let Posed {
-        asset,
-        origin,
-        locals,
-        ..
-    } = pose_model(dm, id, model)?;
-    let number = |part: InstanceId, name: &str| {
-        dm.property(part, name)
-            .and_then(|v| v.as_f64())
-            .unwrap_or_default()
-    };
-    let fade = number(id, n::LocalTransparencyModifier);
-    let opacity = ((1.0 - number(id, n::Transparency)) * (1.0 - fade)) as f32;
-    if opacity <= 0.0 {
-        return None;
-    }
-    let tint = dm.property(id, n::Color)?.as_color3()?;
-    Some(SkinnedDraw {
-        opacity: opacity.clamp(0., 1.),
-        id,
-        palette: asset.palette(origin, &locals),
-        asset,
-        tint: Vec3::new(tint.r, tint.g, tint.b),
     })
 }
 
