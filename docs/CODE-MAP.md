@@ -203,3 +203,5 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 - `.github/workflows/scene-profile.yml` compares warmed Studio benchmarks on one runner and captures `snapshot/joint_capture.rs` with the GPU integration suite.
 
 - `sentez-render/src/gpu/skin/geometry.rs` splits large indexed geometry at triangle boundaries for the current GPU. Mesh units are configurable in `engine/units.toml` for unitless formats.
+
+- `dom/datamodel/properties.rs` batches simulation writeback in `write_motion`. `physics/queries.rs` refreshes the query index on demand after movement or structural changes.

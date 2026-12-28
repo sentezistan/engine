@@ -237,6 +237,11 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
         let one = |v: Value| MultiValue::from_iter([v]);
         let mut destroyed = HashSet::new();
         for ev in events {
+            if let DomEvent::PropertyChanged { id, .. } = &ev {
+                if !shared.signals.borrow().handlers.contains_key(id) {
+                    continue;
+                }
+            }
             let context = ev.clone();
             let result = (|| -> mlua::Result<()> {
                 match ev {

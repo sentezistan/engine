@@ -37,10 +37,9 @@ impl JointWorld {
 
     fn rescan(&mut self, dm: &DataModel) {
         if let Some(revision) = self.scanned {
-            if dm
-                .changes_since(revision)
-                .is_some_and(|c| c.structure.is_empty())
-            {
+            if dm.structure_preserved_since(revision, |id| {
+                dm.children(id).is_empty() && dm.is_a(id, n::BasePart)
+            }) {
                 self.scanned = Some(dm.revision());
                 return;
             }

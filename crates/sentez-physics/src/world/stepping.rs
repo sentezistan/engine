@@ -37,26 +37,15 @@ impl PhysicsWorld {
             let cf = cframe(body.position());
             let lv = vector3(body.linvel());
             let av = vector3(body.angvel());
-            if cf != t.written {
+            let pose = (cf != t.written).then_some(cf);
+            let linear = (lv != t.written_lv).then_some(lv);
+            let angular = (av != t.written_av).then_some(av);
+            if pose.is_some() || linear.is_some() || angular.is_some() {
+                dm.write_motion(id, pose, linear, angular);
                 t.written = cf;
                 t.state.cframe = cf;
-                let _ = dm.set_property(id, sentez_types::names::CFrame, Variant::CFrame(cf));
-            }
-            if lv != t.written_lv {
                 t.written_lv = lv;
-                let _ = dm.set_property(
-                    id,
-                    sentez_types::names::AssemblyLinearVelocity,
-                    Variant::Vector3(lv),
-                );
-            }
-            if av != t.written_av {
                 t.written_av = av;
-                let _ = dm.set_property(
-                    id,
-                    sentez_types::names::AssemblyAngularVelocity,
-                    Variant::Vector3(av),
-                );
             }
             if cf.position.y < destroy_height {
                 fallen.push(id);
@@ -102,11 +91,11 @@ impl PhysicsWorld {
                 });
             }
         }
-        out.extend(self.interrupted.drain().map(|(a, b)| TouchEvent {
-            a,
-            b,
-            began: false,
-        }));
+        out.extend(
+            self.interrupted
+                .drain()
+                .map(|(a, b)| TouchEvent { a, b, began: false }),
+        );
         out
     }
 
@@ -137,10 +126,11 @@ impl PhysicsWorld {
                 &mut self.impulse_joints,
                 &mut self.multibody,
                 &mut self.ccd,
-                Some(&mut self.queries),
+                None,
                 &NoCollide::new(&self.no_collide),
                 &self.collector,
             );
+            self.queries_dirty = true;
             self.steps += 1;
             stepped = true;
         }

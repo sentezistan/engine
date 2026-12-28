@@ -337,3 +337,26 @@ fn bulk_spawn_and_detach_keep_unwelded_mass_and_queries_current() {
     agrees_with_fresh(&mut world, &mut dm);
     assert_eq!(world.full_walks(), walks);
 }
+
+#[test]
+fn spawned_bodies_are_queryable_after_several_steps_without_queries() {
+    let (mut dm, ids, mut world) = primed();
+    let ws = dm.get_service("Workspace").unwrap();
+    let weld = dm.create("WeldConstraint").unwrap();
+    dm.set_property(weld, "Part0", Variant::Ref(Some(ids[0])))
+        .unwrap();
+    dm.set_property(weld, "Part1", Variant::Ref(Some(ids[1])))
+        .unwrap();
+    dm.set_parent(weld, Some(ws)).unwrap();
+    world.sync(&mut dm);
+    let walks = world.full_walks();
+    for i in 0..24 {
+        let part = dm.create("Part").unwrap();
+        dm.set_property(part, "CFrame", at(150.)).unwrap();
+        dm.set_parent(part, Some(ws)).unwrap();
+        world.step(&mut dm, 1. / 60.);
+        assert!(world.tracked_parts() > COUNT + i);
+        assert_eq!(world.full_walks(), walks);
+    }
+    agrees_with_fresh(&mut world, &mut dm);
+}

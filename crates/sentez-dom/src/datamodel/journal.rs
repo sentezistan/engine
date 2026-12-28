@@ -25,6 +25,35 @@ impl DataModel {
         changes.structure.is_empty().then_some(changes.properties)
     }
 
+    fn journal_start(&self, revision: u64) -> Option<usize> {
+        if revision == self.revision {
+            return Some(self.journal.len());
+        }
+        if revision == self.journal_base {
+            return Some(0);
+        }
+        self.journal
+            .binary_search_by_key(&revision, |e| e.0)
+            .ok()
+            .map(|i| i + 1)
+    }
+    /// Checks structural edits without allocating or sorting the intervening property changes.
+    pub fn structure_preserved_since(
+        &self,
+        revision: u64,
+        ignore: impl Fn(InstanceId) -> bool,
+    ) -> bool {
+        let Some(start) = self.journal_start(revision) else {
+            return false;
+        };
+        self.journal[start..]
+            .iter()
+            .all(|&(_, change)| match change {
+                Change::Property(_) => true,
+                Change::Structure(id) => ignore(id),
+                Change::Other => false,
+            })
+    }
     /// Like [`Self::property_changes_since`], but also names the instances that were parented,
     /// unparented or destroyed (their descendants are not listed). `None` when attributes, tags or
     /// place metadata changed, or the journal no longer reaches `revision`.
@@ -35,11 +64,7 @@ impl DataModel {
                 structure: Vec::new(),
             });
         }
-        let start = if revision == self.journal_base {
-            0
-        } else {
-            self.journal.binary_search_by_key(&revision, |e| e.0).ok()? + 1
-        };
+        let start = self.journal_start(revision)?;
         let (mut properties, mut structure) = (Vec::new(), Vec::new());
         for (_, change) in &self.journal[start..] {
             match change {

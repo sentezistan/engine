@@ -180,3 +180,20 @@ fn property_journal_forgets_old_revisions_instead_of_growing() {
     dm.set_property(a, "Anchored", Variant::Bool(true)).unwrap();
     assert_eq!(dm.property_changes_since(recent), Some(vec![a]));
 }
+
+#[test]
+fn motion_preserves_signals_and_does_not_invalidate_tree_readers() {
+    use sentez_types::{CFrame, Vector3};
+    let mut dm = dm();
+    let part = dm.create("Part").unwrap();
+    dm.discard_pending_events();
+    let revision = dm.revision();
+    let v = Vector3::new(1., 2., 3.);
+    dm.write_motion(part, Some(CFrame::from_position(v)), Some(v), Some(v));
+    assert_eq!(dm.drain_events().len(), 3);
+    assert_eq!(dm.property_changes_since(revision), Some(vec![part]));
+    assert!(dm.structure_preserved_since(revision, |_| false));
+    let ws = dm.find_service("Workspace").unwrap();
+    dm.set_parent(part, Some(ws)).unwrap();
+    assert!(!dm.structure_preserved_since(revision, |_| false));
+}

@@ -55,6 +55,13 @@ pub fn default_params(world: &PhysicsWorld) -> QueryParams {
 }
 
 impl PhysicsWorld {
+    fn sync_queries(&mut self, dm: &mut DataModel) {
+        self.sync(dm);
+        if self.queries_dirty {
+            self.queries.update(&self.colliders);
+            self.queries_dirty = false;
+        }
+    }
     fn accepts(&self, collider: &Collider, p: &QueryParams) -> bool {
         let ud = collider.user_data;
         if !can_query(ud) {
@@ -82,7 +89,7 @@ impl PhysicsWorld {
         direction: Vector3,
         p: &QueryParams,
     ) -> Option<RayHit> {
-        self.sync(dm);
+        self.sync_queries(dm);
         let len = direction.magnitude();
         if len <= 0.0 || !len.is_finite() {
             return None;
@@ -121,7 +128,7 @@ impl PhysicsWorld {
         direction: Vector3,
         p: &QueryParams,
     ) -> Option<RayHit> {
-        self.sync(dm);
+        self.sync_queries(dm);
         let len = direction.magnitude();
         if len <= 0.0 || !len.is_finite() {
             return None;
@@ -206,7 +213,7 @@ impl PhysicsWorld {
         mode: OverlapMode,
         p: &QueryParams,
     ) -> Vec<InstanceId> {
-        self.sync(dm);
+        self.sync_queries(dm);
         let aabb: Aabb = shape.compute_aabb(at);
         let mut candidates = Vec::new();
         self.queries

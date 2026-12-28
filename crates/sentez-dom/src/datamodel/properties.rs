@@ -162,6 +162,54 @@ impl DataModel {
         Ok(())
     }
 
+    /// Commit a single simulation sample. Observers see one journal entry and individual signals.
+    pub fn write_motion(
+        &mut self,
+        id: InstanceId,
+        pose: Option<sentez_types::CFrame>,
+        linear: Option<sentez_types::Vector3>,
+        angular: Option<sentez_types::Vector3>,
+    ) {
+        use sentez_types::names as n;
+        let changes = [
+            (n::CFrame, pose.map(Variant::CFrame)),
+            (n::AssemblyLinearVelocity, linear.map(Variant::Vector3)),
+            (n::AssemblyAngularVelocity, angular.map(Variant::Vector3)),
+        ];
+        if self.recording.is_some() {
+            for (name, value) in changes {
+                if let Some(value) = value {
+                    let _ = self.set_property(id, name, value);
+                }
+            }
+            return;
+        }
+        let Some(inst) = self.instances.get_mut(&id) else {
+            return;
+        };
+        if !self.db.is_a(&inst.class, n::BasePart) {
+            return;
+        }
+        let before = self.events.len();
+        for (name, value) in changes {
+            let Some(value) = value else { continue };
+            if let Some(slot) = inst.props.get_mut(name) {
+                if *slot == value {
+                    continue;
+                }
+                *slot = value;
+            } else {
+                inst.props.insert(name.to_owned(), value);
+            }
+            self.events.push(DomEvent::PropertyChanged {
+                id,
+                name: name.to_owned(),
+            });
+        }
+        if self.events.len() != before {
+            self.record_change(Change::Property(id));
+        }
+    }
     pub fn attribute(&self, id: InstanceId, name: &str) -> Option<&Variant> {
         self.instances.get(&id)?.attributes.get(name)
     }

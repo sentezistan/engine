@@ -58,8 +58,16 @@ impl PhysicsWorld {
         for id in stale {
             self.drop_joint(id);
         }
+        self.pending_endpoints.clear();
         for (id, kind) in found {
             let spec = joints::read_spec(dm, *id, *kind);
+            if let Some(s) = &spec {
+                for part in [s.part0, s.part1] {
+                    if !self.parts.contains_key(&part) {
+                        self.pending_endpoints.insert(part);
+                    }
+                }
+            }
             let bodies = spec.as_ref().and_then(|s| {
                 Some((
                     self.parts.get(&s.part0)?.body,

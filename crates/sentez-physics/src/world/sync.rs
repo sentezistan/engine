@@ -70,7 +70,7 @@ impl PhysicsWorld {
         if dirty {
             self.bodies
                 .propagate_modified_body_positions_to_colliders(&mut self.colliders);
-            self.queries.update(&self.colliders);
+            self.queries_dirty = true;
         }
         // A sync that wrote to the model itself (weld snapping) re-runs once so it sees its own writes.
         let after = (dm.revision(), self.groups.version());
@@ -100,15 +100,17 @@ impl PhysicsWorld {
             return false;
         };
         if self.constraints_seen
-            && (!changes.structure.is_empty()
-                || changes
-                    .properties
-                    .iter()
-                    .any(|id| !self.parts.contains_key(id))
-                || self.joints.values().any(|j| {
-                    changes.properties.binary_search(&j.spec.part0).is_ok()
-                        || changes.properties.binary_search(&j.spec.part1).is_ok()
-                }))
+            && (changes.structure.iter().any(|&id| {
+                self.parts.contains_key(&id)
+                    || self.pending_endpoints.contains(&id)
+                    || !dm.is_a(id, sentez_types::names::BasePart)
+                    || !dm.children(id).is_empty()
+            }) || changes.properties.iter().any(|id| {
+                !self.parts.contains_key(id) && changes.structure.binary_search(id).is_err()
+            }) || self.joints.values().any(|j| {
+                changes.properties.binary_search(&j.spec.part0).is_ok()
+                    || changes.properties.binary_search(&j.spec.part1).is_ok()
+            }))
         {
             return false;
         }
@@ -166,7 +168,7 @@ impl PhysicsWorld {
         if dirty {
             self.bodies
                 .propagate_modified_body_positions_to_colliders(&mut self.colliders);
-            self.queries.update(&self.colliders);
+            self.queries_dirty = true;
         }
         self.synced = Some((dm.revision(), self.groups.version()));
         true
