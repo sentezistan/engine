@@ -90,6 +90,7 @@ fn carry_pivots(dm: &mut sentez_dom::DataModel, selection: &[InstanceId], update
 /// Writes drag results; consecutive writes of one drag merge into a single undo step.
 pub fn write_updates(s: &mut EditorSession, tool: Tool, drag_key: u64, updates: &[Update]) {
     let key = format!("gizmo.{drag_key}");
+    s.begin_gesture(&key);
     let resize = tool == Tool::Scale;
     let selection = s.selection.clone();
     let mut poses = super::joints::Poses::default();

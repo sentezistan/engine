@@ -74,7 +74,7 @@ impl DataModel {
                 .and_then(|i| i.props.get(name))
                 .cloned()
                 .unwrap_or(value);
-            if old != new {
+            if old != new || (assigned.is_none() && name == sentez_types::names::WorldPivot) {
                 rec.push(Op::SetProperty {
                     id,
                     name: name.to_owned(),
@@ -122,13 +122,13 @@ impl DataModel {
         self.write_value(id, name, value, true)
     }
 
-    pub(super) fn write_value(
-        &mut self,
+    pub(crate) fn checked_value(
+        &self,
         id: InstanceId,
         name: &str,
         value: Variant,
         internal: bool,
-    ) -> Result<()> {
+    ) -> Result<Variant> {
         let class = self.class(id).ok_or(DomError::Missing(id))?.to_owned();
         let (_, member) = self
             .db
@@ -140,7 +140,16 @@ impl DataModel {
         if *read_only && !internal {
             return Err(DomError::ReadOnly(name.to_owned()));
         }
-        let value = coerce(name, ty, value)?;
+        coerce(name, ty, value)
+    }
+    pub(super) fn write_value(
+        &mut self,
+        id: InstanceId,
+        name: &str,
+        value: Variant,
+        internal: bool,
+    ) -> Result<()> {
+        let value = self.checked_value(id, name, value, internal)?;
         let inst = self.instances.get_mut(&id).expect("checked");
         if inst.props.get(name) == Some(&value) {
             return Ok(());

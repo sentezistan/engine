@@ -28,7 +28,7 @@ type Pending = (Function, Option<InstanceId>, Rc<Cell<bool>>);
 #[derive(Default)]
 pub struct SignalHub {
     next_id: u64,
-    handlers: HashMap<(InstanceId, String), Vec<Connection>>,
+    handlers: HashMap<InstanceId, HashMap<String, Vec<Connection>>>,
 }
 
 impl SignalHub {
@@ -44,7 +44,9 @@ impl SignalHub {
         let id = self.next_id;
         let live = Rc::new(Cell::new(true));
         self.handlers
-            .entry((owner, name.to_owned()))
+            .entry(owner)
+            .or_default()
+            .entry(name.to_owned())
             .or_default()
             .push(Connection {
                 id,
@@ -56,28 +58,37 @@ impl SignalHub {
         (id, live)
     }
     fn disconnect(&mut self, id: u64) {
-        for list in self.handlers.values_mut() {
+        for list in self.handlers.values_mut().flat_map(|m| m.values_mut()) {
             list.retain(|c| c.id != id);
         }
+        self.prune();
     }
     fn is_connected(&self, id: u64) -> bool {
-        self.handlers.values().any(|l| l.iter().any(|c| c.id == id))
+        self.handlers
+            .values()
+            .flat_map(|m| m.values())
+            .any(|l| l.iter().any(|c| c.id == id))
     }
     /// Live connections and the signals that hold them, for leak checks.
     pub fn counts(&self) -> [usize; 2] {
         [
-            self.handlers.values().map(Vec::len).sum(),
-            self.handlers.len(),
+            self.handlers
+                .values()
+                .flat_map(|m| m.values())
+                .map(Vec::len)
+                .sum(),
+            self.handlers.values().map(HashMap::len).sum(),
         ]
     }
     fn has_listeners(&self, owner: InstanceId, name: &str) -> bool {
         self.handlers
-            .get(&(owner, name.to_owned()))
+            .get(&owner)
+            .and_then(|m| m.get(name))
             .is_some_and(|l| !l.is_empty())
     }
     /// Snapshot of handlers; `Once` handlers are removed so they cannot fire twice.
     fn take_for_fire(&mut self, owner: InstanceId, name: &str) -> Vec<Pending> {
-        let Some(list) = self.handlers.get_mut(&(owner, name.to_owned())) else {
+        let Some(list) = self.handlers.get_mut(&owner).and_then(|m| m.get_mut(name)) else {
             return Vec::new();
         };
         let funcs = list
@@ -85,6 +96,14 @@ impl SignalHub {
             .map(|c| (c.func.clone(), c.script, c.live.clone()))
             .collect();
         list.retain(|c| !c.once);
+        if list.is_empty() {
+            if let Some(map) = self.handlers.get_mut(&owner) {
+                map.remove(name);
+                if map.is_empty() {
+                    self.handlers.remove(&owner);
+                }
+            }
+        }
         funcs
     }
     pub fn clear(&mut self) {
@@ -92,13 +111,19 @@ impl SignalHub {
     }
     /// Disconnects what destroyed scripts connected.
     pub fn forget_scripts(&mut self, scripts: &HashSet<InstanceId>) {
-        for list in self.handlers.values_mut() {
+        for list in self.handlers.values_mut().flat_map(|m| m.values_mut()) {
             list.retain(|c| !c.script.is_some_and(|s| scripts.contains(&s)));
         }
-        self.handlers.retain(|_, list| !list.is_empty());
+        self.prune();
+    }
+    fn prune(&mut self) {
+        self.handlers.retain(|_, m| {
+            m.retain(|_, list| !list.is_empty());
+            !m.is_empty()
+        });
     }
     pub fn forget_owner(&mut self, owner: InstanceId) {
-        self.handlers.retain(|(o, _), _| *o != owner);
+        self.handlers.remove(&owner);
     }
 }
 
@@ -203,7 +228,7 @@ pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
     use crate::instance::instance_to_lua;
     use sentez_dom::DomEvent;
 
-    for _ in 0..64 {
+    for _ in 0..shared.meter.budget().signal_rounds {
         let events = shared.dm.borrow_mut().drain_events();
         if events.is_empty() {
             return;

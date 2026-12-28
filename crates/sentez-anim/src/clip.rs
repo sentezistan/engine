@@ -114,14 +114,30 @@ impl Clip {
 
     fn validate(&self) -> Result<(), ClipError> {
         let bad = |m: String| Err(ClipError::Invalid(format!("clip {}: {m}", self.name)));
-        if self.frames < 2 || self.length.is_nan() || self.length <= 0.0 {
+        if self.frames < 2 || !self.length.is_finite() || self.length <= 0.0 {
             return bad("needs at least two frames and a positive length".into());
         }
+        if self
+            .markers
+            .iter()
+            .chain(&self.keyframes)
+            .any(|k| !k.time.is_finite() || !(0.0..=self.length).contains(&k.time))
+        {
+            return bad("invalid event time".into());
+        }
         for b in &self.bones {
-            if !b.rotation.is_empty() && b.rotation.len() != self.frames * 4 {
+            if b.position.iter().chain(&b.rotation).any(|x| !x.is_finite())
+                || b.rotation.chunks_exact(4).any(|q| {
+                    let norm = Quat::from_slice(q).length_squared();
+                    !norm.is_finite() || norm <= f32::EPSILON
+                })
+            {
+                return bad(format!("bone {} invalid sample", b.name));
+            }
+            if !b.rotation.is_empty() && Some(b.rotation.len()) != self.frames.checked_mul(4) {
                 return bad(format!("bone {} rotation length mismatch", b.name));
             }
-            if !b.position.is_empty() && b.position.len() != self.frames * 3 {
+            if !b.position.is_empty() && Some(b.position.len()) != self.frames.checked_mul(3) {
                 return bad(format!("bone {} position length mismatch", b.name));
             }
         }
@@ -144,7 +160,7 @@ impl Clip {
         let rotation = if b.rotation.is_empty() {
             Quat::IDENTITY
         } else {
-            let q = |i: usize| Quat::from_slice(&b.rotation[i * 4..i * 4 + 4]);
+            let q = |i: usize| Quat::from_slice(&b.rotation[i * 4..i * 4 + 4]).normalize();
             let (a, mut c) = (q(lo), q(lo + 1));
             if a.dot(c) < 0.0 {
                 c = -c;

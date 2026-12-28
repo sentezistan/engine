@@ -154,34 +154,38 @@ impl Track {
                 (t < from || (include_from && t == from)) && t >= to
             }
         };
-        let mut markers: Vec<_> = self
+        let mut events: Vec<_> = self
             .clip
             .markers
             .iter()
             .filter(|m| inside(m.time))
+            .map(|m| (m.time, TrackEvent::Marker(m.name.clone())))
             .collect();
-        let mut keys: Vec<(f32, String)> = self
-            .clip
-            .keyframes
-            .iter()
-            .filter(|k| inside(k.time))
-            .map(|k| (k.time, k.name.clone()))
-            .collect();
-        if forward && inside(self.clip.length) {
-            keys.push((self.clip.length, "End".into()));
-        }
-        markers.sort_by(|a, b| a.time.total_cmp(&b.time));
-        keys.sort_by(|a, b| a.0.total_cmp(&b.0));
-        if !forward {
-            markers.reverse();
-            keys.reverse();
-        }
-        out.extend(
-            markers
-                .into_iter()
-                .map(|m| TrackEvent::Marker(m.name.clone())),
+        events.extend(
+            self.clip
+                .keyframes
+                .iter()
+                .filter(|k| inside(k.time))
+                .map(|k| (k.time, TrackEvent::Keyframe(k.name.clone()))),
         );
-        out.extend(keys.into_iter().map(|(_, n)| TrackEvent::Keyframe(n)));
+        if forward
+            && inside(self.clip.length)
+            && !self
+                .clip
+                .keyframes
+                .iter()
+                .any(|k| k.name == "End" && k.time == self.clip.length)
+        {
+            events.push((self.clip.length, TrackEvent::Keyframe("End".into())));
+        }
+        events.sort_by(|a, b| {
+            if forward {
+                a.0.total_cmp(&b.0)
+            } else {
+                b.0.total_cmp(&a.0)
+            }
+        });
+        out.extend(events.into_iter().map(|(_, event)| event));
     }
 
     pub fn step(&mut self, dt: f32, events: &mut Vec<TrackEvent>) {
@@ -239,5 +243,30 @@ impl Track {
             self.listed = false;
             events.push(TrackEvent::Ended);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn authored_end_fires_once() {
+        let mut clip = Clip::empty("test");
+        clip.length = 1.;
+        clip.frames = 2;
+        clip.keyframes.push(crate::clip::Keyframe {
+            name: "End".into(),
+            time: 1.,
+        });
+        let track = Track::new(
+            Arc::new(clip),
+            TrackConfig {
+                looped: false,
+                priority: Priority::Core,
+            },
+        );
+        let mut events = Vec::new();
+        track.fire_range(0., 1., true, &mut events);
+        assert_eq!(events, vec![TrackEvent::Keyframe("End".into())]);
     }
 }

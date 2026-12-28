@@ -24,6 +24,7 @@ impl Messages {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct Budget {
+    pub signal_rounds: usize,
     pub time_limit_ms: u64,
     pub memory_limit_mib: usize,
     pub bytes_per_mib: usize,
@@ -38,7 +39,8 @@ impl Budget {
 
     pub fn parse(source: &str) -> Result<Self, String> {
         let budget: Self = toml::from_str(source).map_err(|e| format!("luau_budget.toml: {e}"))?;
-        if budget.time_limit_ms == 0
+        if budget.signal_rounds == 0
+            || budget.time_limit_ms == 0
             || budget.memory_limit_mib == 0
             || budget.bytes_per_mib == 0
             || budget.interrupt_stride == 0
@@ -189,6 +191,7 @@ mod tests {
     fn shipped_budget_is_valid() {
         let budget = Budget::configured().unwrap();
         assert!(budget.memory_bytes() > 0);
+        assert!(budget.signal_rounds > 0);
     }
 
     #[test]

@@ -70,6 +70,37 @@ impl Op {
     }
 }
 
+fn replay(dm: &mut DataModel, ops: &[Op], forward: bool) -> bool {
+    let properties = ops
+        .iter()
+        .all(|op| matches!(op,Op::SetProperty{name,..} if name!=sentez_types::names::Parent));
+    if properties {
+        for op in ops {
+            if let Op::SetProperty { id, name, old, new } = op {
+                let value = if forward { Some(new) } else { old.as_ref() };
+                if !dm.exists(*id)
+                    || value.is_some_and(|v| dm.checked_value(*id, name, v.clone(), false).is_err())
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    let mut staged = (!properties).then(|| dm.clone());
+    let target = staged.as_mut().unwrap_or(dm);
+    let ok = if forward {
+        ops.iter().all(|op| op.apply(target, true).is_ok())
+    } else {
+        ops.iter().rev().all(|op| op.apply(target, false).is_ok())
+    };
+    if ok {
+        if let Some(model) = staged {
+            *dm = model;
+        }
+    }
+    ok
+}
+
 struct Transaction {
     state: usize,
     label: String,
@@ -167,18 +198,9 @@ impl History {
         let Some(t) = self.undo.pop() else {
             return false;
         };
-        if !t.ops.is_empty() {
-            let mut staged = dm.clone();
-            if t.ops
-                .iter()
-                .rev()
-                .try_for_each(|op| op.apply(&mut staged, false))
-                .is_err()
-            {
-                self.undo.push(t);
-                return false;
-            }
-            *dm = staged;
+        if !replay(dm, &t.ops, false) {
+            self.undo.push(t);
+            return false;
         }
         self.redo.push(t);
         true
@@ -197,17 +219,9 @@ impl History {
         let Some(t) = self.redo.pop() else {
             return false;
         };
-        if !t.ops.is_empty() {
-            let mut staged = dm.clone();
-            if t.ops
-                .iter()
-                .try_for_each(|op| op.apply(&mut staged, true))
-                .is_err()
-            {
-                self.redo.push(t);
-                return false;
-            }
-            *dm = staged;
+        if !replay(dm, &t.ops, true) {
+            self.redo.push(t);
+            return false;
         }
         self.undo.push(t);
         true
@@ -225,10 +239,29 @@ impl History {
             Some(t) => {
                 self.next += 1;
                 t.state = self.next;
-                t.ops.extend(ops);
+                if t.ops.len()==ops.len() && t.ops.iter().zip(&ops).all(|(a,b)|matches!((a,b),(Op::SetProperty{id:i,name:n,..},Op::SetProperty{id:j,name:m,..}) if i==j && n==m)){
+for (a,b) in t.ops.iter_mut().zip(ops){if let (Op::SetProperty{new,..},Op::SetProperty{new:value,..})=(a,b){*new=value;}}
+}else{t.ops.extend(ops);}
             }
             None => self.commit(sentez_types::text::get("history.edit"), ops),
         }
         self.redo.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn explicit_default_pivot_is_reversible() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let model = dm.create("Model").unwrap();
+        let pivot = dm.property(model, "WorldPivot").unwrap();
+        dm.begin_recording();
+        dm.set_property(model, "WorldPivot", pivot).unwrap();
+        let mut history = History::default();
+        history.commit("pivot", dm.end_recording());
+        assert!(history.undo(&mut dm));
+        assert!(history.redo(&mut dm));
     }
 }

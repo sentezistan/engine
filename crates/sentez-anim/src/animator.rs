@@ -105,12 +105,11 @@ fn blend_bone(tracks: &[&Track], bone: &str) -> Pose {
         *rot += v * w;
     };
     for priority in Priority::ALL.iter().copied().rev() {
-        let members: Vec<(&Track, usize)> = tracks
+        let members = tracks
             .iter()
             .filter(|t| t.priority == priority)
-            .filter_map(|t| t.index.get(bone).map(|i| (*t, *i)))
-            .collect();
-        let total: f32 = members.iter().map(|(t, _)| t.weight_current).sum();
+            .filter_map(|t| t.index.get(bone).map(|i| (*t, *i)));
+        let total: f32 = members.clone().map(|(t, _)| t.weight_current).sum();
         if total <= 0.0 {
             continue;
         }

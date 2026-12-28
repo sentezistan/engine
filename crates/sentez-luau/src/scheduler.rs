@@ -25,6 +25,7 @@ pub struct Scheduled {
 #[derive(Default)]
 pub struct Scheduler {
     queue: Vec<Scheduled>,
+    next: Option<f64>,
 }
 
 impl Scheduler {
@@ -33,6 +34,7 @@ impl Scheduler {
         self.queue.len()
     }
     pub fn push(&mut self, item: Scheduled) {
+        self.next = Some(self.next.map_or(item.at, |n| n.min(item.at)));
         self.queue.push(item);
     }
     pub fn cancel(&mut self, thread: &Thread) {
@@ -45,12 +47,14 @@ impl Scheduler {
     }
     pub fn clear(&mut self) {
         self.queue.clear();
+        self.next = None;
     }
     fn take_due(&mut self, now: f64) -> Vec<Scheduled> {
-        let (mut due, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.queue)
-            .into_iter()
-            .partition(|s| s.at <= now);
-        self.queue = rest;
+        if self.next.is_none_or(|d| now < d) {
+            return Vec::new();
+        }
+        let mut due: Vec<_> = self.queue.extract_if(.., |s| s.at <= now).collect();
+        self.next = self.queue.iter().map(|s| s.at).reduce(f64::min);
         due.sort_by(|a, b| a.at.total_cmp(&b.at));
         due
     }

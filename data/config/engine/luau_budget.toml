@@ -1,3 +1,4 @@
+signal_rounds = 64
 # Execution budget of one Luau VM. A "slice" is one entry from the host: a script start, a frame step,
 # an input or viewport event, a command-bar run. The time limit applies per slice; memory to the whole VM.
 time_limit_ms = 500

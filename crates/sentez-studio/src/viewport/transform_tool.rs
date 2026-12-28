@@ -40,10 +40,22 @@ impl TransformTool {
         s: &mut EditorSession,
         scene: &sentez_render::scene::Scene,
     ) -> bool {
-        if s.tool == Tool::None || !ui.input(|i| i.pointer.primary_down()) {
+        let active = self.free.is_some() || self.joint_drag.is_some() || self.drag.is_some();
+        let cancel = ui.input(|i| !i.focused || i.key_pressed(egui::Key::Escape));
+        if cancel || s.tool == Tool::None || !ui.input(|i| i.pointer.primary_down()) {
+            if active {
+                if cancel {
+                    s.cancel_gesture();
+                } else {
+                    s.end_gesture();
+                }
+            }
             self.free = None;
             self.joint_drag = None;
             self.drag = None;
+        }
+        if cancel {
+            return false;
         }
         let marker = resp
             .hover_pos()
@@ -176,7 +188,8 @@ impl TransformTool {
                 write_updates(s, d.handle.tool, self.serial, &updates);
             }
         }
-        if resp.drag_stopped() {
+        if resp.drag_stopped() && self.drag.is_some() {
+            s.end_gesture();
             self.drag = None;
         }
 
