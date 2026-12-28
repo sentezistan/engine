@@ -80,7 +80,34 @@ pub struct GizmoDefaults {
 }
 
 #[derive(Deserialize)]
+pub struct JointStyle {
+    pub attachment: (u8, u8, u8, u8),
+    pub primary: (u8, u8, u8, u8),
+    pub secondary: (u8, u8, u8, u8),
+    pub bone: (u8, u8, u8, u8),
+    pub selected_bone: (u8, u8, u8, u8),
+    pub joint: (u8, u8, u8, u8),
+    pub selected_joint: (u8, u8, u8, u8),
+    pub radius: f32,
+    pub joint_radius: f32,
+    pub selected_radius: f32,
+    pub pick_attachment: f32,
+    pub pick_joint: f32,
+    pub pick_link: f32,
+    pub collar_offset: f32,
+    pub collar_limit: f32,
+    pub collar_width: f32,
+    pub collar_min: f32,
+    pub collar_max: f32,
+    pub arrow_start: f32,
+    pub arrow_end: f32,
+    pub head_length: f32,
+    pub shaft_width: f32,
+    pub head_width: f32,
+}
+#[derive(Deserialize)]
 pub struct GizmoConfig {
+    pub joints: JointStyle,
     pub colors: GizmoColors,
     #[serde(rename = "move")]
     pub move_tool: MoveStyle,

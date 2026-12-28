@@ -29,6 +29,7 @@ use transform_tool::TransformTool;
 pub struct Viewport {
     pub flag: Option<&'static str>,
     pub grid: bool,
+    pub joint_details: bool,
     pub hide_selector: bool,
     pub camera: Camera,
     gui: gui_edit::Editor,
@@ -136,7 +137,15 @@ impl Viewport {
         let gui = self.gui.update_blocked(&resp, s, over_cube);
         let has_tool = s.tool != crate::gizmo::Tool::None;
         let world = has_tool && !gui.consumed && self.flag.is_none() && !over_cube;
-        self.marquee.update(&resp, s, &view, world, &scene.skinned);
+        let mut marker_pressed = false;
+        if world && !playing {
+            self.tool.markers.prepare(s, self.joint_details);
+            marker_pressed = ui
+                .input(|i| i.pointer.press_origin())
+                .is_some_and(|p| self.tool.markers.pick(view.ray(p)).is_some());
+        }
+        self.marquee
+            .update(&resp, s, &view, world && !marker_pressed, &scene.skinned);
         let selected = self
             .marquee
             .preview
@@ -188,6 +197,9 @@ impl Viewport {
             .map(|(id, _)| id)
             .filter(|&id| !selectable::locked(&s.dm.borrow(), id));
         plan.paint(&painter, &view, scene, hover);
+        if world && !playing {
+            self.tool.markers.paint(&painter, &view);
+        }
         let over_gizmo = self.marquee.preview.is_none()
             && world
             && self.tool.show(ui, &resp, &painter, &view, s, scene);

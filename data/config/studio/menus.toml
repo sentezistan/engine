@@ -233,6 +233,10 @@ label = "Show View Selector"
 action = "view.selector"
 
 [[menu.item]]
+label = "Show Constraint Details"
+action = "view.joints"
+
+[[menu.item]]
 label = "Show Grid"
 action = "view.grid"
 shortcut = "Alt+G"

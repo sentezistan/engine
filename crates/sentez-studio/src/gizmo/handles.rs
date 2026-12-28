@@ -24,6 +24,13 @@ pub struct HandleShape {
 pub fn build(parts: &[PartXf], pivot: Pivot, tool: Tool, view: &View) -> Vec<HandleShape> {
     let mut out = Vec::new();
     for &t in tool.handle_tools() {
+        if t == Tool::Scale
+            && parts
+                .iter()
+                .all(|p| p.size == sentez_types::glam::Vec3::ZERO)
+        {
+            continue;
+        }
         let Some(f) = frame(parts, pivot, t) else {
             continue;
         };

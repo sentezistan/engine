@@ -13,7 +13,8 @@ pub struct TransformTool {
     serial: u64,
     free: Option<FreeDrag>,
     near: Neighbours,
-    markers: Markers,
+    pub(super) markers: Markers,
+    joint_drag: Option<crate::gizmo::joints::JointDrag>,
 }
 
 pub(super) fn on_handle(s: &EditorSession, view: &View, pos: egui::Pos2) -> bool {
@@ -41,9 +42,14 @@ impl TransformTool {
     ) -> bool {
         if s.tool == Tool::None || !ui.input(|i| i.pointer.primary_down()) {
             self.free = None;
+            self.joint_drag = None;
             self.drag = None;
         }
-        let marker = self.markers.paint(painter, view, s, resp.hover_pos());
+        let marker = resp
+            .hover_pos()
+            .or(resp.interact_pointer_pos())
+            .filter(|_| !s.is_playing())
+            .and_then(|p| self.markers.pick(view.ray(p)));
         if let (Some(id), true) = (marker, resp.clicked_by(PointerButton::Primary)) {
             let additive = ui.input(|i| i.modifiers.shift || i.modifiers.command);
             s.select(id, additive);
@@ -62,24 +68,38 @@ impl TransformTool {
                     s.tool,
                     view,
                 );
-                if handle_at(&shapes, pos).is_none() && marker.is_none() {
-                    let hit = super::selectable::pick(&s.dm.borrow(), &scene.skinned, ray);
-                    if let Some((id, t)) = hit {
-                        if !starts.iter().any(|a| a.id == id) {
-                            let owner = super::selectable::owner(&s.dm.borrow(), id);
-                            s.select(owner, false);
-                            starts = selected_starts(s)
+                if handle_at(&shapes, pos).is_none() {
+                    if let Some(id) = self.markers.pick(ray).filter(|_| !s.is_playing()) {
+                        if !s.selection.contains(&id) {
+                            s.select(id, shift);
                         }
                         self.serial += 1;
-                        self.near = Neighbours::capture(scene, s, &starts);
-                        self.free = Some(FreeDrag::new(
-                            starts.clone(),
-                            ray.origin + ray.dir * t,
-                            scene,
-                        ));
+                        self.joint_drag = crate::gizmo::joints::JointDrag::begin(s, id, view, pos);
+                    } else {
+                        let hit = super::selectable::pick(&s.dm.borrow(), &scene.skinned, ray);
+                        if let Some((id, t)) = hit {
+                            if !starts.iter().any(|a| a.id == id) {
+                                let owner = super::selectable::owner(&s.dm.borrow(), id);
+                                s.select(owner, false);
+                                starts = selected_starts(s)
+                            }
+                            self.serial += 1;
+                            self.near = Neighbours::capture(scene, s, &starts);
+                            self.free = Some(FreeDrag::new(
+                                starts.clone(),
+                                ray.origin + ray.dir * t,
+                                scene,
+                            ));
+                        }
                     }
                 }
             }
+        }
+        if let Some(drag) = &self.joint_drag {
+            if let Some(p) = resp.interact_pointer_pos() {
+                drag.update(s, view, p, shift, self.serial);
+            }
+            return true;
         }
         if let Some(f) = &mut self.free {
             if let Some(p) = resp.interact_pointer_pos() {
@@ -115,7 +135,14 @@ impl TransformTool {
             let origin = ui.input(|i| i.pointer.press_origin());
             if let Some((h, at)) = origin.and_then(|p| handle_at(&shapes, p).map(|h| (h, p))) {
                 self.serial += 1;
-                self.near = Neighbours::capture(scene, s, &starts);
+                self.near = if starts
+                    .iter()
+                    .all(|a| a.xf.size == sentez_types::glam::Vec3::ZERO)
+                {
+                    Neighbours::default()
+                } else {
+                    Neighbours::capture(scene, s, &starts)
+                };
                 self.drag = Drag::begin(h, s.pivot, starts, view, at);
             }
         }

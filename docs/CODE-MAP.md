@@ -12,6 +12,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Varlık kartları ve simgeler | `studio/ui/widgets/asset.rs`, `data/theme/assets.toml`, etiketler `data/config/studio/ui_text.toml` |
 | Asset Manager dosya türleri ve doğrulayıcılar | `data/config/studio/asset_formats.toml`, `studio/panels/assets/files.rs` |
 | Model içe aktarma ve MeshPart atama | `studio/panels/assets/mesh.rs`, `render/mesh_part.rs` (önbellek), `render/skinned.rs` (geometri) |
+| Attachment ve Bone | `studio/gizmo/joints.rs` (dönüşüm, görünürlük ve seçim), `studio/gizmo/joints/paint.rs` (çizim), `studio/viewport/transform_tool.rs` (sürükleme), `data/config/studio/gizmo.toml` |
 | Metre dönüşümü | `studio/units.rs`, `data/config/engine/units.toml`. Dosya ve Luau koordinatları korunur. Yeni modelde bir kaynak birimi bir metredir. |
 | Proje varlık yolu kuralları | `types/asset_id.rs`, dışa aktarma doğrulaması `project/pack.rs` |
 | Eski projelerde başlangıç içeriği, blok karakter ve geri alma | `studio/session/starters.rs`, `studio/session/tests/history.rs` |

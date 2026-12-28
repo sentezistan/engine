@@ -54,6 +54,7 @@ pub fn apply(s: &mut EditorSession, action: &str) {
         ));
         return;
     }
+    let mut created = Vec::new();
     let result = s.edit(action, None, |dm| -> Result<(), sentez_dom::DomError> {
         let first = ids[0];
         let cf = |dm: &sentez_dom::DataModel, id| {
@@ -68,7 +69,7 @@ pub fn apply(s: &mut EditorSession, action: &str) {
         };
         if action == "model.attachment" {
             for id in ids {
-                attachment(dm, id)?;
+                created.push(attachment(dm, id)?);
             }
             return Ok(());
         }
@@ -112,6 +113,8 @@ pub fn apply(s: &mut EditorSession, action: &str) {
     });
     if let Err(e) = result {
         s.error(e.to_string());
+    } else if !created.is_empty() {
+        s.selection = created;
     }
 }
 pub fn appearance(ctx: &egui::Context, s: &mut EditorSession, mode: &mut Option<String>) {
@@ -193,6 +196,12 @@ fn model_commands_undo() {
         s.selection.truncate(2);
         apply(&mut s, cmd);
         assert_eq!(count_live(&s), before + count);
+        if cmd == "model.attachment" {
+            assert!(s
+                .selection
+                .iter()
+                .all(|&id| s.dm.borrow().is_a(id, n::Attachment)));
+        }
         s.undo();
         assert_eq!(count_live(&s), before);
     }
