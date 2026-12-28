@@ -59,7 +59,7 @@ pub(super) struct Results {
 }
 
 impl Assets {
-    fn select(&mut self, s: &EditorSession, id: &str) {
+    pub(super) fn select(&mut self, s: &EditorSession, id: &str) {
         self.selected = id.into();
         self.rename = id.rsplit('/').next().unwrap_or_default().into();
         self.confirm = false;

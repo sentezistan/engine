@@ -55,7 +55,7 @@ pub fn apply(s: &mut EditorSession, action: &str) {
         return;
     }
     let mut created = Vec::new();
-    let result = s.edit(action, None, |dm| -> Result<(), sentez_dom::DomError> {
+    let result = s.try_edit(action, |dm| -> Result<(), sentez_dom::DomError> {
         let first = ids[0];
         let cf = |dm: &sentez_dom::DataModel, id| {
             dm.property(id, n::CFrame)

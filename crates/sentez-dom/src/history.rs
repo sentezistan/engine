@@ -136,6 +136,20 @@ impl History {
         Some(if forward { after } else { before })
     }
 
+    /// File operations must not invalidate either side of an undoable edit.
+    pub fn references_asset(&self, uri: &str) -> bool {
+        let matches = |v: &Variant| v.as_str() == Some(uri);
+        self.undo
+            .iter()
+            .chain(&self.redo)
+            .flat_map(|t| &t.ops)
+            .any(|op| match op {
+                Op::SetProperty { old, new, .. } => {
+                    matches(new) || old.as_ref().is_some_and(matches)
+                }
+                _ => false,
+            })
+    }
     pub fn can_undo(&self) -> bool {
         !self.undo.is_empty()
     }

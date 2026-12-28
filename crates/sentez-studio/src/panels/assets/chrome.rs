@@ -62,6 +62,14 @@ impl Assets {
             }
             self.refresh();
             self.catalog.start(s, ui.ctx());
+            if let Some((_, id)) = self
+                .imported
+                .take()
+                .filter(|(epoch, _)| *epoch == s.documents.epoch)
+            {
+                self.select(s, &id);
+                self.status = sentez_types::text::get("studio_assets.asset_imported").into();
+            }
         }
         if self.zoom == 0.0 {
             self.zoom = L.initial;

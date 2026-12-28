@@ -10,11 +10,11 @@ mod mesh;
 mod thumbnails;
 use crate::session::EditorSession;
 use files::*;
-use sentez_types::Variant;
 use std::{fs, io};
 #[derive(Default)]
 pub struct Assets {
     pending: Option<mesh::Pending>,
+    imported: Option<(u64, String)>,
     query: String,
     thumbs: thumbnails::Thumbnails,
     filter: usize,
@@ -68,7 +68,7 @@ impl Assets {
                 )
                 .pick_file(),
         ) {
-            self.pending = Some(mesh::Pending::start(dir, p, ctx.clone()));
+            self.pending = Some(mesh::Pending::start(s.documents.epoch, dir, p, ctx.clone()));
             self.status = sentez_types::text::get("studio_assets.importing").into();
         }
     }
@@ -167,22 +167,7 @@ impl Assets {
             .clicked()
         {
             let new = self.rename.clone();
-            let result = fs::read(&p)
-                .and_then(|b| import(p.parent().unwrap(), &new, &b))
-                .and_then(|_| fs::remove_file(&p));
-            if result.is_ok() {
-                let target = format!("{}/{new}", id.rsplit_once('/').unwrap().0);
-                let refs = uses(s, &id);
-                s.edit(
-                    sentez_types::text::get("studio_assets.rename_asset"),
-                    None,
-                    |dm| {
-                        for (obj, key) in refs {
-                            let _ = dm.set_property(obj, &key, Variant::Content(target.clone()));
-                        }
-                    },
-                );
-            }
+            let result = files::rename_asset(s, &p, &id, &new);
             self.apply(result);
             return;
         }
@@ -198,6 +183,8 @@ impl Assets {
                 self.status =
                     sentez_types::text::get("studio_assets.remove_references_before_deleting")
                         .into();
+            } else if s.history.references_asset(&id) || s.dirty {
+                self.status = sentez_types::text::get("studio_assets.history").into();
             } else if self.confirm {
                 self.apply(fs::remove_file(p));
             } else {

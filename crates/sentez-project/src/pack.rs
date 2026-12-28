@@ -7,6 +7,9 @@ use std::fs;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
+mod publish;
+pub use publish::publish;
+
 const MAGIC: &[u8; 8] = b"SNPACK01";
 
 /// Copies `player_exe` to `out` and appends `payload` (a `.snplace` JSON document).
@@ -74,7 +77,7 @@ pub fn read_payload(exe: &Path) -> io::Result<Option<Vec<u8>>> {
 }
 
 pub fn assets_beside(file: &Path) -> std::path::PathBuf {
-    file.with_file_name("assets")
+    publish::bundled(file).unwrap_or_else(|| file.with_file_name("assets"))
 }
 
 /// `project://` references of the place with no file under `assets`, sorted and without repeats.
@@ -229,8 +232,12 @@ mod tests {
         let mut dm = sentez_dom::DataModel::new(sentez_reflection::embedded());
         fs::write(base.path().join("out/outside.obj"), b"mesh").unwrap();
         let ws = dm.find_service("Workspace").unwrap();
-        dm.set_property(ws, "Name", sentez_types::Variant::String("project://label".into()))
-            .unwrap();
+        dm.set_property(
+            ws,
+            "Name",
+            sentez_types::Variant::String("project://label".into()),
+        )
+        .unwrap();
         for file in ["models/here.obj", "models/gone.obj", "../outside.obj"] {
             let part = dm.create("MeshPart").unwrap();
             let workspace = dm.find_service("Workspace").unwrap();

@@ -48,6 +48,23 @@ impl EditorSession {
         self.edit_at(label, merge_key, f, Instant::now())
     }
 
+    /// Fallible multi-object edits commit their changes and history together.
+    pub(crate) fn try_edit<R, E>(
+        &mut self,
+        label: &str,
+        f: impl FnOnce(&mut DataModel) -> Result<R, E>,
+    ) -> Result<R, E> {
+        let mut staged = self.dm.borrow().clone();
+        staged.begin_recording();
+        let result = f(&mut staged)?;
+        let ops = staged.end_recording();
+        *self.dm.borrow_mut() = staged;
+        if !self.is_playing() {
+            self.record_edit(label, None, Instant::now(), ops);
+        }
+        Ok(result)
+    }
+
     pub(super) fn edit_at<R>(
         &mut self,
         label: &str,
@@ -194,4 +211,17 @@ impl EditorSession {
             self.dirty = self.autosave.recovered || self.history.is_dirty();
         }
     }
+}
+
+#[test]
+fn failed_edit_does_not_publish_partial_state() {
+    let mut s = EditorSession::new();
+    let count = s.dm.borrow().len();
+    let result = s.try_edit("abort", |dm| {
+        dm.create("Part").unwrap();
+        Err::<(), _>(())
+    });
+    assert!(result.is_err());
+    assert_eq!(s.dm.borrow().len(), count);
+    assert!(!s.history.can_undo());
 }

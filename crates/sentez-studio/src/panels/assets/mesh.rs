@@ -3,12 +3,13 @@ use sentez_types::{names as n, text, Color3, InstanceId, Variant, Vector3};
 use std::{fs, io, path::PathBuf, sync::mpsc};
 
 pub(super) struct Pending {
+    epoch: u64,
     dir: PathBuf,
     result: mpsc::Receiver<io::Result<String>>,
 }
 
 impl Pending {
-    pub(super) fn start(dir: PathBuf, path: PathBuf, ctx: egui::Context) -> Self {
+    pub(super) fn start(epoch: u64, dir: PathBuf, path: PathBuf, ctx: egui::Context) -> Self {
         let (tx, result) = mpsc::channel();
         let target = dir.clone();
         std::thread::spawn(move || {
@@ -31,7 +32,7 @@ impl Pending {
             let _ = tx.send(read());
             ctx.request_repaint();
         });
-        Self { dir, result }
+        Self { epoch, dir, result }
     }
 }
 
@@ -45,7 +46,8 @@ impl Assets {
             }
             Ok(r) => r,
         };
-        let current = root(s).as_ref() == Some(&job.dir);
+        let current = s.documents.epoch == job.epoch && root(s).as_ref() == Some(&job.dir);
+        let job_epoch = job.epoch;
         self.pending = None;
         self.status.clear();
         if !current {
@@ -54,6 +56,7 @@ impl Assets {
         match result {
             Ok(id) => {
                 self.refresh();
+                self.imported = Some((job_epoch, id.clone()));
                 self.size = super::asset_size(s, &id);
                 self.rename = id.rsplit('/').next().unwrap_or_default().to_owned();
                 self.selected = id;
@@ -107,7 +110,7 @@ fn assign(
     size: Vector3,
     label: &str,
 ) -> Result<InstanceId, sentez_dom::DomError> {
-    s.edit(label, None, |dm| {
+    s.try_edit(label, |dm| {
         let obj = if let Some(obj) = target {
             obj
         } else {

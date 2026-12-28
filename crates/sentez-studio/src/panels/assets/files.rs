@@ -142,6 +142,40 @@ pub fn import(dir: &Path, name: &str, b: &[u8]) -> io::Result<()> {
     }
     Ok(())
 }
+pub(super) fn rename_asset(
+    s: &mut EditorSession,
+    source: &Path,
+    id: &str,
+    new: &str,
+) -> io::Result<()> {
+    let dir = source.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    let prefix = id.rsplit_once('/').ok_or(io::ErrorKind::InvalidInput)?.0;
+    let refs = uses(s, id);
+    let retain = s.dirty || !refs.is_empty() || s.history.references_asset(id);
+    import(dir, new, &fs::read(source)?)?;
+    let target = format!("{prefix}/{new}");
+    let result = if retain {
+        s.try_edit(
+            sentez_types::text::get("studio_assets.rename_asset"),
+            |dm| {
+                for (obj, key) in refs {
+                    dm.set_property(obj, &key, Variant::Content(target.clone()))
+                        .map_err(io::Error::other)?;
+                }
+                Ok(())
+            },
+        )
+    } else {
+        fs::remove_file(source)
+    };
+    if result.is_err() {
+        let _ = fs::remove_file(dir.join(new));
+    } else if retain {
+        s.info(sentez_types::text::get("studio_assets.kept"));
+    }
+    result
+}
+
 pub fn uses(s: &EditorSession, id: &str) -> Vec<(InstanceId, String)> {
     let dm = s.dm.borrow();
     let mut found = vec![];
@@ -225,6 +259,11 @@ fn asset_round_trip() {
     scan(&dir, &mut ids, || false).unwrap();
     assert!(ids.contains(&key.to_string()));
     assert!(ids.contains(&"project://nested/other.png".to_string()));
+    rename_asset(&mut s, &path(&dir, key).unwrap(), key, "renamed.png").unwrap();
+    assert!(dir.join("renamed.png").is_file());
+    assert!(path(&dir, key).is_some());
+    s.undo();
+    assert!(!uses(&s, key).is_empty());
     fs::remove_file(path(&dir, key).unwrap()).unwrap();
     assert!(path(&dir, key).is_none());
     fs::remove_dir_all(root).unwrap();
