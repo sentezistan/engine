@@ -28,7 +28,7 @@ pub use ui_padding::padded;
 mod ui_corner;
 use ui_corner::*;
 mod publish;
-pub use publish::publish;
+pub use publish::{layout_and_publish, publish};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Element {
@@ -79,9 +79,10 @@ struct Walk<'a> {
     dm: &'a DataModel,
     /// `ZIndexBehavior.Sibling`: `ZIndex` only orders siblings and children stay above parents.
     sibling: bool,
-    out: Vec<(i64, Element)>,
+    out: Vec<(i64, bool, Element)>,
     /// Also lay out invisible objects, which still report their geometry.
     hidden: bool,
+    invisible: bool,
     masks: Arc<[Mask]>,
 }
 
@@ -90,25 +91,36 @@ impl Walk<'_> {
         let dm = self.dm;
         let mut children = Vec::new();
         collect(dm, parent, names::GuiObject, &mut children);
-        let invisible: Vec<InstanceId> = children
-            .iter()
-            .copied()
-            .filter(|&id| !flag(dm, id, names::Visible))
-            .collect();
-        children.retain(|&id| flag(dm, id, names::Visible));
+        let mut invisible = Vec::new();
+        children.retain(|&id| {
+            if flag(dm, id, names::Visible) {
+                true
+            } else {
+                if self.hidden {
+                    invisible.push(id);
+                }
+                false
+            }
+        });
         if self.sibling {
             children.sort_by_key(|&id| integer(dm, id, names::ZIndex));
         }
         let frame = padded(dm, parent, frame);
-        let listed = arranged(dm, parent, frame, &children, self.preview);
+        let listed: std::collections::HashMap<_, _> =
+            arranged(dm, parent, frame, &children, self.preview)
+                .into_iter()
+                .collect();
+        let visible_count = children.len();
+        let ancestor_hidden = self.invisible;
         if self.hidden {
             children.extend(invisible);
         }
-        for id in children {
+        for (index, id) in children.into_iter().enumerate() {
+            self.invisible = ancestor_hidden || index >= visible_count;
             let rect = listed
-                .iter()
-                .find(|(listed, _)| *listed == id)
-                .map_or_else(|| place(dm, id, frame, self.preview), |(_, rect)| *rect);
+                .get(&id)
+                .copied()
+                .unwrap_or_else(|| place(dm, id, frame, self.preview));
             let scroll = dm
                 .is_a(id, names::ScrollingFrame)
                 .then(|| self.scrolling(id, rect));
@@ -123,7 +135,8 @@ impl Walk<'_> {
             let group = dm
                 .is_a(id, names::CanvasGroup)
                 .then(|| canvas_group::mask(&element));
-            self.out.push((integer(dm, id, names::ZIndex), element));
+            self.out
+                .push((integer(dm, id, names::ZIndex), self.invisible, element));
             let inner =
                 if group.is_some() || scroll.is_some() || flag(dm, id, names::ClipsDescendants) {
                     intersect(clip, rect)
@@ -182,7 +195,7 @@ pub fn layout_preview_many(
     size: Vector2,
     preview: &[Placement],
 ) -> Vec<Element> {
-    walk_screens(dm, screens, size, preview, false)
+    walk_screens(dm, screens, size, preview, None)
 }
 
 fn walk_screens(
@@ -190,8 +203,9 @@ fn walk_screens(
     screens: &[InstanceId],
     size: Vector2,
     preview: &[Placement],
-    hidden: bool,
+    mut geometry: Option<&mut Vec<(InstanceId, InstanceId, Rect)>>,
 ) -> Vec<Element> {
+    let hidden = geometry.is_some();
     let screen = Rect::new(Vector2::ZERO, size);
     let mut screens: Vec<InstanceId> = screens
         .iter()
@@ -207,14 +221,22 @@ fn walk_screens(
             sibling: !is_global(dm, gui),
             out: Vec::new(),
             hidden,
+            invisible: hidden && !flag(dm, gui, names::Enabled),
             masks: Arc::default(),
         };
         let frame = screen_frame(dm, gui, screen);
         walk.children(gui, frame, screen);
         if !walk.sibling {
-            walk.out.sort_by_key(|(z, _)| *z);
+            walk.out.sort_by_key(|(z, _, _)| *z);
         }
-        out.extend(walk.out.into_iter().map(|(_, element)| element));
+        for (_, invisible, element) in walk.out {
+            if let Some(all) = geometry.as_mut() {
+                all.push((gui, element.id, element.rect));
+            }
+            if !invisible {
+                out.push(element);
+            }
+        }
     }
     out
 }

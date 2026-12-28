@@ -88,9 +88,7 @@ pub fn update_with_tool(
     let elements = {
         let mut dm = rt.data_model().borrow_mut();
         let screens = gui::screens(&dm, true);
-        let elements = gui::layout(&dm, &screens, size);
-        gui::publish(&mut dm, &screens, &elements, size);
-        elements
+        gui::layout_and_publish(&mut dm, &screens, size)
     };
     let dm = rt.data_model().borrow();
     let targets = Targets::new(&dm, &elements);
@@ -152,9 +150,51 @@ pub fn update_with_tool(
         });
     }
     screen.consumed = capture.held;
+    let drag_id = resp.id.with("scroll_drag");
+    let mut drag: Option<gui::Drag> = ui.data(|d| d.get_temp(drag_id));
+    if tool {
+        drag = None;
+    }
+    // Resolve movement before release, including coalesced move/up events.
     events.retain(|event| {
         let inside =
             || ui.rect_contains_pointer(rect) || resp.is_pointer_button_down_on() || resp.clicked();
+        let mut release = false;
+        let point = match event {
+            Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                ..
+            } => {
+                let local = *pos - rect.min;
+                let point = Vector2::new(local.x, local.y);
+                if *pressed {
+                    drag = if inside() && rect.contains(*pos) {
+                        gui::drag_start(&rt.data_model().borrow(), &screen.elements, point)
+                    } else {
+                        None
+                    };
+                } else {
+                    release = true;
+                }
+                Some(point)
+            }
+            Event::PointerMoved(pos) if drag.is_some() => {
+                let local = *pos - rect.min;
+                Some(Vector2::new(local.x, local.y))
+            }
+            _ => None,
+        };
+        if let (Some(active), Some(point)) = (&mut drag, point) {
+            if active.update(&mut rt.data_model().borrow_mut(), point) {
+                capture.target = None;
+                screen.consumed = true;
+            }
+        }
+        if release {
+            drag = None;
+        }
         !gui_button::take(
             rt,
             &targets,
@@ -165,41 +205,7 @@ pub fn update_with_tool(
             inside,
         )
     });
-    // Dragging a scrolling frame: the press may still be a click until it travels far enough.
-    let drag_id = resp.id.with("scroll_drag");
-    let mut drag: Option<gui::Drag> = ui.data(|d| d.get_temp(drag_id));
-    let (down_now, pressed_at) = ui.input(|i| {
-        (
-            i.pointer.primary_down(),
-            i.events.iter().find_map(|e| match e {
-                Event::PointerButton {
-                    button: PointerButton::Primary,
-                    pressed: true,
-                    pos,
-                    ..
-                } => Some(*pos),
-                _ => None,
-            }),
-        )
-    });
-    if let Some(pos) = pressed_at.filter(|pos| !tool && rect.contains(*pos)) {
-        let local = pos - rect.min;
-        drag = gui::drag_start(
-            &rt.data_model().borrow(),
-            &screen.elements,
-            Vector2::new(local.x, local.y),
-        );
-    }
-    if let Some(active) = drag.as_mut() {
-        let point = Vector2::new(pt.x, pt.y);
-        if active.update(&mut rt.data_model().borrow_mut(), point) {
-            // A scroll is not a click, and must not turn the camera or act in the world.
-            capture.target = None;
-            capture.held = down_now;
-            screen.consumed = true;
-        }
-    }
-    ui.data_mut(|d| match drag.filter(|_| down_now) {
+    ui.data_mut(|d| match drag {
         Some(drag) => d.insert_temp(drag_id, drag),
         None => d.remove::<gui::Drag>(drag_id),
     });

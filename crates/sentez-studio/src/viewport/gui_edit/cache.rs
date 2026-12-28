@@ -24,8 +24,7 @@ impl LayoutCache {
             || self.size != size
         {
             self.roots = gui::screens(&dm, false);
-            self.base = gui::layout(&dm, &self.roots, size).into();
-            gui::publish(&mut dm, &self.roots, &self.base, size);
+            self.base = gui::layout_and_publish(&mut dm, &self.roots, size).into();
             self.model = model;
             self.revision = dm.revision();
             self.epoch = s.documents.epoch;

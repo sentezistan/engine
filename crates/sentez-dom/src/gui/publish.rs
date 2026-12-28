@@ -5,14 +5,38 @@ use super::*;
 /// Writes `AbsolutePosition`, `AbsoluteSize` and `AbsoluteContentSize` from a finished layout.
 /// Only changed values are written, so property signals fire on real changes.
 pub fn publish(dm: &mut DataModel, screens: &[InstanceId], elements: &[Element], size: Vector2) {
+    let _ = elements;
+    layout_and_publish(dm, screens, size);
+}
+
+/// Compute visible elements and publish geometry for hidden descendants in the same walk.
+pub fn layout_and_publish(
+    dm: &mut DataModel,
+    screens: &[InstanceId],
+    size: Vector2,
+) -> Vec<Element> {
     let viewport = Rect::new(Vector2::ZERO, size);
-    // Invisible objects report geometry too, so they need their own pass.
-    let all = walk_screens(dm, screens, size, &[], true);
-    let elements = if all.len() > elements.len() {
-        &all
-    } else {
-        elements
-    };
+    let mut geometry = Vec::new();
+    let elements = walk_screens(dm, screens, size, &[], Some(&mut geometry));
+    let mut by_screen = std::collections::HashMap::new();
+    let mut bounds_by_parent = std::collections::HashMap::new();
+    for (root, id, rect) in geometry {
+        by_screen
+            .entry(root)
+            .or_insert_with(Vec::new)
+            .push((id, rect));
+        if let Some(parent) = dm.parent(id).filter(|_| flag(dm, id, names::Visible)) {
+            bounds_by_parent
+                .entry(parent)
+                .and_modify(|r: &mut Rect| {
+                    r.min.x = r.min.x.min(rect.min.x);
+                    r.min.y = r.min.y.min(rect.min.y);
+                    r.max.x = r.max.x.max(rect.max.x);
+                    r.max.y = r.max.y.max(rect.max.y);
+                })
+                .or_insert(rect);
+        }
+    }
     let mut writes = Vec::new();
     for &gui in screens {
         let frame = screen_frame(dm, gui, viewport);
@@ -24,14 +48,8 @@ pub fn publish(dm: &mut DataModel, screens: &[InstanceId], elements: &[Element],
             Some(_) => settings().gui.top_inset,
             None => 0.,
         };
-        let mut owned = vec![(gui, frame)];
-        owned.extend(
-            elements
-                .iter()
-                .filter(|e| dm.is_descendant_of(e.id, gui))
-                .map(|e| (e.id, e.rect)),
-        );
-        for &(id, rect) in &owned {
+        let children = by_screen.remove(&gui).unwrap_or_default();
+        for (id, rect) in std::iter::once((gui, frame)).chain(children) {
             let at = Vector2::new(rect.min.x, rect.min.y - origin);
             writes.push((id, names::AbsolutePosition, at));
             writes.push((id, names::AbsoluteSize, extent(rect)));
@@ -39,18 +57,7 @@ pub fn publish(dm: &mut DataModel, screens: &[InstanceId], elements: &[Element],
                 .find_first_child_of_class(id, names::UIListLayout)
                 .or_else(|| dm.find_first_child_of_class(id, names::UIGridLayout));
             if let Some(layout) = layout {
-                let bounds = owned
-                    .iter()
-                    .filter(|(child, _)| {
-                        dm.parent(*child) == Some(id) && flag(dm, *child, names::Visible)
-                    })
-                    .map(|(_, r)| *r)
-                    .reduce(|a, b| {
-                        Rect::new(
-                            Vector2::new(a.min.x.min(b.min.x), a.min.y.min(b.min.y)),
-                            Vector2::new(a.max.x.max(b.max.x), a.max.y.max(b.max.y)),
-                        )
-                    });
+                let bounds = bounds_by_parent.get(&id).copied();
                 writes.push((
                     layout,
                     names::AbsoluteContentSize,
@@ -78,4 +85,5 @@ pub fn publish(dm: &mut DataModel, screens: &[InstanceId], elements: &[Element],
             let _ = dm.set_runtime_property(id, name, value);
         }
     }
+    elements
 }

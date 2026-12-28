@@ -145,6 +145,20 @@ fn a_grid_honours_cells_padding_limit_corner_and_reports_its_shape() {
 }
 
 #[test]
+fn combined_layout_preserves_visibility_order_and_disabled_roots() {
+    let (mut dm, parent, children) = scene("Frame", 300, 100, 4);
+    let roots = screens(&dm, false);
+    let view = Vector2::new(800., 600.);
+    set(&mut dm, children[1], "Visible", Variant::Bool(false));
+    for (id, key) in [(parent, "Visible"), (roots[0], "Enabled")] {
+        for enabled in [false, true] {
+            set(&mut dm, id, key, Variant::Bool(enabled));
+            let expected = layout(&dm, &roots, view);
+            assert_eq!(gui::layout_and_publish(&mut dm, &roots, view), expected);
+        }
+    }
+}
+#[test]
 fn invisible_objects_and_their_children_still_report_geometry() {
     let (mut dm, parent, c) = scene("Frame", 100, 100, 1);
     set(&mut dm, c[0], "Position", size(10, 5));

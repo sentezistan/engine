@@ -60,6 +60,33 @@ fn frame(ctx: &Context, g: &Game, x: f32, press: Option<bool>, focused: bool) ->
     });
     consumed
 }
+#[test]
+fn scroll_threshold_crossed_on_release_cancels_click() {
+    let g = game();
+    script(
+        &g,
+        r#"
+        local gui=game.Players.LocalPlayer.PlayerGui.ScreenGui
+        local b=gui.Counter
+        local frame=Instance.new("ScrollingFrame")
+        frame.Size=UDim2.fromOffset(300,100)
+        frame.CanvasSize=UDim2.fromOffset(600,100)
+        frame.Parent=gui
+        b.Parent=frame
+        b.Size=UDim2.fromOffset(200,60)
+        b.Position=UDim2.fromOffset(0,0)
+    "#,
+    );
+    let ctx = Context::default();
+    frame(&ctx, &g, 90., None, true);
+    assert!(frame(&ctx, &g, 90., Some(true), true));
+    assert!(frame(&ctx, &g, 20., Some(false), true));
+    g.tick(0.016);
+    assert!(!logs(&g)
+        .iter()
+        .any(|l| matches!(l.as_str(), "click" | "activate" | "world")));
+}
+
 fn logs(game: &Game) -> Vec<String> {
     game.log.lines().into_iter().map(|l| l.text).collect()
 }

@@ -23,6 +23,7 @@ impl Walk<'_> {
                 sibling: true,
                 out: Vec::new(),
                 hidden: false,
+                invisible: false,
                 masks: Default::default(),
             };
             let inner = Rect::new(
@@ -30,7 +31,7 @@ impl Walk<'_> {
                 Vector2::new(window.min.x + canvas.x, window.min.y + canvas.y),
             );
             dry.children(id, inner, inner);
-            for (_, e) in &dry.out {
+            for (_, _, e) in &dry.out {
                 if axes.contains('X') {
                     canvas.x = canvas.x.max(e.rect.max.x - window.min.x);
                 }
