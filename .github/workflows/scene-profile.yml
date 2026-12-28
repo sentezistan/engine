@@ -22,8 +22,9 @@ jobs:
       SENTEZ_REQUIRE_GPU: "1"
       SENTEZ_SHOTS_DIR: ${{ github.workspace }}/results
       WGPU_BACKEND: vulkan
-      XDG_RUNTIME_DIR: ${{ runner.temp }}
     steps:
+      - name: Set the runtime directory on the runner
+        run: echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:

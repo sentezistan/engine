@@ -24,6 +24,10 @@ Read this first. Before moving code or adding a feature, follow `docs/ORGANIZATI
   `audit_*.toml` stay in `data/config/`.
 * Tests take the name of the code they cover (`foo.rs` → `foo/tests.rs`; integration suites are `tests/<area>/main.rs` + one file per topic).
 
+## Execution policy for this workspace
+
+Run builds, tests, benchmarks, audits and screenshot generation only on GitHub Actions hosted runners. Never run them on the user's PC or create a local target directory. All verification commands below are runner instructions. Push to main and check the Actions results.
+
 ## Verify
 ```sh
 scripts/check.sh                                   # fmt + check + all tests

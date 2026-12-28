@@ -2,7 +2,7 @@
 
 [Ürün hedefi](PLAN.md) · [Mevcut yetenekler](GAPS.md) · [Rustudio davranış örnekleri](REFERENCE.md) · [Eski kilometre taşları](archive/ROADMAP.md)
 
-**S1–S3, G1–G3 doğrulama aşamasında.** G2 ve G3 için gerçek pencere kontrolü açık. Kutular tüm kabul senaryosu doğrulandığında kapatılır. Geçen davranışı yeniden yazma.
+**S1–S3 ve G1–G4 doğrulama aşamasında.** G2 ve G3 için gerçek pencere kontrolü açık. Kutular tüm kabul senaryosu doğrulandığında kapatılır. Geçen davranışı yeniden yazma.
 
 ## 1 · Düzenleme ve Play güvenilirliği
 
@@ -25,13 +25,13 @@
 | G1 · S1 sonrası | ScreenGui, Frame ve TextLabel için ebeveyne göre konum, boyut, AnchorPoint, görünürlük, kırpma ve katman sırası | İki pencere boyutunda beklenen dikdörtgenleri sayısal karşılaştır. İç içe kırpılan öğe sınırın dışında çizilmesin. Testler: [yerleşim ve isabet](../crates/sentez-dom/src/gui/mod.rs), [kırpılmış çizim](../crates/sentez-render/src/gui/mod.rs), [Play'de PlayerGui](../crates/sentez-runtime/tests/gui.rs). Ortam: CI, Windows, başsız. Açık: gerçek pencerede gözle kontrol; `Rotation`, `SizeConstraint`, `AutomaticSize`, `TextScaled`, `RichText`, yazı tipi seçimi, kenarlık ve üst çubuk boşluğu uygulanmadı. |
 | G2 · G1 + S2 | TextButton, Luau tıklama olayı ve giriş yönlendirme | Üstteki etkin düğme bir kez tetiklensin. Arkadaki dünya aynı basışı almasın. Odağı kaybetmek veya düğmeyi gizlemek basılı durumu temizlesin. Linux başsız [giriş testleri](../crates/sentez-runtime/src/play/input/tests.rs) ve [iki istemcide sayaç](../crates/sentez-studio/src/viewport/parity_tests.rs) geçti. Windows CI ve gerçek pencerede Play → Stop → Play açık. |
 | G3 · G2 | Studio içinde GUI seçme, taşıma, boyutlandırma | Sabit kenar kaymasın. Escape başlangıç değerini geri getirsin. Bir sürükleme tek Undo adımı olsun. Properties, Explorer ve çizim eşleşsin. [Seçim ve sürükleme testleri](../crates/sentez-studio/src/viewport/gui_edit.rs) tek öğeyi kapsıyor. Windows ve gerçek pencerede panel eşleşmesi açık. |
-| G4 · G2 | UIListLayout, UIPadding ve ScrollingFrame | Listedeki düğme üzerinden başlayan kaydırma tıklama üretmesin. Bir öğeyi iki kök arasında taşımak eski ve yeni görünümü güncellesin. |
+| G4 · G2 | UIListLayout, UIPadding ve ScrollingFrame | [Yerleşim](../crates/sentez-dom/tests/gui_layouts.rs) ve [bırakma anında kaydırma](../crates/sentez-runtime/src/play/input/tests.rs) Windows başsız testlerinde geçti. Bir öğeyi iki kök arasında taşımak eski ve yeni görünümü güncellesin. |
 
-İlk uygulamada yerleşim için basit, önbelleksiz bir yol tut. [GUI tanımlarını](../crates/sentez-reflection/src/classes/gui/mod.rs) ve [PlayerGui oluşturma akışını](../crates/sentez-luau/src/gameplay/players.rs) kullan. Yerleşim sonuçları çizim ve isabet testinin ortak girdisi olsun. DOM içine egui veya Luau bağımlılığı ekleme. Olayları mevcut sinyal sistemi üzerinden ilet.
+Play ve Edit için `layout_and_publish` görünür öğeleri ve gizli nesnelerin geometrisini aynı geçişte hesaplar. Edit önizlemesi ayrı tutulur. [GUI tanımlarını](../crates/sentez-reflection/src/classes/gui/mod.rs) ve [PlayerGui oluşturma akışını](../crates/sentez-luau/src/gameplay/players.rs) kullan. Yerleşim sonuçları çizim ve isabet testinin ortak girdisi olsun. DOM içine egui veya Luau bağımlılığı ekleme. Olayları mevcut sinyal sistemi üzerinden ilet.
 
 ## 3 · Yerel içerik ve örnek oyun
 
-- [ ] **A1 · Proje içeriği.** S3 sonrası Asset Manager ve runtime için ortak yerel çözümleme oluştur. İlk kapsam PNG/JPEG ve ImageLabel. Aynı görseli iki nesnede kullan, değiştir, geri al, proje klasörünü taşı ve yeniden aç. Eksik dosya açıklayıcı tanı üretsin. Kök dışına çıkan yollar ve sembolik bağlantılar reddedilsin. [Mevcut dosya kuralları](../crates/sentez-studio/src/panels/assets/files.rs).
+- [ ] **A1 · Proje içeriği.** [ImageLabel ve ImageButton](../crates/sentez-render/src/gui/image_label.rs) yerel dosyaları yeniden denetliyor. Taşınabilirlik ve geri alma kontrolünü tamamla. Aynı görseli iki nesnede kullan, değiştir, geri al, proje klasörünü taşı ve yeniden aç. Eksik dosya açıklayıcı tanı üretsin. Kök dışına çıkan yollar ve sembolik bağlantılar reddedilsin. [Mevcut dosya kuralları](../crates/sentez-studio/src/panels/assets/files.rs).
 - [ ] **D1 · Kontrol noktalı parkur.** S1–S3, G1–G3 ve A1 sonrasında [Obby](../examples/obby) tabanlı ayrı örnek oluştur. Sayaç, yeniden doğma, sıfırlama ve görsel simgeyi [kabul senaryosuna](PLAN.md) göre doğrula. G4 uzun liste gereken oyunlar için ayrı kalabilir.
 - [ ] **D2 · Kalite kontrolü.** Aynı sahnede ilk açılış, hareketsiz kare, kamera hareketi, Play başlangıcı ve Stop sürelerini ayrı kaydet. Çözünürlük, sahne boyutu, donanım ve arka ucu belirt. Önceki ölçümle aynı koşullarda medyan ve p95 karşılaştır. [Performans notları](PERF.md).
 

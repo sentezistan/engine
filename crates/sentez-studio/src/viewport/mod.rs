@@ -282,7 +282,12 @@ impl Viewport {
                 }
             }
         }
-        if !playing && !over_cube && !gui.consumed && !over_gizmo {
+        if !playing
+            && !over_cube
+            && !gui.consumed
+            && !over_gizmo
+            && !(resp.secondary_clicked() && self.controls.turned_with_secondary)
+        {
             context_menu::show(&resp, s, &view, scene);
         }
         if let Some(selector) = selector {

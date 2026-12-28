@@ -29,6 +29,11 @@ const DECALS: [[&[u8]; 2]; 6] = [
     ],
 ];
 
+// The viewport and snapshot rasterizer blend premultiplied sRGB channels.
+fn tint([r, g, b]: [u8; 3], alpha: u8) -> Color32 {
+    Color32::from_rgb(r, g, b).gamma_multiply(f32::from(alpha) / f32::from(u8::MAX))
+}
+
 struct Triangle {
     points: [Vec3; 3],
     light: [Color32; 3],
@@ -52,7 +57,7 @@ impl Triangle {
         let light = vertices.map(|v| {
             let factor = (ambient + directional * v.normal.dot(direction).max(0.)).min(1.);
             let [r, g, b] = s.body.map(|c| (f32::from(c) * factor) as u8);
-            Color32::from_rgba_unmultiplied(r, g, b, s.body_alpha)
+            tint([r, g, b], s.body_alpha)
         });
         let decals = FACES
             .iter()
@@ -109,7 +114,7 @@ impl Frame {
                     layer.vertices.push(egui::epaint::Vertex {
                         pos,
                         uv,
-                        color: Color32::from_white_alpha(s.decal_alpha),
+                        color: tint([u8::MAX; 3], s.decal_alpha),
                     });
                 }
                 layer.add_triangle(start, start + 1, start + 2);
@@ -163,10 +168,16 @@ impl Model {
             let texture = |bytes: &[u8], highlighted: bool| {
                 let path = format!("selector-{i}-{highlighted}");
                 let img = image::load_from_memory(bytes).ok()?.into_rgba8();
-                let pixels = egui::ColorImage::from_rgba_unmultiplied(
-                    [img.width() as usize, img.height() as usize],
-                    img.as_raw(),
-                );
+                let pixels = egui::ColorImage {
+                    size: [img.width() as usize, img.height() as usize],
+                    pixels: img
+                        .pixels()
+                        .map(|p| {
+                            let [r, g, b, a] = p.0;
+                            tint([r, g, b], a)
+                        })
+                        .collect(),
+                };
                 Some(
                     ui.ctx()
                         .load_texture(path, pixels, egui::TextureOptions::LINEAR),
@@ -228,13 +239,14 @@ mod tests {
         let triangle = Triangle::prepare([vertex(Vec3::X), vertex(Vec3::NEG_X), vertex(Vec3::Y)]);
         assert_eq!(
             triangle.light[0],
-            Color32::from_rgba_unmultiplied(181, 187, 199, 128)
+            Color32::from_rgba_premultiplied(91, 94, 100, 128)
         );
         assert_eq!(
             triangle.light[1],
-            Color32::from_rgba_unmultiplied(141, 146, 156, 128)
+            Color32::from_rgba_premultiplied(71, 73, 78, 128)
         );
         assert_eq!(STYLE.decal_alpha, 204);
+        assert_eq!(tint([u8::MAX; 3], STYLE.decal_alpha).to_array(), [204; 4]);
     }
     #[test]
     fn embedded_geometry_and_decals_decode() {

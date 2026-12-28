@@ -7,6 +7,7 @@ use sentez_types::glam::{Vec2, Vec3};
 pub struct Controls {
     cursor: sentez_runtime::play::cursor::Cursor,
     depth: Option<f32>,
+    pub(super) turned_with_secondary: bool,
     gate: sentez_runtime::play::key_gate::KeyGate<egui::Key>,
     pub seen: bool,
     game_input: Option<egui::Id>,
@@ -17,6 +18,7 @@ impl Controls {
             .unwrap_or_else(|| crate::config::viewport_metrics().focus_distance)
     }
     pub fn release(&mut self, ctx: &Context, s: &EditorSession) {
+        self.turned_with_secondary = false;
         self.cursor.release(ctx);
         self.gate.reset();
         if let Some(id) = self.game_input.take() {
@@ -42,16 +44,29 @@ impl Controls {
             .filter(|p| game && !p.paused)
             .and_then(|p| p.runtime.cursor().ok())
             .map(|(_, mode)| mode);
+        if ui.input(|i| i.pointer.button_pressed(B::Secondary) || !i.focused) {
+            self.turned_with_secondary = false;
+        }
         let captured = self.cursor.is_grabbed();
         match self.cursor.pointer(ui, resp, mode.as_deref(), game) {
-            Some(drag) => (
-                if game || captured {
-                    drag.delta
-                } else {
-                    egui::Vec2::ZERO
-                },
-                !game && drag.button == Some(B::Middle),
-            ),
+            Some(drag) => {
+                // Locked pointers can turn the camera without moving the screen cursor.
+                if captured
+                    && !game
+                    && drag.button == Some(B::Secondary)
+                    && drag.delta != egui::Vec2::ZERO
+                {
+                    self.turned_with_secondary = true;
+                }
+                (
+                    if game || captured {
+                        drag.delta
+                    } else {
+                        egui::Vec2::ZERO
+                    },
+                    !game && drag.button == Some(B::Middle),
+                )
+            }
             None => Default::default(),
         }
     }
@@ -319,6 +334,7 @@ fn shift_look_never_pans_or_jumps_on_press() {
                 }
                 if i == 2 {
                     assert_ne!(d, egui::Vec2::ZERO);
+                    assert!(ctl.turned_with_secondary);
                 }
             });
         });

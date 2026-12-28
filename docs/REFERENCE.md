@@ -8,6 +8,14 @@
 
 Bu tarama seçili kaynak dosyalarına ve regresyon testlerine dayanıyor. Rustudio çalıştırılmadı. Aşağıdaki senaryolar Sentez için öneridir. Bir referans testinin varlığı Sentez'in o davranışı desteklediği anlamına gelmez.
 
+## Güncel karşılaştırma
+
+[7f68735](https://github.com/rustudio-org/rustudio/commit/7f68735b0b5162ea98251f7f46ccb14970c3c3f1) üzerinde incelenen ek davranışlar aşağıdadır.
+
+- [Sağ tık](https://github.com/rustudio-org/rustudio/blob/7f68735b0b5162ea98251f7f46ccb14970c3c3f1/src/viewport_menu.rs#L66) seçili grubu korur. Sentez düzenleme modunda ortak popup bileşenini kullanır.
+- [Kamera dönüşü](https://github.com/rustudio-org/rustudio/blob/7f68735b0b5162ea98251f7f46ccb14970c3c3f1/crates/rustudio-render/src/camera.rs#L172) odak uzaklığını saklar. Sentez son odaklama veya yakınlaştırma derinliğini kullanır.
+- [GLB içe aktarma](https://github.com/rustudio-org/rustudio/blob/7f68735b0b5162ea98251f7f46ccb14970c3c3f1/crates/rustudio-core/src/asset_import.rs#L1650) malzemeleri SurfaceAppearance nesnelerine ayırabilir. Sentez gömülü haritaları kaynak dosyada tutar. Ayrı bir dosya olmadan TextureID üretilmez.
+
 ## İlk uygulanacak davranışlar
 
 | Sentez işi | Rustudio'daki kanıt | Sentez'e uyarlama |
