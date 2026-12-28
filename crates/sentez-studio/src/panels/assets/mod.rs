@@ -15,6 +15,7 @@ use std::{fs, io};
 pub struct Assets {
     pending: Option<mesh::Pending>,
     assignment: Option<mesh::Assignment>,
+    model_unit: usize,
     imported: Option<(u64, String)>,
     query: String,
     thumbs: thumbnails::Thumbnails,
@@ -143,7 +144,7 @@ impl Assets {
             return;
         }
         if is_model(&id) && path(&dir, &id).is_some() {
-            mesh::controls(ui, s, &id, &mut self.assignment);
+            mesh::controls(ui, s, &id, &mut self.assignment, &mut self.model_unit);
         }
         if let Some((_, name, b)) = sentez_render::BUILTINS.iter().find(|x| x.0 == id) {
             if ui

@@ -56,6 +56,9 @@ pub fn mesh_byte_limit() -> usize {
     FORMATS.limits.max_file_bytes
 }
 
+pub fn unitless_model(name: &str) -> bool {
+    FORMATS.format_for(name).is_some_and(|f| f.unitless)
+}
 pub fn model_extensions() -> impl Iterator<Item = &'static str> {
     FORMATS.extensions()
 }
@@ -133,11 +136,11 @@ pub(crate) fn draw_model(
         let size = dm.property(id, n::Size)?.as_vector3()?.to_glam();
         let matrix =
             Mat4::from(cf.to_affine()) * Mat4::from_scale(crate::character::scale_of(&asset, size));
-        (asset, vec![matrix])
+        (asset, crate::skinned::DrawTransform::Rigid(matrix))
     } else {
         let pose = crate::character::pose_model(dm, id, model)?;
         let palette = pose.asset.palette(pose.origin, &pose.locals);
-        (pose.asset, palette)
+        (pose.asset, crate::skinned::DrawTransform::Joints(palette))
     };
     let number = |part: InstanceId, name: &str| {
         dm.property(part, name)

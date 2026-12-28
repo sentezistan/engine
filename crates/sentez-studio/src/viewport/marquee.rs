@@ -4,7 +4,10 @@ use egui::{PointerButton, Pos2, Rect, Response};
 use sentez_types::InstanceId;
 use std::collections::{HashMap, HashSet};
 
+type Centers = Vec<(InstanceId, sentez_types::glam::Vec3)>;
 struct Drag {
+    centers: Centers,
+    revision: Option<(u64, u64)>,
     origin: Pos2,
     toggle: bool,
     epoch: u64,
@@ -26,16 +29,16 @@ fn selection(
     toggle: bool,
     skins: &[sentez_render::skinned::SkinnedDraw],
 ) -> Vec<InstanceId> {
-    selection_with_markers(s, view, area, toggle, skins, &Default::default())
+    selection_with_markers(
+        s,
+        view,
+        area,
+        toggle,
+        &centers(s, skins),
+        &Default::default(),
+    )
 }
-fn selection_with_markers(
-    s: &EditorSession,
-    view: &View,
-    area: Rect,
-    toggle: bool,
-    skins: &[sentez_render::skinned::SkinnedDraw],
-    markers: &crate::gizmo::joints::Markers,
-) -> Vec<InstanceId> {
+fn centers(s: &EditorSession, skins: &[sentez_render::skinned::SkinnedDraw]) -> Centers {
     let dm = s.dm.borrow();
     let mut order = Vec::new();
     let mut groups: HashMap<InstanceId, Vec<Bounds>> = HashMap::new();
@@ -51,28 +54,31 @@ fn selection_with_markers(
             indexed.get(&p.id).map_or(&[], Vec::as_slice),
         ));
     }
-    let mut hits: Vec<_> = order
+    order
         .into_iter()
-        .filter(|id| {
-            !s.explorer_matches
+        .map(|id| (id, Bounds::union(&groups[&id]).center))
+        .collect()
+}
+fn selection_with_markers(
+    s: &EditorSession,
+    view: &View,
+    area: Rect,
+    toggle: bool,
+    centers: &[(InstanceId, sentez_types::glam::Vec3)],
+    markers: &crate::gizmo::joints::Markers,
+) -> Vec<InstanceId> {
+    let hits: Vec<_> = centers
+        .iter()
+        .copied()
+        .chain(markers.centers())
+        .filter(|(id, pos)| {
+            s.explorer_matches
                 .as_ref()
-                .is_some_and(|set| !set.contains(id))
-                && view
-                    .project(Bounds::union(&groups[id]).center)
-                    .is_some_and(|p| area.contains(p))
+                .is_none_or(|set| set.contains(id))
+                && view.project(*pos).is_some_and(|p| area.contains(p))
         })
+        .map(|(id, _)| id)
         .collect();
-    hits.extend(
-        markers
-            .centers()
-            .filter(|(id, pos)| {
-                s.explorer_matches
-                    .as_ref()
-                    .is_none_or(|set| set.contains(id))
-                    && view.project(*pos).is_some_and(|p| area.contains(p))
-            })
-            .map(|(id, _)| id),
-    );
     if !toggle {
         return hits;
     }
@@ -124,12 +130,14 @@ impl Marquee {
                         && !super::transform_tool::on_handle(s, view, *p)
                 })
                 .map(|origin| Drag {
+                    centers: Vec::new(),
+                    revision: None,
                     origin,
                     toggle: modifiers.shift || modifiers.command || modifiers.ctrl,
                     epoch: s.documents.epoch,
                 });
         }
-        let Some(drag) = self.pending.as_ref() else {
+        let Some(drag) = self.pending.as_mut() else {
             return;
         };
         if drag.epoch != s.documents.epoch
@@ -154,7 +162,12 @@ impl Marquee {
             }
             return;
         }
-        let ids = selection_with_markers(s, view, area, drag.toggle, skins, markers);
+        let revision = (s.dm.borrow().revision(), markers.scene_key());
+        if drag.revision != Some(revision) {
+            drag.centers = centers(s, skins);
+            drag.revision = Some(revision);
+        }
+        let ids = selection_with_markers(s, view, area, drag.toggle, &drag.centers, markers);
         if released {
             self.pending = None;
             s.commit_box(ids);
@@ -396,7 +409,10 @@ fn box_and_click_follow_the_pose() {
         tint: sentez_types::glam::Vec3::ONE,
         opacity: 1.,
         id,
-        palette: vec![Mat4::from_translation(shift); asset.joint_count()],
+        palette: sentez_render::skinned::DrawTransform::Joints(vec![
+            Mat4::from_translation(shift);
+            asset.joint_count()
+        ]),
         asset: std::sync::Arc::new(asset),
     };
     let posed = selectable::visible_bounds(&part, std::slice::from_ref(&draw));

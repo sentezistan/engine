@@ -288,3 +288,13 @@ fn clip_round_trips_through_toml_and_rejects_bad_lengths() {
     assert_eq!(clip.time_of_keyframe("End"), Some(1.5));
     assert_eq!(clip.time_of_keyframe("nope"), None);
 }
+
+#[test]
+fn invalid_clip_samples_are_rejected() {
+    let mut clip = ramp("bad", 0., 1., 1., false);
+    clip.bones[0].rotation = vec![0.; 8];
+    assert!(Clip::from_toml(&clip.to_toml()).is_err());
+    clip.bones[0].rotation.clear();
+    clip.length = f32::INFINITY;
+    assert!(Clip::from_toml(&clip.to_toml()).is_err());
+}

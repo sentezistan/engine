@@ -6,10 +6,19 @@ use std::sync::LazyLock;
 
 #[derive(serde::Deserialize)]
 struct Units {
+    model_units: Vec<ModelUnit>,
     meters_per_unit: f32,
     distance_vectors: std::collections::HashSet<String>,
 }
 
+#[derive(serde::Deserialize)]
+pub struct ModelUnit {
+    pub label: String,
+    pub meters: f32,
+}
+pub fn model_units() -> &'static [ModelUnit] {
+    &units().model_units
+}
 fn units() -> &'static Units {
     static SCALE: LazyLock<Units> = LazyLock::new(|| {
         let units: Units = toml::from_str(include_str!("../../../data/config/engine/units.toml"))
@@ -64,6 +73,10 @@ fn distances_round_trip_without_changing_rotation_or_direction() {
     assert_eq!(component_scale(n::CFrame, &cf, 3), 1.);
     assert_eq!(scaled(n::CFrame, display, world(1.)), cf);
     assert_eq!(meters(10.), 2.8);
+    assert_eq!(model_units()[0].meters, 1.);
+    assert!(model_units()
+        .iter()
+        .all(|u| u.meters.is_finite() && u.meters > 0.));
     assert_eq!(
         scaled(n::Orientation, Variant::Vector3(v), world_to_meters()),
         Variant::Vector3(v)

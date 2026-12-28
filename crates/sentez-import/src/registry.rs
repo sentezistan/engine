@@ -10,6 +10,8 @@ pub struct FormatInfo {
     pub label: String,
     pub extensions: Vec<String>,
     pub importer: String,
+    #[serde(default)]
+    pub unitless: bool,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

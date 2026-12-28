@@ -333,14 +333,36 @@ impl SkinnedAsset {
     }
 }
 
-/// One posed instance of a shared asset.
+/// Rigid draws keep their world transform inline. Only animated draws allocate joint arrays.
+#[derive(Clone, Debug)]
+pub enum DrawTransform {
+    Rigid(Mat4),
+    Joints(Vec<Mat4>),
+}
+impl std::ops::Deref for DrawTransform {
+    type Target = [Mat4];
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Rigid(root) => std::slice::from_ref(root),
+            Self::Joints(joints) => joints,
+        }
+    }
+}
+impl std::ops::DerefMut for DrawTransform {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        match self {
+            Self::Rigid(root) => std::slice::from_mut(root),
+            Self::Joints(joints) => joints,
+        }
+    }
+}
 #[derive(Clone, Debug)]
 pub struct SkinnedDraw {
     pub tint: Vec3,
     pub opacity: f32,
     pub id: InstanceId,
     pub asset: Arc<SkinnedAsset>,
-    pub palette: Vec<Mat4>,
+    pub palette: DrawTransform,
 }
 
 #[cfg(test)]
@@ -432,7 +454,7 @@ mod tests {
             tint: Vec3::ONE,
             opacity: 1.,
             id: InstanceId(1),
-            palette: vec![Mat4::IDENTITY; a.joint_count()],
+            palette: DrawTransform::Joints(vec![Mat4::IDENTITY; a.joint_count()]),
             asset: Arc::new(a),
         };
         let tri = &draw.asset.indices[..3];

@@ -45,7 +45,7 @@ pub(crate) fn scene_key_with(scene: &Scene, mut part: impl FnMut(&DrawPart) -> u
         d.id.0.hash(&mut h);
         d.asset.key.hash(&mut h);
         d.opacity.to_bits().hash(&mut h);
-        for m in &d.palette {
+        for m in d.palette.iter() {
             m.to_cols_array().map(f32::to_bits).hash(&mut h);
         }
     }

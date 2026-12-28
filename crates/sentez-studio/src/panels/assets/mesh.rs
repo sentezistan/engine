@@ -48,7 +48,7 @@ impl Assets {
             } else {
                 match job.size.try_recv() {
                     Ok(Some(size)) => {
-                        let size = size / crate::units::world_to_meters();
+                        let size = size * (job.meters / crate::units::world_to_meters());
                         match assign(
                             s,
                             job.target,
@@ -105,6 +105,7 @@ impl Assets {
 }
 
 pub(super) struct Assignment {
+    meters: f32,
     epoch: u64,
     selection: Vec<InstanceId>,
     dir: PathBuf,
@@ -118,12 +119,26 @@ pub(super) fn controls(
     s: &mut EditorSession,
     id: &str,
     pending: &mut Option<Assignment>,
+    unit: &mut usize,
 ) {
     let target = s
         .selection
         .first()
         .copied()
         .filter(|&obj| s.selection.len() == 1 && s.dm.borrow().is_a(obj, n::MeshPart));
+    let meters = if target.is_none() && sentez_render::unitless_model(id) {
+        let units = crate::units::model_units();
+        egui::ComboBox::from_id_salt("mesh_unit")
+            .selected_text(&units[*unit].label)
+            .show_ui(ui, |ui| {
+                for (index, u) in units.iter().enumerate() {
+                    ui.selectable_value(unit, index, &u.label);
+                }
+            });
+        units[*unit].meters
+    } else {
+        1.
+    };
     let label = text::get(if target.is_some() {
         "studio_assets.apply_mesh"
     } else {
@@ -138,6 +153,7 @@ pub(super) fn controls(
         let id = id.to_owned();
         let (tx, size) = mpsc::channel();
         *pending = Some(Assignment {
+            meters,
             epoch: s.documents.epoch,
             selection: s.selection.clone(),
             dir: dir.clone(),

@@ -127,7 +127,7 @@ impl Clip {
         }
         for b in &self.bones {
             if b.position.iter().chain(&b.rotation).any(|x| !x.is_finite())
-                || b.rotation.chunks_exact(4).any(|q| {
+                || b.rotation.as_chunks::<4>().0.iter().any(|q| {
                     let norm = Quat::from_slice(q).length_squared();
                     !norm.is_finite() || norm <= f32::EPSILON
                 })

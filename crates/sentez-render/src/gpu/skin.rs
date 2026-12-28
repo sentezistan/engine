@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;
-use wgpu::util::DeviceExt;
+mod geometry;
 use wgpu::*;
 
 /// Vertex stream layout, in the order `pack` writes it and `vs_skin` reads it.
@@ -60,31 +60,43 @@ pub fn attributes(first_location: u32, formats: &[VertexFormat]) -> Vec<VertexAt
 }
 
 pub fn pack(vertices: &[SkinVertex]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(vertices.len() * stride(VERTEX_FORMATS) as usize);
-    let floats = |out: &mut Vec<u8>, values: &[f32]| {
-        for v in values {
-            out.extend_from_slice(&v.to_ne_bytes());
-        }
+    let mut bytes = vec![0; vertices.len() * stride(VERTEX_FORMATS) as usize];
+    pack_into(vertices, &mut bytes);
+    bytes
+}
+fn pack_into(vertices: &[SkinVertex], out: &mut [u8]) {
+    let mut offset = 0;
+    let mut write = |bytes: &[u8]| {
+        let end = offset + bytes.len();
+        out[offset..end].copy_from_slice(bytes);
+        offset = end;
     };
     for v in vertices {
-        floats(&mut out, &v.position.to_array());
-        floats(&mut out, &v.normal.to_array());
-        for j in v.joints.to_array() {
-            out.extend_from_slice(&j.to_ne_bytes());
-        }
-        floats(&mut out, &v.weights.to_array());
-        floats(&mut out, &v.color.to_array());
-        floats(&mut out, &v.pbr.to_array());
-        floats(&mut out, &v.uv.to_array());
+        write(bytemuck::bytes_of(&v.position.to_array()));
+        write(bytemuck::bytes_of(&v.normal.to_array()));
+        write(bytemuck::bytes_of(&v.joints.to_array()));
+        write(bytemuck::bytes_of(&v.weights.to_array()));
+        write(bytemuck::bytes_of(&v.color.to_array()));
+        write(bytemuck::bytes_of(&v.pbr.to_array()));
+        write(bytemuck::bytes_of(&v.uv.to_array()));
     }
-    out
+    debug_assert_eq!(offset, out.len());
+}
+fn vertex_buffer(device: &Device, vertices: &[SkinVertex]) -> Buffer {
+    let buffer = device.create_buffer(&BufferDescriptor {
+        label: Some("skin-vertices"),
+        size: vertices.len() as u64 * stride(VERTEX_FORMATS),
+        usage: BufferUsages::VERTEX,
+        mapped_at_creation: true,
+    });
+    pack_into(vertices, &mut buffer.slice(..).get_mapped_range_mut());
+    buffer.unmap();
+    buffer
 }
 
 pub struct SkinMesh {
     bytes: usize,
-    vertices: Buffer,
-    indices: Buffer,
-    surfaces: Vec<(Range<u32>, Option<usize>)>,
+    geometry: Vec<geometry::Geometry>,
     textures: HashMap<Option<usize>, BindGroup>,
 }
 
@@ -158,7 +170,7 @@ impl SkinFrame {
             d.tint.to_array().map(f32::to_bits).hash(&mut hasher);
             d.opacity.to_bits().hash(&mut hasher);
             d.asset.key.hash(&mut hasher);
-            for m in &d.palette {
+            for m in d.palette.iter() {
                 frame.palettes.extend_from_slice(&m.to_cols_array());
             }
             frame.matrices += d.palette.len() as u32;
@@ -321,26 +333,9 @@ impl SkinStore {
             self.meshes.retain(|k, _| active.contains(k));
         }
         for asset in &frame.assets {
-            if (asset.vertices.len() as u64) * stride(VERTEX_FORMATS)
-                > device.limits().max_buffer_size
-                || std::mem::size_of_val(asset.indices.as_slice()) as u64
-                    > device.limits().max_buffer_size
-            {
-                continue;
-            }
             self.meshes.entry(asset.key).or_insert_with(|| SkinMesh {
                 bytes: asset.bytes(),
-                vertices: device.create_buffer_init(&util::BufferInitDescriptor {
-                    label: Some("skin-vertices"),
-                    contents: &pack(&asset.vertices),
-                    usage: BufferUsages::VERTEX,
-                }),
-                indices: device.create_buffer_init(&util::BufferInitDescriptor {
-                    label: Some("skin-indices"),
-                    contents: bytemuck::cast_slice(&asset.indices),
-                    usage: BufferUsages::INDEX,
-                }),
-                surfaces: asset.surfaces.clone(),
+                geometry: geometry::build(device, asset),
                 textures: mesh_textures(device, queue, texture_layout, asset),
             });
         }
@@ -385,12 +380,14 @@ impl SkinStore {
         let Some(mesh) = self.meshes.get(&key) else {
             return;
         };
-        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-        pass.set_vertex_buffer(1, self.instances.slice(..));
-        pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint32);
-        for (range, key) in &mesh.surfaces {
-            pass.set_bind_group(2, &mesh.textures[key], &[]);
-            pass.draw_indexed(range.clone(), 0, instances.clone());
+        for chunk in &mesh.geometry {
+            pass.set_vertex_buffer(0, chunk.vertices.slice(..));
+            pass.set_vertex_buffer(1, self.instances.slice(..));
+            pass.set_index_buffer(chunk.indices.slice(..), IndexFormat::Uint32);
+            for (range, key) in &chunk.surfaces {
+                pass.set_bind_group(2, &mesh.textures[key], &[]);
+                pass.draw_indexed(range.clone(), 0, instances.clone());
+            }
         }
     }
 }

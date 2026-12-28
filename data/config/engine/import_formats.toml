@@ -10,6 +10,7 @@ id = "obj"
 label = "Wavefront OBJ"
 extensions = ["obj"]
 importer = "obj"
+unitless = true
 
 [limits]
 max_file_bytes = 268435456

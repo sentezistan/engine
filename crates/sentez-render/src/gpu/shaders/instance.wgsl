@@ -39,6 +39,9 @@ struct SIn {
 
 fn skin_matrix(v: SIn) -> mat4x4<f32> {
     let b = v.inst.x;
+    if (v.weights.x == 1.0) {
+        return palette[b + v.joints.x];
+    }
     return palette[b + v.joints.x] * v.weights.x
         + palette[b + v.joints.y] * v.weights.y
         + palette[b + v.joints.z] * v.weights.z

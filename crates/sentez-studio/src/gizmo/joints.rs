@@ -86,6 +86,9 @@ pub struct Markers {
 }
 
 impl Markers {
+    pub fn scene_key(&self) -> u64 {
+        self.scene_key
+    }
     #[cfg(test)]
     pub fn prepare(&mut self, s: &EditorSession, details: bool) {
         self.refresh(s, details, 0);

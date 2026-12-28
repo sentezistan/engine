@@ -75,7 +75,7 @@ fn draw(asset: &Arc<SkinnedAsset>, id: u64, root: Mat4, arm: f32) -> SkinnedDraw
         opacity: 1.,
         id: InstanceId(id),
         asset: asset.clone(),
-        palette: asset.palette(root, &locals),
+        palette: sentez_render::skinned::DrawTransform::Joints(asset.palette(root, &locals)),
     }
 }
 

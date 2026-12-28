@@ -201,3 +201,5 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 - `sentez-types/src/timing.rs` reads the headless host rate from `data/config/engine/timing.toml`. Studio distance fields are configured in `data/config/engine/units.toml`.
 
 - `.github/workflows/scene-profile.yml` compares warmed Studio benchmarks on one runner and captures `snapshot/joint_capture.rs` with the GPU integration suite.
+
+- `sentez-render/src/gpu/skin/geometry.rs` splits large indexed geometry at triangle boundaries for the current GPU. Mesh units are configurable in `engine/units.toml` for unitless formats.
