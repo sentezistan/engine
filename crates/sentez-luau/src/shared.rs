@@ -29,6 +29,7 @@ pub struct Shared {
     pub dm: Rc<RefCell<DataModel>>,
     pub log: OutputLog,
     pub signals: RefCell<SignalHub>,
+    pub known_tags: RefCell<HashSet<String>>,
     pub scheduler: RefCell<Scheduler>,
     pub time: Cell<f64>,
     /// Script whose thread is running; its connections and waits end when it is destroyed.
@@ -66,11 +67,13 @@ impl Shared {
             let _ = world.groups.load_data(data);
         }
         let signals = SignalHub::for_place(&dm.borrow());
+        let known_tags = RefCell::new(dm.borrow().all_tags().into_iter().collect());
         Rc::new(Self {
             db,
             dm,
             log,
             signals: RefCell::new(signals),
+            known_tags,
             scheduler: RefCell::new(Scheduler::default()),
             time: Cell::new(0.0),
             mode: Cell::new(mode),

@@ -1,4 +1,28 @@
 use super::*;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Default)]
+pub(super) struct TagIndex {
+    members: BTreeMap<String, BTreeSet<InstanceId>>,
+}
+
+impl TagIndex {
+    fn update(&mut self, id: InstanceId, tag: &str, present: bool) -> DomEvent {
+        if present {
+            self.members.entry(tag.to_owned()).or_default().insert(id);
+        } else if let Some(ids) = self.members.get_mut(tag) {
+            ids.remove(&id);
+            if ids.is_empty() {
+                self.members.remove(tag);
+            }
+        }
+        DomEvent::TagChanged {
+            id,
+            tag: tag.to_owned(),
+            present,
+        }
+    }
+}
 
 impl DataModel {
     pub fn add_tag(&mut self, id: InstanceId, tag: &str) {
@@ -26,11 +50,19 @@ impl DataModel {
                     present,
                 });
             }
-            self.push_event(DomEvent::TagChanged {
-                id,
-                tag: tag.into(),
-                present,
-            });
+            self.record_change(Change::Other);
+            if self.is_descendant_of(id, self.root) {
+                self.events.push(self.tag_index.update(id, tag, present));
+            }
+        }
+    }
+
+    /// Reparenting already recorded the structural change in the journal.
+    pub(super) fn update_subtree_tags(&mut self, subtree: &[InstanceId], attached: bool) {
+        for &id in subtree {
+            for tag in &self.instances[&id].tags {
+                self.events.push(self.tag_index.update(id, tag, attached));
+            }
         }
     }
 
@@ -42,13 +74,15 @@ impl DataModel {
 
     /// `CollectionService:GetTagged(tag)`.
     pub fn tagged(&self, tag: &str) -> Vec<InstanceId> {
-        let mut v: Vec<_> = self
-            .instances
-            .values()
-            .filter(|i| i.tags.contains(tag) && self.is_descendant_of(i.id, self.root()))
-            .map(|i| i.id)
-            .collect();
-        v.sort();
-        v
+        self.tag_index
+            .members
+            .get(tag)
+            .map(|ids| ids.iter().copied().collect())
+            .unwrap_or_default()
+    }
+
+    /// Sorted tags with at least one instance in the game.
+    pub fn all_tags(&self) -> Vec<String> {
+        self.tag_index.members.keys().cloned().collect()
     }
 }

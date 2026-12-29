@@ -157,6 +157,8 @@ impl DataModel {
         } else {
             std::iter::once(id).chain(self.descendants(id)).collect()
         };
+        let mut was_attached = false;
+        let mut attached = false;
         if let Some(o) = old {
             if let Some(oi) = self.instances.get_mut(&o) {
                 if oi.children.last() == Some(&id) {
@@ -166,6 +168,7 @@ impl DataModel {
                 }
             }
             let ancestors = self.lineage(o);
+            was_attached = ancestors.last() == Some(&self.root);
             self.push_event(DomEvent::ChildRemoved {
                 parent: o,
                 child: id,
@@ -178,12 +181,16 @@ impl DataModel {
             let siblings = &mut self.instances.get_mut(&p).expect("checked").children;
             siblings.insert(index.map_or(siblings.len(), |i| i.min(siblings.len())), id);
             let ancestors = self.lineage(p);
+            attached = ancestors.last() == Some(&self.root);
             self.push_event(DomEvent::ChildAdded {
                 parent: p,
                 child: id,
                 ancestors,
                 subtree: subtree.clone(),
             });
+        }
+        if was_attached != attached {
+            self.update_subtree_tags(&subtree, attached);
         }
         self.push_event(DomEvent::AncestryChanged {
             id,

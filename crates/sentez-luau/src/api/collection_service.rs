@@ -1,50 +1,89 @@
-//! `CollectionService`.
+//! Tag queries and membership signals for CollectionService.
 
-use super::{ret, Registry};
+use super::{instance, ret, MethodFn, Registry};
 use crate::instance::{instance_to_lua, InstanceRef};
-use mlua::{FromLuaMulti, Lua, MultiValue, UserDataRef};
+use crate::shared::Shared;
+use crate::signals;
+use mlua::{FromLuaMulti, Lua, MultiValue, UserDataRef, Value};
+use sentez_types::{names as n, InstanceId};
+use std::rc::Rc;
 
 type R = mlua::Result<MultiValue>;
 
 fn get_tagged(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let tag: String = FromLuaMulti::from_lua_multi(args, lua)?;
     let ids = this.shared.dm.borrow().tagged(&tag);
-    let t = lua.create_table()?;
+    let result = lua.create_table_with_capacity(ids.len(), 0)?;
     for (i, id) in ids.into_iter().enumerate() {
-        t.raw_set(i + 1, instance_to_lua(lua, &this.shared, id)?)?;
+        result.raw_set(i + 1, instance_to_lua(lua, &this.shared, id)?)?;
     }
-    ret(lua, t)
+    ret(lua, result)
 }
 
-fn add_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
-    let (inst, tag): (UserDataRef<InstanceRef>, String) = FromLuaMulti::from_lua_multi(args, lua)?;
-    this.shared.dm.borrow_mut().add_tag(inst.id, &tag);
-    ret(lua, ())
+fn get_all_tags(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
+    ret(lua, this.shared.dm.borrow().all_tags())
 }
 
-fn remove_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
-    let (inst, tag): (UserDataRef<InstanceRef>, String) = FromLuaMulti::from_lua_multi(args, lua)?;
-    this.shared.dm.borrow_mut().remove_tag(inst.id, &tag);
-    ret(lua, ())
+fn on_instance(lua: &Lua, args: MultiValue, method: MethodFn) -> R {
+    let (inst, rest): (UserDataRef<InstanceRef>, MultiValue) =
+        FromLuaMulti::from_lua_multi(args, lua)?;
+    method(lua, &inst, rest)
 }
 
-fn has_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
-    let (inst, tag): (UserDataRef<InstanceRef>, String) = FromLuaMulti::from_lua_multi(args, lua)?;
-    let r = this.shared.dm.borrow().has_tag(inst.id, &tag);
-    ret(lua, r)
+fn signal_name(tag: &str, present: bool) -> String {
+    let event = if present { n::TagAdded } else { n::TagRemoved };
+    format!("{event}:{tag}")
+}
+
+fn membership_signal(lua: &Lua, this: &InstanceRef, args: MultiValue, present: bool) -> R {
+    let tag: String = FromLuaMulti::from_lua_multi(args, lua)?;
+    instance::signal(lua, this, signal_name(&tag, present))
+}
+
+pub(crate) fn membership_changed(
+    lua: &Lua,
+    shared: &Rc<Shared>,
+    id: InstanceId,
+    tag: &str,
+    present: bool,
+) -> mlua::Result<()> {
+    // A tag is announced only on first use, even if its last member later leaves.
+    let first_use = present && shared.known_tags.borrow_mut().insert(tag.to_owned());
+    let Some(service) = shared.dm.borrow().find_service(n::CollectionService) else {
+        return Ok(());
+    };
+    if first_use && signals::has_listeners(shared, service, n::TagAdded) {
+        let args = MultiValue::from_iter([Value::String(lua.create_string(tag)?)]);
+        signals::fire(lua, shared, service, n::TagAdded, args);
+    }
+    let name = signal_name(tag, present);
+    if signals::has_listeners(shared, service, &name) {
+        let args = MultiValue::from_iter([instance_to_lua(lua, shared, id)?]);
+        signals::fire(lua, shared, service, &name, args);
+    }
+    Ok(())
 }
 
 pub fn register(r: &mut Registry) {
-    r.method(
-        sentez_types::names::CollectionService,
-        "GetTagged",
-        get_tagged,
-    );
-    r.method(sentez_types::names::CollectionService, "AddTag", add_tag);
-    r.method(
-        sentez_types::names::CollectionService,
-        "RemoveTag",
-        remove_tag,
-    );
-    r.method(sentez_types::names::CollectionService, "HasTag", has_tag);
+    let service = n::CollectionService;
+    r.method(service, "GetTagged", get_tagged);
+    r.method(service, "GetAllTags", get_all_tags);
+    r.method(service, "GetInstanceAddedSignal", |lua, this, args| {
+        membership_signal(lua, this, args, true)
+    });
+    r.method(service, "GetInstanceRemovedSignal", |lua, this, args| {
+        membership_signal(lua, this, args, false)
+    });
+    r.method(service, "AddTag", |lua, _, args| {
+        on_instance(lua, args, instance::add_tag)
+    });
+    r.method(service, "RemoveTag", |lua, _, args| {
+        on_instance(lua, args, instance::remove_tag)
+    });
+    r.method(service, "HasTag", |lua, _, args| {
+        on_instance(lua, args, instance::has_tag)
+    });
+    r.method(service, "GetTags", |lua, _, args| {
+        on_instance(lua, args, instance::get_tags)
+    });
 }

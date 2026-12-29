@@ -97,6 +97,34 @@ fn type_errors_and_read_only() {
 }
 
 #[test]
+fn tag_membership_survives_undo_and_subtree_cloning() {
+    let mut d = dm();
+    let mut history = History::default();
+    let ws = d.find_service(sentez_types::names::Workspace).unwrap();
+    let group = d.create(sentez_types::names::Folder).unwrap();
+    let item = d.create(sentez_types::names::Folder).unwrap();
+    d.set_parent(item, Some(group)).unwrap();
+    d.add_tag(item, "target");
+    assert!(d.all_tags().is_empty());
+
+    d.begin_recording();
+    d.set_parent(group, Some(ws)).unwrap();
+    history.commit("Attach", d.end_recording());
+    assert_eq!(d.tagged("target"), [item]);
+    history.undo(&mut d);
+    assert!(d.tagged("target").is_empty());
+    history.redo(&mut d);
+    let copy = d.clone_instance(group).unwrap();
+    assert_eq!(d.tagged("target"), [item]);
+    d.set_parent(copy, Some(ws)).unwrap();
+    assert_eq!(d.tagged("target"), [item, d.children(copy)[0]]);
+    d.destroy(group);
+    assert_eq!(d.tagged("target"), [d.children(copy)[0]]);
+    d.destroy(copy);
+    assert!(d.all_tags().is_empty());
+}
+
+#[test]
 fn undo_redo_roundtrip() {
     let mut d = dm();
     let mut h = History::default();

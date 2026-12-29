@@ -107,7 +107,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | Camera | kısmi | `parts/camera.rs` | `luau/api/camera.rs`, `dom/virtual_props.rs`, `studio/actions/model.rs` | API 4/10; test: `dom/virtual_props.rs` |
 | CanvasGroup | çalışıyor | `gui/canvas_group.rs` | `dom/gui/canvas_group.rs` | test: `dom/tests/gui_layouts.rs` |
 | ClickDetector | kısmi | `interaction/click_detector.rs` | `luau/gameplay/user_input_service/click_detector.rs` | test yok; kod: `luau/gameplay/user_input_service/click_detector.rs` |
-| CollectionService | kısmi | `services/collection_service.rs` | `luau/api/collection_service.rs` | API 4/10; test yok; kod: `luau/api/collection_service.rs` |
+| CollectionService | kısmi | `services/collection_service.rs` | `luau/api/collection_service.rs`, `dom/datamodel/tags.rs` | API 8/10 · `sentez-luau/tests/runtime/collection_service.rs` |
 | Constraint | bağımlılık | `joints/constraint.rs` | — | üst sınıf |
 | ContextActionService | kısmi | `services/context_action_service.rs` | `luau/gameplay/user_input_service/context_action_service.rs`, `luau/gameplay/user_input_service.rs` | test yok; kod: `luau/gameplay/user_input_service/context_action_service.rs` |
 | CylindricalConstraint | kısmi | `joints/cylindrical_constraint.rs` | `physics/joints/cylindrical_constraint.rs` | test: `physics/tests/constraints.rs` |

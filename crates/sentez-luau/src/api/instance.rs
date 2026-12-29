@@ -254,7 +254,7 @@ fn get_attributes(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     ret(lua, t)
 }
 
-fn signal(lua: &Lua, this: &InstanceRef, name: String) -> R {
+pub(super) fn signal(lua: &Lua, this: &InstanceRef, name: String) -> R {
     let s = crate::signals::LSignal {
         shared: this.shared.clone(),
         owner: this.id,
@@ -273,25 +273,25 @@ fn get_attribute_changed_signal(lua: &Lua, this: &InstanceRef, args: MultiValue)
     signal(lua, this, format!("AttributeChanged:{attr}"))
 }
 
-fn add_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
+pub(super) fn add_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let tag: String = FromLuaMulti::from_lua_multi(args, lua)?;
     this.shared.dm.borrow_mut().add_tag(this.id, &tag);
     ret(lua, ())
 }
 
-fn remove_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
+pub(super) fn remove_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let tag: String = FromLuaMulti::from_lua_multi(args, lua)?;
     this.shared.dm.borrow_mut().remove_tag(this.id, &tag);
     ret(lua, ())
 }
 
-fn has_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
+pub(super) fn has_tag(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let tag: String = FromLuaMulti::from_lua_multi(args, lua)?;
     let r = this.shared.dm.borrow().has_tag(this.id, &tag);
     ret(lua, r)
 }
 
-fn get_tags(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
+pub(super) fn get_tags(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     let tags: Vec<String> = this
         .shared
         .dm

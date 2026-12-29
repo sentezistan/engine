@@ -5,6 +5,7 @@ use std::sync::Arc;
 /// replication) translate these into their own notifications.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DomEvent {
+    /// Membership in a tag collection under the root changed.
     TagChanged {
         id: InstanceId,
         tag: String,

@@ -6,6 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 mod camera_input;
 mod class_contract;
+mod collection_service;
 mod language;
 mod physics;
 mod player;

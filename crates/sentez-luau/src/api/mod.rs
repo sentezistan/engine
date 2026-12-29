@@ -9,7 +9,7 @@ mod arguments;
 mod base_part;
 mod bindable_event;
 mod camera;
-mod collection_service;
+pub(crate) mod collection_service;
 pub mod coverage;
 mod data_model;
 mod http_service;

@@ -133,7 +133,13 @@ fn dispatch(
                 fire(lua, shared, id, &key, MultiValue::new());
             }
         }
-        DomEvent::TagChanged { .. } => {}
+        DomEvent::TagChanged {
+            id,
+            ref tag,
+            present,
+        } => {
+            crate::api::collection_service::membership_changed(lua, shared, id, tag, present)?;
+        }
         DomEvent::Destroying { id } => {
             if has_listeners(shared, id, n::Destroying) {
                 fire(lua, shared, id, n::Destroying, MultiValue::new());
