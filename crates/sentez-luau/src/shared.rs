@@ -11,7 +11,7 @@ use sentez_physics::PhysicsWorld;
 use sentez_reflection::ClassDb;
 use sentez_types::InstanceId;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 

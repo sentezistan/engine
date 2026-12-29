@@ -1,6 +1,31 @@
 use super::*;
 
 #[test]
+fn loading_a_tagged_place_seeds_first_use_history() {
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let ws = dm.get_service(sentez_types::names::Workspace).unwrap();
+    dm.add_tag(ws, "existing");
+    dm.discard_pending_events();
+    let log = OutputLog::default();
+    let rt = LuauRuntime::new(Rc::new(RefCell::new(dm)), log.clone(), RunMode::Play).unwrap();
+    rt.run_source(
+        r#"
+        local cs = game:GetService("CollectionService")
+        cs.TagAdded:Connect(function(tag) print(tag) end)
+        workspace:RemoveTag("existing")
+        workspace:AddTag("existing")
+        workspace:AddTag("new")
+        print(#cs:GetAllTags())
+    "#,
+        "loaded",
+        None,
+    )
+    .unwrap();
+    let lines: Vec<_> = log.lines().into_iter().map(|line| line.text).collect();
+    assert_eq!(lines, ["new", "2"]);
+}
+
+#[test]
 fn instance_and_service_share_tags_and_notify_only_on_changes() {
     let lines = run(r#"
         local cs = game:GetService("CollectionService")
