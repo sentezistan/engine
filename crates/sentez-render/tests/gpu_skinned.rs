@@ -71,6 +71,7 @@ fn draw(asset: &Arc<SkinnedAsset>, id: u64, root: Mat4, arm: f32) -> SkinnedDraw
     let node = asset.node_index("upperarm_l").unwrap();
     locals[node].rotation = Quat::from_rotation_z(arm) * locals[node].rotation;
     SkinnedDraw {
+        color_map: None,
         tint: sentez_types::glam::Vec3::ONE,
         opacity: 1.,
         id: InstanceId(id),

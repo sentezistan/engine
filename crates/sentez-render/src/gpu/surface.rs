@@ -119,60 +119,70 @@ pub fn pipeline(
     })
 }
 
-/// Image id and the project asset folder it was resolved in.
-type Key = (String, Option<PathBuf>);
-
 struct Draw {
-    image: Key,
+    image: String,
     vertices: Range<u32>,
     late: bool,
 }
 
 pub struct SurfaceStore {
     sampler: Sampler,
-    images: HashMap<Key, Option<BindGroup>>,
+    root: Option<PathBuf>,
+    images: HashMap<String, Option<BindGroup>>,
     vertices: Option<Buffer>,
     draws: Vec<Draw>,
 }
 
 /// Uploads `image` with a full mip chain so dense tiling does not shimmer in the distance.
-pub(super) fn upload(device: &Device, queue: &Queue, image: image::RgbaImage) -> TextureView {
+pub(super) fn upload(device: &Device, queue: &Queue, image: &image::RgbaImage) -> TextureView {
     let (width, height) = image.dimensions();
     let levels = u32::BITS - width.max(height).leading_zeros();
-    let mut bytes = Vec::new();
-    let mut level = image;
+    let texture = device.create_texture(&TextureDescriptor {
+        label: Some("surface-image"),
+        size: Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: levels,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: TextureFormat::Rgba8UnormSrgb,
+        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    let mut level = std::borrow::Cow::Borrowed(image);
     for mip in 0..levels {
-        if mip > 0 {
-            level = image::imageops::resize(
-                &level,
-                (width >> mip).max(1),
-                (height >> mip).max(1),
-                image::imageops::FilterType::Triangle,
-            );
-        }
-        bytes.extend_from_slice(level.as_raw());
-    }
-    device
-        .create_texture_with_data(
-            queue,
-            &TextureDescriptor {
-                label: Some("surface-image"),
-                size: Extent3d {
-                    width,
-                    height,
-                    depth_or_array_layers: 1,
-                },
-                mip_level_count: levels,
-                sample_count: 1,
-                dimension: TextureDimension::D2,
-                format: TextureFormat::Rgba8UnormSrgb,
-                usage: TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
+        let size = Extent3d {
+            width: level.width(),
+            height: level.height(),
+            depth_or_array_layers: 1,
+        };
+        queue.write_texture(
+            ImageCopyTexture {
+                texture: &texture,
+                mip_level: mip,
+                origin: Origin3d::ZERO,
+                aspect: TextureAspect::All,
             },
-            util::TextureDataOrder::LayerMajor,
-            &bytes,
-        )
-        .create_view(&Default::default())
+            level.as_raw(),
+            ImageDataLayout {
+                offset: 0,
+                bytes_per_row: Some(size.width * 4),
+                rows_per_image: None,
+            },
+            size,
+        );
+        if mip + 1 < levels {
+            level = std::borrow::Cow::Owned(image::imageops::resize(
+                level.as_ref(),
+                (size.width / 2).max(1),
+                (size.height / 2).max(1),
+                image::imageops::FilterType::Triangle,
+            ));
+        }
+    }
+    texture.create_view(&Default::default())
 }
 
 impl SurfaceStore {
@@ -188,6 +198,7 @@ impl SurfaceStore {
                 anisotropy_clamp: style().surface.anisotropy.max(1),
                 ..Default::default()
             }),
+            root: None,
             images: HashMap::new(),
             vertices: None,
             draws: Vec::new(),
@@ -203,17 +214,29 @@ impl SurfaceStore {
     ) {
         self.draws.clear();
         let assets = &scene.sky_settings.assets;
-        let mut vertices = Vec::new();
-        for surface in &scene.surfaces {
-            let key = (surface.image.clone(), assets.clone());
+        if self.root != *assets {
+            self.root.clone_from(assets);
+            self.images.clear();
+        }
+        let needed: std::collections::HashSet<&str> = scene
+            .surfaces
+            .iter()
+            .map(|s| s.image.as_str())
+            .chain(scene.skinned.iter().filter_map(|d| d.color_map.as_deref()))
+            .collect();
+        self.images.retain(|name, _| needed.contains(name.as_str()));
+        for id in needed {
+            if self.images.contains_key(id) {
+                continue;
+            }
             let sampler = &self.sampler;
-            let bound = self.images.entry(key.clone()).or_insert_with(|| {
-                let image = load_image(&surface.image, assets.as_deref())?.into_rgba8();
+            self.images.entry(id.to_owned()).or_insert_with(|| {
+                let image = load_image(id, assets.as_deref())?.into_rgba8();
                 let limit = device.limits().max_texture_dimension_2d;
                 if image.width().max(image.height()) > limit {
                     return None;
                 }
-                let view = upload(device, queue, image);
+                let view = upload(device, queue, &image);
                 Some(device.create_bind_group(&BindGroupDescriptor {
                     label: Some("surface-bind"),
                     layout,
@@ -229,6 +252,11 @@ impl SurfaceStore {
                     ],
                 }))
             });
+        }
+        let mut vertices = Vec::new();
+        for surface in &scene.surfaces {
+            let key = surface.image.clone();
+            let bound = self.images.get(&key).and_then(Option::as_ref);
             if bound.is_none() {
                 continue;
             }
@@ -263,6 +291,10 @@ impl SurfaceStore {
                 usage: BufferUsages::VERTEX,
             })
         });
+    }
+
+    pub(super) fn binding(&self, id: &str) -> Option<&BindGroup> {
+        self.images.get(id)?.as_ref()
     }
 
     pub fn len(&self) -> usize {

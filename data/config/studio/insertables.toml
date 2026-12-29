@@ -12,6 +12,10 @@ class = "Part"
 category = "Parts"
 parent = "Workspace"
 [[insertable]]
+class = "SurfaceAppearance"
+category = "Effects"
+parent = "Workspace"
+[[insertable]]
 class = "WedgePart"
 category = "Parts"
 parent = "Workspace"

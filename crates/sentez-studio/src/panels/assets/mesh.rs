@@ -52,7 +52,7 @@ impl Assets {
                 self.assignment = None;
             } else {
                 match job.size.try_recv() {
-                    Ok(Ok(size)) => {
+                    Ok(Ok((size, textured))) => {
                         let size = size * (job.meters / crate::units::world_to_meters());
                         match assign(
                             s,
@@ -62,6 +62,7 @@ impl Assets {
                                 crate::config::gizmo().scale.min_size,
                             ))),
                             job.label,
+                            textured,
                         ) {
                             Ok(obj) => s.select(obj, false),
                             Err(e) => s.error(e.to_string()),
@@ -121,7 +122,7 @@ pub(super) struct Assignment {
     target: Option<InstanceId>,
     id: String,
     label: &'static str,
-    size: mpsc::Receiver<Result<sentez_types::glam::Vec3, String>>,
+    size: mpsc::Receiver<Result<(sentez_types::glam::Vec3, bool), String>>,
 }
 pub(super) fn controls(
     ui: &mut egui::Ui,
@@ -172,7 +173,7 @@ pub(super) fn controls(
             size,
         });
         std::thread::spawn(move || {
-            let _ = tx.send(sentez_render::mesh_extent(&dir, &id));
+            let _ = tx.send(sentez_render::mesh_details(&dir, &id));
             ctx.request_repaint();
         });
     }
@@ -184,6 +185,7 @@ fn assign(
     id: &str,
     size: Vector3,
     label: &str,
+    textured: bool,
 ) -> Result<InstanceId, sentez_dom::DomError> {
     s.try_edit(label, |dm| {
         let obj = if let Some(obj) = target {
@@ -198,6 +200,14 @@ fn assign(
             obj
         };
         dm.set_property(obj, n::MeshId, Variant::Content(id.into()))?;
+        if textured
+            && dm
+                .find_first_child_of_class(obj, n::SurfaceAppearance)
+                .is_none()
+        {
+            let appearance = dm.create(n::SurfaceAppearance)?;
+            dm.set_parent(appearance, Some(obj))?;
+        }
         Ok(obj)
     })
 }
@@ -206,20 +216,26 @@ fn assign(
 fn replacing_mesh_preserves_dimensions_and_undo_restores_source() {
     let mut s = EditorSession::new();
     let size = Vector3::new(4., 2., 1.);
-    let obj = assign(&mut s, None, "project://first.obj", size, "insert").unwrap();
+    let obj = assign(&mut s, None, "project://first.obj", size, "insert", false).unwrap();
     assign(
         &mut s,
         Some(obj),
         "project://second.glb",
         Vector3::new(1., 1., 1.),
         "replace",
+        true,
     )
     .unwrap();
     assert_eq!(
         s.dm.borrow().property(obj, n::Size),
         Some(Variant::Vector3(size))
     );
+    let child =
+        s.dm.borrow()
+            .find_first_child_of_class(obj, n::SurfaceAppearance)
+            .unwrap();
     s.undo();
+    assert_eq!(s.dm.borrow().parent(child), None);
     assert_eq!(
         s.dm.borrow().property(obj, n::MeshId),
         Some(Variant::Content("project://first.obj".into()))

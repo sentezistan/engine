@@ -24,7 +24,7 @@ asset_search_width = 110.0
 asset_list_height = 240.0
 explorer_scroll_step = 8.0
 insert_recommended = "Recommended"
-insert_suggestions = { ScreenGui = ["Frame","TextLabel","TextButton","ImageLabel","ImageButton","ScrollingFrame","UIListLayout","UICorner","UIStroke"], GuiObject = ["Frame","TextLabel","TextButton","ImageLabel","ImageButton","ScrollingFrame","UIListLayout","UICorner","UIStroke"], BasePart = ["Decal","ParticleEmitter","SpecialMesh","WeldConstraint"], Lighting = ["Sky","Atmosphere"] }
+insert_suggestions = { MeshPart = ["SurfaceAppearance","Decal","WeldConstraint"], ScreenGui = ["Frame","TextLabel","TextButton","ImageLabel","ImageButton","ScrollingFrame","UIListLayout","UICorner","UIStroke"], GuiObject = ["Frame","TextLabel","TextButton","ImageLabel","ImageButton","ScrollingFrame","UIListLayout","UICorner","UIStroke"], BasePart = ["Decal","ParticleEmitter","SpecialMesh","WeldConstraint"], Lighting = ["Sky","Atmosphere"] }
 insert_min_height = 240.0
 insert_reserved = 64.0
 insert_width = 256.0

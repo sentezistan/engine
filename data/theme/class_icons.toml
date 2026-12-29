@@ -212,6 +212,11 @@ icon = "timeline"
 color = [255, 150, 70]
 
 [[icon]]
+class = "SurfaceAppearance"
+icon = "texture"
+color = [120, 200, 255]
+
+[[icon]]
 class = "Decal"
 icon = "photo"
 color = [120, 200, 255]

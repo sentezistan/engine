@@ -1,5 +1,7 @@
 # Sentez schema
 
+`SurfaceAppearance` (effects) exposes `Color` and `ColorMap`. A MeshPart can override embedded colors and maps without duplicating geometry. Additional PBR channels are not implemented.
+
 The class / property / enum / member schema is code: `crates/sentez-reflection/src/classes/`. There are no schema
 data files, and no build, test or runtime path reads a Roblox API dump. Design and syntax: `docs/CLASS-SYSTEM.md`.
 

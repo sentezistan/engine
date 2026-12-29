@@ -33,6 +33,7 @@ mod lighting;
 pub mod mesh;
 mod mesh_part;
 mod mesh_stream;
+mod surface_appearance;
 pub use bone::{bone_world, frames as bone_frames};
 pub mod pick;
 pub mod raster;
@@ -48,8 +49,8 @@ pub use character::{
     asset_status as character_asset_status, natural_size as character_natural_size,
 };
 pub use mesh_part::{
-    cache_mesh, cached_color_maps, mesh_byte_limit, mesh_extent, model_extensions, prepare_mesh,
-    unitless_model,
+    cache_mesh, cached_color_maps, mesh_byte_limit, mesh_details, mesh_extent, model_extensions,
+    prepare_mesh, unitless_model,
 };
 pub use raster::{rasterize, ScreenPoly};
 pub use scene::{extract, extract_with, DrawPart, Extractor, Scene, Shape};

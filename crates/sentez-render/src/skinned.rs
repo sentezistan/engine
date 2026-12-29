@@ -373,6 +373,7 @@ impl std::ops::DerefMut for DrawTransform {
 }
 #[derive(Clone, Debug)]
 pub struct SkinnedDraw {
+    pub color_map: Option<String>,
     pub tint: Vec3,
     pub opacity: f32,
     pub id: InstanceId,
@@ -475,6 +476,7 @@ mod tests {
         use crate::{camera::Ray, pick::hit_skin};
         let a = asset();
         let mut draw = SkinnedDraw {
+            color_map: None,
             tint: Vec3::ONE,
             opacity: 1.,
             id: InstanceId(1),

@@ -160,8 +160,13 @@ pub fn cached_color_maps(root: &Path, id: &str) -> Vec<(usize, u32, u32)> {
 
 /// Natural size before fitting the geometry to a part.
 pub fn mesh_extent(root: &Path, id: &str) -> Result<sentez_types::glam::Vec3, String> {
+    mesh_details(root, id).map(|(extent, _)| extent)
+}
+
+/// Natural extent and presence of embedded color maps from the same validated asset.
+pub fn mesh_details(root: &Path, id: &str) -> Result<(Vec3, bool), String> {
     let asset = load_project_asset(root, id)?;
-    Ok(asset.bind_max - asset.bind_min)
+    Ok((asset.bind_max - asset.bind_min, !asset.images.is_empty()))
 }
 
 pub(crate) fn draw_model(
@@ -192,11 +197,13 @@ pub(crate) fn draw_model(
         return None;
     }
     let tint = dm.property(id, n::Color)?.as_color3()?;
+    let (factor, color_map) = crate::surface_appearance::material(dm, id);
     Some(SkinnedDraw {
+        color_map,
         opacity: opacity.clamp(0., 1.),
         id,
         palette,
         asset,
-        tint: Vec3::new(tint.r, tint.g, tint.b),
+        tint: Vec3::new(tint.r, tint.g, tint.b) * factor,
     })
 }

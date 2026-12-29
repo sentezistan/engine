@@ -21,6 +21,22 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  gpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      WGPU_BACKEND: vulkan
+      SENTEZ_REQUIRE_GPU: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install software Vulkan
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1
+      - name: Render scenes and mesh materials
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP"
+          cargo test --locked -p sentez-render --features gpu --test gpu_render --test gpu_skinned -- --test-threads=1
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10

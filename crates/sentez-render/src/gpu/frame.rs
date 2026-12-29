@@ -71,7 +71,7 @@ fn shadow_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
         pass.set_pipeline(&plan.quality.pipelines.skin_shadow);
         pass.set_bind_group(0, &plan.quality.shadow_bind, &[]);
         pass.set_bind_group(1, &plan.skin.bind, &[]);
-        plan.skin.draw(&mut pass, plan.skin_frame);
+        plan.skin.draw(&mut pass, plan.skin_frame, plan.surfaces);
     }
 }
 
@@ -117,7 +117,7 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
     if !plan.skin_frame.is_empty() {
         pass.set_pipeline(&plan.quality.pipelines.skin);
         pass.set_bind_group(1, &plan.skin.bind, &[]);
-        plan.skin.draw(&mut pass, plan.skin_frame);
+        plan.skin.draw(&mut pass, plan.skin_frame, plan.surfaces);
     }
     pass.set_pipeline(&plan.quality.pipelines.sky);
     pass.draw(0..3, 0..1);
@@ -143,7 +143,8 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
     if plan.outline && !plan.skin_frame.selected.is_empty() {
         pass.set_pipeline(&plan.quality.pipelines.skin_outline);
         pass.set_bind_group(1, &plan.skin.bind, &[]);
-        plan.skin.draw_selected(&mut pass, plan.skin_frame);
+        plan.skin
+            .draw_selected(&mut pass, plan.skin_frame, plan.surfaces);
     }
     if plan.outline && !plan.batches.selected.is_empty() {
         pass.set_pipeline(&plan.quality.pipelines.outline);
