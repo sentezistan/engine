@@ -265,6 +265,25 @@ mod tests {
         }
     }
     #[test]
+    fn oblique_projection_matches_selector_face_centers() {
+        let center = egui::pos2(746., 149.);
+        let rotation = Mat3::from_rotation_x(0.45) * Mat3::from_rotation_y(-0.7);
+        let frame = Frame::project(rotation, center, &[]);
+        assert_eq!(frame.layers.len(), 3);
+        for (face, polygon, _) in frame.layers {
+            let direction = rotation * FACES[face].0;
+            assert!(direction.z > 0.);
+            let expected = center + egui::vec2(direction.x, -direction.y) * 29.;
+            assert!(inside(&polygon, expected));
+            let centroid = polygon
+                .iter()
+                .fold(egui::Vec2::ZERO, |sum, point| sum + point.to_vec2())
+                / 8.;
+            assert!((centroid - expected.to_vec2()).length() < 0.001);
+        }
+    }
+
+    #[test]
     fn front_projection_clips_corners_and_culls_the_back() {
         let frame = Frame::project(Mat3::IDENTITY, Pos2::ZERO, &[]);
         assert_eq!(frame.layers.len(), 1);

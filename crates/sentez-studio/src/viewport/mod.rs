@@ -91,7 +91,7 @@ impl Viewport {
         let scene = self.scene_cache.scene();
         let selector = (!playing && !self.hide_selector).then(|| {
             ui.interact(
-                view_cube::area(rect),
+                view_cube::interaction_area(rect, &self.camera, ui.input(|i| i.has_touch_screen())),
                 resp.id.with("selector"),
                 Sense::click_and_drag(),
             )
@@ -136,7 +136,7 @@ impl Viewport {
                 let p = &i.pointer;
                 p.press_origin()
                     .or(p.interact_pos())
-                    .is_some_and(|p| view_cube::area(rect).contains(p))
+                    .is_some_and(|p| selector.as_ref().is_some_and(|r| r.rect.contains(p)))
             });
         let gui = self.gui.update_blocked(&resp, s, over_cube);
         let has_tool = s.tool != crate::gizmo::Tool::None;

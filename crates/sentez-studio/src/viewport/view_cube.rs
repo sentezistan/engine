@@ -61,6 +61,7 @@ struct Style {
     arrow_offset: f32,
     arrow_size: f32,
     arrow_hit: f32,
+    touch_arrow_hit: f32,
     arrow: Rgb,
     arrow_hover: Rgb,
     duration: f32,
@@ -108,6 +109,27 @@ pub(super) fn area(viewport: Rect) -> Rect {
         Pos2::new(viewport.right() - s.right, viewport.top() + s.top),
         Vec2::splat(s.size),
     )
+}
+
+fn arrow_size(touch: bool) -> f32 {
+    if touch {
+        STYLE.touch_arrow_hit
+    } else {
+        STYLE.arrow_hit
+    }
+}
+
+pub(super) fn interaction_area(viewport: Rect, camera: &Camera, touch: bool) -> Rect {
+    let body = area(viewport);
+    if camera.forward().abs().max_element() <= STYLE.arrow_threshold {
+        return body;
+    }
+    let radius = STYLE.arrow_offset + arrow_size(touch) * 0.5;
+    body.union(Rect::from_center_size(
+        cube_center(body),
+        Vec2::splat(radius * 2.),
+    ))
+    .intersect(viewport)
 }
 
 fn cube_center(area: Rect) -> Pos2 {
@@ -213,7 +235,7 @@ impl ViewCube {
                 i.time,
             )
         });
-        let hover = pointer.filter(|p| response.hovered() && area.contains(*p));
+        let hover = pointer.filter(|p| response.hovered() && response.rect.contains(*p));
         let rotation = Mat3::from_mat4(camera.view());
         for (i, axis) in Vec3::AXES.into_iter().enumerate() {
             let mid = Vec3::from_array(s.axis_mid[i]) / s.axis_unit;
@@ -241,6 +263,7 @@ impl ViewCube {
         };
         let mut target = over.map(|f| FACES[f].0);
         if camera.forward().abs().max_element() > s.arrow_threshold {
+            let hit_size = arrow_size(ui.input(|i| i.has_touch_screen()));
             let right = camera.right();
             let up = right.cross(camera.forward());
             for (offset, normal) in [
@@ -251,9 +274,8 @@ impl ViewCube {
             ] {
                 let at = center + offset * s.arrow_offset;
                 let side = egui::vec2(-offset.y, offset.x);
-                let hovered = hover.is_some_and(|p| {
-                    Rect::from_center_size(at, Vec2::splat(s.arrow_hit)).contains(p)
-                });
+                let hovered = hover
+                    .is_some_and(|p| Rect::from_center_size(at, Vec2::splat(hit_size)).contains(p));
                 if hovered {
                     target = Some(cardinal(normal));
                 }

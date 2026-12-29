@@ -24,6 +24,20 @@ fn hit_is_the_visible_face_in_the_corner_area() {
     assert_eq!(face_at(&camera(0., 0.), area, area.left_top()), None);
 }
 
+#[test]
+fn aligned_arrows_include_their_tips_without_moving_the_cube() {
+    let viewport = Rect::from_min_size(Pos2::ZERO, egui::vec2(800., 600.));
+    let body = area(viewport);
+    let top = cube_center(body) - Vec2::Y * STYLE.arrow_offset;
+    let straight = camera(0., 0.);
+    let mouse = interaction_area(viewport, &straight, false);
+    assert!(mouse.contains(top - Vec2::Y * STYLE.arrow_tip));
+    let touch = interaction_area(viewport, &straight, true);
+    assert!(touch.contains_rect(mouse));
+    assert!(touch.width() > mouse.width());
+    assert_eq!(interaction_area(viewport, &camera(0.5, 0.), true), body);
+}
+
 fn polygon_area(p: &[Pos2]) -> f32 {
     let twice: f32 = (0..p.len())
         .map(|i| {

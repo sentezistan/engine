@@ -44,6 +44,7 @@ z = [50, 94, 248]
 arrow_offset = 40.0
 arrow_size = 4.0
 arrow_hit = 15.0
+touch_arrow_hit = 24.0
 arrow = [190, 190, 190]
 arrow_hover = [95, 162, 218]
 duration = 0.2
