@@ -123,6 +123,9 @@ fn is_script_enabled(dm: &DataModel, id: InstanceId, name: &str) -> bool {
 }
 
 pub fn get(dm: &DataModel, id: InstanceId, name: &str) -> Option<Variant> {
+    if name == n::Team && dm.class(id) == Some(n::Player) {
+        return Some(Variant::Ref(dm.player_team(id)));
+    }
     if matches!(name, n::TransformedWorldCFrame | n::TransformedCFrame) && dm.is_a(id, n::Bone) {
         return if name == n::TransformedWorldCFrame {
             crate::attachment::world(dm, id, true)

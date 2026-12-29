@@ -17,6 +17,7 @@ mod lookup;
 mod metadata;
 mod properties;
 mod tags;
+mod team;
 #[cfg(test)]
 mod tests;
 

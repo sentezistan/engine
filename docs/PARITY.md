@@ -129,7 +129,7 @@ Açık satırlarda varsayılanlar, olaylar ve metotlar henüz doğrulanmadı. Ad
 | StarterPlayerScripts | API | players/starter_player_scripts.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
 | StringValue | API | scripting/string_value.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
 | SunRaysEffect | API | effects/sun_rays_effect.rs | Liste | Varsayılan ve olay karşılaştırması | 4 |
-| Teams | API | services/teams.rs | Açık | Aday GetTeams, RebalanceTeams | 2 |
+| Teams | API | services/teams.rs | Uygulandı | GetTeams, RebalanceTeams | 2 |
 | Terrain | API | parts/terrain.rs | Açık | Aday AutowedgeCell, AutowedgeCells, CellCenterToWorld | 2 |
 | TextBox | API | gui/text_box.rs | Açık | Aday CaptureFocus, IsFocused, ReleaseFocus | 2 |
 | TextButton | API | gui/text_button.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |

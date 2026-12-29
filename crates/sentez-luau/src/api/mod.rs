@@ -19,6 +19,7 @@ mod physics_service;
 mod pv_instance;
 mod run_service;
 mod service_provider;
+mod teams;
 mod workspace;
 mod world_root;
 pub(crate) use run_service::render_step;
@@ -60,6 +61,7 @@ pub fn registry() -> &'static Registry {
         let mut r = Registry::default();
         instance::register(&mut r);
         service_provider::register(&mut r);
+        teams::register(&mut r);
         data_model::register(&mut r);
         run_service::register(&mut r);
         collection_service::register(&mut r);

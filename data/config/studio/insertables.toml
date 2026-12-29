@@ -8,6 +8,10 @@ exclude_tags = ["NotCreatable", "Deprecated", "Service", "NotBrowsable", "Hidden
 
 # Insert Object menu. `parent` is the service a new object lands in when nothing suitable is selected.
 [[insertable]]
+class = "Team"
+category = "Containers"
+parent = "Teams"
+[[insertable]]
 class = "Part"
 category = "Parts"
 parent = "Workspace"

@@ -45,6 +45,10 @@ impl DataModel {
                 }),
             };
         }
+        if name == sentez_types::names::Team && self.class(id) == Some(sentez_types::names::Player)
+        {
+            return self.assign_team(id, value);
+        }
         if let Some((real, v)) = crate::virtual_props::translate_set(self, id, name, &value) {
             return self.set_property(id, real, v);
         }
@@ -150,11 +154,19 @@ impl DataModel {
         internal: bool,
     ) -> Result<()> {
         let value = self.checked_value(id, name, value, internal)?;
+        let membership = matches!(
+            name,
+            sentez_types::names::TeamColor | sentez_types::names::Neutral
+        )
+        .then(|| self.team_snapshot(id));
         let inst = self.instances.get_mut(&id).expect("checked");
         if inst.props.get(name) == Some(&value) {
             return Ok(());
         }
         inst.props.insert(name.to_owned(), value);
+        if let Some(before) = membership {
+            self.notify_teams(before);
+        }
         self.push_event(DomEvent::PropertyChanged {
             id,
             name: name.to_owned(),

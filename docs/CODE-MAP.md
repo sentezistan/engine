@@ -187,7 +187,8 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | StringValue | bağımlılık | `scripting/string_value.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
 | SunRaysEffect | bağımlılık | `effects/sun_rays_effect.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
 | SurfaceAppearance | kısmi | `effects/surface_appearance.rs` | `render/surface_appearance.rs`, `render/gpu/skin/material.rs` | test `render/tests/gpu_skinned.rs` |
-| Teams | bağımlılık | `services/teams.rs` | — | varsayılan servis |
+| Team | çalışıyor | `players/team.rs` | `dom/datamodel/team.rs`, `luau/api/teams.rs` | `luau/tests/runtime/teams.rs` |
+| Teams | çalışıyor | `services/teams.rs` | `luau/api/teams.rs` | `GetTeams`, `RebalanceTeams` |
 | Terrain | bağımlılık | `parts/terrain.rs` | Parça süzgeçlerinde tanınıyor. Voksel işlevi yok. | test `dom/virtual_props.rs` |
 | TextBox | kısmi | `gui/text_box.rs` | `runtime/play/text_box.rs` (odak ve yazı girişi); metin ve PlaceholderText çizimi `render/gui/text_label.rs` | test: `runtime/play/input/tests.rs`, `render/gui/tests.rs` |
 | TextButton | çalışıyor | `gui/text_button.rs` | kendi kodu yok: metin çizimi `render/gui/text_label.rs`, tıklama `GuiButton` | test: `runtime/play/input/tests.rs` |

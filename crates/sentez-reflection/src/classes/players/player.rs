@@ -31,11 +31,11 @@ class!(Player: Instance [] {
     prop LocaleId: Primitive string in "Data" [Hidden ReadOnly NotReplicated] (None None) [];
     prop MembershipType: Enum MembershipType in "Data" [ReadOnly NotReplicated] (None None) [];
     prop NameDisplayDistance: Primitive float in "Camera" [] (None None) [save load];
-    prop Neutral: Primitive bool in "Team" [] (None None) [save load];
+    prop Neutral: Primitive bool in "Team" [] (None None) [save load] = d::boolean(true);
     prop PartyId: Primitive string in "Data" [Hidden NotReplicated] (None RobloxSecurity) [];
     prop ReplicationFocus: Class Instance in "Data" [] (None None) [save load];
     prop RespawnLocation: Class SpawnLocation in "Data" [] (None None) [save load];
-    prop Team: ExternalClass Team in "Team" [NotReplicated] (None None) [save load];
+    prop Team: Class Team in "Team" [NotReplicated] (None None) [save load];
     prop TeamColor: DataType BrickColor in "Team" [] (None None) [save load];
     prop TeleportedIn: Primitive bool in "Data" [Hidden] (RobloxScriptSecurity RobloxScriptSecurity) [save load];
     prop ThirdPartyTextChatRestrictionStatus: Enum ChatRestrictionStatus in "Data" [ReadOnly NotReplicated] (RobloxScriptSecurity RobloxScriptSecurity) [save];

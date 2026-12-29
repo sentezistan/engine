@@ -157,6 +157,7 @@ impl DataModel {
         } else {
             std::iter::once(id).chain(self.descendants(id)).collect()
         };
+        let membership = self.team_snapshot(id);
         let mut was_attached = false;
         let mut attached = false;
         if let Some(o) = old {
@@ -189,6 +190,7 @@ impl DataModel {
                 subtree: subtree.clone(),
             });
         }
+        self.notify_teams(membership);
         if was_attached != attached {
             self.update_subtree_tags(&subtree, attached);
         }

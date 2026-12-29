@@ -62,6 +62,11 @@ icon = "user-bolt"
 color = [255, 196, 70]
 
 [[icon]]
+class = "Team"
+icon = "users"
+color = [240, 120, 120]
+
+[[icon]]
 class = "Teams"
 icon = "users-group"
 color = [240, 120, 120]

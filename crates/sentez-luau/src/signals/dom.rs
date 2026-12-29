@@ -54,6 +54,13 @@ fn dispatch(
     let inst = |id: InstanceId| instance_to_lua(lua, shared, id);
     let one = |v: Value| MultiValue::from_iter([v]);
     match *event {
+        DomEvent::TeamChanged { player, old, new } => {
+            for (team, name) in [(old, n::PlayerRemoved), (new, n::PlayerAdded)] {
+                if let Some(owner) = team.filter(|&id| has_listeners(shared, id, name)) {
+                    fire(lua, shared, owner, name, one(inst(player)?));
+                }
+            }
+        }
         DomEvent::ChildAdded {
             parent,
             child,

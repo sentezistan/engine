@@ -59,10 +59,6 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
     let players = lua.create_table()?;
     let player = lua.create_table()?;
     players.set(
-        "GetPlayers",
-        lua.create_function(|lua, ()| lua.create_sequence_from(local(lua)?))?,
-    )?;
-    players.set(
         "GetPlayerFromCharacter",
         lua.create_function(|lua, (_, c): (U, U)| {
             if let Some(p) = local(lua)? {

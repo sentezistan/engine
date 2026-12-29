@@ -16,7 +16,11 @@ fn opt_inst(lua: &Lua, this: &InstanceRef, id: Option<InstanceId>) -> mlua::Resu
     }
 }
 
-fn inst_list(lua: &Lua, this: &InstanceRef, ids: Vec<InstanceId>) -> mlua::Result<Value> {
+pub(super) fn inst_list(
+    lua: &Lua,
+    this: &InstanceRef,
+    ids: Vec<InstanceId>,
+) -> mlua::Result<Value> {
     let t = lua.create_table()?;
     for (i, id) in ids.into_iter().enumerate() {
         t.raw_set(i + 1, instance_to_lua(lua, &this.shared, id)?)?;

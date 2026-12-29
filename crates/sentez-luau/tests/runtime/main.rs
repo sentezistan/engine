@@ -12,6 +12,7 @@ mod physics;
 mod player;
 mod scheduling;
 mod signals;
+mod teams;
 
 fn rt() -> (LuauRuntime, OutputLog) {
     let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
