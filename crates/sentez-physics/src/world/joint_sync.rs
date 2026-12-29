@@ -1,6 +1,21 @@
 use super::*;
 
 impl PhysicsWorld {
+    pub(super) fn align_limited_springs(&mut self) {
+        for &handle in &self.limited_springs {
+            let Some(joint) = self.impulse_joints.get_mut(handle) else {
+                continue;
+            };
+            let a = self.bodies[joint.body1].position();
+            let b = self.bodies[joint.body2].position();
+            let delta = b * joint.data.local_anchor2() - a * joint.data.local_anchor1();
+            let axis =
+                rapier3d::na::Unit::try_new(delta, Real::EPSILON).unwrap_or_else(Vector::x_axis);
+            joint.data.set_local_axis1(a.rotation.inverse() * axis);
+            joint.data.set_local_axis2(b.rotation.inverse() * axis);
+        }
+    }
+
     pub(super) fn drop_joint(&mut self, id: InstanceId) {
         if let Some(j) = self.joints.remove(&id) {
             for part in [j.spec.part0, j.spec.part1] {
@@ -11,6 +26,7 @@ impl PhysicsWorld {
                     }
                 }
             }
+            self.limited_springs.remove(&j.handle);
             self.impulse_joints.remove(j.handle, true);
         }
     }
@@ -103,7 +119,11 @@ impl PhysicsWorld {
                 self.parts[&spec.part1].written,
             );
             let joint = joints::build(&spec, cf0.inverse().mul_cframe(cf1));
+            let limited = spec.kind == JointKind::Spring && !joint.limit_axes.is_empty();
             let handle = self.impulse_joints.insert(bodies.0, bodies.1, joint, true);
+            if limited {
+                self.limited_springs.insert(handle);
+            }
             for part in [spec.part0, spec.part1] {
                 self.joint_ids.entry(part).or_default().insert(*id);
             }

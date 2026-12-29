@@ -121,6 +121,7 @@ impl PhysicsWorld {
         let gravity = Self::gravity(dm);
         while self.accumulator >= h {
             self.accumulator -= h;
+            self.align_limited_springs();
             self.pipeline.step(
                 &gravity,
                 &self.params,

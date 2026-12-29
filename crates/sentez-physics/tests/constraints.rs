@@ -206,6 +206,41 @@ fn spring_pulls_a_stretched_part_back_to_near_its_free_length() {
 }
 
 #[test]
+fn spring_limits_resist_both_compression_and_extension() {
+    for (length, expected) in [(1.0, 3.0), (8.0, 5.0)] {
+        let mut r = rig(
+            "SpringConstraint",
+            v(0., 30., 0.),
+            v(0., 26., 0.),
+            Vector3::ZERO,
+            &[
+                ("FreeLength", Variant::Float(length)),
+                ("Damping", Variant::Float(50.)),
+                ("Stiffness", Variant::Float(1000.)),
+                ("LimitsEnabled", Variant::Bool(true)),
+                ("MinLength", Variant::Float(3.)),
+                ("MaxLength", Variant::Float(5.)),
+            ],
+        );
+        r.run(2.);
+        assert!((r.gap() - expected).abs() < 0.1, "limited gap {}", r.gap());
+        let spring =
+            r.dm.instances()
+                .find(|i| r.dm.is_a(i.id, "SpringConstraint"))
+                .unwrap()
+                .id;
+        r.dm.set_property(spring, "LimitsEnabled", Variant::Bool(false))
+            .unwrap();
+        r.run(2.);
+        assert!(
+            (r.gap() - length as f32).abs() < 0.5,
+            "free gap {}",
+            r.gap()
+        );
+    }
+}
+
+#[test]
 fn rope_lets_a_part_fall_until_taut_then_holds_its_length() {
     let mut r = rig(
         "RopeConstraint",

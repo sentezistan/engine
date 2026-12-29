@@ -15,10 +15,20 @@ pub(super) fn params(dm: &DataModel, id: InstanceId) -> Vec<f32> {
 }
 
 pub(super) fn build(spec: &JointSpec) -> GenericJoint {
-    let p = &spec.params;
-    SpringJointBuilder::new(p[0], p[1], p[2])
+    let &[length, stiffness, damping, enabled, min, max] = spec.params.as_slice() else {
+        unreachable!()
+    };
+    let mut joint = SpringJointBuilder::new(length, stiffness, damping)
         .local_anchor1(anchor(spec.frame0))
         .local_anchor2(anchor(spec.frame1))
         .build()
-        .into()
+        .data;
+    if enabled != 0.0 {
+        // Rapier's coupled distance limit only enforces the upper bound.
+        // A linear axis aligned with the anchors each substep enforces both.
+        joint.coupled_axes = JointAxesMask::empty();
+        let lower = min.max(0.0);
+        joint.set_limits(JointAxis::LinX, [lower, max.max(lower)]);
+    }
+    joint
 }
