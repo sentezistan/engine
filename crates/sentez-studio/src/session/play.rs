@@ -43,7 +43,7 @@ impl EditorSession {
         match built {
             Ok(runtime) => {
                 runtime.set_studio(true);
-                sentez_runtime::install_bone_pose(
+                sentez_runtime::install_mesh_assets(
                     &runtime,
                     self.path
                         .as_deref()

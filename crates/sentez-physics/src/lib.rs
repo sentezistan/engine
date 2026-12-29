@@ -12,6 +12,8 @@ mod events;
 mod groups;
 mod joints;
 mod massless;
+mod mesh_part;
+pub use mesh_part::MeshSource;
 mod no_collision_constraint;
 mod part_state;
 mod queries;

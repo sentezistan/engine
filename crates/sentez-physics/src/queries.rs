@@ -1,7 +1,7 @@
 //! Spatial queries: raycast, shape casts and overlap tests (`Workspace:Raycast` and friends).
 
 use crate::convert::{iso, vec, vector3};
-use crate::shapes::{build_shape, half_extents};
+use crate::shapes::half_extents;
 use crate::world::{can_query, id_of, PhysicsWorld};
 use rapier3d::math::{Isometry, Point, Real};
 use rapier3d::parry::bounding_volume::Aabb;
@@ -55,6 +55,16 @@ pub fn default_params(world: &PhysicsWorld) -> QueryParams {
 }
 
 impl PhysicsWorld {
+    fn query_shape(&self, id: InstanceId) -> Option<(SharedShape, Isometry<Real>)> {
+        let tracked = self.parts.get(&id)?;
+        let collider = self.colliders.get(tracked.collider)?;
+        let offset = collider.position_wrt_parent().copied().unwrap_or_default();
+        Some((
+            collider.shared_shape().clone(),
+            iso(tracked.state.cframe) * offset,
+        ))
+    }
+
     fn sync_queries(&mut self, dm: &mut DataModel) {
         self.sync(dm);
         if self.queries_dirty {
@@ -282,11 +292,10 @@ impl PhysicsWorld {
         p: &QueryParams,
     ) -> Option<RayHit> {
         self.sync(dm);
-        let state = self.parts.get(&part)?.state.clone();
-        let (shape, offset) = build_shape(&state);
+        let (shape, pose) = self.query_shape(part)?;
         let mut p = p.clone();
         p.filter.insert(part);
-        let at = crate::convert::cframe(&(iso(state.cframe) * offset));
+        let at = crate::convert::cframe(&pose);
         self.cast(dm, shape.as_ref(), at, direction, &p)
     }
 
@@ -297,16 +306,12 @@ impl PhysicsWorld {
         list: &[InstanceId],
         ignored: f32,
     ) -> bool {
+        self.sync(dm);
         let params = default_params(self);
         for part in list {
-            let Some(state) = self.parts.get(part).map(|t| t.state.clone()).or_else(|| {
-                self.sync(dm);
-                self.parts.get(part).map(|t| t.state.clone())
-            }) else {
+            let Some((shape, at)) = self.query_shape(*part) else {
                 continue;
             };
-            let (shape, offset) = build_shape(&state);
-            let at = iso(state.cframe) * offset;
             for other in self.parts_in_part(dm, *part, &params) {
                 if list.contains(&other) {
                     continue;
@@ -341,11 +346,9 @@ impl PhysicsWorld {
         p: &QueryParams,
     ) -> Vec<InstanceId> {
         self.sync(dm);
-        let Some(state) = self.parts.get(&part).map(|t| t.state.clone()) else {
+        let Some((shape, at)) = self.query_shape(part) else {
             return Vec::new();
         };
-        let (shape, offset) = build_shape(&state);
-        let at = iso(state.cframe) * offset;
         let mut out = self.overlap(dm, shape.as_ref(), &at, OverlapMode::Exact, p);
         out.retain(|i| *i != part);
         out

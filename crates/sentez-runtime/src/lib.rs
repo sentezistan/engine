@@ -9,8 +9,13 @@ use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
 
-/// Lets joints follow the animated bones of skinned meshes, resolved as the renderer poses them.
-pub fn install_bone_pose(runtime: &LuauRuntime, assets: Option<std::path::PathBuf>) {
+/// Resolve rigid collision shapes and bone poses through the same local asset cache.
+pub fn install_mesh_assets(runtime: &LuauRuntime, assets: Option<std::path::PathBuf>) {
+    if let Some(root) = assets.clone() {
+        runtime.set_mesh_source(Box::new(move |content, size, limit| {
+            sentez_render::mesh_collision_points(&root, content, size, limit)
+        }));
+    }
     runtime.set_bone_pose(Box::new(move |dm, bone| {
         sentez_render::bone_world(dm, bone, assets.as_deref())
     }));
@@ -35,7 +40,7 @@ impl Game {
         let log = OutputLog::default();
         let runtime =
             LuauRuntime::new(dm.clone(), log.clone(), RunMode::Play).map_err(|e| e.to_string())?;
-        install_bone_pose(&runtime, source.map(sentez_project::pack::assets_beside));
+        install_mesh_assets(&runtime, source.map(sentez_project::pack::assets_beside));
         Ok(Self {
             dm,
             runtime,

@@ -27,14 +27,28 @@ impl PhysicsWorld {
         }
     }
 
+    /// Install the project resolver before the first sync or when switching projects.
+    pub fn set_mesh_source(&mut self, source: crate::MeshSource) {
+        self.hulls.install(source);
+        self.synced = None;
+        for tracked in self.parts.values_mut() {
+            tracked.state.mesh = None;
+        }
+    }
+
     pub(super) fn insert_collider(
         &mut self,
         id: InstanceId,
         state: &PartState,
         body: RigidBodyHandle,
     ) -> ColliderHandle {
+        let hull = state
+            .mesh
+            .as_deref()
+            .and_then(|asset| self.hulls.shape(asset, state.size, &self.cfg));
         let collider = build_collider(
             state,
+            hull,
             user_data(id, state.can_query),
             self.interaction_groups(&state.group),
         )

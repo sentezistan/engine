@@ -1,4 +1,7 @@
 minimum_density = 0.0001
+mesh_box_fidelity = "Box"
+mesh_hull_vertices = 8192
+mesh_cache_entries = 256
 # Physics tuning. Material densities / friction / elasticity follow Roblox's published material table.
 step_hz = 240.0
 max_substeps_per_frame = 8

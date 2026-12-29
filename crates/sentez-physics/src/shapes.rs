@@ -36,10 +36,13 @@ pub fn build_shape(state: &PartState) -> (SharedShape, Isometry<Real>) {
 
 pub fn build_collider(
     state: &PartState,
+    hull: Option<SharedShape>,
     user_data: u128,
     groups: InteractionGroups,
 ) -> ColliderBuilder {
-    let (shape, offset) = build_shape(state);
+    let (shape, offset) = hull
+        .map(|shape| (shape, Isometry::identity()))
+        .unwrap_or_else(|| build_shape(state));
     ColliderBuilder::new(shape)
         .position(offset)
         .density(state.density)

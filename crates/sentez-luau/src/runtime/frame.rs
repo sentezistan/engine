@@ -63,6 +63,11 @@ impl LuauRuntime {
             .insert(id.to_owned(), std::sync::Arc::new(clip));
     }
 
+    /// Attach a project-local collision geometry provider to this simulation.
+    pub fn set_mesh_source(&self, source: sentez_physics::MeshSource) {
+        self.shared.physics.borrow_mut().set_mesh_source(source);
+    }
+
     /// Supplies the animated frame of bones, so constraints on them can carry parts.
     pub fn set_bone_pose(&self, pose: crate::joints::BonePose) {
         self.shared.joints.borrow_mut().set_pose(pose);

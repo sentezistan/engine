@@ -51,6 +51,7 @@ pub(crate) struct TrackedJoint {
 
 pub struct PhysicsWorld {
     pub(crate) cfg: Config,
+    hulls: crate::mesh_part::Hulls,
     /// (DataModel revision, group table version) right after the last sync or write-back; equal means nothing outside moved.
     synced: Option<(u64, u64)>,
     controlled: HashSet<InstanceId>,
@@ -101,6 +102,7 @@ impl PhysicsWorld {
         let groups = CollisionGroups::new(&cfg.default_group, cfg.max_collision_groups);
         Self {
             cfg,
+            hulls: Default::default(),
             pipeline: PhysicsPipeline::new(),
             params,
             islands: IslandManager::new(),
@@ -154,6 +156,7 @@ impl PhysicsWorld {
     fn collider_fields_differ(a: &PartState, b: &PartState) -> bool {
         a.size != b.size
             || a.shape != b.shape
+            || a.mesh != b.mesh
             || a.can_collide != b.can_collide
             || a.can_touch != b.can_touch
             || a.can_query != b.can_query

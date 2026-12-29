@@ -186,6 +186,27 @@ pub fn mesh_details(root: &Path, id: &str) -> Result<(Vec3, bool), String> {
     Ok((asset.bind_max - asset.bind_min, !asset.images.is_empty()))
 }
 
+/// Rigid collision points use the same pivot and per-axis scale as the draw call.
+pub fn mesh_collision_points(
+    root: &Path,
+    content: &str,
+    size: sentez_types::Vector3,
+    limit: usize,
+) -> Option<Vec<sentez_types::Vector3>> {
+    let asset = project_asset(content, Some(root))?;
+    if !asset.rigid || asset.vertices.len() > limit {
+        return None;
+    }
+    let scale = crate::character::scale_of(&asset, size.to_glam());
+    Some(
+        asset
+            .vertices
+            .iter()
+            .map(|v| sentez_types::Vector3::from_glam(v.position * scale))
+            .collect(),
+    )
+}
+
 pub(crate) fn draw_model(
     dm: &DataModel,
     id: InstanceId,

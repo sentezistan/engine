@@ -51,8 +51,9 @@ pub use character::{
     asset_status as character_asset_status, natural_size as character_natural_size,
 };
 pub use mesh_part::{
-    cache_mesh, cached_color_maps, cached_material_maps, mesh_byte_limit, mesh_details,
-    mesh_extent, model_extensions, prepare_mesh, prepare_project_mesh, unitless_model, MapKind,
+    cache_mesh, cached_color_maps, cached_material_maps, mesh_byte_limit, mesh_collision_points,
+    mesh_details, mesh_extent, model_extensions, prepare_mesh, prepare_project_mesh,
+    unitless_model, MapKind,
 };
 pub use raster::{rasterize, ScreenPoly};
 pub use scene::{extract, extract_with, DrawPart, Extractor, Scene, Shape};
