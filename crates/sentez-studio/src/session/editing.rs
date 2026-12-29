@@ -136,7 +136,11 @@ impl EditorSession {
                 false
             }
             None => {
-                self.gesture = None;
+                if let Some(gesture) = self.gesture.take() {
+                    if let Some(branch) = gesture.branch {
+                        self.history.discard_branch(branch);
+                    }
+                }
                 match (&merge_key, &self.last_edit) {
                     (Some(k), Some((lk, t))) => {
                         k == lk

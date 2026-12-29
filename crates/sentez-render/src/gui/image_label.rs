@@ -54,6 +54,22 @@ fn missing_and_replaced_images_reload_in_place() {
             [side as usize; 2]
         );
     }
+    let interactive = egui::Context::default();
+    set_assets(&interactive, Some(&dir));
+    assert!(texture_at(&interactive, &id, now).is_none());
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let loaded = loop {
+        if let Some(handle) = texture_at(&interactive, &id, now) {
+            break handle;
+        }
+        assert!(Instant::now() < deadline, "background image load timed out");
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    assert_eq!(loaded.size(), [16, 16]);
+    assert_eq!(
+        texture_at(&interactive, &id, now).unwrap().id(),
+        loaded.id()
+    );
     std::fs::remove_file(path).unwrap();
     std::fs::remove_dir(dir).unwrap();
 }

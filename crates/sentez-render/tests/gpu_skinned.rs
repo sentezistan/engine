@@ -146,6 +146,26 @@ fn tpose_draws_pixels_and_rotating_the_upper_arm_changes_them() {
 }
 
 #[test]
+fn clearing_color_map_restores_embedded_pixels_without_rebuilding_geometry() {
+    let Some(mut gpu) = headless() else { return };
+    let asset = mannequin();
+    let cam = camera_for(&asset, 0.0);
+    let mut world = scene(vec![draw(&asset, 1, Mat4::IDENTITY, 0.0)], None);
+    let original = gpu.render_image(&world, &cam, W, H);
+    let map = sentez_render::BUILTINS
+        .iter()
+        .find(|(_, name, _)| name.ends_with(".color.png"))
+        .unwrap();
+    world.skinned[0].color_map = Some(map.0.to_owned());
+    let mapped = gpu.render_image(&world, &cam, W, H);
+    assert!(differing(&original, &mapped) > 300);
+    world.skinned[0].color_map = None;
+    let restored = gpu.render_image(&world, &cam, W, H);
+    assert_eq!(differing(&original, &restored), 0);
+    assert_eq!(gpu.renderer.skinned_mesh_count(), 1);
+}
+
+#[test]
 fn instances_share_one_mesh_and_only_palettes_differ() {
     let Some(mut gpu) = headless() else { return };
     let asset = mannequin();

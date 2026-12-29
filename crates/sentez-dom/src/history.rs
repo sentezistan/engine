@@ -247,7 +247,8 @@ impl History {
     pub fn cancel_last(&mut self, dm: &mut DataModel) -> bool {
         let reverted = self.undo(dm);
         if reverted {
-            self.redo.pop();
+            let step = self.redo.pop().unwrap();
+            self.retire(&step, true);
         }
         reverted
     }

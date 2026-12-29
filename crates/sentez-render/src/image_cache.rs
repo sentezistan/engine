@@ -55,13 +55,18 @@ impl Request {
             };
             self.ctx.load_texture(&self.id, image, options)
         });
-        *slot.lock().unwrap() = Entry {
+        let mut entry = slot.lock().unwrap();
+        let changed = loaded.is_some() || entry.texture.is_some();
+        *entry = Entry {
             stamp,
             checked: Some(self.now),
             texture: loaded,
             pending: false,
         };
-        self.ctx.request_repaint();
+        drop(entry);
+        if changed {
+            self.ctx.request_repaint();
+        }
     }
 }
 

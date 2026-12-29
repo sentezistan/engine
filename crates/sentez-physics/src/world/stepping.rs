@@ -109,10 +109,15 @@ impl PhysicsWorld {
             self.idle_frames += 1;
             return Vec::new();
         }
+        if !dt.is_finite() || dt <= 0.0 {
+            return Vec::new();
+        }
         let h = 1.0 / self.cfg.step_hz;
         self.accumulator = (self.accumulator + dt).min(h * self.cfg.max_substeps_per_frame as f64);
+        if self.accumulator < h {
+            return Vec::new();
+        }
         let gravity = Self::gravity(dm);
-        let mut stepped = false;
         while self.accumulator >= h {
             self.accumulator -= h;
             self.pipeline.step(
@@ -132,10 +137,6 @@ impl PhysicsWorld {
             );
             self.queries_dirty = true;
             self.steps += 1;
-            stepped = true;
-        }
-        if !stepped {
-            return Vec::new();
         }
         let destroyed = self.write_back(dm);
         self.synced = (!destroyed).then_some((dm.revision(), self.groups.version()));

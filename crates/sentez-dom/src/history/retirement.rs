@@ -185,6 +185,20 @@ mod tests {
     }
 
     #[test]
+    fn cancelled_insertion_can_be_collected() {
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let ws = dm.get_service(n::Workspace).unwrap();
+        let part = dm.create(n::Part).unwrap();
+        let mut history = History::default();
+        dm.begin_recording();
+        dm.set_parent(part, Some(ws)).unwrap();
+        history.commit("insert", dm.end_recording());
+        assert!(history.cancel_last(&mut dm));
+        history.collect_detached(&mut dm, [], 1);
+        assert!(!dm.exists(part));
+    }
+
+    #[test]
     fn discarded_redo_reclaims_only_undone_insertions() {
         let mut dm = DataModel::new(sentez_reflection::embedded());
         let ws = dm.get_service(n::Workspace).unwrap();

@@ -33,6 +33,19 @@ fn run(w: &mut PhysicsWorld, dm: &mut DataModel, seconds: f64) {
 }
 
 #[test]
+fn invalid_frame_times_neither_advance_nor_delay_gravity() {
+    let mut dm = dm();
+    let mut world = PhysicsWorld::new();
+    let brick = part(&mut dm, Vector3::ZERO, Vector3::ONE, false);
+    for dt in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0, 0.0] {
+        assert!(world.step(&mut dm, dt).is_empty());
+        assert_eq!(pos(&dm, brick), Vector3::ZERO);
+    }
+    world.step(&mut dm, 1.0 / 60.0);
+    assert!(pos(&dm, brick).y < 0.0);
+}
+
+#[test]
 fn unanchored_part_falls_and_rests_on_anchored_floor() {
     let mut dm = dm();
     let mut w = PhysicsWorld::new();
