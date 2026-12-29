@@ -8,15 +8,29 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-const BUILTIN: &[&str] = &[
-    include_str!("../../../data/templates/baseplate.toml"),
-    include_str!("../../../data/templates/classic_baseplate.toml"),
-    include_str!("../../../data/templates/flat_terrain.toml"),
-    include_str!("../../../data/templates/empty.toml"),
+const BUILTIN: &[(&str, &[u8])] = &[
+    (
+        include_str!("../../../data/templates/baseplate.toml"),
+        include_bytes!("../../../data/templates/baseplate.png"),
+    ),
+    (
+        include_str!("../../../data/templates/classic_baseplate.toml"),
+        include_bytes!("../../../data/templates/classic_baseplate.png"),
+    ),
+    (
+        include_str!("../../../data/templates/flat_terrain.toml"),
+        include_bytes!("../../../data/templates/flat_terrain.png"),
+    ),
+    (
+        include_str!("../../../data/templates/empty.toml"),
+        include_bytes!("../../../data/templates/empty.png"),
+    ),
 ];
 
 #[derive(Deserialize, Clone)]
 pub struct Template {
+    #[serde(skip)]
+    pub thumbnail: &'static [u8],
     pub name: String,
     pub description: String,
     /// Property overrides on instances a new place already has (Camera, Terrain, services).
@@ -46,7 +60,12 @@ pub struct TemplateInstance {
 pub fn builtin() -> Vec<Template> {
     BUILTIN
         .iter()
-        .map(|t| toml::from_str(t).expect("built-in template is valid"))
+        .map(|&(source, thumbnail)| {
+            let mut template: Template =
+                toml::from_str(source).expect("built-in template is valid");
+            template.thumbnail = thumbnail;
+            template
+        })
         .collect()
 }
 

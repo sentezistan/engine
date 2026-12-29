@@ -32,59 +32,57 @@ fn primary(ui: &mut Ui, title: &str, enabled: bool) -> bool {
     .clicked()
 }
 
-fn project_name(path: &std::path::Path) -> String {
-    let name = if path.is_dir() {
-        path.file_name()
-    } else {
-        path.file_stem()
-    };
-    name.unwrap_or_default().to_string_lossy().into_owned()
+#[cfg(test)]
+mod tests;
+
+pub(super) struct Project {
+    path: PathBuf,
+    name: String,
+    search: String,
+    folder: bool,
+}
+
+impl Project {
+    fn new(path: PathBuf) -> Self {
+        let folder = path.is_dir();
+        let name = if folder {
+            path.file_name()
+        } else {
+            path.file_stem()
+        };
+        let name = name.unwrap_or_default().to_string_lossy().into_owned();
+        Self {
+            path,
+            search: name.to_lowercase(),
+            name,
+            folder,
+        }
+    }
 }
 
 impl Picker {
+    pub(super) fn navigate(&mut self, page: Page) {
+        self.page = page;
+        self.error.clear();
+        self.query.clear();
+    }
+
     fn refresh(&mut self) {
         let recent = history_file()
             .map(|p| folder::recent(&p))
             .unwrap_or_default();
-        let list = folder::projects(ROOT.as_deref(), &recent);
-        self.creating |= list.is_empty();
-        self.history = Some(list);
-        self.previews = Default::default();
+        self.history = Some(
+            folder::projects(ROOT.as_deref(), &recent)
+                .into_iter()
+                .map(Project::new)
+                .collect(),
+        );
+        self.previews.refresh_projects();
     }
 
     pub(super) fn landing(&mut self, ctx: &egui::Context, s: &mut EditorSession) {
         let h = config::home();
-        let mut chosen = None;
-        egui::TopBottomPanel::top("studio_brand")
-            .exact_height(h.header)
-            .frame(
-                Frame::none()
-                    .fill(rgb(h.surface))
-                    .inner_margin(egui::Margin::symmetric(h.padding, 0.)),
-            )
-            .show(ctx, |ui| {
-                ui.horizontal_centered(|ui| {
-                    crate::ui::widgets::logo(ui, h.mark_size);
-                    ui.label(
-                        RichText::new(&h.brand)
-                            .strong()
-                            .size(h.brand_size)
-                            .color(rgb(h.title_color)),
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().button_padding = vec2(h.gap, h.small);
-                        if ui.button(&h.open_folder).clicked() {
-                            chosen = rfd::FileDialog::new().pick_folder();
-                        }
-                        if ui.button(&h.open_file).clicked() {
-                            chosen = rfd::FileDialog::new()
-                                .add_filter("Place", &["snplace"])
-                                .pick_file();
-                        }
-                    });
-                });
-            });
-        if let Some(path) = chosen {
+        if let Some(path) = self.sidebar(ctx) {
             self.load(s, path);
             if !self.home {
                 return;
@@ -94,6 +92,7 @@ impl Picker {
             .frame(Frame::none().fill(rgb(h.bg)).inner_margin(h.padding))
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical()
+                    .id_salt(self.page)
                     .auto_shrink([false, false])
                     .show(ui, |ui| self.content(ui, s));
             });
@@ -101,20 +100,19 @@ impl Picker {
 
     pub(super) fn content(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         let h = config::home();
-        if self.history.is_none() {
+        let save = self.mode == "file.save_as";
+        if !save && self.history.is_none() {
             self.refresh();
         }
-        let save = self.mode == "file.save_as";
         ui.spacing_mut().item_spacing = vec2(h.small, h.small);
         if !self.error.is_empty() {
             ui.colored_label(ui.visuals().error_fg_color, &self.error);
         }
-        let title = if save {
-            &h.save
-        } else if self.creating {
-            &h.title
-        } else {
-            &h.projects
+        let title = match self.page {
+            _ if save => &h.save,
+            Page::Home => &h.welcome,
+            Page::Projects => &h.projects,
+            Page::New => &h.title,
         };
         ui.horizontal(|ui| {
             ui.label(
@@ -123,32 +121,63 @@ impl Picker {
                     .strong()
                     .color(rgb(h.title_color)),
             );
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if !save && self.creating && self.history.as_ref().is_some_and(|v| !v.is_empty()) {
-                    if ui.button(&h.back).clicked() {
-                        self.creating = false;
-                        self.error.clear();
+            if !self.home && !save {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if self.page == Page::Projects {
+                        if primary(ui, &h.new_project, true) {
+                            self.navigate(Page::New);
+                        }
+                    } else if ui.button(&h.back).clicked() {
+                        self.navigate(Page::Projects);
                     }
-                } else if !save && !self.creating && primary(ui, &h.new_project, true) {
-                    self.creating = true;
-                    self.error.clear();
-                }
-            });
-        });
-        if save || self.creating {
-            if !save {
-                ui.colored_label(rgb(h.muted), &h.intro);
-                ui.add_space(h.gap);
-                self.cards(ui);
+                });
             }
-            ui.add_space(h.gap);
-            self.create_form(ui, s, save);
-        } else {
-            self.library(ui, s);
+        });
+        ui.add_space(h.gap);
+        if save {
+            self.create_form(ui, s, true);
+            return;
+        }
+        match self.page {
+            Page::Projects => self.library(ui, s, false),
+            Page::New => {
+                self.create_form(ui, s, false);
+                if !self.home && !self.open {
+                    return;
+                }
+                ui.add_space(h.gap);
+                ui.colored_label(rgb(h.muted), &h.intro);
+                self.cards(ui, false);
+            }
+            Page::Home => {
+                let has_projects = self.history.as_ref().is_some_and(|list| !list.is_empty());
+                if has_projects {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(&h.recent).strong().size(h.section));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui.button(&h.all).clicked() {
+                                self.navigate(Page::Projects);
+                            }
+                        });
+                    });
+                    self.library(ui, s, true);
+                    if !self.home {
+                        return;
+                    }
+                    ui.add_space(h.section_gap);
+                }
+                ui.label(RichText::new(&h.templates).strong().size(h.section));
+                ui.add_space(h.small);
+                self.cards(ui, has_projects);
+                if !has_projects {
+                    ui.add_space(h.section_gap);
+                    self.create_form(ui, s, false);
+                }
+            }
         }
     }
 
-    fn cards(&mut self, ui: &mut Ui) {
+    fn cards(&mut self, ui: &mut Ui, launch: bool) {
         let h = config::home();
         let (n, w) = grid(ui.available_width(), TEMPLATES.len());
         ui.scope(|ui| {
@@ -163,20 +192,25 @@ impl Picker {
                             w,
                             &template.name,
                             tex.as_ref(),
-                            self.template == i,
+                            !launch && self.template == i,
                             false,
                         )
                         .on_hover_text(&template.description)
                         .clicked()
                         {
                             self.template = i;
+                            if launch {
+                                self.navigate(Page::New);
+                            }
                         }
                     }
                 });
             }
         });
         ui.add_space(h.small);
-        ui.colored_label(rgb(h.muted), &TEMPLATES[self.template].description);
+        if !launch {
+            ui.colored_label(rgb(h.muted), &TEMPLATES[self.template].description);
+        }
     }
 
     fn create_form(&mut self, ui: &mut Ui, s: &mut EditorSession, save: bool) {
@@ -242,142 +276,78 @@ impl Picker {
         }
     }
 
-    fn library(&mut self, ui: &mut Ui, s: &mut EditorSession) {
+    fn library(&mut self, ui: &mut Ui, s: &mut EditorSession, recent: bool) {
         let h = config::home();
-        ui.add_space(h.small);
-        ui.horizontal(|ui| {
-            ui.add_sized(
-                [h.search_width, h.control],
-                TextEdit::singleline(&mut self.query)
-                    .hint_text(&h.search)
-                    .margin(vec2(h.small, h.small)),
-            );
-            if widgets::icon_button(ui, &h.refresh_icon, h.control, &h.refresh).clicked() {
-                self.refresh();
-            }
-        });
-        ui.add_space(h.gap);
-        let query = self.query.trim().to_lowercase();
-        let paths: Vec<_> = self
-            .history
-            .iter()
-            .flatten()
-            .filter_map(|path| {
-                let name = project_name(path);
-                name.to_lowercase().contains(&query).then_some((path, name))
-            })
-            .collect();
-        if paths.is_empty() {
-            ui.colored_label(rgb(h.muted), &h.no_results);
-        }
-        let (n, w) = grid(ui.available_width(), paths.len());
-        self.previews.poll(ui.ctx());
-        let mut chosen = None;
-        ui.spacing_mut().item_spacing = vec2(h.gap, h.gap);
-        for row in paths.chunks(n) {
+        if !recent {
             ui.horizontal(|ui| {
-                for (path, name) in row {
-                    let (tex, loading) = self.previews.project(ui.ctx(), path);
-                    let kind = if path.is_dir() { &h.local } else { &h.legacy };
-                    if widgets::project_card(ui, w, name, tex.as_ref(), false, loading)
-                        .on_hover_text(format!("{kind}\n{}", path.display()))
-                        .clicked()
-                    {
-                        chosen = Some(path.to_path_buf());
-                    }
+                let width = h
+                    .search_width
+                    .min(ui.available_width() - h.control - h.gap)
+                    .max(1.);
+                ui.add_sized(
+                    [width, h.control],
+                    TextEdit::singleline(&mut self.query)
+                        .hint_text(&h.search)
+                        .margin(vec2(h.small, h.small)),
+                );
+                if widgets::icon_button(ui, &h.refresh_icon, h.control, &h.refresh).clicked() {
+                    self.refresh();
                 }
             });
         }
+        ui.add_space(h.small);
+        let all = self.history.as_deref().unwrap_or_default();
+        let query = self.query.trim().to_lowercase();
+        let (limit, _) = grid(ui.available_width(), all.len());
+        let entries: Vec<_> = all
+            .iter()
+            .filter(|p| recent || p.search.contains(&query))
+            .take(if recent { limit } else { all.len() })
+            .collect();
+        if entries.is_empty() {
+            ui.colored_label(
+                rgb(h.muted),
+                if all.is_empty() {
+                    &h.empty
+                } else {
+                    &h.no_results
+                },
+            );
+            return;
+        }
+        let (n, w) = grid(ui.available_width(), entries.len());
+        self.previews.poll(ui.ctx());
+        let mut chosen = None;
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing = vec2(h.gap, h.gap);
+            let height = w * h.aspect + h.footer;
+            for row in entries.chunks(n) {
+                let rect =
+                    egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), height));
+                if !ui.is_rect_visible(rect) {
+                    ui.allocate_space(rect.size());
+                    continue;
+                }
+                ui.horizontal(|ui| {
+                    for project in row {
+                        let path = &project.path;
+                        let (tex, loading) = self.previews.project(ui.ctx(), path);
+                        let kind = if project.folder { &h.local } else { &h.legacy };
+                        if widgets::project_card(ui, w, &project.name, tex.as_ref(), false, loading)
+                            .on_hover_ui(|ui| {
+                                ui.label(kind);
+                                ui.label(path.display().to_string());
+                            })
+                            .clicked()
+                        {
+                            chosen = Some(path.clone());
+                        }
+                    }
+                });
+            }
+        });
         if let Some(path) = chosen {
             self.load(s, path);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::ui::icons;
-
-    #[test]
-    fn responsive_columns() {
-        assert_eq!(grid(10., 4).0, 1);
-        assert_eq!(grid(600., 4).0, 2);
-        assert_eq!(grid(1100., 4).0, 4);
-        assert!(grid(1100., 1).1 <= config::home().card_limit);
-    }
-
-    #[test]
-    fn home_shows_real_templates_without_creating_a_place() {
-        let ctx = egui::Context::default();
-        crate::ui::install(&ctx);
-        let mut picker = Picker {
-            home: true,
-            creating: true,
-            history: Some(Vec::new()),
-            ..Default::default()
-        };
-        let mut s = empty();
-        let _ = ctx.run(Default::default(), |ctx| picker.landing(ctx, &mut s));
-        assert!(s.path.is_none());
-        assert!(picker.error.is_empty());
-        assert!(icons::has(&config::home().refresh_icon));
-        assert!(icons::has(&config::home().check));
-    }
-
-    fn transition(template: Option<usize>) {
-        let dir = tempfile::tempdir().unwrap();
-        let ctx = egui::Context::default();
-        crate::ui::install(&ctx);
-        let mut picker = Picker {
-            home: true,
-            skip_history: true,
-            template: template.unwrap_or_default(),
-            name: "Preview".into(),
-            ..Default::default()
-        };
-        let mut s = empty();
-        let output = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                if template.is_some() {
-                    picker.cards(ui);
-                    picker.submit(dir.path(), &mut s, false);
-                } else {
-                    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                        .join("../../examples/hello-world/game.snplace");
-                    picker.history = Some(vec![path.clone()]);
-                    picker.previews.ready_project(path.clone());
-                    picker.library(ui, &mut s);
-                    picker.load(&mut s, path);
-                }
-            });
-        });
-        assert!(s.path.is_some() && !picker.home, "{}", picker.error);
-        let mut drawn = false;
-        for p in ctx.tessellate(output.shapes, output.pixels_per_point) {
-            if let egui::epaint::Primitive::Mesh(m) = p.primitive {
-                if m.texture_id != egui::TextureId::default() {
-                    drawn = true;
-                    assert!(
-                        !output.textures_delta.free.contains(&m.texture_id),
-                        "{:?}",
-                        m.texture_id
-                    );
-                }
-            }
-        }
-        assert!(drawn);
-        let next = ctx.run(Default::default(), crate::ui::begin_frame);
-        assert!(!next.textures_delta.free.is_empty());
-    }
-    #[test]
-    fn transition_create() {
-        for i in 0..TEMPLATES.len() {
-            transition(Some(i));
-        }
-    }
-    #[test]
-    fn transition_open() {
-        transition(None);
     }
 }

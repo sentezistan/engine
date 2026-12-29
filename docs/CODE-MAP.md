@@ -8,6 +8,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 
 | İş | Sahibi |
 |---|---|
+| Başlangıç ekranı, proje kitaplığı ve şablonlar | `studio/template_picker/{home,sidebar,preview}.rs`, `studio/ui/widgets/{sidebar_item,project_card}.rs`, `project/templates.rs`, `data/theme/home.toml` |
 | Asset Manager yerleşimi ve araç çubukları | `studio/panels/assets/chrome.rs`, klasör geçmişi `navigation.rs`, sıralama ve görünür satırlar `browser.rs` |
 | MeshPart renk ve doku önceliği | `reflection/src/classes/effects/surface_appearance.rs`, `render/surface_appearance.rs`, `render/gpu/{surface,skin}.rs` |
 | Gömülü malzeme haritaları | `studio/panels/properties/mesh_part.rs` (satırlar), `render/mesh_part/materials.rs` (kanal ve boyut bilgisi) |

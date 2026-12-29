@@ -57,6 +57,18 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Capture Studio Home
+        shell: bash
+        run: |
+          for size in 1440x900 800x600; do
+            cargo run --locked -p sentez-studio -- --home --size "$size" --screenshot "target/home-$size.png"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-home
+          path: target/home-*.png
+          if-no-files-found: error
+          retention-days: 3
       - name: Capture Asset Manager
         run: cargo run --locked -p sentez-studio -- --assets --size 1400x800 --click 240,100 --screenshot target/asset-manager.png
       - uses: actions/upload-artifact@v4

@@ -1,5 +1,14 @@
 mod home;
 mod preview;
+mod sidebar;
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
+enum Page {
+    #[default]
+    Home,
+    Projects,
+    New,
+}
 use crate::{project_folder as folder, session::EditorSession};
 use std::path::PathBuf;
 pub fn empty() -> EditorSession {
@@ -16,12 +25,13 @@ pub struct Picker {
     mode: String,
     confirmed: bool,
     name: String,
-    creating: bool,
+    page: Page,
+    collapsed: bool,
     query: String,
     template: usize,
     error: String,
     previews: preview::Previews,
-    history: Option<Vec<PathBuf>>,
+    history: Option<Vec<home::Project>>,
     #[cfg(test)]
     skip_history: bool,
 }
@@ -37,7 +47,11 @@ impl Picker {
         *self = Self {
             open: true,
             mode: id.into(),
-            creating: id != "file.recent",
+            page: if id == "file.recent" {
+                Page::Projects
+            } else {
+                Page::New
+            },
             ..Default::default()
         };
         if s.is_playing() {
@@ -100,7 +114,10 @@ impl Picker {
             {
                 self.confirmed = true;
             }
-            if ui.button(crate::config::ui_text().actions.cancel.as_str()).clicked() {
+            if ui
+                .button(crate::config::ui_text().actions.cancel.as_str())
+                .clicked()
+            {
                 self.open = false;
             }
             return;

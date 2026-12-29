@@ -20,7 +20,10 @@ pub fn project_card(
     let painter = ui.painter();
     let hot = response.hovered() || response.has_focus();
     painter.rect_filled(rect, h.radius, rgb(if hot { h.hover } else { h.surface }));
-    let preview = Rect::from_min_size(rect.min, vec2(width, width * h.aspect)).shrink(2.);
+    let preview = Rect::from_min_size(
+        rect.min + vec2(h.small, h.small),
+        vec2(width - h.small * 2., (width - h.small * 2.) * h.aspect),
+    );
     if let Some(tex) = image {
         crate::ui::retain_texture(ui.ctx(), tex);
         egui::Image::new(tex)
@@ -40,10 +43,10 @@ pub fn project_card(
             rgb(h.muted),
         );
     }
-    let color = if selected { h.accent } else { h.title_color };
+    let color = h.title_color;
     let label = painter.with_clip_rect(rect.shrink(h.small).intersect(ui.clip_rect()));
     label.text(
-        rect.left_bottom() + vec2(h.gap, -h.footer / 2.),
+        egui::pos2(rect.left() + h.gap, (preview.bottom() + rect.bottom()) / 2.),
         Align2::LEFT_CENTER,
         name,
         FontId::proportional(h.body),

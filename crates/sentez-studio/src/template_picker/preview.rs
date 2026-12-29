@@ -36,6 +36,10 @@ pub(super) struct Previews {
 }
 
 impl Previews {
+    pub fn refresh_projects(&mut self) {
+        self.projects.clear();
+    }
+
     #[cfg(test)]
     pub(super) fn ready_project(&mut self, path: PathBuf) {
         let (tx, rx) = mpsc::channel();
@@ -47,10 +51,12 @@ impl Previews {
         self.templates
             .entry(template.name.clone())
             .or_insert_with(|| {
-                let dm =
-                    sentez_project::templates::instantiate(sentez_reflection::embedded(), template)
-                        .ok()?;
-                Some(ctx.load_texture(&template.name, scene_image(&dm), TextureOptions::LINEAR))
+                let image = image::load_from_memory(template.thumbnail)
+                    .ok()?
+                    .into_rgba8();
+                let size = [image.width() as usize, image.height() as usize];
+                let pixels = ColorImage::from_rgba_unmultiplied(size, &image);
+                Some(ctx.load_texture(&template.name, pixels, TextureOptions::LINEAR))
             })
             .clone()
     }
