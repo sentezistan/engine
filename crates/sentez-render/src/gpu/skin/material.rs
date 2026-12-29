@@ -53,16 +53,7 @@ pub(super) struct Cache {
 }
 
 fn upload(device: &Device, queue: &Queue, image: &image::RgbaImage) -> TextureView {
-    let limit = device.limits().max_texture_dimension_2d;
-    let scaled;
-    let pixels = if image.width().max(image.height()) > limit {
-        scaled =
-            image::imageops::thumbnail(image, image.width().min(limit), image.height().min(limit));
-        &scaled
-    } else {
-        image
-    };
-    super::super::surface::upload_format(device, queue, pixels, TextureFormat::Rgba8Unorm)
+    super::super::surface::upload_format(device, queue, image, TextureFormat::Rgba8Unorm)
 }
 
 impl Cache {

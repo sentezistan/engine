@@ -34,7 +34,15 @@ impl Frustum {
                 r3 - r1, // top
                 r3 + r2, // near
                 r3 - r2, // far
-            ],
+            ]
+            .map(|plane| {
+                let length = plane.truncate().length();
+                if length > 0. {
+                    plane / length
+                } else {
+                    plane
+                }
+            }),
         }
     }
 
@@ -178,6 +186,13 @@ mod tests {
         assert!(f.contains(Vec3::new(0.0, 0.0, -10.0), 1.0));
         assert!(!f.contains(Vec3::new(0.0, 0.0, 10.0), 1.0));
         assert!(!f.contains(Vec3::new(500.0, 0.0, -10.0), 1.0));
+    }
+
+    #[test]
+    fn sphere_visibility_is_independent_of_clip_matrix_scale() {
+        let frustum = Frustum::from_view_proj(Mat4::IDENTITY * 8.);
+        assert!(frustum.contains(Vec3::X * 1.25, 0.5));
+        assert!(!frustum.contains(Vec3::X * 1.75, 0.5));
     }
 
     #[test]

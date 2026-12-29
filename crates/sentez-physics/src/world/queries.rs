@@ -69,7 +69,8 @@ impl PhysicsWorld {
         let mut seen = HashSet::from([id]);
         let mut stack = vec![id];
         while let Some(cur) = stack.pop() {
-            for j in self.joints.values() {
+            for joint in self.joint_ids.get(&cur).into_iter().flatten() {
+                let j = &self.joints[joint];
                 let rigid = matches!(j.spec.kind, JointKind::Weld | JointKind::WeldConstraint);
                 if !recursive && !rigid {
                     continue;
@@ -115,10 +116,11 @@ impl PhysicsWorld {
     /// Joint instances (welds and constraints) attached to `part`, with whether they are rigid.
     pub fn joints_of(&self, part: InstanceId) -> Vec<(InstanceId, bool)> {
         let mut v: Vec<_> = self
-            .joints
-            .iter()
-            .filter(|(_, j)| j.spec.part0 == part || j.spec.part1 == part)
-            .map(|(id, j)| (*id, matches!(j.spec.kind, JointKind::Weld)))
+            .joint_ids
+            .get(&part)
+            .into_iter()
+            .flatten()
+            .map(|id| (*id, matches!(self.joints[id].spec.kind, JointKind::Weld)))
             .collect();
         v.sort();
         v

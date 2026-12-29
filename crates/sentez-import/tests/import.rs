@@ -178,6 +178,17 @@ fn triangle_gltf(second_node_parent: bool) -> String {
 }
 
 #[test]
+fn gltf_uses_the_materials_declared_uv_set() {
+    let json = triangle_gltf(false)
+        .replace(r#""POSITION":0"#,r#""POSITION":0,"TEXCOORD_1":2"#)
+        .replace(r#""type":"SCALAR"}"#,r#""type":"SCALAR"},{"bufferView":0,"componentType":5126,"count":3,"type":"VEC2"}"#)
+        .replace(r#""materials":["#,r#""images":[{"uri":"data:image/png;base64,AQID"}],"textures":[{"source":0}],"materials":["#)
+        .replace(r#""baseColorFactor":"#,r#""baseColorTexture":{"index":0,"texCoord":1},"baseColorFactor":"#);
+    let model = import("tri.gltf", json.as_bytes()).unwrap();
+    assert_eq!(model.meshes[0].primitives[0].uvs[1], [0., 1.]);
+}
+
+#[test]
 fn gltf_pbr_channels_share_source_images() {
     let json = triangle_gltf(false).replace(
         r#""materials":["#,

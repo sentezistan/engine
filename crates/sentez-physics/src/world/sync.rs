@@ -107,10 +107,10 @@ impl PhysicsWorld {
                     || !dm.children(id).is_empty()
             }) || changes.properties.iter().any(|id| {
                 !self.parts.contains_key(id) && changes.structure.binary_search(id).is_err()
-            }) || self.joints.values().any(|j| {
-                changes.properties.binary_search(&j.spec.part0).is_ok()
-                    || changes.properties.binary_search(&j.spec.part1).is_ok()
-            }))
+            }) || changes
+                .properties
+                .iter()
+                .any(|id| self.joint_ids.contains_key(id)))
         {
             return false;
         }

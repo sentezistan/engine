@@ -33,17 +33,22 @@ impl ModelImporter for GltfImporter {
         let mut indices = 0usize;
         for source_mesh in doc.meshes() {
             for primitive in source_mesh.primitives() {
+                if !supported(primitive.mode()) {
+                    continue;
+                }
                 let count = primitive
                     .get(&gltf::Semantic::Positions)
                     .map_or(0, |a| a.count());
                 vertices = vertices.saturating_add(count);
                 let raw = primitive.indices().map_or(count, |a| a.count());
-                let factor = if primitive.mode() == gltf::mesh::Mode::Triangles {
-                    1
+                let expanded = if primitive.mode() == gltf::mesh::Mode::Triangles {
+                    raw
                 } else {
-                    std::mem::size_of::<glam::UVec3>() / std::mem::size_of::<u32>()
+                    raw.saturating_sub(2).saturating_mul(
+                        std::mem::size_of::<glam::UVec3>() / std::mem::size_of::<u32>(),
+                    )
                 };
-                indices = indices.saturating_add(raw.saturating_mul(factor));
+                indices = indices.saturating_add(expanded);
                 for (count, limit) in [
                     (vertices, self.limits.max_vertices),
                     (indices, self.limits.index_limit()),
@@ -159,15 +164,20 @@ impl ModelImporter for GltfImporter {
     }
 }
 
+fn supported(mode: gltf::mesh::Mode) -> bool {
+    use gltf::mesh::Mode;
+    matches!(
+        mode,
+        Mode::Triangles | Mode::TriangleStrip | Mode::TriangleFan
+    )
+}
+
 fn read_primitive<'s>(
     prim: &gltf::Primitive,
     data: &impl for<'b> Fn(gltf::Buffer<'b>) -> Option<&'s [u8]>,
 ) -> Result<Option<Primitive>, ImportError> {
     use gltf::mesh::Mode;
-    if !matches!(
-        prim.mode(),
-        Mode::Triangles | Mode::TriangleStrip | Mode::TriangleFan
-    ) {
+    if !supported(prim.mode()) {
         return Ok(None);
     }
     let reader = prim.reader(data);
@@ -207,8 +217,17 @@ fn read_primitive<'s>(
         Some(n) => n.collect(),
         None => normals::smooth(&positions, &indices),
     };
+    let material = prim.material();
+    let pbr = material.pbr_metallic_roughness();
+    let uv_set = pbr
+        .base_color_texture()
+        .map(|t| t.tex_coord())
+        .or_else(|| material.normal_texture().map(|t| t.tex_coord()))
+        .or_else(|| pbr.metallic_roughness_texture().map(|t| t.tex_coord()))
+        .unwrap_or_default();
     let uvs = reader
-        .read_tex_coords(0)
+        .read_tex_coords(uv_set)
+        .or_else(|| (uv_set != 0).then(|| reader.read_tex_coords(0)).flatten())
         .map(|t| t.into_f32().collect())
         .unwrap_or_default();
     let joints: Vec<[u16; 4]> = reader

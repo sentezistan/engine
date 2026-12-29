@@ -49,6 +49,23 @@ struct Rig {
     c: InstanceId,
 }
 
+#[test]
+fn parallel_joint_index_survives_retargeting_and_removal() {
+    let mut r = rig();
+    let weld = link(&mut r.dm, "WeldConstraint", r.a, r.b);
+    let other = link(&mut r.dm, "WeldConstraint", r.a, r.b);
+    r.world.sync(&mut r.dm);
+    assert_eq!(r.world.joints_of(r.b).len(), 2);
+    assert_eq!(r.world.connected_parts(r.a, false), vec![r.b]);
+    set(&mut r.dm, weld, "Part1", Variant::Ref(Some(r.c)));
+    r.agrees_with_fresh();
+    assert_eq!(r.world.joints_of(r.c).len(), 1);
+    r.dm.destroy(other);
+    r.agrees_with_fresh();
+    assert!(r.world.joints_of(r.b).is_empty());
+    assert_eq!(r.world.connected_parts(r.a, true), vec![r.c]);
+}
+
 fn rig() -> Rig {
     let mut dm = DataModel::new(sentez_reflection::embedded());
     let a = make(&mut dm, 0.0, true);

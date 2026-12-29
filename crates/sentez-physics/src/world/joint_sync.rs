@@ -3,6 +3,14 @@ use super::*;
 impl PhysicsWorld {
     pub(super) fn drop_joint(&mut self, id: InstanceId) {
         if let Some(j) = self.joints.remove(&id) {
+            for part in [j.spec.part0, j.spec.part1] {
+                if let Some(ids) = self.joint_ids.get_mut(&part) {
+                    ids.remove(&id);
+                    if ids.is_empty() {
+                        self.joint_ids.remove(&part);
+                    }
+                }
+            }
             self.impulse_joints.remove(j.handle, true);
         }
     }
@@ -96,6 +104,9 @@ impl PhysicsWorld {
             );
             let joint = joints::build(&spec, cf0.inverse().mul_cframe(cf1));
             let handle = self.impulse_joints.insert(bodies.0, bodies.1, joint, true);
+            for part in [spec.part0, spec.part1] {
+                self.joint_ids.entry(part).or_default().insert(*id);
+            }
             self.joints.insert(
                 *id,
                 TrackedJoint {

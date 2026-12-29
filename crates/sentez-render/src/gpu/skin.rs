@@ -105,7 +105,7 @@ pub struct SkinMesh {
 
 pub struct SkinBatch {
     pbr_maps: PbrOverrides,
-    color_map: Option<String>,
+    pub(super) color_map: Option<String>,
     pub key: u64,
     pub instances: Range<u32>,
     pub triangles: u32,
@@ -291,16 +291,6 @@ fn mesh_textures(
                         image::Rgba(u32::MAX.to_le_bytes()),
                     ))
                 });
-            let limit = device.limits().max_texture_dimension_2d;
-            let pixels = if pixels.width().max(pixels.height()) > limit {
-                std::borrow::Cow::Owned(image::imageops::thumbnail(
-                    pixels.as_ref(),
-                    pixels.width().min(limit),
-                    pixels.height().min(limit),
-                ))
-            } else {
-                pixels
-            };
             let view = super::surface::upload(device, queue, pixels.as_ref());
             device.create_bind_group(&BindGroupDescriptor {
                 label: None,

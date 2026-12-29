@@ -259,8 +259,14 @@ impl GpuRenderer {
             scene.sky_settings.assets.as_deref(),
             &skin_frame,
         );
-        self.surfaces
-            .prepare(&self.device, &self.queue, &self.res.layouts.surface, scene);
+        self.surfaces.prepare(
+            &self.device,
+            &self.queue,
+            &self.res.layouts.surface,
+            scene,
+            &frustum,
+            &skin_frame,
+        );
         batches.bounds.extend_from_slice(&skin_frame.bounds);
         let to_sun = (-scene.light_dir).normalize();
         let distance = config().shadows.distance;

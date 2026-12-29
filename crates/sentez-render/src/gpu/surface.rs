@@ -9,7 +9,6 @@ use bytemuck::{Pod, Zeroable};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::PathBuf;
-use wgpu::util::DeviceExt;
 use wgpu::*;
 
 #[repr(C)]
@@ -144,6 +143,15 @@ pub(super) fn upload_format(
     image: &image::RgbaImage,
     format: TextureFormat,
 ) -> TextureView {
+    let limit = device.limits().max_texture_dimension_2d;
+    let scaled;
+    let image = if image.width().max(image.height()) > limit {
+        scaled =
+            image::imageops::thumbnail(image, image.width().min(limit), image.height().min(limit));
+        &scaled
+    } else {
+        image
+    };
     let (width, height) = image.dimensions();
     let levels = u32::BITS - width.max(height).leading_zeros();
     let texture = device.create_texture(&TextureDescriptor {
@@ -220,6 +228,8 @@ impl SurfaceStore {
         queue: &Queue,
         layout: &BindGroupLayout,
         scene: &Scene,
+        frustum: &crate::cull::Frustum,
+        skin: &super::skin::SkinFrame,
     ) {
         self.draws.clear();
         let assets = &scene.sky_settings.assets;
@@ -227,11 +237,18 @@ impl SurfaceStore {
             self.root.clone_from(assets);
             self.images.clear();
         }
-        let needed: std::collections::HashSet<&str> = scene
+        let visible: Vec<_> = scene
             .surfaces
             .iter()
+            .filter(|s| {
+                let diagonal = s.corners[2] - s.corners[0];
+                frustum.contains(s.corners[0] + diagonal / 2., diagonal.length() / 2.)
+            })
+            .collect();
+        let needed: std::collections::HashSet<&str> = visible
+            .iter()
             .map(|s| s.image.as_str())
-            .chain(scene.skinned.iter().filter_map(|d| d.color_map.as_deref()))
+            .chain(skin.batches.iter().filter_map(|d| d.color_map.as_deref()))
             .collect();
         self.images.retain(|name, _| needed.contains(name.as_str()));
         for id in needed {
@@ -241,10 +258,6 @@ impl SurfaceStore {
             let sampler = &self.sampler;
             self.images.entry(id.to_owned()).or_insert_with(|| {
                 let image = load_image(id, assets.as_deref())?.into_rgba8();
-                let limit = device.limits().max_texture_dimension_2d;
-                if image.width().max(image.height()) > limit {
-                    return None;
-                }
                 let view = upload(device, queue, &image);
                 Some(device.create_bind_group(&BindGroupDescriptor {
                     label: Some("surface-bind"),
@@ -263,7 +276,7 @@ impl SurfaceStore {
             });
         }
         let mut vertices = Vec::new();
-        for surface in &scene.surfaces {
+        for surface in visible {
             let key = surface.image.clone();
             let bound = self.images.get(&key).and_then(Option::as_ref);
             if bound.is_none() {
@@ -293,13 +306,24 @@ impl SurfaceStore {
                 late: surface.late,
             });
         }
-        self.vertices = (!vertices.is_empty()).then(|| {
-            device.create_buffer_init(&util::BufferInitDescriptor {
+        if vertices.is_empty() {
+            self.vertices = None;
+            return;
+        }
+        let bytes: &[u8] = bytemuck::cast_slice(&vertices);
+        if self
+            .vertices
+            .as_ref()
+            .is_none_or(|b| b.size() < bytes.len() as u64)
+        {
+            self.vertices = Some(device.create_buffer(&BufferDescriptor {
                 label: Some("surface-vertices"),
-                contents: bytemuck::cast_slice(&vertices),
-                usage: BufferUsages::VERTEX,
-            })
-        });
+                size: (bytes.len() as u64).next_power_of_two(),
+                usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }));
+        }
+        queue.write_buffer(self.vertices.as_ref().unwrap(), 0, bytes);
     }
 
     pub(super) fn binding(&self, id: &str) -> Option<&BindGroup> {
