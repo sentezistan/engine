@@ -3,6 +3,11 @@
 //! Signals are identified by `(owner instance, event name)`; any Rust code can fire one with
 //! [`fire`]. The DOM pump in `runtime.rs` uses this for ChildAdded, Changed, etc.
 
+mod dom;
+mod timing;
+
+pub use dom::pump_dom_events;
+
 use crate::scheduler;
 use crate::shared::Shared;
 use mlua::{
@@ -12,6 +17,7 @@ use sentez_types::InstanceId;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use timing::Timing;
 
 struct Connection {
     id: u64,
@@ -27,11 +33,20 @@ type Pending = (Function, Option<InstanceId>, Rc<Cell<bool>>);
 
 #[derive(Default)]
 pub struct SignalHub {
+    timing: Timing,
+    pumping: bool,
     next_id: u64,
     handlers: HashMap<InstanceId, HashMap<String, Vec<Connection>>>,
 }
 
 impl SignalHub {
+    pub(crate) fn for_place(dm: &sentez_dom::DataModel) -> Self {
+        Self {
+            timing: Timing::for_place(dm),
+            ..Self::default()
+        }
+    }
+
     fn connect(
         &mut self,
         owner: InstanceId,
@@ -57,18 +72,28 @@ impl SignalHub {
             });
         (id, live)
     }
-    fn disconnect(&mut self, id: u64) {
-        for list in self.handlers.values_mut().flat_map(|m| m.values_mut()) {
+    fn disconnect(&mut self, owner: InstanceId, name: &str, id: u64) {
+        let Some(map) = self.handlers.get_mut(&owner) else {
+            return;
+        };
+        if let Some(list) = map.get_mut(name) {
             list.retain(|c| c.id != id);
+            if list.is_empty() {
+                map.remove(name);
+            }
         }
-        self.prune();
+        if map.is_empty() {
+            self.handlers.remove(&owner);
+        }
     }
-    fn is_connected(&self, id: u64) -> bool {
+
+    fn is_connected(&self, owner: InstanceId, name: &str, id: u64) -> bool {
         self.handlers
-            .values()
-            .flat_map(|m| m.values())
-            .any(|l| l.iter().any(|c| c.id == id))
+            .get(&owner)
+            .and_then(|m| m.get(name))
+            .is_some_and(|list| list.iter().any(|c| c.id == id))
     }
+
     /// Live connections and the signals that hold them, for leak checks.
     pub fn counts(&self) -> [usize; 2] {
         [
@@ -133,12 +158,28 @@ pub fn has_listeners(shared: &Shared, owner: InstanceId, name: &str) -> bool {
 
 /// Runs every handler of `(owner, name)` in its own coroutine, like Roblox does.
 pub fn fire(lua: &Lua, shared: &Rc<Shared>, owner: InstanceId, name: &str, args: MultiValue) {
-    let funcs = shared.signals.borrow_mut().take_for_fire(owner, name);
+    let (funcs, deferred) = {
+        let mut hub = shared.signals.borrow_mut();
+        let funcs = hub.take_for_fire(owner, name);
+        if funcs.is_empty() {
+            return;
+        }
+        (funcs, hub.timing.defers(name, &args))
+    };
     for (f, script, live) in funcs {
         if !live.get() {
             continue;
         }
         match lua.create_thread(f) {
+            Ok(thread) if deferred => shared.scheduler.borrow_mut().push(scheduler::Scheduled {
+                thread,
+                at: shared.time.get(),
+                wake: scheduler::Wake::Signal {
+                    args: args.clone(),
+                    live,
+                },
+                script,
+            }),
             Ok(t) => shared.run_as(script, || scheduler::resume(lua, shared, t, args.clone())),
             Err(e) => shared.log(crate::log::LogKind::Error, e.to_string()),
         }
@@ -195,12 +236,16 @@ pub(crate) fn connect(
     );
     lua.create_userdata(LConnection {
         shared: sig.shared.clone(),
+        owner: sig.owner,
+        name: sig.name.clone(),
         id,
         live,
     })
 }
 
 pub struct LConnection {
+    owner: InstanceId,
+    name: String,
     shared: Rc<Shared>,
     id: u64,
     live: Rc<Cell<bool>>,
@@ -210,141 +255,21 @@ impl UserData for LConnection {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_meta_field(MetaMethod::Type, "RBXScriptConnection");
         fields.add_field_method_get(sentez_types::names::Connected, |_, this| {
-            Ok(this.shared.signals.borrow().is_connected(this.id))
+            Ok(this
+                .shared
+                .signals
+                .borrow()
+                .is_connected(this.owner, &this.name, this.id))
         });
     }
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("Disconnect", |_, this, ()| {
             this.live.set(false);
-            this.shared.signals.borrow_mut().disconnect(this.id);
+            this.shared
+                .signals
+                .borrow_mut()
+                .disconnect(this.owner, &this.name, this.id);
             Ok(())
         });
-    }
-}
-
-/// Translates queued `DomEvent`s into script-visible signals. Loops because handlers may
-/// themselves change the tree; the cap protects against runaway feedback.
-pub fn pump_dom_events(lua: &Lua, shared: &Rc<Shared>) {
-    use crate::instance::instance_to_lua;
-    use sentez_dom::DomEvent;
-
-    for _ in 0..shared.meter.budget().signal_rounds {
-        let events = shared.dm.borrow_mut().drain_events();
-        if events.is_empty() {
-            return;
-        }
-        let inst = |id: InstanceId| instance_to_lua(lua, shared, id);
-        let one = |v: Value| MultiValue::from_iter([v]);
-        let mut destroyed = HashSet::new();
-        for ev in events {
-            if let DomEvent::PropertyChanged { id, .. } = &ev {
-                if !shared.signals.borrow().handlers.contains_key(id) {
-                    continue;
-                }
-            }
-            let context = ev.clone();
-            let result = (|| -> mlua::Result<()> {
-                match ev {
-                    DomEvent::ChildAdded {
-                        parent,
-                        child,
-                        ancestors,
-                        subtree,
-                    } => {
-                        if has_listeners(shared, parent, "ChildAdded") {
-                            fire(lua, shared, parent, "ChildAdded", one(inst(child)?));
-                        }
-                        for a in ancestors {
-                            if has_listeners(shared, a, "DescendantAdded") {
-                                for &d in subtree.iter() {
-                                    fire(lua, shared, a, "DescendantAdded", one(inst(d)?));
-                                }
-                            }
-                        }
-                    }
-                    DomEvent::ChildRemoved {
-                        parent,
-                        child,
-                        ancestors,
-                        subtree,
-                    } => {
-                        if has_listeners(shared, parent, "ChildRemoved") {
-                            fire(lua, shared, parent, "ChildRemoved", one(inst(child)?));
-                        }
-                        for a in ancestors {
-                            if has_listeners(shared, a, "DescendantRemoving") {
-                                for &d in subtree.iter() {
-                                    fire(lua, shared, a, "DescendantRemoving", one(inst(d)?));
-                                }
-                            }
-                        }
-                    }
-                    DomEvent::AncestryChanged {
-                        id,
-                        new_parent,
-                        subtree,
-                    } => {
-                        for &d in subtree.iter() {
-                            if has_listeners(shared, d, "AncestryChanged") {
-                                let p = match new_parent {
-                                    Some(p) => inst(p)?,
-                                    None => Value::Nil,
-                                };
-                                let args = MultiValue::from_iter([inst(id)?, p]);
-                                fire(lua, shared, d, "AncestryChanged", args);
-                            }
-                        }
-                    }
-                    DomEvent::PropertyChanged { id, name } => {
-                        if has_listeners(shared, id, "Changed") {
-                            fire(
-                                lua,
-                                shared,
-                                id,
-                                "Changed",
-                                one(Value::String(lua.create_string(&name)?)),
-                            );
-                        }
-                        let key = format!("PropertyChanged:{name}");
-                        if has_listeners(shared, id, &key) {
-                            fire(lua, shared, id, &key, MultiValue::new());
-                        }
-                    }
-                    DomEvent::AttributeChanged { id, name } => {
-                        if has_listeners(shared, id, "AttributeChanged") {
-                            fire(
-                                lua,
-                                shared,
-                                id,
-                                "AttributeChanged",
-                                one(Value::String(lua.create_string(&name)?)),
-                            );
-                        }
-                        let key = format!("AttributeChanged:{name}");
-                        if has_listeners(shared, id, &key) {
-                            fire(lua, shared, id, &key, MultiValue::new());
-                        }
-                    }
-                    DomEvent::TagChanged { .. } => {}
-                    DomEvent::Destroying { id } => {
-                        if has_listeners(shared, id, "Destroying") {
-                            fire(lua, shared, id, "Destroying", MultiValue::new());
-                        }
-                        shared.signals.borrow_mut().forget_owner(id);
-                        destroyed.insert(id);
-                        crate::gameplay::humanoid::forget(lua, id);
-                    }
-                }
-                Ok(())
-            })();
-            if let Err(e) = result {
-                shared.report_bridge(crate::Bridge::Events, &format!("{context:?}"), &e);
-            }
-        }
-        // After the batch, so a script still hears the `Destroying` of its ancestors.
-        if !destroyed.is_empty() {
-            shared.signals.borrow_mut().forget_scripts(&destroyed);
-            shared.scheduler.borrow_mut().forget_scripts(&destroyed);
-        }
     }
 }

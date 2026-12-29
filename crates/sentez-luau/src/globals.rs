@@ -62,6 +62,7 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
                         .set_parent(id, Some(p.id))
                         .map_err(|e| mlua::Error::runtime(e.to_string()))?;
                 }
+                crate::signals::pump_dom_events(lua, &s);
                 instance_to_lua(lua, &s, id)
             },
         )?,

@@ -69,7 +69,9 @@ fn index(lua: &Lua, this: &InstanceRef, key: &str) -> mlua::Result<Value> {
         let this = this.clone();
         let func = lua.create_function(move |lua, mut args: MultiValue| {
             args.pop_front(); // `self`
-            f(lua, &this, args)
+            let result = f(lua, &this, args);
+            crate::signals::pump_dom_events(lua, &this.shared);
+            result
         })?;
         return Ok(Value::Function(func));
     }
@@ -181,6 +183,7 @@ fn new_index(lua: &Lua, this: &InstanceRef, key: &str, value: Value) -> mlua::Re
         .borrow_mut()
         .set_property(this.id, key, variant)
         .map_err(|e| mlua::Error::runtime(e.to_string()))?;
+    crate::signals::pump_dom_events(lua, shared);
     if let Some(h) = health {
         crate::gameplay::humanoid::health(lua, &h)?;
     }

@@ -6,6 +6,7 @@
 use crate::shared::Shared;
 use mlua::{IntoLuaMulti, Lua, MultiValue, Thread, ThreadStatus, Value};
 use sentez_types::InstanceId;
+use std::cell::Cell;
 use std::rc::Rc;
 
 pub enum Wake {
@@ -13,6 +14,11 @@ pub enum Wake {
     Wait { started: f64 },
     /// Resumed with fixed arguments (`task.delay`, `task.defer`).
     Call(MultiValue),
+    /// Explicit Disconnect cancels queued calls, even after Once left the hub.
+    Signal {
+        args: MultiValue,
+        live: Rc<Cell<bool>>,
+    },
 }
 
 pub struct Scheduled {
@@ -120,7 +126,8 @@ pub fn step(lua: &Lua, shared: &Rc<Shared>, dt: f64) {
         }
         shared.run_as(item.script, || match item.wake {
             Wake::Wait { started } => resume(lua, shared, item.thread, now - started),
-            Wake::Call(args) => resume(lua, shared, item.thread, args),
+            Wake::Signal { live, .. } if !live.get() => (),
+            Wake::Call(args) | Wake::Signal { args, .. } => resume(lua, shared, item.thread, args),
         });
     }
 }

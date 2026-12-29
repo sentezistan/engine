@@ -34,6 +34,7 @@ impl LuauRuntime {
                 signals::fire(&self.lua, &self.shared, rs, name, args);
             }
         };
+        fire(names::PreAnimation, &[dt]);
         fire(names::Stepped, &[t, dt]);
         fire(names::PreSimulation, &[dt]);
         if self.shared.mode.get() != RunMode::Edit {
@@ -41,11 +42,12 @@ impl LuauRuntime {
         }
         crate::api::animation::step(&self.lua, &self.shared, dt);
         crate::joints::step(&self.shared);
-        fire(names::Heartbeat, &[dt]);
         fire(names::PostSimulation, &[dt]);
+        fire(names::Heartbeat, &[dt]);
         if self.mode() != RunMode::Server {
             crate::api::render_step::run(&self.lua, &self.shared, dt);
             fire(names::RenderStepped, &[dt]);
+            fire(names::PreRender, &[dt]);
             crate::gameplay::user_input_service::reset_delta(&self.lua);
         }
         scheduler::step(&self.lua, &self.shared, dt);

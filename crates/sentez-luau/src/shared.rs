@@ -65,11 +65,12 @@ impl Shared {
         if let Some(data) = dm.borrow().metadata("collision_groups") {
             let _ = world.groups.load_data(data);
         }
+        let signals = SignalHub::for_place(&dm.borrow());
         Rc::new(Self {
             db,
             dm,
             log,
-            signals: RefCell::new(SignalHub::default()),
+            signals: RefCell::new(signals),
             scheduler: RefCell::new(Scheduler::default()),
             time: Cell::new(0.0),
             mode: Cell::new(mode),

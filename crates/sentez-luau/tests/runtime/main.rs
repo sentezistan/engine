@@ -10,6 +10,7 @@ mod language;
 mod physics;
 mod player;
 mod scheduling;
+mod signals;
 
 fn rt() -> (LuauRuntime, OutputLog) {
     let dm = Rc::new(RefCell::new(DataModel::new(sentez_reflection::embedded())));
