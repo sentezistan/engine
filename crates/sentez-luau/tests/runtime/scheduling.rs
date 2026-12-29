@@ -101,6 +101,37 @@ fn once_still_fires_exactly_once_when_the_event_is_refired_by_a_handler() {
 }
 
 #[test]
+fn render_bindings_and_their_waits_end_with_the_script() {
+    let (rt, log) = rt();
+    let owner = rt
+        .data_model()
+        .borrow_mut()
+        .create_unchecked(sentez_types::names::Script)
+        .unwrap();
+    rt.run_source(
+        r#"
+        local rs = game:GetService("RunService")
+        rs:BindToRenderStep("camera", 1, function()
+            print("started")
+            task.wait()
+            print("resumed")
+        end)
+        rs:BindToRenderStep("camera", 2, function() script:Destroy() end)
+        rs:BindToRenderStep("camera", 3, function() print("late") end)
+    "#,
+        "bindings",
+        Some(owner),
+    )
+    .unwrap();
+    for _ in 0..2 {
+        rt.step(1.0 / 60.0);
+    }
+    let lines: Vec<_> = log.lines().into_iter().map(|line| line.text).collect();
+    assert_eq!(lines, ["started"]);
+    assert!(rt.resource_counts().contains(&("render_steps", 0)));
+}
+
+#[test]
 fn debris_outlives_the_script_that_queued_it() {
     let (runtime, log) = rt();
     let dm = runtime.data_model().clone();

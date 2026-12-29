@@ -40,6 +40,7 @@ fn drain(lua: &Lua, shared: &Rc<Shared>) {
         if !destroyed.is_empty() {
             shared.signals.borrow_mut().forget_scripts(&destroyed);
             shared.scheduler.borrow_mut().forget_scripts(&destroyed);
+            shared.render_steps.borrow_mut().forget_scripts(&destroyed);
         }
     }
 }

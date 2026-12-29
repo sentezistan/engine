@@ -41,8 +41,7 @@ pub struct Shared {
     /// ModuleScripts whose code is running right now; detects circular `require`.
     pub loading: RefCell<std::collections::HashSet<InstanceId>>,
     pub physics: RefCell<PhysicsWorld>,
-    /// `BindToRenderStep` callbacks: (name, priority, function), sorted by priority.
-    pub render_steps: RefCell<Vec<(String, i32, mlua::Function)>>,
+    pub render_steps: RefCell<crate::api::render_step::Bindings>,
     /// `BasePart:SetNetworkOwner` bookkeeping until real networking exists.
     pub network_owners: RefCell<HashMap<InstanceId, Option<InstanceId>>>,
     pub animation: RefCell<crate::api::animation::AnimationWorld>,
@@ -82,7 +81,7 @@ impl Shared {
             loading: RefCell::new(std::collections::HashSet::new()),
             physics: RefCell::new(world),
             running: Cell::new(None),
-            render_steps: RefCell::new(Vec::new()),
+            render_steps: RefCell::default(),
             network_owners: RefCell::new(HashMap::new()),
             animation: RefCell::default(),
             joints: RefCell::default(),

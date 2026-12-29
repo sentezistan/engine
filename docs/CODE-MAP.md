@@ -164,7 +164,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | RigidConstraint | çalışıyor | `joints/rigid_constraint.rs` | `luau/joints/rigid_constraint.rs` | test: `runtime/tests/grip.rs` |
 | RodConstraint | kısmi | `joints/rod_constraint.rs` | `physics/joints/rod_constraint.rs` | test: `physics/tests/constraints.rs` |
 | RopeConstraint | çalışıyor | `joints/rope_constraint.rs` | `physics/joints/rope_constraint.rs`, `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
-| RunService | kısmi | `services/run_service.rs` | `luau/api/run_service.rs`, `luau/api/run_service/render_step.rs`, `luau/gameplay/motion.rs` | API 11/20; test: `luau/tests/budget.rs`, `luau/tests/runtime/physics.rs` |
+| RunService | kısmi | `services/run_service.rs` | `luau/api/run_service.rs`, `luau/api/run_service/render_step.rs`, `luau/runtime/frame.rs`, `luau/gameplay/motion.rs` | API 11/20 · `luau/tests/budget.rs`, `luau/tests/runtime/{physics,scheduling,signals}.rs` |
 | ScreenGui | çalışıyor | `gui/screen_gui.rs` | `dom/gui/screen_gui.rs`, `studio/tree_ops/insert.rs` | test: `dom/gui/tests.rs` |
 | Script | çalışıyor | `scripting/script.rs` | `luau/gameplay/base_script.rs`, `studio/snapshot/setup.rs` | test: `luau/tests/diagnostics.rs` |
 | ScrollingFrame | çalışıyor | `gui/scrolling_frame.rs` | `render/gui/scrolling_frame.rs`, `dom/gui/scrolling_frame.rs`, `dom/gui/mod.rs` | test: `dom/gui/tests.rs` |
