@@ -3,6 +3,7 @@ import collections
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 CLASSES = Path("crates/sentez-reflection/src/classes")
@@ -78,6 +79,65 @@ def evidence(root, names):
     return result
 
 
+def icon_tables(source):
+    """Read only default glyph and tint declarations, without executing reference code."""
+    colors = dict(re.findall(r"const (\w+): Color32 = Color32::from_rgb\(([\d, ]+)\)", source))
+
+    def rows(block):
+        pattern = r'\("(\w+)",\s*"([^"]+)",\s*(?:Color32::from_rgb\(([\d, ]+)\)|(\w+))\)'
+        result = []
+        for name, glyph, rgb, color in re.findall(pattern, block):
+            result.append((name, glyph, list(map(int, (rgb or colors[color]).split(",")))))
+        if len(result) != block.count('("'):
+            raise ValueError("Unrecognized reference icon expression")
+        return result
+
+    direct = rows(source.split("const TABLE:", 1)[1].split("];", 1)[0])
+    families = rows(source.split("let family:", 1)[1].split("];", 1)[0])
+    tail = source.split("for (base, i, c)", 1)[1].split("pub fn effective_icon_for", 1)[0]
+    fallback = []
+    pairs = re.findall(r'\("([^"]+)",\s*(\w+)\)', tail)
+    for role, (glyph, color) in zip(("service", "fallback"), pairs, strict=True):
+        fallback.append((role, glyph, list(map(int, colors[color].split(",")))))
+    return direct, families, fallback
+
+
+def pick_icon(tables, chain, service):
+    direct, families, fallback = tables
+    for key, icon, color in direct:
+        if key == chain[0]:
+            return icon, color
+    for key, icon, color in families:
+        if key in chain:
+            return icon, color
+    return fallback[0 if service else 1][1:]
+
+
+def compare_icons(root, classes, remote):
+    config = tomllib.loads(Path("data/theme/class_icons.toml").read_text(encoding="utf8"))
+    ours = ([(r["class"], r["icon"], r["color"]) for r in config["icon"]],
+            [(r["base"], r["icon"], r["color"]) for r in config["family"]],
+            [(k, config[k]["icon"], config[k]["color"]) for k in ("service", "fallback")])
+    theirs = icon_tables((root / "src/class_icons.rs").read_text(encoding="utf8"))
+    for name, row in classes.items():
+        chain = [name]
+        while classes[chain[-1]]["parent"]:
+            parent = classes[chain[-1]]["parent"]
+            assert parent not in chain
+            chain.append(parent)
+        local_icon = pick_icon(ours, chain, row["service"])
+        ref_chain = [name]
+        while ref_chain[-1] in remote:
+            parent = remote[ref_chain[-1]].get("Superclass")
+            if not parent or parent == "<<<ROOT>>>":
+                break
+            assert parent not in ref_chain
+            ref_chain.append(parent)
+        other_icon = pick_icon(theirs, ref_chain, "Service" in remote.get(name, {}).get("Tags", []))
+        row["icons"] = [local_icon, other_icon]
+        print("ICON", name, local_icon[0], *local_icon[1], other_icon[0], *other_icon[1])
+
+
 def compare(root, pin):
     rows = json.loads((root / "api-dump.json").read_text(encoding="utf-8-sig"))["Classes"]
     remote = {row["Name"]: row for row in rows}
@@ -113,6 +173,7 @@ def compare(root, pin):
             found=bool(ref), metadata=metadata, properties=changed, common=len(members & other),
             local_only=sorted(members - other), reference_only=sorted(other - members),
             sentez=ours[name], rustudio=theirs[name])
+    compare_icons(root, output, remote)
     return dict(pin=pin, classes=output, outside_scope=sorted(remote.keys() - classes.keys()))
 
 
@@ -121,13 +182,13 @@ def write(report):
     lines = ["# Sentez / Rustudio", "", report["pin"], "",
              "Direct declarations only. Source links are leads, not proof of working behavior.",
              "See comparison.json for property differences in [Sentez, Rustudio] order.", "",
-             "|Class|Service|Common|Sentez only|Rustudio only|Property changes|Sentez references|Rustudio references|",
-             "|---|---|---:|---:|---:|---:|---|---|"]
+             "|Class|Service|Common|Sentez only|Rustudio only|Property changes|Default icon and RGB|Sentez references|Rustudio references|",
+             "|---|---|---:|---:|---:|---:|---|---|---|"]
     for name, r in classes.items():
         def links(side):
             base = "https://github.com/" + ("rustudio-org/rustudio/blob/" + report["pin"] if side == "rustudio" else "solidsoldi/lele/blob/" + report["commit"])
             return " ".join(f"[{k}]({base}/{v})" for k, v in r[side].items()) or "-"
-        lines.append(f"|{name}|{r['service']}|{r['common']}|{len(r['local_only'])}|{len(r['reference_only']) if r['found'] else 'absent'}|{len(r['properties'])}|{links('sentez')}|{links('rustudio')}|")
+        lines.append(f"|{name}|{r['service']}|{r['common']}|{len(r['local_only'])}|{len(r['reference_only']) if r['found'] else 'absent'}|{len(r['properties'])}|{'match' if r['icons'][0] == r['icons'][1] else 'different'}|{links('sentez')}|{links('rustudio')}|")
         print("CLASS", name, int(r["service"]), int(r["found"]), r["common"], len(r["local_only"]), len(r["reference_only"]), len(r["properties"]), len(r["metadata"]))
     print("TOTAL", len(classes), sum(r["service"] for r in classes.values()), len(report["outside_scope"]))
     Path("comparison.json").write_text(json.dumps(report, indent=2), encoding="utf8")

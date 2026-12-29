@@ -21,6 +21,15 @@ class CompareTests(unittest.TestCase):
                   "Serialization": {"CanSave": True, "CanLoad": True}}]}
         self.assertEqual(props, compare["reference"](remote)[1])
 
+    def test_icon_precedence(self):
+        tables = ([("Child", "direct", [1])], [("Parent", "family", [2])],
+                  [("service", "gear", [3]), ("fallback", "point", [4])])
+        pick = compare["pick_icon"]
+        self.assertEqual(pick(tables, ["Child", "Parent"], False)[0], "direct")
+        self.assertEqual(pick(tables, ["Other", "Parent"], False)[0], "family")
+        self.assertEqual(pick(tables, ["Other"], True)[0], "gear")
+        self.assertEqual(pick(tables, ["Other"], False)[0], "point")
+
     def test_unparsed_property_is_reported(self):
         with self.assertRaises(ValueError):
             compare["local"]("class!(X [] {\nprop Unknown: future;\n})")

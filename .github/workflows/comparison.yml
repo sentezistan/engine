@@ -7,6 +7,7 @@ on:
       - ".github/workflows/comparison.yml"
       - "scripts/compare-classes.py"
       - "scripts/test-comparison.py"
+      - "data/theme/class_icons.toml"
       - "crates/sentez-reflection/src/classes/**"
 
 permissions:

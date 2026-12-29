@@ -1,5 +1,9 @@
 use sentez_reflection::ClassDb;
 use serde::Deserialize;
+use std::{
+    collections::HashMap,
+    sync::{Arc, LazyLock},
+};
 
 #[derive(Deserialize)]
 struct IconRule {
@@ -35,8 +39,31 @@ embedded_toml!(
     "../../../../data/theme/class_icons.toml"
 );
 
+struct IconIndex {
+    db: Arc<ClassDb>,
+    icons: HashMap<String, (&'static str, crate::config::Rgb)>,
+}
+
+static INDEX: LazyLock<IconIndex> = LazyLock::new(|| {
+    let db = sentez_reflection::embedded();
+    let icons = db
+        .classes()
+        .map(|class| (class.name.clone(), resolve(&db, &class.name)))
+        .collect();
+    IconIndex { db, icons }
+});
+
 /// Icon name and colour for a class: its own entry, else its family, else the service/default glyph.
 pub fn class_icon(db: &ClassDb, class: &str) -> (&'static str, crate::config::Rgb) {
+    if std::ptr::eq(db, INDEX.db.as_ref()) {
+        if let Some(&entry) = INDEX.icons.get(class) {
+            return entry;
+        }
+    }
+    resolve(db, class)
+}
+
+fn resolve(db: &ClassDb, class: &str) -> (&'static str, crate::config::Rgb) {
     let cfg = class_icons();
     if let Some(r) = cfg.icon.iter().find(|r| r.class == class) {
         return (&r.icon, r.color);
@@ -53,6 +80,15 @@ pub fn class_icon(db: &ClassDb, class: &str) -> (&'static str, crate::config::Rg
         return (&cfg.service.icon, cfg.service.color);
     }
     (&cfg.fallback.icon, cfg.fallback.color)
+}
+
+#[test]
+fn cached_icons_preserve_rule_order_for_every_class() {
+    let db = sentez_reflection::embedded();
+    assert_eq!(INDEX.icons.len(), db.classes().count());
+    for class in db.classes() {
+        assert_eq!(class_icon(&db, &class.name), resolve(&db, &class.name));
+    }
 }
 
 #[cfg(test)]
