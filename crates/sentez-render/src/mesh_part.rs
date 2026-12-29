@@ -1,5 +1,8 @@
 //! `MeshPart`: the model its `MeshId` names.
 
+mod materials;
+pub use materials::{cached_color_maps, cached_material_maps, MapKind};
+
 use std::path::Path;
 use std::sync::Arc;
 
@@ -170,31 +173,6 @@ fn load_project_asset(root: &Path, content: &str) -> MeshResult {
     );
     remember(key, asset.clone());
     asset
-}
-
-/// Inspect already decoded color maps without loading the model on the editor thread.
-pub fn cached_color_maps(root: &Path, id: &str) -> Vec<(usize, u32, u32)> {
-    let Some(key) = sentez_types::asset_id::project_file(root, id).and_then(|p| stamp(&p)) else {
-        return Vec::new();
-    };
-    let cache = MESHES.lock().unwrap_or_else(|e| e.into_inner());
-    let Some((Ok(asset), _, _)) = cache.get(&key) else {
-        return Vec::new();
-    };
-    let mut maps: Vec<_> = asset
-        .images
-        .iter()
-        .filter(|(slot, _)| {
-            asset
-                .surfaces
-                .iter()
-                .any(|(_, maps)| maps.color == Some(**slot))
-        })
-        .map(|(&slot, image)| (slot, image.width(), image.height()))
-        .collect();
-    drop(cache);
-    maps.sort_unstable();
-    maps
 }
 
 /// Natural size before fitting the geometry to a part.

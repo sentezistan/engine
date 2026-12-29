@@ -4,9 +4,17 @@ use sentez_types::{names, text};
 use std::time::{Duration, Instant};
 
 fn labels(root: &std::path::Path, content: &str) -> Vec<String> {
-    sentez_render::cached_color_maps(root, content)
+    use sentez_render::MapKind;
+    sentez_render::cached_material_maps(root, content)
         .into_iter()
-        .map(|(index, w, h)| text::fill("studio_assets.embedded_map", &[&(index + 1), &w, &h]))
+        .map(|(kind, index, w, h)| {
+            let key = match kind {
+                MapKind::Color => "studio_assets.embedded_map",
+                MapKind::Normal => "studio_assets.embedded_normal",
+                MapKind::MetallicRoughness => "studio_assets.embedded_mr",
+            };
+            text::fill(key, &[&(index + 1), &w, &h])
+        })
         .collect()
 }
 
@@ -50,12 +58,16 @@ fn embedded_images_are_read_from_the_bound_mesh_cache() {
     let bytes = b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
     std::fs::write(&path, bytes).unwrap();
     let mut asset = sentez_render::prepare_mesh("test.obj", bytes).unwrap();
-    std::sync::Arc::make_mut(&mut asset)
-        .images
-        .insert(0, image::RgbaImage::new(4, 2));
+    let mesh = std::sync::Arc::make_mut(&mut asset);
+    mesh.images.insert(0, image::RgbaImage::new(4, 2));
+    mesh.surfaces[0].1.color = Some(0);
+    mesh.surfaces[0].1.normal = Some(0);
+    mesh.surfaces[0].1.metallic_roughness = Some(0);
     sentez_render::cache_mesh(&path.canonicalize().unwrap(), asset);
     let id = format!("{}test.obj", sentez_types::asset_id::project_prefix());
     let rows = labels(dir.path(), &id);
-    assert_eq!(rows.len(), 1);
+    assert_eq!(rows.len(), 3);
+    assert!(rows[1].contains(names::NormalMap));
+    assert!(rows[2].contains(names::MetalnessMap) && rows[2].contains(names::RoughnessMap));
     assert!(rows[0].contains('4') && rows[0].contains('2'));
 }

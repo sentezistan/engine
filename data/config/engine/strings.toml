@@ -172,6 +172,8 @@
 "studio_export.save_the_place_before" = "Save the place before exporting."
 "studio_files.invalid_asset_expected_png" = "Invalid asset: expected PNG, JPEG, WAV, OBJ, GLB or glTF"
 "studio_assets.embedded_map" = "Embedded ColorMap {} ({} × {})"
+"studio_assets.embedded_normal" = "Embedded NormalMap {} ({} × {})"
+"studio_assets.embedded_mr" = "Embedded MetalnessMap + RoughnessMap {} ({} × {})"
 "studio_assets.missing_model" = "Missing or unavailable project model"
 "studio_assets.no_triangles" = "No drawable triangles in the active model scene."
 "studio_assets.decoded_bytes" = "decoded texture bytes"

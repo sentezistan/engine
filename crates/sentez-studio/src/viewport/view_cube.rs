@@ -124,10 +124,10 @@ pub(super) fn interaction_area(viewport: Rect, camera: &Camera, touch: bool) -> 
     if camera.forward().abs().max_element() <= STYLE.arrow_threshold {
         return body;
     }
-    let radius = STYLE.arrow_offset + arrow_size(touch) * 0.5;
+    let diameter = STYLE.arrow_offset * 2. + arrow_size(touch);
     body.union(Rect::from_center_size(
         cube_center(body),
-        Vec2::splat(radius * 2.),
+        Vec2::splat(diameter),
     ))
     .intersect(viewport)
 }

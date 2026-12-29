@@ -211,6 +211,23 @@ pub fn uses(s: &EditorSession, id: &str) -> Vec<(InstanceId, String)> {
     found
 }
 #[test]
+fn project_model_resolves_siblings_but_cannot_leave_its_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let child = dir.path().join("models");
+    fs::create_dir(&child).unwrap();
+    let bytes: Vec<_> = [0.0_f32, 0., 0., 1., 0., 0., 0., 1., 0.]
+        .into_iter()
+        .flat_map(f32::to_le_bytes)
+        .collect();
+    fs::write(dir.path().join("tri.bin"), &bytes).unwrap();
+    let json = r#"{"asset":{"version":"2.0"},"nodes":[{"mesh":0}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"buffers":[{"byteLength":36,"uri":"./tri.bin"}],"bufferViews":[{"buffer":0,"byteLength":36}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]}]}"#;
+    let outside = json.replace("./tri.bin", "%2E%2E/tri.bin");
+    assert!(import(&child, "tri.gltf", outside.as_bytes()).is_err());
+    fs::write(child.join("tri.bin"), bytes).unwrap();
+    import(&child, "tri.gltf", json.as_bytes()).unwrap();
+}
+
+#[test]
 fn asset_round_trip() {
     let mut s = EditorSession::new();
     let tmp = std::env::temp_dir();
