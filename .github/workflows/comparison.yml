@@ -1,0 +1,45 @@
+name: Rustudio class comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/comparison.yml"
+      - "scripts/compare-classes.py"
+      - "scripts/test-comparison.py"
+      - "crates/sentez-reflection/src/classes/**"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      REFERENCE: 30edc2b795bd36e5efc0525c39bf0528ac579e07
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test-comparison.py
+      - uses: actions/checkout@v4
+        with:
+          repository: rustudio-org/rustudio
+          ref: ${{ env.REFERENCE }}
+          path: reference
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /api-dump.json
+            /src/**/*.rs
+            /crates/**/*.rs
+      - name: Compare declarations and collect source locations
+        run: python3 scripts/compare-classes.py reference "$REFERENCE" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: class-comparison
+          path: |
+            comparison.json
+            comparison.md
+          if-no-files-found: error
