@@ -263,6 +263,8 @@ fn default_material(name: &str) -> Material {
         name: name.to_string(),
         base_color: [1.0; 4],
         base_color_texture: None,
+        normal_texture: None,
+        metallic_roughness_texture: None,
         metallic: 0.0,
         roughness: 1.0,
     }

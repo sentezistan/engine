@@ -11,6 +11,8 @@ use std::hash::{Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;
 mod geometry;
+pub(super) mod material;
+use crate::skinned::PbrOverrides;
 use wgpu::*;
 
 /// Vertex stream layout, in the order `pack` writes it and `vs_skin` reads it.
@@ -97,10 +99,12 @@ fn vertex_buffer(device: &Device, vertices: &[SkinVertex]) -> Buffer {
 pub struct SkinMesh {
     bytes: usize,
     geometry: Vec<geometry::Geometry>,
+    materials: material::Cache,
     textures: HashMap<Option<usize>, BindGroup>,
 }
 
 pub struct SkinBatch {
+    pbr_maps: PbrOverrides,
     color_map: Option<String>,
     pub key: u64,
     pub instances: Range<u32>,
@@ -146,6 +150,7 @@ impl SkinFrame {
                 .key
                 .cmp(&b.asset.key)
                 .then_with(|| a.color_map.cmp(&b.color_map))
+                .then_with(|| a.pbr_maps.cmp(&b.pbr_maps))
         });
         let selected: std::collections::HashSet<_> = selection.iter().copied().collect();
         let mut frame = SkinFrame {
@@ -161,15 +166,17 @@ impl SkinFrame {
                 || frame
                     .batches
                     .last()
-                    .is_some_and(|b| b.color_map != d.color_map)
+                    .is_some_and(|b| b.color_map != d.color_map || b.pbr_maps != d.pbr_maps)
             {
                 frame.batches.push(SkinBatch {
+                    pbr_maps: d.pbr_maps.clone(),
                     color_map: d.color_map.clone(),
                     key: d.asset.key,
                     instances: index..index,
                     triangles: d.asset.triangle_count(),
                     draws: d.asset.surfaces.len() as u32,
                 });
+                d.pbr_maps.hash(&mut hasher);
                 d.color_map.hash(&mut hasher);
                 if new_asset {
                     frame.assets.push(d.asset.clone());
@@ -272,6 +279,7 @@ fn mesh_textures(
     });
     let mut textures = HashMap::new();
     for &(_, key) in &asset.surfaces {
+        let key = key.color;
         textures.entry(key).or_insert_with(|| {
             let pixels = key
                 .and_then(|i| asset.images.get(&i))
@@ -338,8 +346,8 @@ impl SkinStore {
         &mut self,
         device: &Device,
         queue: &Queue,
-        layout: &BindGroupLayout,
-        texture_layout: &BindGroupLayout,
+        layouts: &super::pipelines::Layouts,
+        root: Option<&std::path::Path>,
         frame: &SkinFrame,
     ) -> bool {
         if self.meshes.values().map(|m| m.bytes).sum::<usize>()
@@ -354,18 +362,26 @@ impl SkinStore {
             let active: std::collections::HashSet<_> = frame.assets.iter().map(|a| a.key).collect();
             self.meshes.retain(|k, _| active.contains(k));
         }
+        let mut batches = frame.batches.iter().peekable();
         for asset in &frame.assets {
-            self.meshes.entry(asset.key).or_insert_with(|| SkinMesh {
+            let mesh = self.meshes.entry(asset.key).or_insert_with(|| SkinMesh {
                 bytes: asset.bytes(),
                 geometry: geometry::build(device, asset),
-                textures: mesh_textures(device, queue, texture_layout, asset),
+                textures: mesh_textures(device, queue, &layouts.surface, asset),
+                materials: material::Cache::default(),
             });
+            mesh.materials.begin(root);
+            while let Some(batch) = batches.next_if(|b| b.key == asset.key) {
+                mesh.materials
+                    .prepare(device, queue, &layouts.mesh_maps, asset, &batch.pbr_maps);
+            }
+            mesh.materials.finish();
         }
         let matrices = frame.matrices as u64;
         if matrices > self.palette_capacity {
             self.palette_capacity = matrices.next_power_of_two();
             self.palettes = palette_buffer(device, self.palette_capacity);
-            self.bind = bind_group(device, layout, &self.palettes);
+            self.bind = bind_group(device, &layouts.skin, &self.palettes);
             self.uploaded.clear();
         }
         let count = frame.instances.len() as u64;
@@ -427,7 +443,12 @@ impl SkinStore {
             pass.set_vertex_buffer(1, self.instances.slice(..));
             pass.set_index_buffer(chunk.indices.slice(..), IndexFormat::Uint32);
             for (range, key) in &chunk.surfaces {
-                pass.set_bind_group(2, override_map.unwrap_or_else(|| &mesh.textures[key]), &[]);
+                pass.set_bind_group(
+                    2,
+                    override_map.unwrap_or_else(|| &mesh.textures[&key.color]),
+                    &[],
+                );
+                pass.set_bind_group(3, mesh.materials.binding(&batch.pbr_maps, *key), &[]);
                 pass.draw_indexed(range.clone(), 0, instances.clone());
             }
         }
@@ -444,6 +465,7 @@ mod tests {
             crate::prepare_mesh("test.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n").unwrap();
         let draw = |id, map: &str| SkinnedDraw {
             id: InstanceId(id),
+            pbr_maps: Default::default(),
             color_map: Some(map.to_owned()),
             tint: Vec3::ONE,
             opacity: 1.,

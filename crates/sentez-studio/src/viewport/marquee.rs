@@ -406,6 +406,7 @@ fn box_and_click_follow_the_pose() {
     let asset = sentez_render::skinned::SkinnedAsset::from_model(&model, 0).unwrap();
     let shift = Vec3::new(500., 0., 0.);
     let draw = SkinnedDraw {
+        pbr_maps: Default::default(),
         color_map: None,
         tint: sentez_types::glam::Vec3::ONE,
         opacity: 1.,

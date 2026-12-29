@@ -71,6 +71,7 @@ fn draw(asset: &Arc<SkinnedAsset>, id: u64, root: Mat4, arm: f32) -> SkinnedDraw
     let node = asset.node_index("upperarm_l").unwrap();
     locals[node].rotation = Quat::from_rotation_z(arm) * locals[node].rotation;
     SkinnedDraw {
+        pbr_maps: Default::default(),
         color_map: None,
         tint: sentez_types::glam::Vec3::ONE,
         opacity: 1.,
@@ -163,6 +164,26 @@ fn clearing_color_map_restores_embedded_pixels_without_rebuilding_geometry() {
     let restored = gpu.render_image(&world, &cam, W, H);
     assert_eq!(differing(&original, &restored), 0);
     assert_eq!(gpu.renderer.skinned_mesh_count(), 1);
+}
+
+#[test]
+fn scalar_maps_override_vertex_factors_and_can_be_removed() {
+    let Some(mut gpu) = headless() else { return };
+    let asset = mannequin();
+    let cam = camera_for(&asset, 0.0);
+    let mut world = scene(vec![draw(&asset, 1, Mat4::IDENTITY, 0.0)], None);
+    let original = gpu.render_image(&world, &cam, W, H);
+    let map = sentez_render::BUILTINS
+        .iter()
+        .find(|(_, name, _)| name.ends_with(".roughness.png"))
+        .unwrap();
+    world.skinned[0].pbr_maps.metalness = Some(map.0.to_owned());
+    world.skinned[0].pbr_maps.roughness = Some(map.0.to_owned());
+    let mapped = gpu.render_image(&world, &cam, W, H);
+    assert!(differing(&original, &mapped) > 300);
+    world.skinned[0].pbr_maps = Default::default();
+    let restored = gpu.render_image(&world, &cam, W, H);
+    assert_eq!(differing(&original, &restored), 0);
 }
 
 #[test]

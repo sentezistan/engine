@@ -135,6 +135,15 @@ pub struct SurfaceStore {
 
 /// Uploads `image` with a full mip chain so dense tiling does not shimmer in the distance.
 pub(super) fn upload(device: &Device, queue: &Queue, image: &image::RgbaImage) -> TextureView {
+    upload_format(device, queue, image, TextureFormat::Rgba8UnormSrgb)
+}
+
+pub(super) fn upload_format(
+    device: &Device,
+    queue: &Queue,
+    image: &image::RgbaImage,
+    format: TextureFormat,
+) -> TextureView {
     let (width, height) = image.dimensions();
     let levels = u32::BITS - width.max(height).leading_zeros();
     let texture = device.create_texture(&TextureDescriptor {
@@ -147,7 +156,7 @@ pub(super) fn upload(device: &Device, queue: &Queue, image: &image::RgbaImage) -
         mip_level_count: levels,
         sample_count: 1,
         dimension: TextureDimension::D2,
-        format: TextureFormat::Rgba8UnormSrgb,
+        format,
         usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
         view_formats: &[],
     });

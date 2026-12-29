@@ -255,8 +255,8 @@ impl GpuRenderer {
         self.skin.upload(
             &self.device,
             &self.queue,
-            &self.res.layouts.skin,
-            &self.res.layouts.surface,
+            &self.res.layouts,
+            scene.sky_settings.assets.as_deref(),
             &skin_frame,
         );
         self.surfaces

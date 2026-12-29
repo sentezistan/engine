@@ -11,7 +11,8 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Asset Manager yerleşimi ve araç çubukları | `studio/panels/assets/chrome.rs`, klasör geçmişi `navigation.rs`, sıralama ve görünür satırlar `browser.rs` |
 | MeshPart renk ve doku önceliği | `reflection/src/classes/effects/surface_appearance.rs`, `render/surface_appearance.rs`, `render/gpu/{surface,skin}.rs` |
 | Gömülü renk haritaları | `studio/panels/properties/mesh_part.rs`, `render/mesh_part.rs` |
-| Mesh malzemesi ve UV | `render/skinned.rs`, `render/gpu/skin.rs`, `render/gpu/shaders/part.wgsl`, `import/validate.rs` |
+| Mesh malzemesi ve UV | `import/gltf_importer.rs` (GLB kanalları), `render/skinned.rs` (UV ve görüntü dizinleri), `render/surface_appearance.rs` (nesneye özel haritalar) |
+| Mesh malzemesinin GPU çizimi | `render/gpu/skin.rs` (gruplama), `render/gpu/skin/material.rs` (doğrusal haritalar), `render/gpu/shaders/part.wgsl` (aydınlatma) |
 | Varlık kartları ve simgeler | `studio/ui/widgets/asset.rs`, `data/theme/assets.toml`, etiketler `data/config/studio/ui_text.toml` |
 | Asset Manager dosya türleri ve doğrulayıcılar | `data/config/studio/asset_formats.toml`, `studio/panels/assets/files.rs` |
 | Model içe aktarma ve MeshPart atama | `studio/panels/assets/mesh.rs`, `render/mesh_part.rs` (önbellek), `render/skinned.rs` (geometri) |

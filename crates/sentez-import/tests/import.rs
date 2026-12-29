@@ -178,6 +178,21 @@ fn triangle_gltf(second_node_parent: bool) -> String {
 }
 
 #[test]
+fn gltf_pbr_channels_share_source_images() {
+    let json = triangle_gltf(false).replace(
+        r#""materials":["#,
+        r#""images":[{"uri":"data:image/png;base64,AQID"}],"textures":[{"source":0}],"materials":["#,
+    ).replace(
+        r#""pbrMetallicRoughness":{"#,
+        r#""normalTexture":{"index":0},"pbrMetallicRoughness":{"metallicRoughnessTexture":{"index":0},"#,
+    );
+    let model = import("tri.gltf", json.as_bytes()).unwrap();
+    assert_eq!(model.textures.len(), 1);
+    assert_eq!(model.materials[0].normal_texture, Some(0));
+    assert_eq!(model.materials[0].metallic_roughness_texture, Some(0));
+}
+
+#[test]
 fn gltf_hierarchy_transforms_material_and_generated_normals() {
     let m = import("tri.gltf", triangle_gltf(true).as_bytes()).unwrap();
     assert_eq!(m.roots, vec![0]);

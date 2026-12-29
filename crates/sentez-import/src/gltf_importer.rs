@@ -58,31 +58,36 @@ impl ModelImporter for GltfImporter {
                 }
             }
         }
-        let buffers = load_buffers(doc, gltf.blob.as_deref(), ctx)?;
+        let buffers = load_buffers(doc, gltf.blob, ctx)?;
         let data = |b: gltf::Buffer| buffers.get(b.index()).map(Vec::as_slice);
 
         let mut model = ImportedModel::default();
         let mut texture_of_image = vec![None; doc.images().len()];
+        let mut resolve =
+            |source: Option<gltf::Texture<'_>>| -> Result<Option<usize>, ImportError> {
+                let Some(source) = source else {
+                    return Ok(None);
+                };
+                let image = source.source();
+                let slot = &mut texture_of_image[image.index()];
+                if slot.is_none() {
+                    if let Some(t) = load_texture(&image, &buffers, ctx, &self.names)? {
+                        *slot = Some(model.textures.len());
+                        model.textures.push(t);
+                    }
+                }
+                Ok(*slot)
+            };
         for m in doc.materials() {
             let pbr = m.pbr_metallic_roughness();
-            let texture = match pbr.base_color_texture() {
-                Some(info) => {
-                    let image = info.texture().source();
-                    let slot = &mut texture_of_image[image.index()];
-                    if slot.is_none() {
-                        if let Some(t) = load_texture(&image, &buffers, ctx, &self.names)? {
-                            model.textures.push(t);
-                            *slot = Some(model.textures.len() - 1);
-                        }
-                    }
-                    *slot
-                }
-                None => None,
-            };
             model.materials.push(Material {
                 name: m.name().unwrap_or(&self.names.material).to_string(),
                 base_color: pbr.base_color_factor(),
-                base_color_texture: texture,
+                base_color_texture: resolve(pbr.base_color_texture().map(|t| t.texture()))?,
+                normal_texture: resolve(m.normal_texture().map(|t| t.texture()))?,
+                metallic_roughness_texture: resolve(
+                    pbr.metallic_roughness_texture().map(|t| t.texture()),
+                )?,
                 metallic: pbr.metallic_factor(),
                 roughness: pbr.roughness_factor(),
             });
@@ -284,6 +289,34 @@ fn decode_data_uri(uri: &str) -> Option<Vec<u8>> {
         .ok()
 }
 
+fn decode_path(uri: &str) -> Result<String, ImportError> {
+    let mut bytes = uri.bytes();
+    let mut path = Vec::with_capacity(uri.len());
+    while let Some(byte) = bytes.next() {
+        if byte == b'%' {
+            let mut hex = || {
+                bytes
+                    .next()
+                    .and_then(|b| char::from(b).to_digit(16))
+                    .ok_or_else(|| malformed(FORMAT, "invalid URI escape"))
+            };
+            path.push((hex()? * 16 + hex()?) as u8);
+        } else {
+            path.push(byte);
+        }
+    }
+    String::from_utf8(path).map_err(|e| malformed(FORMAT, e))
+}
+
+#[test]
+fn external_names_decode_utf8_once() {
+    assert_eq!(
+        decode_path("a%20%23%C3%A7%2520.png").unwrap(),
+        "a #\u{e7}%20.png"
+    );
+    assert!(decode_path("bad%2").is_err());
+}
+
 fn external(uri: &str, ctx: &ImportContext) -> Result<Vec<u8>, ImportError> {
     if let Some(bytes) = decode_data_uri(uri) {
         return Ok(bytes);
@@ -294,7 +327,7 @@ fn external(uri: &str, ctx: &ImportContext) -> Result<Vec<u8>, ImportError> {
             sentez_types::text::get("import_gltf_importer.unsupported_data_uri"),
         ));
     }
-    let name = uri.replace("%20", " ");
+    let name = decode_path(uri)?;
     ctx.resolver
         .and_then(|r| r(&name))
         .ok_or(ImportError::MissingResource(name))
@@ -302,13 +335,13 @@ fn external(uri: &str, ctx: &ImportContext) -> Result<Vec<u8>, ImportError> {
 
 fn load_buffers(
     doc: &gltf::Document,
-    blob: Option<&[u8]>,
+    mut blob: Option<Vec<u8>>,
     ctx: &ImportContext,
 ) -> Result<Vec<Vec<u8>>, ImportError> {
     doc.buffers()
         .map(|b| {
             let bytes = match b.source() {
-                gltf::buffer::Source::Bin => blob.map(<[u8]>::to_vec).ok_or_else(|| {
+                gltf::buffer::Source::Bin => blob.take().ok_or_else(|| {
                     malformed(
                         FORMAT,
                         sentez_types::text::get("import_gltf_importer.missing_glb_binary_chunk"),
@@ -333,7 +366,7 @@ fn load_texture(
     let (bytes, mime) = match image.source() {
         gltf::image::Source::View { view, mime_type } => {
             let buf = &buffers[view.buffer().index()];
-            let range = view.offset()..view.offset() + view.length();
+            let range = view.offset()..view.offset().saturating_add(view.length());
             let slice = buf
                 .get(range)
                 .ok_or_else(|| malformed(FORMAT, "an image view is out of range"))?;

@@ -65,8 +65,40 @@ pub fn model_extensions() -> impl Iterator<Item = &'static str> {
 }
 
 pub fn prepare_mesh(name: &str, bytes: &[u8]) -> Result<Arc<SkinnedAsset>, String> {
+    decode_mesh(name, bytes, ImportContext::default())
+}
+
+/// Resolve model dependencies only inside the destination project folder.
+pub fn prepare_project_mesh(dir: &Path, name: &str, bytes: &[u8]) -> MeshResult {
+    use sentez_types::asset_id::{project_file, project_prefix};
+    use std::cell::Cell;
+    use std::io::Read;
+    let remaining = Cell::new(mesh_byte_limit().saturating_sub(bytes.len()));
+    let resolve = |uri: &str| {
+        let relative = uri.trim_start_matches("./");
+        let path = project_file(dir, &format!("{}{relative}", project_prefix()))?;
+        let file = std::fs::File::open(path).ok()?;
+        let budget = remaining.get();
+        if file.metadata().ok()?.len() > budget as u64 {
+            return None;
+        }
+        let mut data = Vec::new();
+        file.take(budget as u64 + 1).read_to_end(&mut data).ok()?;
+        remaining.set(budget.checked_sub(data.len())?);
+        Some(data)
+    };
+    decode_mesh(
+        name,
+        bytes,
+        ImportContext {
+            resolver: Some(&resolve),
+        },
+    )
+}
+
+fn decode_mesh(name: &str, bytes: &[u8], context: ImportContext<'_>) -> MeshResult {
     let model = FORMATS
-        .import(name, bytes, &ImportContext::default())
+        .import(name, bytes, &context)
         .map_err(|e| e.to_string())?;
     SkinnedAsset::scene(&model, &FORMATS.limits).map(Arc::new)
 }
@@ -129,7 +161,8 @@ fn load_project_asset(root: &Path, content: &str) -> MeshResult {
     {
         return hit;
     }
-    let asset = prepare_mesh(
+    let asset = prepare_project_mesh(
+        path.parent().ok_or_else(missing)?,
         path.file_name()
             .and_then(|n| n.to_str())
             .ok_or_else(missing)?,
@@ -151,6 +184,12 @@ pub fn cached_color_maps(root: &Path, id: &str) -> Vec<(usize, u32, u32)> {
     let mut maps: Vec<_> = asset
         .images
         .iter()
+        .filter(|(slot, _)| {
+            asset
+                .surfaces
+                .iter()
+                .any(|(_, maps)| maps.color == Some(**slot))
+        })
         .map(|(&slot, image)| (slot, image.width(), image.height()))
         .collect();
     drop(cache);
@@ -197,8 +236,9 @@ pub(crate) fn draw_model(
         return None;
     }
     let tint = dm.property(id, n::Color)?.as_color3()?;
-    let (factor, color_map) = crate::surface_appearance::material(dm, id);
+    let (factor, color_map, pbr_maps) = crate::surface_appearance::material(dm, id);
     Some(SkinnedDraw {
+        pbr_maps,
         color_map,
         opacity: opacity.clamp(0., 1.),
         id,

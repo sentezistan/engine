@@ -12,6 +12,20 @@ pub(crate) const INDICES_PER_TRIANGLE: usize =
 
 static NEXT_KEY: AtomicU64 = AtomicU64::new(1);
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct MeshMaps {
+    pub color: Option<usize>,
+    pub normal: Option<usize>,
+    pub metallic_roughness: Option<usize>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PbrOverrides {
+    pub normal: Option<String>,
+    pub roughness: Option<String>,
+    pub metalness: Option<String>,
+}
+
 /// One vertex: four joints per vertex, colour and PBR factors from the material. The GPU byte
 /// layout is produced by `gpu::skin::pack`, in the order of `gpu::skin::VERTEX_FORMATS`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -36,7 +50,7 @@ pub struct SkinnedAsset {
     pub bind_max: Vec3,
     parents: Vec<Option<usize>>,
     nodes: std::collections::HashMap<String, usize>,
-    pub surfaces: Vec<(std::ops::Range<u32>, Option<usize>)>,
+    pub surfaces: Vec<(std::ops::Range<u32>, MeshMaps)>,
     pub images: std::collections::HashMap<usize, image::RgbaImage>,
     pub rigid: bool,
     pub(crate) tree: Option<crate::pick::Tree>,
@@ -87,7 +101,7 @@ impl SkinnedAsset {
         }
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
-        let mut surfaces: Vec<(std::ops::Range<u32>, Option<usize>)> = Vec::new();
+        let mut surfaces: Vec<(std::ops::Range<u32>, MeshMaps)> = Vec::new();
         let mut images = std::collections::HashMap::new();
         let mut image_bytes = 0usize;
         let mut joints = Vec::new();
@@ -156,10 +170,18 @@ impl SkinnedAsset {
                 let (color, pbr) = material.map_or((Vec4::ONE, Vec2::X), |m| {
                     (Vec4::from(m.base_color), Vec2::new(m.roughness, m.metallic))
                 });
-                let texture = material
-                    .and_then(|m| m.base_color_texture)
-                    .filter(|_| !prim.uvs.is_empty());
-                if let Some(index) = texture {
+                let texture =
+                    material
+                        .filter(|_| !prim.uvs.is_empty())
+                        .map_or_else(MeshMaps::default, |m| MeshMaps {
+                            color: m.base_color_texture,
+                            normal: m.normal_texture,
+                            metallic_roughness: m.metallic_roughness_texture,
+                        });
+                for index in [texture.color, texture.normal, texture.metallic_roughness]
+                    .into_iter()
+                    .flatten()
+                {
                     if let std::collections::hash_map::Entry::Vacant(entry) = images.entry(index) {
                         let bytes = &model.textures.get(index).ok_or_else(invalid)?.bytes;
                         let reader = image::ImageReader::new(std::io::Cursor::new(bytes))
@@ -373,6 +395,7 @@ impl std::ops::DerefMut for DrawTransform {
 }
 #[derive(Clone, Debug)]
 pub struct SkinnedDraw {
+    pub pbr_maps: PbrOverrides,
     pub color_map: Option<String>,
     pub tint: Vec3,
     pub opacity: f32,
@@ -476,6 +499,7 @@ mod tests {
         use crate::{camera::Ray, pick::hit_skin};
         let a = asset();
         let mut draw = SkinnedDraw {
+            pbr_maps: Default::default(),
             color_map: None,
             tint: Vec3::ONE,
             opacity: 1.,

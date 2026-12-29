@@ -18,6 +18,7 @@ pub struct Layouts {
     /// Occlusion input, indexed by `multisampled`.
     pub ao: [BindGroupLayout; 2],
     pub skin: BindGroupLayout,
+    pub mesh_maps: BindGroupLayout,
     pub surface: BindGroupLayout,
 }
 
@@ -117,6 +118,7 @@ impl Layouts {
             post,
             ao,
             skin,
+            mesh_maps: super::skin::material::layout(device),
             surface: super::surface::layout(device),
         }
     }
@@ -355,7 +357,7 @@ impl Pipelines {
         let skin_pl = |label: &str, first: &BindGroupLayout| {
             device.create_pipeline_layout(&PipelineLayoutDescriptor {
                 label: Some(label),
-                bind_group_layouts: &[first, &layouts.skin, &layouts.surface],
+                bind_group_layouts: &[first, &layouts.skin, &layouts.surface, &layouts.mesh_maps],
                 push_constant_ranges: &[],
             })
         };

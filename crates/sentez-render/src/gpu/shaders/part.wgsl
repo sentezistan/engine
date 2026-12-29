@@ -168,6 +168,12 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
 @group(2) @binding(0) var mesh_albedo: texture_2d<f32>;
 @group(2) @binding(1) var mesh_sampler: sampler;
 
+@group(3) @binding(0) var mesh_normal: texture_2d<f32>;
+@group(3) @binding(1) var mesh_mr: texture_2d<f32>;
+@group(3) @binding(2) var mesh_rough: texture_2d<f32>;
+@group(3) @binding(3) var mesh_metal: texture_2d<f32>;
+@group(3) @binding(4) var<uniform> mesh_channels: vec4<u32>;
+
 struct SOut {
     @location(5) uv: vec2<f32>,
     @location(4) opacity: f32,
@@ -200,8 +206,33 @@ fn fs_skin(in: SOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
         n = -n;
     }
     let base = in.color * textureSample(mesh_albedo, mesh_sampler, in.uv).rgb;
-    let rough = clamp(in.pbr.x, 0.04, 1.0);
-    let metal = clamp(in.pbr.y, 0.0, 1.0);
+    let mr = textureSample(mesh_mr, mesh_sampler, in.uv).gb * in.pbr;
+    var rough = mr.x;
+    var metal = mr.y;
+    if mesh_channels.y != 0u {
+        rough = textureSample(mesh_rough, mesh_sampler, in.uv).r;
+    }
+    if mesh_channels.z != 0u {
+        metal = textureSample(mesh_metal, mesh_sampler, in.uv).r;
+    }
+    rough = clamp(rough, 0.04, 1.0);
+    metal = clamp(metal, 0.0, 1.0);
+    if mesh_channels.x != 0u {
+        let dx = dpdx(in.world);
+        let dy = dpdy(in.world);
+        let u = dpdx(in.uv);
+        let w = dpdy(in.uv);
+        let det = u.x * w.y - w.x * u.y;
+        let raw = (dx * w.y - dy * u.y) * sign(det);
+        let t = raw - n * dot(raw, n);
+        let sample_n = textureSample(mesh_normal, mesh_sampler, in.uv).xyz * 2.0 - 1.0;
+        if dot(t,t) > 1e-20 && dot(sample_n,sample_n) > 1e-8 {
+            let tangent = normalize(t);
+            let b = cross(n, tangent);
+            let handedness = sign(dot(b, (dy * u.x - dx * w.x) * sign(det)));
+            n = normalize(tangent * sample_n.x + b * handedness * sample_n.y + n * sample_n.z);
+        }
+    }
     let v = normalize(g.eye.xyz - in.world);
     let n_dot_v = max(dot(n, v), 1e-3);
     let f0 = mix(vec3<f32>(0.04), base, metal);

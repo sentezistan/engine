@@ -59,6 +59,8 @@ pub struct Material {
     pub name: String,
     pub base_color: [f32; 4],
     pub base_color_texture: Option<usize>,
+    pub normal_texture: Option<usize>,
+    pub metallic_roughness_texture: Option<usize>,
     pub metallic: f32,
     pub roughness: f32,
 }

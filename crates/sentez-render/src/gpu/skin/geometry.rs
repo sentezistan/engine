@@ -6,7 +6,7 @@ use wgpu::{
     util::{BufferInitDescriptor, DeviceExt},
     Buffer, BufferUsages, Device,
 };
-type Surface = (Range<u32>, Option<usize>);
+type Surface = (Range<u32>, crate::skinned::MeshMaps);
 pub(super) struct Geometry {
     pub vertices: Buffer,
     pub indices: Buffer,

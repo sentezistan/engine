@@ -122,7 +122,7 @@ fn validate(name: &str, b: &[u8]) -> bool {
 }
 pub fn import(dir: &Path, name: &str, b: &[u8]) -> io::Result<()> {
     let mesh = if valid_name(name) && is_model(name) {
-        Some(sentez_render::prepare_mesh(name, b).map_err(io::Error::other)?)
+        Some(sentez_render::prepare_project_mesh(dir, name, b).map_err(io::Error::other)?)
     } else {
         None
     };
