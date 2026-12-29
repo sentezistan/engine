@@ -1,5 +1,7 @@
 # Sentez karşılaştırma listesi
 
+Güncel [Rustudio karşılaştırması](comparison/README.md) 120 tanımı, 19 servisi ve sınıf simgelerini kapsıyor. Aşağıdaki liste önceki sürümün tarihsel kontrol notlarını koruyor.
+
 Kaynak [rustudio 1c0e264](https://github.com/rustudio-org/rustudio/tree/1c0e264). Kısmi satırlarda yalnız belirtilen bölüm incelendi. Gerçek pencere denenmedi.
 
 ## Paneller ve araçlar

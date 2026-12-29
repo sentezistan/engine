@@ -76,7 +76,15 @@ Durum, koddan mekanik olarak çıkarılır; davranışın Roblox ile eşliğini 
 - **kısmi**: kod var ama test yok ya da `sentez-cli parity` eksik işlev sayıyor (Luau tarafında yazılanları saymaz).
 - **bağımlılık** satırları kalıtım, servis ağacı, şablon, fizik veya testler için tutulur. Bunlar tam uygulama sayılmaz.
 
-Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 çalışıyor, 38 kısmi ve 37 bağımlılık var. Metot sayıları son çalışma zamanı ölçümüne aittir. Yeni davranışlar için testler ayrıca kontrol edilmelidir.
+Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen kod yoluyla sınırlı. Güncel [sınıf ve servis tablosu](comparison/classes.md) bildirim farklarını ve VM kayıtlarını ayrı gösterir.
+
+| İnceleme | Sahibi |
+|---|---|
+| Servis ayarları ve sınıf yaşam döngüsü | `dom/services.rs`, `dom/datamodel/hierarchy.rs`, `luau/tests/runtime/class_contract.rs` |
+| Rustudio sınıf ve simge karşılaştırması | `scripts/compare-classes.py`, `scripts/test-comparison.py`, `.github/workflows/comparison.yml` |
+| Sınıf simgeleri | `studio/config/class_icons.rs`, `data/theme/class_icons.toml` |
+| Görünür yüzler ve doku yükleme | `render/cull.rs`, `render/gpu/surface.rs`, `render/gpu/skin.rs` |
+| Eklem uçları ve bağlantı sorguları | `physics/world/joint_sync.rs`, `physics/world/queries.rs`, `physics/tests/query_sync.rs` |
 
 | Sınıf | Durum | Tanım | Kod | Kanıt |
 |---|---|---|---|---|
@@ -175,8 +183,9 @@ Toplam 119 sınıfın 19'u servis. Önceki kod haritasının ölçütleriyle 44 
 | StarterPlayerScripts | çalışıyor | `players/starter_player_scripts.rs` | kendi kodu yok: ortak kopyalama ile `PlayerScripts`e aktarılır (`players/player_scripts.rs`) | test: `studio/panels/properties/reflected_tests.rs` |
 | StringValue | bağımlılık | `scripting/string_value.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
 | SunRaysEffect | bağımlılık | `effects/sun_rays_effect.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
+| SurfaceAppearance | kısmi | `effects/surface_appearance.rs` | `render/surface_appearance.rs`, `render/gpu/skin/material.rs` | test `render/tests/gpu_skinned.rs` |
 | Teams | bağımlılık | `services/teams.rs` | — | varsayılan servis |
-| Terrain | çalışıyor | `parts/terrain.rs` | kendi kodu yok: yalnız parça süzgeçlerinde dışlama/dahil etme; voxel işlevi yok | test: `dom/virtual_props.rs` |
+| Terrain | bağımlılık | `parts/terrain.rs` | Parça süzgeçlerinde tanınıyor. Voksel işlevi yok. | test `dom/virtual_props.rs` |
 | TextBox | kısmi | `gui/text_box.rs` | `runtime/play/text_box.rs` (odak ve yazı girişi); metin ve PlaceholderText çizimi `render/gui/text_label.rs` | test: `runtime/play/input/tests.rs`, `render/gui/tests.rs` |
 | TextButton | çalışıyor | `gui/text_button.rs` | kendi kodu yok: metin çizimi `render/gui/text_label.rs`, tıklama `GuiButton` | test: `runtime/play/input/tests.rs` |
 | TextLabel | kısmi | `gui/text_label.rs` | `render/gui/text_label.rs`, `render/gui/mod.rs`, `studio/tree_ops/insert.rs` | test yok; kod: `render/gui/text_label.rs` |
