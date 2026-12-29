@@ -96,8 +96,8 @@ impl DataModel {
                     sentez_types::text::get("dom_datamodel.service_class_exists_in",)
                 )
             });
-            for child in entry.children {
-                if let Ok(c) = dm.create_unchecked(&child) {
+            for child in &entry.children {
+                if let Ok(c) = dm.create_unchecked(child) {
                     let _ = dm.set_parent_raw(c, Some(svc));
                 }
             }

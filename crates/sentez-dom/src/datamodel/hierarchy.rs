@@ -33,9 +33,9 @@ impl DataModel {
         }
         let id = self.create_unchecked(class)?;
         self.set_parent_raw(id, Some(self.root))?;
-        if let Some(entry) = default_services().into_iter().find(|e| e.class == class) {
-            for (name, value) in entry.props {
-                let _ = self.set_property(id, &name, Variant::Float(value));
+        if let Some(entry) = default_services().iter().find(|e| e.class == class) {
+            for (name, value) in &entry.props {
+                let _ = self.set_property(id, name, Variant::Float(*value));
             }
         }
         Ok(id)

@@ -19,18 +19,17 @@ struct File {
     service: Vec<ServiceEntry>,
 }
 
-fn file() -> File {
+static DEFAULTS: std::sync::LazyLock<File> = std::sync::LazyLock::new(|| {
     let text = include_str!("../../../data/config/engine/default_services.toml");
     toml::from_str::<File>(text).expect("default_services.toml is valid")
-}
+});
 
-pub fn default_services() -> Vec<ServiceEntry> {
-    file().service
+pub fn default_services() -> &'static [ServiceEntry] {
+    &DEFAULTS.service
 }
 
 pub fn journal_entries_per_instance() -> usize {
-    static VALUE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *VALUE.get_or_init(|| file().journal_entries_per_instance)
+    DEFAULTS.journal_entries_per_instance
 }
 
 #[cfg(test)]

@@ -80,6 +80,8 @@ jobs:
             echo
             exit 1
           }
+      - name: Verify class and service lifecycle
+        run: cargo test --locked -p sentez-luau --test runtime reflected_class_lifecycle -- --nocapture
       - name: Verify repeated Play and Stop
         run: cargo test --locked -p sentez-studio repeated_play_drops -- --ignored
       - name: Capture selector and profile Studio

@@ -5,6 +5,7 @@ use sentez_luau::{LogKind, LuauRuntime, OutputLog, RunMode};
 use std::cell::RefCell;
 use std::rc::Rc;
 mod camera_input;
+mod class_contract;
 mod language;
 mod physics;
 mod player;
