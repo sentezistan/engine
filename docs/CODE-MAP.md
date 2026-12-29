@@ -47,7 +47,7 @@ Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `
 | Oyuncu, karakter, girdi | `luau/gameplay/` (`players/`, `humanoid`, `motion`, `tool`, `backpack`, `starter_player`, `base_script`, `user_input_service/`; ortak `instance_calls.rs`) |
 | Script çalıştırma, zamanlayıcı, sinyaller | `luau/runtime/`, `luau/scheduler.rs`, `luau/signals.rs` |
 | Veri türleri | `luau/datatypes/`, `types/` |
-| Fizik | `physics/` (`world/`, `joints.rs`, `queries.rs`, `groups.rs`) |
+| Fizik | `physics/world/parts.rs` (sabitlenmemiş parçaların dizini), `world/stepping.rs` (simülasyon ve geri yazım), `world/queries.rs` (uyku durumu ve sorgular), `joints.rs`, `groups.rs` |
 | 3D çizim | `render/gpu/`, `render/depth/` (CPU referansı), `render/scene.rs` |
 | Animasyon | `anim/` (`animator.rs`, `track.rs`), `luau/api/animation/` |
 | Play GUI girdisi | `runtime/play/input.rs`, `runtime/play/input/gui_button.rs`, TextBox `runtime/play/text_box.rs`; Studio `viewport/mod.rs` ve `player/lib.rs` aynı alanı kullanır |

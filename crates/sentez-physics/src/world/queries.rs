@@ -130,18 +130,7 @@ impl PhysicsWorld {
 
     /// True when there is at least one dynamic body and every one of them is sleeping.
     pub fn all_asleep(&self) -> bool {
-        let mut dynamic = 0;
-        for t in self.parts.values() {
-            if t.state.anchored {
-                continue;
-            }
-            dynamic += 1;
-            let awake = self.bodies.get(t.body).is_some_and(|b| !b.is_sleeping());
-            if awake {
-                return false;
-            }
-        }
-        dynamic > 0
+        !self.unanchored.is_empty() && self.unanchored.iter().all(|&id| self.is_sleeping(id))
     }
 
     /// Frames `step` skipped because the world was asleep.
@@ -150,10 +139,9 @@ impl PhysicsWorld {
     }
 
     pub fn awake_parts(&self) -> usize {
-        self.parts
-            .values()
-            .filter(|t| !t.state.anchored)
-            .filter(|t| self.bodies.get(t.body).is_some_and(|b| !b.is_sleeping()))
+        self.unanchored
+            .iter()
+            .filter(|&&id| !self.is_sleeping(id))
             .count()
     }
 

@@ -27,7 +27,8 @@ impl PhysicsWorld {
                 )
             })
             .unwrap_or(-500.0);
-        for (&id, t) in self.parts.iter_mut() {
+        for &id in &self.unanchored {
+            let t = self.parts.get_mut(&id).expect("tracked unanchored body");
             let Some(body) = self.bodies.get(t.body) else {
                 continue;
             };

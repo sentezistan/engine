@@ -54,6 +54,9 @@ impl PhysicsWorld {
             .build();
         let body = self.bodies.insert(body);
         let collider = self.insert_collider(id, &state, body);
+        if !state.anchored {
+            self.unanchored.insert(id);
+        }
         self.parts.insert(
             id,
             Tracked {
@@ -84,6 +87,13 @@ impl PhysicsWorld {
             t.written,
             t.group_version,
         );
+        if old_state.anchored != state.anchored {
+            if state.anchored {
+                self.unanchored.remove(&id);
+            } else {
+                self.unanchored.insert(id);
+            }
+        }
         let mut dirty = false;
         let kind = self.body_kind(dm, id, state.anchored);
         if let Some(b) = self.bodies.get_mut(body_h) {
@@ -143,6 +153,7 @@ impl PhysicsWorld {
     }
 
     pub(super) fn remove_part(&mut self, id: InstanceId) {
+        self.unanchored.remove(&id);
         if let Some(t) = self.parts.remove(&id) {
             self.bodies.remove(
                 t.body,

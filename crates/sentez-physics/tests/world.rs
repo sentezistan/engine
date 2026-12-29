@@ -33,6 +33,29 @@ fn run(w: &mut PhysicsWorld, dm: &mut DataModel, seconds: f64) {
 }
 
 #[test]
+fn awake_index_follows_anchor_changes_and_removals() {
+    let mut dm = dm();
+    let mut world = PhysicsWorld::new();
+    let brick = part(&mut dm, Vector3::ZERO, Vector3::ONE, true);
+    for anchored in [true, false, true, false] {
+        dm.set_property(
+            brick,
+            sentez_types::names::Anchored,
+            Variant::Bool(anchored),
+        )
+        .unwrap();
+        world.sync(&mut dm);
+        assert_eq!(world.awake_parts(), usize::from(!anchored));
+    }
+    world.step(&mut dm, 1.0 / 60.0);
+    assert!(pos(&dm, brick).y < 0.);
+    dm.destroy(brick);
+    world.sync(&mut dm);
+    assert_eq!(world.awake_parts(), 0);
+    assert!(!world.all_asleep());
+}
+
+#[test]
 fn invalid_frame_times_neither_advance_nor_delay_gravity() {
     let mut dm = dm();
     let mut world = PhysicsWorld::new();
