@@ -54,6 +54,7 @@ pub fn render(args: &Args) -> Canvas {
 fn render_with(args: &Args, setup: impl FnOnce(&mut StudioApp)) -> Canvas {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(args.pixels_per_point);
+    sentez_render::gui::synchronous_images(&ctx);
     crate::ui::install(&ctx);
     if args.assets {
         ctx.data_mut(|d| d.insert_temp(egui::Id::new("asset_snapshot"), true));

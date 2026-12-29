@@ -39,6 +39,8 @@ Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `
 | Sınıf/enum tanımları | `reflection/classes/` (grup başına dosya; `gui/`, `services/` konuya göre) |
 | Veri modeli, geçmiş, yer açma | `dom/datamodel/`, `dom/history.rs`, `dom/starters.rs` |
 | 2D GUI yerleşimi | `dom/gui/` (`screen_gui`, `gui_object`, `canvas_group`, `scrolling_frame`, `ui_corner`, `ui_padding`, `layouts/`, `publish`, `drag`; ortak `properties`, `rect`) |
+| Undo/Redo ve sahipsiz nesne temizliği | `dom/history.rs`, `dom/history/retirement.rs`, `studio/session/editing.rs` |
+| Yerel GUI ve egui yüzey dokuları | `render/image_cache.rs` (arka plan yükleme ve görünmeyen dokuları bırakma) |
 | 2D GUI çizimi | `render/gui/` (`text_label`, `image_label`, `scrolling_frame`; ortak `gui_object`, `clip`) |
 | Luau sınıf üyeleri | `luau/api/` (sınıf adlı dosya; ortak `arguments.rs`) |
 | Oyuncu, karakter, girdi | `luau/gameplay/` (`players/`, `humanoid`, `motion`, `tool`, `backpack`, `starter_player`, `base_script`, `user_input_service/`; ortak `instance_calls.rs`) |

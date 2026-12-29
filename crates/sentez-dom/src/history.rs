@@ -3,6 +3,7 @@
 //! Only reversible primitives are recorded. "Delete" in the editor is a re-parent to nil
 //! (instances stay in memory so Undo can restore them); runtime `Destroy` is not undoable.
 
+mod retirement;
 use crate::DataModel;
 use sentez_types::{InstanceId, Variant};
 
@@ -122,6 +123,8 @@ pub struct History {
     next: usize,
     saved: usize,
     base: usize,
+    retired: std::collections::HashSet<InstanceId>,
+    new_retired: usize,
     undo: std::collections::VecDeque<Transaction>,
     redo: Vec<Transaction>,
 }
@@ -145,7 +148,9 @@ impl History {
     /// Preserve the state reached by undoing every retained transaction.
     pub fn trim(&mut self, limit: usize) {
         while self.undo.len() > limit {
-            self.base = self.undo.pop_front().unwrap().state;
+            let step = self.undo.pop_front().unwrap();
+            self.base = step.state;
+            self.retire(&step, false);
         }
     }
     pub fn mark_saved(&mut self) {
@@ -160,7 +165,7 @@ impl History {
         if ops.is_empty() {
             return;
         }
-        self.redo.clear();
+        self.discard_redo();
         self.next += 1;
         self.undo.push_back(Transaction {
             state: self.next,
@@ -288,7 +293,7 @@ impl History {
             }
             None => self.commit(sentez_types::text::get("history.edit"), ops),
         }
-        self.redo.clear();
+        self.discard_redo();
     }
 }
 

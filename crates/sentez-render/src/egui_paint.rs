@@ -1,32 +1,11 @@
 //! Shared by the editor viewport and the standalone player so both look identical.
 
-use crate::decal::load_image;
 use crate::{rasterize, style, Camera, Scene};
-use egui::{
-    epaint::Vertex, Color32, ColorImage, Context, Painter, Rect, Shape, Stroke, TextureHandle,
-    TextureOptions,
-};
+use egui::{epaint::Vertex, Color32, Painter, Rect, Shape, Stroke};
 use sentez_types::glam::Vec2;
-use std::path::Path;
 
 fn rgb(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
-}
-
-/// Surface images are uploaded once per context; a missing image is remembered as such.
-fn texture(ctx: &Context, name: &str, assets: Option<&Path>) -> Option<TextureHandle> {
-    let key = egui::Id::new((name, assets));
-    if let Some(cached) = ctx.data_mut(|d| d.get_temp::<Option<TextureHandle>>(key)) {
-        return cached;
-    }
-    let handle = load_image(name, assets).map(|image| {
-        let image = image.into_rgba8();
-        let size = [image.width() as usize, image.height() as usize];
-        let color = ColorImage::from_rgba_unmultiplied(size, image.as_raw());
-        ctx.load_texture(name, color, TextureOptions::LINEAR_REPEAT)
-    });
-    ctx.data_mut(|d| d.insert_temp(key, handle.clone()));
-    handle
 }
 
 /// Sky gradient + all parts. Returns nothing; selection / gizmos are the caller's business.
@@ -65,7 +44,13 @@ pub fn paint(painter: &Painter, rect: Rect, scene: &Scene, camera: &Camera) {
         }
         for surface in poly.textured {
             let assets = scene.sky_settings.assets.as_deref();
-            let Some(handle) = texture(painter.ctx(), &surface.image, assets) else {
+            let Some(handle) = crate::image_cache::texture(
+                painter.ctx(),
+                &surface.image,
+                assets,
+                true,
+                std::time::Instant::now(),
+            ) else {
                 continue;
             };
             let [r, g, b, a] = surface.rgba;

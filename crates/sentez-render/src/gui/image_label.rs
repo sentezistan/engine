@@ -4,6 +4,7 @@ use super::*;
 
 /// Where `Image` paths are looked up; the host sets it before painting.
 pub fn set_assets(ctx: &egui::Context, assets: Option<&std::path::Path>) {
+    crate::image_cache::begin_frame(ctx);
     let assets = assets.map(std::path::Path::to_path_buf);
     ctx.data_mut(|d| d.insert_temp(assets_key(), assets));
 }
@@ -12,15 +13,7 @@ pub(super) fn assets_key() -> egui::Id {
     egui::Id::new("gui-assets")
 }
 
-#[derive(Clone)]
-struct CachedImage {
-    checked: std::time::Instant,
-    stamp: Option<(std::time::SystemTime, u64)>,
-    texture: Option<egui::TextureHandle>,
-}
-
-/// Revalidate local files periodically, sharing one lookup across all labels using the same image.
-pub(super) fn texture(ctx: &egui::Context, id: &str) -> Option<egui::TextureHandle> {
+fn texture(ctx: &egui::Context, id: &str) -> Option<egui::TextureHandle> {
     texture_at(ctx, id, std::time::Instant::now())
 }
 
@@ -31,46 +24,7 @@ fn texture_at(
 ) -> Option<egui::TextureHandle> {
     let assets: Option<std::path::PathBuf> =
         ctx.data(|d| d.get_temp(assets_key())).unwrap_or_default();
-    let key = egui::Id::new(("gui-image", &assets, id));
-    let cached = ctx.data(|d| d.get_temp::<CachedImage>(key));
-    let local = id.starts_with(sentez_types::asset_id::project_prefix());
-    let interval = std::time::Duration::from_millis(crate::mesh_part::POLICY.refresh_ms);
-    if let Some(entry) = &cached {
-        if !local || now.saturating_duration_since(entry.checked) < interval {
-            return entry.texture.clone();
-        }
-    }
-    let stamp = assets
-        .as_deref()
-        .filter(|_| local)
-        .and_then(|root| sentez_types::asset_id::project_file(root, id))
-        .and_then(|p| p.metadata().ok())
-        .and_then(|m| Some((m.modified().ok()?, m.len())));
-    if let Some(mut entry) =
-        cached.filter(|e| e.stamp == stamp && stamp.is_some() && e.texture.is_some())
-    {
-        entry.checked = now;
-        let texture = entry.texture.clone();
-        ctx.data_mut(|d| d.insert_temp(key, entry));
-        return texture;
-    }
-    let loaded = crate::decal::load_image(id, assets.as_deref()).map(|image| {
-        let rgba = image.to_rgba8();
-        let size = [rgba.width() as usize, rgba.height() as usize];
-        let image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
-        ctx.load_texture(id, image, egui::TextureOptions::LINEAR)
-    });
-    ctx.data_mut(|d| {
-        d.insert_temp(
-            key,
-            CachedImage {
-                checked: now,
-                stamp,
-                texture: loaded.clone(),
-            },
-        )
-    });
-    loaded
+    crate::image_cache::texture(ctx, id, assets.as_deref(), false, now)
 }
 
 #[test]
@@ -86,6 +40,7 @@ fn missing_and_replaced_images_reload_in_place() {
     ));
     std::fs::create_dir(&dir).unwrap();
     let ctx = egui::Context::default();
+    crate::image_cache::synchronous_images(&ctx);
     set_assets(&ctx, Some(&dir));
     let path = dir.join("local.png");
     let id = format!("{}local.png", sentez_types::asset_id::project_prefix());

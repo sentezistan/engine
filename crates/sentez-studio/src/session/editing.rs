@@ -9,8 +9,27 @@ pub(super) struct Gesture {
 
 impl EditorSession {
     fn trim_history(&mut self) {
-        self.history
-            .trim(config::editor_defaults().undo_steps.max(1));
+        let defaults = config::editor_defaults();
+        self.history.trim(defaults.undo_steps.max(1));
+        if self.gesture.is_some() || self.is_playing() {
+            return;
+        }
+        let protected = self
+            .selection
+            .iter()
+            .chain(&self.open_scripts)
+            .copied()
+            .chain(
+                self.clipboard
+                    .iter()
+                    .flat_map(|&(root, parent)| std::iter::once(root).chain(parent)),
+            )
+            .chain(self.gui_text.as_ref().map(|g| g.id))
+            .chain(self.documents.keyboard);
+        if let Ok(mut dm) = self.dm.try_borrow_mut() {
+            self.history
+                .collect_detached(&mut dm, protected, defaults.retirement_batch);
+        }
     }
     /// Until [`Self::end_gesture`], edits merged under `key` form a single undo step.
     pub(crate) fn begin_gesture(&mut self, key: &str) {
@@ -25,7 +44,10 @@ impl EditorSession {
     }
 
     pub(crate) fn end_gesture(&mut self) {
-        if self.gesture.take().is_some() {
+        if let Some(gesture) = self.gesture.take() {
+            if let Some(branch) = gesture.branch {
+                self.history.discard_branch(branch);
+            }
             self.trim_history();
             self.last_edit = None;
         }

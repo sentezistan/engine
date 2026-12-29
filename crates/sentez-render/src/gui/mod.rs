@@ -13,6 +13,7 @@ mod text_label;
 use text_label::text;
 pub use text_label::{placeholder, text_style};
 mod image_label;
+pub use crate::image_cache::synchronous_images;
 pub use image_label::set_assets;
 use image_label::*;
 mod scrolling_frame;

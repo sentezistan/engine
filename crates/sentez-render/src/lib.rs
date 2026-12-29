@@ -29,6 +29,8 @@ pub mod egui_paint;
 pub mod gpu;
 #[cfg(feature = "egui")]
 pub mod gui;
+#[cfg(feature = "egui")]
+mod image_cache;
 mod lighting;
 pub mod mesh;
 mod mesh_part;
