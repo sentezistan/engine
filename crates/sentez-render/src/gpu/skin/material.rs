@@ -82,7 +82,10 @@ impl Cache {
         asset: &SkinnedAsset,
         maps: &PbrOverrides,
     ) {
-        let variant = self.variants.entry(maps.clone()).or_default();
+        let variant = match self.variants.get_mut(maps) {
+            Some(variant) => variant,
+            None => self.variants.entry(maps.clone()).or_default(),
+        };
         if variant.active {
             return;
         }
@@ -91,14 +94,13 @@ impl Cache {
             .into_iter()
             .flatten()
         {
-            self.external
-                .entry(id.clone())
-                .or_insert_with(|| {
-                    let view = crate::decal::load_image(id, self.root.as_deref())
-                        .map(|im| upload(device, queue, &im.into_rgba8()));
-                    (true, view)
-                })
-                .0 = true;
+            if let Some((used, _)) = self.external.get_mut(id) {
+                *used = true;
+            } else {
+                let view = crate::decal::load_image(id, self.root.as_deref())
+                    .map(|im| upload(device, queue, &im.into_rgba8()));
+                self.external.insert(id.clone(), (true, view));
+            }
         }
         if !variant.bindings.is_empty() {
             return;
@@ -118,7 +120,7 @@ impl Cache {
                     None => upload(
                         device,
                         queue,
-                        &image::RgbaImage::from_pixel(1, 1, image::Rgba([255; 4])),
+                        &image::RgbaImage::from_pixel(1, 1, image::Rgba(u32::MAX.to_le_bytes())),
                     ),
                 });
             }

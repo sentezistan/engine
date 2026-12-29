@@ -482,6 +482,12 @@ mod tests {
         assert_eq!(frame.batches.len(), 2);
         assert_eq!(frame.selected, [(1, 2)]);
         assert_eq!(frame.tally(), (2, 3));
+        let mut split = draws;
+        split[0].pbr_maps.normal = Some("different.png".to_owned());
+        let mapped = SkinFrame::build(&split, &Frustum::from_view_proj(Mat4::IDENTITY), &[]);
+        assert_eq!(mapped.assets.len(), 1);
+        assert_eq!(mapped.batches.len(), 3);
+        assert_ne!(mapped.signature, frame.signature);
     }
 
     #[test]

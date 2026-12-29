@@ -6,6 +6,30 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-import/src/gltf_importer.rs"
+kind = "numeric literal"
+value = '16'
+reason = "Percent escapes encode one byte as two hexadecimal digits per RFC 3986."
+
+[[allow]]
+file = "crates/sentez-render/src/gpu/skin.rs"
+kind = "numeric literal"
+value = '3'
+reason = "WGSL group index for the mesh material layout in part.wgsl."
+
+[[allow]]
+file = "crates/sentez-render/src/gpu/skin/material.rs"
+kind = "numeric literal"
+value = '3|4'
+reason = "WGSL binding indices of the metalness texture and channel flags in part.wgsl."
+
+[[allow]]
+file = "crates/sentez-render/src/mesh_part.rs"
+kind = "path/asset name"
+value = '\./'
+reason = "Current directory component in relative model resource URIs."
+
+[[allow]]
 file = "crates/sentez-studio/src/actions/dispatch.rs"
 kind = "path/asset name"
 value = 'file\.(obj|gltf)'

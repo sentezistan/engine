@@ -298,7 +298,12 @@ fn decode_path(uri: &str) -> Result<String, ImportError> {
                 bytes
                     .next()
                     .and_then(|b| char::from(b).to_digit(16))
-                    .ok_or_else(|| malformed(FORMAT, "invalid URI escape"))
+                    .ok_or_else(|| {
+                        malformed(
+                            FORMAT,
+                            sentez_types::text::get("import_gltf_importer.invalid_escape"),
+                        )
+                    })
             };
             path.push((hex()? * 16 + hex()?) as u8);
         } else {

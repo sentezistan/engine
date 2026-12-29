@@ -9,6 +9,7 @@
 "import_gltf_importer.image_png" = "image/png"
 "import_gltf_importer.missing_glb_binary_chunk" = "missing GLB binary chunk"
 "import_gltf_importer.png" = ".png"
+"import_gltf_importer.invalid_escape" = "invalid URI escape"
 "import_gltf_importer.unsupported_data_uri" = "unsupported data URI"
 "import_obj_importer.file_is_not_utf" = "file is not UTF-8 text"
 "import_obj_importer.image_jpeg" = "image/jpeg"
