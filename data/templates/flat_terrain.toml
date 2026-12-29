@@ -1,4 +1,6 @@
 name = "Flat Terrain"
+# Keep this fixture available to the engine until voxel terrain can be created.
+hidden = true
 description = "Studio's Flat Terrain: Camera and Terrain only, no Baseplate or SpawnLocation (terrain voxels arrive with the terrain editor)."
 
 [[set]]

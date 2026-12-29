@@ -20,7 +20,11 @@ pub fn sidebar_item(
         painter.rect_filled(
             rect,
             h.small,
-            if hot { fill.gamma_multiply(1.2) } else { fill },
+            if hot {
+                fill.gamma_multiply(h.hover_gain)
+            } else {
+                fill
+            },
         );
     }
     let color = rgb(if primary {

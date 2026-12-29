@@ -23,6 +23,7 @@ legacy = "Place file"
 bg = [18,18,21]
 surface = [26,27,32]
 hover = [37,39,46]
+hover_gain = 1.2
 line = [44,46,54]
 accent = [51,95,255]
 ink = [255,255,255]

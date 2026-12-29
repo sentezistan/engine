@@ -31,6 +31,8 @@ const BUILTIN: &[(&str, &[u8])] = &[
 pub struct Template {
     #[serde(skip)]
     pub thumbnail: &'static [u8],
+    #[serde(default)]
+    pub hidden: bool,
     pub name: String,
     pub description: String,
     /// Property overrides on instances a new place already has (Camera, Terrain, services).

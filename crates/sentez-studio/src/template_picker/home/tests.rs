@@ -94,6 +94,10 @@ fn home_navigation_keeps_the_selected_template() {
     picker.navigate(Page::New);
     assert!(picker.query.is_empty());
     assert_eq!(picker.template, 1);
+    assert!(TEMPLATES.iter().all(|template| !template.hidden));
+    assert!(TEMPLATES
+        .iter()
+        .all(|template| image::load_from_memory(template.thumbnail).is_ok()));
     let h = config::home();
     for icon in [
         &h.home_icon,

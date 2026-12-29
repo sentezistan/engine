@@ -49,6 +49,7 @@ pub struct Home {
     pub bg: Rgb,
     pub surface: Rgb,
     pub hover: Rgb,
+    pub hover_gain: f32,
     pub line: Rgb,
     pub accent: Rgb,
     pub ink: Rgb,
@@ -85,6 +86,7 @@ embedded_toml!(home, Home, "../../../../data/theme/home.toml");
 
 #[test]
 fn home_and_window_use_the_same_product_name() {
+    assert!(crate::config::home().hover_gain >= 1.0);
     assert_eq!(
         crate::config::home().brand,
         crate::config::editor_defaults().window_title

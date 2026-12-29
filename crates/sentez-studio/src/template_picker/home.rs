@@ -5,7 +5,12 @@ use egui::{vec2, Align, Button, Frame, Layout, RichText, TextEdit, Ui};
 use sentez_project::templates::Template;
 use std::sync::LazyLock;
 
-static TEMPLATES: LazyLock<Vec<Template>> = LazyLock::new(sentez_project::templates::builtin);
+static TEMPLATES: LazyLock<Vec<Template>> = LazyLock::new(|| {
+    sentez_project::templates::builtin()
+        .into_iter()
+        .filter(|t| !t.hidden)
+        .collect()
+});
 static ROOT: LazyLock<Option<PathBuf>> = LazyLock::new(|| folder::library_root().ok());
 
 fn grid(width: f32, count: usize) -> (usize, f32) {
@@ -151,6 +156,14 @@ impl Picker {
             }
             Page::Home => {
                 let has_projects = self.history.as_ref().is_some_and(|list| !list.is_empty());
+                let form_first = !has_projects && ui.available_width() < h.compact;
+                if form_first {
+                    self.create_form(ui, s, false);
+                    if !self.home {
+                        return;
+                    }
+                    ui.add_space(h.gap);
+                }
                 if has_projects {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(&h.recent).strong().size(h.section));
@@ -169,7 +182,7 @@ impl Picker {
                 ui.label(RichText::new(&h.templates).strong().size(h.section));
                 ui.add_space(h.small);
                 self.cards(ui, has_projects);
-                if !has_projects {
+                if !has_projects && !form_first {
                     ui.add_space(h.section_gap);
                     self.create_form(ui, s, false);
                 }
