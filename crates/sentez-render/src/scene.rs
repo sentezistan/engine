@@ -1,3 +1,5 @@
+mod constraint;
+
 use sentez_dom::DataModel;
 use sentez_types::glam::Vec3;
 use sentez_types::{CFrame, Color3, InstanceId, Vector3};
@@ -128,6 +130,12 @@ pub fn extract_with(dm: &DataModel, assets: Option<&Path>) -> Scene {
     let mut surfaces = Vec::new();
     if let Some(ws) = dm.find_service(sentez_types::names::Workspace) {
         for id in dm.descendants(ws) {
+            if constraint::supported(dm, id) {
+                if constraint::visible(dm, id) {
+                    constraint::append(dm, id, &mut parts);
+                }
+                continue;
+            }
             surfaces.extend(crate::decal::extract(dm, id, assets));
             if !dm.is_a(id, sentez_types::names::BasePart)
                 || dm.is_a(id, sentez_types::names::Terrain)
@@ -151,6 +159,7 @@ pub fn extract_with(dm: &DataModel, assets: Option<&Path>) -> Scene {
 }
 
 enum Slot {
+    Constraint,
     Skip,
     Part(DrawPart),
     Skinned,
@@ -163,6 +172,7 @@ enum Slot {
 /// drawn again on every call. Output is identical to [`extract`].
 #[derive(Default)]
 pub struct Extractor {
+    has_links: bool,
     revision: Option<u64>,
     order: Vec<InstanceId>,
     slots: std::collections::HashMap<InstanceId, Slot>,
@@ -174,6 +184,11 @@ pub struct Extractor {
 }
 
 impl Extractor {
+    /// A link can emit several segments with the same owner and distinct transforms.
+    pub fn is_link(&self, id: InstanceId) -> bool {
+        self.has_links && matches!(self.slots.get(&id), Some(Slot::Constraint))
+    }
+
     /// Instances whose record was recomputed by the last [`Self::extract`] (skinned meshes always
     /// are); `None` when every record was.
     pub fn recomputed(&self) -> Option<&[InstanceId]> {
@@ -201,7 +216,7 @@ impl Extractor {
     }
     /// Update an existing scene in place when only independent visible parts changed.
     pub fn refresh(&mut self, dm: &DataModel, scene: &mut Scene) {
-        if !scene.surfaces.is_empty() || !self.patch_parts(dm, scene) {
+        if self.has_links || !scene.surfaces.is_empty() || !self.patch_parts(dm, scene) {
             *scene = self.extract(dm);
             self.positions
                 .extend(scene.parts.iter().enumerate().map(|(i, p)| (p.id, i)));
@@ -261,10 +276,13 @@ impl Extractor {
         }
         let mut parts = Vec::with_capacity(self.order.len());
         let mut skinned_ids = Vec::new();
+        self.has_links = false;
         let mut surfaces = Vec::new();
         for &id in &self.order {
             let slot = self.slots.entry(id).or_insert_with(|| {
-                if dm.is_a(id, sentez_types::names::Decal) {
+                if constraint::supported(dm, id) {
+                    Slot::Constraint
+                } else if dm.is_a(id, sentez_types::names::Decal) {
                     Slot::Surface
                 } else if !dm.is_a(id, sentez_types::names::BasePart)
                     || dm.is_a(id, sentez_types::names::Terrain)
@@ -278,6 +296,13 @@ impl Extractor {
             });
             match slot {
                 Slot::Part(part) => parts.push(part.clone()),
+                Slot::Constraint => {
+                    // Coincident endpoints can separate on the next part-only update.
+                    if constraint::visible(dm, id) {
+                        self.has_links = true;
+                        constraint::append(dm, id, &mut parts);
+                    }
+                }
                 Slot::Skinned => skinned_ids.push(id),
                 Slot::Surface => surfaces.extend(crate::decal::extract(dm, id, assets)),
                 Slot::Skip => {}

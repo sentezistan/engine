@@ -104,6 +104,19 @@ impl EditorSession {
 }
 
 #[test]
+fn inserted_links_are_visible() {
+    use sentez_types::names as n;
+    let mut session = EditorSession::new();
+    let ws = session.dm.borrow().find_service(n::Workspace).unwrap();
+    let part = session.insert_into(n::Part, ws).unwrap();
+    for class in [n::RopeConstraint, n::RodConstraint, n::SpringConstraint] {
+        let id = session.insert_into(class, part).unwrap();
+        let dm = session.dm.borrow();
+        assert_eq!(dm.property(id, n::Visible).unwrap().as_bool(), Some(true));
+    }
+}
+
+#[test]
 fn inserted_gui_has_visible_bounds() {
     use sentez_dom::gui;
     use sentez_types::{names, Vector2};

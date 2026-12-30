@@ -224,3 +224,5 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 - `sentez-render/src/gpu/skin/geometry.rs` splits large indexed geometry at triangle boundaries for the current GPU. Mesh units are configurable in `engine/units.toml` for unitless formats.
 
 - `dom/datamodel/properties.rs` batches simulation writeback in `write_motion`. `physics/queries.rs` refreshes the query index on demand after movement or structural changes.
+
+- `render/scene/constraint.rs` builds visible rope, rod and spring segments. `studio/scene_update.rs` hashes each segment independently. Regression coverage lives in `render/scene/constraint/tests.rs`.

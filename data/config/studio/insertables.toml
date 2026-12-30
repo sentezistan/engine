@@ -133,3 +133,8 @@ Active = true
 classes = ["ScrollingFrame"]
 [defaults.props]
 ScrollBarImageColor3 = [0, 0, 0]
+
+[[defaults]]
+classes = ["RopeConstraint", "RodConstraint", "SpringConstraint"]
+[defaults.props]
+Visible = true

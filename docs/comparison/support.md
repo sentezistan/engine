@@ -6,9 +6,9 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 
 | İş | Özellik | Durum | Mevcut davranış | Açık kontrol |
 |---|---|---|---|---|
-| F1–F2 | RopeConstraint | Kısmi | Mesafe sınırı ve CurrentDistance | İp çizimi, Winch, Restitution |
-| F1–F2 | RodConstraint | Kısmi | Uç mesafesi okunuyor | Çizim, sıkışma ve açı sınırları |
-| F1–F2 | SpringConstraint | Kısmi | [Uzunluk ve kuvvet sınırı testleri](../../crates/sentez-physics/tests/constraints.rs) | Yay çizimi ve sınırların Actions sonucu |
+| F1–F2 | RopeConstraint | Kısmi | CurrentDistance ve sarkmalı ip çizimi | Görsel doğrulama, Winch, Restitution |
+| F1–F2 | RodConstraint | Kısmi | Uç mesafesi ve düz çubuk çizimi | Görsel doğrulama, sıkışma ve açı sınırları |
+| F1–F2 | SpringConstraint | Kısmi | Spiral çizimi ve [kuvvet sınırı testleri](../../crates/sentez-physics/tests/constraints.rs) | Görsel doğrulama ve sınırların Actions sonucu |
 | F3 | MeshPart | Doğrulanacak | [Yerel katı mesh ayrıştırma testleri](../../crates/sentez-runtime/tests/mesh_part.rs) | Büyük model, kütle merkezi ve atalet |
 | U2 | CanvasGroup | Kısmi | [Kırpma maskesi](../../crates/sentez-dom/src/gui/canvas_group.rs) | GroupColor3 ve GroupTransparency |
 | U2 | TextLabel ve TextButton | Kısmi | [Metin boyutu ve satır kaydırma](../../crates/sentez-render/src/gui/text_label.rs) | TextScaled ve RichText |
@@ -24,6 +24,8 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 | L1 | CollectionService | Doğrulanacak | Canlı takip ve sorgu filtreleri | Silme ve yeniden bağlanma |
 
 ## F1 görsel regresyon senaryosu
+
+[Sahne testleri](../../crates/sentez-render/src/scene/constraint/tests.rs) henüz Actions üzerinde doğrulanmadı. [Rustudio referansında](https://github.com/rustudio-org/rustudio/blob/30edc2b795bd36e5efc0525c39bf0528ac579e07/crates/rustudio-render/src/effects_constraints.rs) olduğu gibi Visible, Enabled değerinden bağımsızdır. Studio yeni bağlantıları görünür ekler. İp parabol yaklaşımı kullanır, yay çizimi 16 sarımla sınırlıdır.
 
 1. Sabit iki parçanın Attachment uçlarını 6 stud ayır. Uzunluğu 10 olan görünür bir RopeConstraint bağla. Edit ve Play görüntülerinde orta nokta uçların altında olmalı.
 2. Aralığı 10 stud yap. İp düzleşmeli. Kamerayı döndürünce uçlar bağlantı noktalarından ayrılmamalı.

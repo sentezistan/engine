@@ -69,6 +69,9 @@ impl SceneCache {
         }
         let hashes = &mut self.hashes;
         self.key = scene_key_with(&self.scene, |p| {
+            if self.extractor.is_link(p.id) {
+                return part_hash(p);
+            }
             *hashes.entry(p.id).or_insert_with(|| part_hash(p))
         });
         if hashes.len() > self.scene.parts.len().saturating_mul(2) {
