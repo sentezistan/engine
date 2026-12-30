@@ -8,6 +8,7 @@ pub(super) fn linear(dm: &DataModel, id: InstanceId) -> AxisDrive {
     let read = |key| float_prop(dm, id, key, 0.0);
     AxisDrive {
         axis: JointAxis::LinX,
+        restitution: read(n::Restitution).clamp(0., 1.),
         limits: flag(dm, id, n::LimitsEnabled).then(|| [read(n::LowerLimit), read(n::UpperLimit)]),
         actuator: match enum_name(dm, id, n::ActuatorType).as_deref() {
             Some(n::Motor) => Actuator::Motor {

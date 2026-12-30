@@ -4,7 +4,10 @@ impl PhysicsWorld {
     pub(super) fn update_drive_targets(&mut self, dt: Real) {
         for id in &self.driven_joints {
             let tracked = &self.joints[id];
-            if let Some(joint) = self.impulse_joints.get_mut(tracked.handle) {
+            for handle in std::iter::once(tracked.handle).chain(tracked.rotation) {
+                let Some(joint) = self.impulse_joints.get_mut(handle) else {
+                    continue;
+                };
                 tracked.spec.update_targets(
                     &mut joint.data,
                     &self.bodies[joint.body1],
@@ -44,6 +47,9 @@ impl PhysicsWorld {
             self.active_links.remove(&id);
             self.driven_joints.remove(&id);
             self.impulse_joints.remove(j.handle, true);
+            if let Some(rotation) = j.rotation {
+                self.impulse_joints.remove(rotation, true);
+            }
         }
     }
 
@@ -138,6 +144,9 @@ impl PhysicsWorld {
             let limited = matches!(spec.kind, JointKind::Rod | JointKind::Spring)
                 && !joint.limit_axes.is_empty();
             let handle = self.impulse_joints.insert(bodies.0, bodies.1, joint, true);
+            let rotation = spec
+                .rotation_joint(self.cfg.motor_velocity_gain)
+                .map(|joint| self.impulse_joints.insert(bodies.0, bodies.1, joint, true));
             if limited {
                 self.distance_limits.insert(handle);
             }
@@ -153,6 +162,7 @@ impl PhysicsWorld {
             self.joints.insert(
                 *id,
                 TrackedJoint {
+                    rotation,
                     handle,
                     spec,
                     bodies,

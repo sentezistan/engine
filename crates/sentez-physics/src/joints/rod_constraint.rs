@@ -17,6 +17,9 @@ pub(crate) fn correction(
     direction: Vector<Real>,
     limit: Real,
 ) -> Option<(Vector<Real>, Real)> {
+    if limit >= std::f32::consts::PI {
+        return None;
+    }
     let dot = axis.dot(&direction).clamp(-1.0, 1.0);
     let error = dot.acos() - limit;
     if error < 0.0 {

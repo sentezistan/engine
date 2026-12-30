@@ -393,6 +393,116 @@ fn spring_limits_resist_both_compression_and_extension() {
 }
 
 #[test]
+fn passive_limits_reverse_outward_motion() {
+    for (class, angular) in [
+        ("PrismaticConstraint", false),
+        ("HingeConstraint", true),
+        ("CylindricalConstraint", true),
+    ] {
+        let cylinder = class == "CylindricalConstraint";
+        let (enabled, bounce) = if cylinder {
+            ("AngularLimitsEnabled", "AngularRestitution")
+        } else {
+            ("LimitsEnabled", "Restitution")
+        };
+        let (lower, upper, bound) = if angular {
+            ("LowerAngle", "UpperAngle", 30.)
+        } else {
+            ("LowerLimit", "UpperLimit", 0.5)
+        };
+        for sign in [-1.0_f32, 1.] {
+            let mut r = rig(
+                class,
+                v(0., 30., 0.),
+                v(0., 30., 0.),
+                Vector3::ZERO,
+                &[
+                    (enabled, Variant::Bool(true)),
+                    (bounce, Variant::Float(0.75)),
+                    (lower, Variant::Float(-bound)),
+                    (upper, Variant::Float(bound)),
+                ],
+            );
+            let velocity = v(sign * 4., 0., 0.);
+            if angular {
+                r.push(Vector3::ZERO, velocity);
+            } else {
+                r.push(velocity, Vector3::ZERO);
+            }
+            r.run(0.2);
+            let key = if angular {
+                "AssemblyAngularVelocity"
+            } else {
+                "AssemblyLinearVelocity"
+            };
+            let speed = r.dm.property(r.body, key).unwrap().as_vector3().unwrap().x;
+            assert!(speed * sign < -1., "{class}: {speed}");
+        }
+    }
+}
+
+#[test]
+fn inclination_tilts_the_wheel_but_preserves_slider_travel() {
+    let mut r = rig(
+        "CylindricalConstraint",
+        v(0., 30., 0.),
+        v(0., 30., 0.),
+        Vector3::ZERO,
+        &[("InclinationAngle", Variant::Float(30.))],
+    );
+    r.push(v(2., 0., 0.), Vector3::ZERO);
+    r.run(0.5);
+    let cf = r.cframe(r.body);
+    assert!((cf.right_vector().y - 0.5).abs() < 0.05, "{cf:?}");
+    assert!((cf.position.y - 30.).abs() < 0.05);
+    assert!(cf.position.x > 0.7);
+    r.dm.set_property(r.constraint, "InclinationAngle", Variant::Float(0.))
+        .unwrap();
+    r.run(0.5);
+    assert!(r.cframe(r.body).right_vector().x > 0.99);
+}
+
+#[test]
+fn rod_conserves_midpoint_motion_with_two_dynamic_ends() {
+    let mut r = rig(
+        "RodConstraint",
+        v(0., 30., 0.),
+        v(5., 30., 0.),
+        Vector3::ZERO,
+        &[
+            ("Length", Variant::Float(5.)),
+            ("LimitsEnabled", Variant::Bool(true)),
+            ("LimitAngle0", Variant::Float(25.)),
+            ("LimitAngle1", Variant::Float(25.)),
+        ],
+    );
+    let ws = r.dm.find_service("Workspace").unwrap();
+    r.dm.set_property(ws, "Gravity", Variant::Float(0.))
+        .unwrap();
+    r.dm.set_property(r.anchor, "Anchored", Variant::Bool(false))
+        .unwrap();
+    let Variant::Ref(Some(at)) = r.dm.property(r.constraint, "Attachment1").unwrap() else {
+        panic!()
+    };
+    r.dm.set_property(
+        at,
+        "CFrame",
+        Variant::CFrame(CFrame::from_euler_angles_xyz(0., 0., std::f32::consts::PI)),
+    )
+    .unwrap();
+    r.push(v(-2., 6., 0.), Vector3::ZERO);
+    r.run(0.5);
+    let a = r.cframe(r.anchor);
+    let b = r.cframe(r.body);
+    let direction = (b.position - a.position) / r.gap();
+    assert!((r.gap() - 5.).abs() < 0.1);
+    assert!(((a.position.y + b.position.y) / 2. - 31.5).abs() < 0.1);
+    for end in [a, b] {
+        assert!(end.right_vector().dot(direction) > 30_f32.to_radians().cos());
+    }
+}
+
+#[test]
 fn rod_cone_limits_swing_under_gravity() {
     let mut r = rig(
         "RodConstraint",

@@ -14,6 +14,12 @@ pub(super) fn angular(dm: &DataModel, id: InstanceId, cylinder: bool) -> AxisDri
     let angle = |key| read(key).to_radians();
     AxisDrive {
         axis: JointAxis::AngX,
+        restitution: read(if cylinder {
+            n::AngularRestitution
+        } else {
+            n::Restitution
+        })
+        .clamp(0., 1.),
         limits: flag(dm, id, limits).then(|| [angle(n::LowerAngle), angle(n::UpperAngle)]),
         actuator: match enum_name(dm, id, mode).as_deref() {
             Some(n::Motor) => Actuator::Motor {

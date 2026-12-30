@@ -46,6 +46,7 @@ pub(crate) struct Tracked {
 }
 
 pub(crate) struct TrackedJoint {
+    pub rotation: Option<ImpulseJointHandle>,
     pub handle: ImpulseJointHandle,
     pub spec: JointSpec,
     pub bodies: (RigidBodyHandle, RigidBodyHandle),

@@ -115,7 +115,10 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
             let (p0, c0) = attachment(dm, id, sentez_types::names::Attachment0)?;
             let (p1, c1) = attachment(dm, id, sentez_types::names::Attachment1)?;
             let params = match kind {
-                JointKind::Hinge | JointKind::Prismatic | JointKind::Cylindrical => vec![],
+                JointKind::Hinge | JointKind::Prismatic => vec![],
+                JointKind::Cylindrical => {
+                    vec![float_prop(dm, id, sentez_types::names::InclinationAngle, 0.).to_radians()]
+                }
                 JointKind::Ball => ball_socket_constraint::params(dm, id),
                 JointKind::Spring => spring_constraint::params(dm, id),
                 JointKind::Rope => rope_constraint::params(dm, id),
@@ -172,6 +175,9 @@ pub fn build(spec: &JointSpec, relative: CFrame, cfg: &Config) -> GenericJoint {
         JointKind::Rod => rod_constraint::build(spec),
     };
     for drive in &spec.drives {
+        if spec.inclined() && drive.axis == JointAxis::AngX {
+            continue;
+        }
         drive.apply(&mut joint, cfg.motor_velocity_gain);
     }
     joint
