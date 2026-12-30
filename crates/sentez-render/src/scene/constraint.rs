@@ -1,6 +1,24 @@
 use super::{CFrame, Color3, DataModel, DrawPart, InstanceId, Shape, Vec3, Vector3};
 use sentez_types::glam::{Mat3, Quat};
 use sentez_types::{names as n, Variant};
+use std::sync::LazyLock;
+
+mod rope;
+
+#[derive(serde::Deserialize)]
+struct Geometry {
+    rope_segments: u32,
+    minimum_span_ratio: f64,
+    spring_segments_per_turn: u32,
+    maximum_turns: f32,
+}
+
+static GEOMETRY: LazyLock<Geometry> = LazyLock::new(|| {
+    toml::from_str(include_str!(
+        "../../../../data/config/engine/constraint_geometry.toml"
+    ))
+    .unwrap()
+});
 
 pub(super) fn supported(dm: &DataModel, id: InstanceId) -> bool {
     matches!(
@@ -41,10 +59,7 @@ pub(super) fn append(dm: &DataModel, id: InstanceId, parts: &mut Vec<DrawPart>) 
     let a = start.position.to_glam();
     let b = end.position.to_glam();
     let delta = b - a;
-    let Some(axis) = delta.try_normalize() else {
-        return;
-    };
-    if width <= 0.0 {
+    if width <= 0.0 || !delta.is_finite() {
         return;
     }
     let code = number(n::Color) as i64;
@@ -82,24 +97,26 @@ pub(super) fn append(dm: &DataModel, id: InstanceId, parts: &mut Vec<DrawPart>) 
             } else {
                 number(n::Length)
             };
-            if length > delta.length() {
-                let depth = sag(delta, length);
-                for i in 1..ROPE_STEPS {
-                    line_to(a + rope_point(delta, depth, i));
-                }
-            }
+            rope::interior(a, b, length, &mut line_to);
         }
         Some(n::SpringConstraint) => {
-            let turns = number(n::Coils).clamp(0.0, 16.0);
+            let Some(axis) = delta.try_normalize() else {
+                return;
+            };
+            let turns = number(n::Coils).clamp(0.0, GEOMETRY.maximum_turns);
             let radius = number(n::Radius).max(0.0);
             if turns > 0.0 && radius > 0.0 {
-                let up = start.rotation.y_axis;
-                let side = axis
-                    .cross(up)
-                    .try_normalize()
-                    .unwrap_or_else(|| axis.any_orthonormal_vector());
+                let side = [
+                    start.rotation.y_axis,
+                    start.rotation.z_axis,
+                    start.rotation.x_axis,
+                ]
+                .into_iter()
+                .find_map(|up| axis.cross(up).try_normalize())
+                .unwrap_or_else(|| axis.any_orthonormal_vector());
                 let radial = side.cross(axis);
-                let steps = (turns * 12.0).ceil().max(4.0) as usize;
+                let steps =
+                    (turns.max(1.0) * GEOMETRY.spring_segments_per_turn as f32).ceil() as usize;
                 for i in 1..steps {
                     let t = i as f32 / steps as f32;
                     let (s, c) = (t * turns * std::f32::consts::TAU).sin_cos();
@@ -110,34 +127,6 @@ pub(super) fn append(dm: &DataModel, id: InstanceId, parts: &mut Vec<DrawPart>) 
         _ => {}
     }
     line_to(b);
-}
-
-const ROPE_STEPS: usize = 20;
-
-fn rope_point(delta: Vec3, depth: f32, i: usize) -> Vec3 {
-    let t = i as f32 / ROPE_STEPS as f32;
-    delta * t - Vec3::Y * (4.0 * depth * t * (1.0 - t))
-}
-
-// Fit the length of the actual polyline, including unequal attachment heights.
-fn sag(delta: Vec3, length: f32) -> f32 {
-    let (mut low, mut high) = (0.0, length);
-    for _ in 0..12 {
-        let depth = (low + high) * 0.5;
-        let mut previous = Vec3::ZERO;
-        let mut distance = 0.0;
-        for i in 1..=ROPE_STEPS {
-            let point = rope_point(delta, depth, i);
-            distance += point.distance(previous);
-            previous = point;
-        }
-        if distance < length {
-            low = depth;
-        } else {
-            high = depth;
-        }
-    }
-    (low + high) * 0.5
 }
 
 #[cfg(test)]

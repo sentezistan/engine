@@ -29,7 +29,7 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 
 ## F1 görsel regresyon senaryosu
 
-[Sahne testleri](../../crates/sentez-render/src/scene/constraint/tests.rs) henüz Actions üzerinde doğrulanmadı. [Rustudio referansında](https://github.com/rustudio-org/rustudio/blob/30edc2b795bd36e5efc0525c39bf0528ac579e07/crates/rustudio-render/src/effects_constraints.rs) olduğu gibi Visible, Enabled değerinden bağımsızdır. Studio yeni bağlantıları görünür ekler. İp parabol yaklaşımı kullanır, yay çizimi 16 sarımla sınırlıdır.
+[Sahne testleri](../../crates/sentez-render/src/scene/constraint/tests.rs) henüz Actions üzerinde doğrulanmadı. [Rustudio referansında](https://github.com/rustudio-org/rustudio/blob/30edc2b795bd36e5efc0525c39bf0528ac579e07/crates/rustudio-render/src/effects_constraints.rs) olduğu gibi Visible, Enabled değerinden bağımsızdır. Studio yeni bağlantıları görünür ekler. Gevşek ip zincir eğrisiyle çizilir. Dik konumda ip aşağı sarkar ve geri döner. Yay çizimi 100 sarıma kadar desteklenir. Silindir parçalarının yüksek sarım sayılarındaki maliyeti henüz ölçülmedi.
 
 1. Sabit iki parçanın Attachment uçlarını 6 stud ayır. Uzunluğu 10 olan görünür bir RopeConstraint bağla. Edit ve Play görüntülerinde orta nokta uçların altında olmalı.
 2. Aralığı 10 stud yap. İp düzleşmeli. Kamerayı döndürünce uçlar bağlantı noktalarından ayrılmamalı.

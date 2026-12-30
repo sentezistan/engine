@@ -2,6 +2,42 @@ use super::*;
 use crate::scene::{extract, Extractor};
 
 #[test]
+fn catenary_matches_known_arc_and_vertical_fold() {
+    let mut points = Vec::new();
+    // y = cosh(x) - cosh(1), spanning x = -1 to x = 1.
+    rope::interior(-Vec3::X, Vec3::X, 2.0 * 1_f32.sinh(), |p| points.push(p));
+    let middle = points[points.len() / 2];
+    assert!(middle.distance(Vec3::Y * (1.0 - 1_f32.cosh())) < 1e-5);
+    points.clear();
+    rope::interior(Vec3::ZERO, Vec3::Y * 4., 10., |p| points.push(p));
+    assert_eq!(points, [Vec3::NEG_Y * 3.]);
+}
+
+#[test]
+fn slack_rope_is_symmetric_when_endpoints_swap() {
+    let path = |a, b| {
+        let mut points = vec![a];
+        rope::interior(a, b, 10., |p| points.push(p));
+        points.push(b);
+        points
+    };
+    for end in [
+        Vec3::new(3., 4., 1.),
+        Vec3::new(0.01, 4., 0.),
+        Vec3::new(0.4, 4., 0.),
+    ] {
+        let forward = path(Vec3::ZERO, end);
+        let reverse = path(end, Vec3::ZERO);
+        assert_eq!(forward.len(), reverse.len());
+        for (a, b) in forward.iter().zip(reverse.iter().rev()) {
+            assert!(a.distance(*b) < 1e-4);
+        }
+        let length: f32 = forward.windows(2).map(|w| w[0].distance(w[1])).sum();
+        assert!((length - 10.).abs() < 0.02, "{length}");
+    }
+}
+
+#[test]
 fn visible_links_follow_their_hosts_even_when_physics_is_disabled() {
     let mut dm = DataModel::new(sentez_reflection::embedded());
     let ws = dm.find_service(n::Workspace).unwrap();
@@ -34,6 +70,8 @@ fn visible_links_follow_their_hosts_even_when_physics_is_disabled() {
         if class == n::RopeConstraint {
             dm.set_property(id, n::Length, Variant::Float(10.0))
                 .unwrap();
+        } else if class == n::SpringConstraint {
+            dm.set_property(id, n::Coils, Variant::Float(32.0)).unwrap();
         }
         cache.refresh(&dm, &mut scene);
         let links: Vec<_> = scene.parts.iter().filter(|p| p.id == id).collect();
@@ -55,8 +93,10 @@ fn visible_links_follow_their_hosts_even_when_physics_is_disabled() {
             dm.set_property(body, n::CFrame, position(10.0)).unwrap();
             cache.refresh(&dm, &mut scene);
             assert_eq!(scene.parts.iter().filter(|p| p.id == id).count(), 1);
+        } else if class == n::SpringConstraint {
+            assert_eq!(links.len(), 32 * GEOMETRY.spring_segments_per_turn as usize);
         } else {
-            assert_eq!(links.len() == 1, class == n::RodConstraint);
+            assert_eq!(links.len(), 1);
         }
         dm.set_property(id, n::Visible, Variant::Bool(false))
             .unwrap();

@@ -1,0 +1,5 @@
+# Centerline sampling for visible distance constraints.
+rope_segments = 64
+minimum_span_ratio = 0.05
+spring_segments_per_turn = 16
+maximum_turns = 100.0
