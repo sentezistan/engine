@@ -6,7 +6,7 @@
 
 pub(crate) mod animation;
 mod arguments;
-mod base_part;
+pub(crate) mod base_part;
 mod bindable_event;
 mod camera;
 pub(crate) mod collection_service;

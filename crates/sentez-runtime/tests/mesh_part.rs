@@ -38,6 +38,11 @@ fn precise_decomposition_preserves_a_gap_and_dense_meshes_keep_extents() {
     std::fs::write(root.path().join("pair.obj"), obj).unwrap();
     let content = "project://pair.obj";
     let size = Vector3::new(6., 2., 2.);
+    let compact =
+        sentez_render::mesh_collision_points(root.path(), content, size, 16, 128).unwrap();
+    assert_eq!(compact.vertices.len(), 16);
+    assert_eq!(compact.indices.len(), 72);
+    assert!(compact.indices.iter().all(|&i| i < 16));
     let sampled = sentez_render::mesh_collision_points(root.path(), content, size, 8, 128).unwrap();
     assert!(sampled.indices.is_empty() && sampled.vertices.len() <= 8);
     for x in [-3., 3.] {
@@ -131,7 +136,12 @@ fn a_rigid_project_mesh_shares_collision_and_mass_between_queries() {
         rt.run_source(
             r#"
             local p = workspace.Corner
+            assert(math.abs(p.Mass - p:GetMass()) < 0.001)
+            local center = p.CenterOfMass
+            assert(math.abs(center.X) < 0.001 or math.abs(math.abs(center.X) - 0.5) < 0.001)
+            assert((p.AssemblyCenterOfMass - p.CFrame:PointToWorldSpace(center)).Magnitude < 0.001)
             local hit = workspace:Raycast(p.Position + Vector3.new(0.8,3,0.8),Vector3.new(0,-6,0))
+            assert((hit ~= nil) == (math.abs(center.X) < 0.001))
             print(hit ~= nil, p:GetMass() > 2)
         "#,
             "mesh",

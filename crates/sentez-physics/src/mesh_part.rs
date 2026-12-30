@@ -3,7 +3,7 @@
 use crate::config::Config;
 use rapier3d::math::Point;
 use rapier3d::parry::transformation::vhacd::VHACDParameters;
-use rapier3d::prelude::SharedShape;
+use rapier3d::prelude::{MassProperties, SharedShape};
 use sentez_dom::DataModel;
 use sentez_types::spatial::CollisionMesh;
 use sentez_types::{names as n, InstanceId, Vector3};
@@ -40,7 +40,7 @@ pub(crate) fn hull_asset(dm: &DataModel, id: InstanceId, cfg: &Config) -> Option
 
 type HullKey = (MeshKey, u32, u32, u32);
 
-fn decompose(points: &[Point<f32>], indices: &[u32], cfg: &Config) -> Option<SharedShape> {
+fn decompose(points: &[Point<f32>], indices: &[u32], cfg: &Config) -> Option<Hull> {
     use rapier3d::math::DIM;
     if indices.is_empty()
         || !indices.len().is_multiple_of(DIM)
@@ -62,18 +62,40 @@ fn decompose(points: &[Point<f32>], indices: &[u32], cfg: &Config) -> Option<Sha
         SharedShape::convex_decomposition_with_params(points, &triangles, &params)
     })
     .ok()
-    .filter(valid_volume)
+    .and_then(Hull::new)
 }
 
-fn valid_volume(shape: &SharedShape) -> bool {
-    let volume = shape.mass_properties(1.).mass();
-    volume.is_finite() && volume > 0.
+#[derive(Clone)]
+pub(crate) struct Hull {
+    pub shape: SharedShape,
+    pub unit: MassProperties,
+}
+
+impl Hull {
+    fn new(shape: SharedShape) -> Option<Self> {
+        let unit = shape.mass_properties(1.);
+        let volume = unit.mass();
+        (volume.is_finite()
+            && volume > 0.
+            && unit.local_com.iter().all(|x| x.is_finite())
+            && unit
+                .principal_inertia()
+                .iter()
+                .all(|x| x.is_finite() && *x > 0.))
+        .then_some(Self { shape, unit })
+    }
+}
+
+struct Entry {
+    used: u64,
+    hull: Option<Hull>,
 }
 
 #[derive(Default)]
 pub(crate) struct Hulls {
     source: Option<MeshSource>,
-    cache: HashMap<HullKey, Option<SharedShape>>,
+    cache: HashMap<HullKey, Entry>,
+    clock: u64,
 }
 
 impl Hulls {
@@ -82,12 +104,7 @@ impl Hulls {
         self.cache.clear();
     }
 
-    pub(crate) fn shape(
-        &mut self,
-        asset: &MeshKey,
-        size: Vector3,
-        cfg: &Config,
-    ) -> Option<SharedShape> {
+    pub(crate) fn shape(&mut self, asset: &MeshKey, size: Vector3, cfg: &Config) -> Option<Hull> {
         let source = self.source.as_ref()?;
         let key = (
             asset.to_owned(),
@@ -95,8 +112,10 @@ impl Hulls {
             size.y.to_bits(),
             size.z.to_bits(),
         );
-        if let Some(result) = self.cache.get(&key) {
-            return result.clone();
+        self.clock = self.clock.wrapping_add(1);
+        if let Some(entry) = self.cache.get_mut(&key) {
+            entry.used = self.clock;
+            return entry.hull.clone();
         }
         let index_limit = if asset.precise {
             cfg.mesh_triangle_budget.saturating_mul(rapier3d::math::DIM)
@@ -122,12 +141,31 @@ impl Hulls {
                 }
                 let (vertices, indices) =
                     rapier3d::parry::transformation::try_convex_hull(&points).ok()?;
-                SharedShape::convex_mesh(vertices, &indices).filter(valid_volume)
+                SharedShape::convex_mesh(vertices, &indices).and_then(Hull::new)
             });
-        if self.cache.len() >= cfg.mesh_cache_entries {
-            self.cache.clear();
+        if cfg.mesh_cache_entries == 0 {
+            return hull;
         }
-        self.cache.insert(key, hull.clone());
+        if self.cache.len() >= cfg.mesh_cache_entries {
+            if let Some(oldest) = self
+                .cache
+                .iter()
+                .min_by_key(|(_, e)| e.used)
+                .map(|(k, _)| k.clone())
+            {
+                self.cache.remove(&oldest);
+            }
+        }
+        self.cache.insert(
+            key,
+            Entry {
+                used: self.clock,
+                hull: hull.clone(),
+            },
+        );
         hull
     }
 }
+
+#[cfg(test)]
+mod tests;

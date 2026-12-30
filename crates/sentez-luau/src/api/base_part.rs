@@ -19,6 +19,18 @@ fn synced<T>(this: &InstanceRef, f: impl FnOnce(&mut sentez_physics::PhysicsWorl
     f(&mut ph)
 }
 
+pub(crate) fn mass_property(this: &InstanceRef, key: &str) -> Option<Variant> {
+    use sentez_types::names as n;
+    match key {
+        n::Mass => synced(this, |w| w.mass(this.id)).map(|m| Variant::Float(m.into())),
+        n::CenterOfMass => synced(this, |w| w.center_of_mass(this.id)).map(Variant::Vector3),
+        n::AssemblyCenterOfMass => {
+            synced(this, |w| w.assembly_center_of_mass(this.id)).map(Variant::Vector3)
+        }
+        _ => None,
+    }
+}
+
 fn get_mass(lua: &Lua, this: &InstanceRef, _: MultiValue) -> R {
     ret(lua, synced(this, |w| w.mass(this.id)).unwrap_or(0.0))
 }

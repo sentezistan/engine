@@ -11,7 +11,7 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 | F1–F2 | SpringConstraint | Kısmi | Spiral çizimi ve [kuvvet sınırı testleri](../../crates/sentez-physics/tests/constraints.rs) | Görsel doğrulama ve sınırların Actions sonucu |
 | F2 | HingeConstraint ve PrismaticConstraint | Kısmi | [Motor ivmesi ve servo hızı](../../crates/sentez-physics/src/joints/axis_drive.rs), işaretli açı veya konum | Geri sekme ve yük altında doğrulama |
 | F2 | CylindricalConstraint | Kısmi | İki eksende bağımsız sürüş, CurrentAngle ve CurrentPosition | [İki eksen testi](../../crates/sentez-physics/tests/constraints.rs), eğimli eksenin fizik çözümü |
-| F3 | MeshPart | Doğrulanacak | [Yerel katı mesh ayrıştırma testleri](../../crates/sentez-runtime/tests/mesh_part.rs) | Büyük model, kütle merkezi ve atalet |
+| F3 | MeshPart | Doğrulanacak | [Köşe birleştirme, hassas geometri ve Luau kütle merkezi](../../crates/sentez-runtime/tests/mesh_part.rs), [önbellek ve atalet](../../crates/sentez-physics/src/mesh_part/tests.rs) | Actions ve büyük sahne profili. Birleştirme sonrasında bütçeyi aşan geometri tek dışbükey gövde kullanır. Kütle verisi seçilen çarpışma geometrisinden hesaplanır. |
 | U2 | CanvasGroup | Kısmi | [Kırpma maskesi](../../crates/sentez-dom/src/gui/canvas_group.rs) | GroupColor3 ve GroupTransparency |
 | U2 | TextLabel ve TextButton | Kısmi | [Metin boyutu ve satır kaydırma](../../crates/sentez-render/src/gui/text_label.rs) | TextScaled ve RichText |
 | K2 | Teams | Doğrulanacak | Üyelik, olaylar ve dengeleme | Yeniden doğuşta atama |

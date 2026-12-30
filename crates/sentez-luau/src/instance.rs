@@ -92,7 +92,8 @@ fn index(lua: &Lua, this: &InstanceRef, key: &str) -> mlua::Result<Value> {
         if member.is_scriptable() {
             return match &member.kind {
                 MemberKind::Property { .. } => {
-                    let v = shared.dm.borrow().property(this.id, key);
+                    let v = crate::api::base_part::mass_property(this, key)
+                        .or_else(|| shared.dm.borrow().property(this.id, key));
                     match v {
                         Some(v) => variant_to_lua(lua, shared, &v),
                         None => Ok(Value::Nil),

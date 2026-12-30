@@ -24,6 +24,30 @@ impl PhysicsWorld {
         Some(self.colliders.get(t.collider)?.mass())
     }
 
+    /// Center of the collision volume in the part's local frame.
+    pub fn center_of_mass(&self, id: InstanceId) -> Option<Vector3> {
+        let collider = self.colliders.get(self.parts.get(&id)?.collider)?;
+        let center = collider.position_wrt_parent()? * collider.mass_properties().local_com;
+        Some(vector3(&center.coords))
+    }
+
+    /// World-space center of the rigid assembly, excluding weightless members.
+    pub fn assembly_center_of_mass(&self, id: InstanceId) -> Option<Vector3> {
+        let mut moment = Vector3::ZERO;
+        let mut total = 0.0;
+        for part in std::iter::once(id).chain(self.connected_parts(id, false)) {
+            let tracked = self.parts.get(&part)?;
+            if tracked.weightless {
+                continue;
+            }
+            let center = tracked.written.point_to_world(self.center_of_mass(part)?);
+            let mass = self.mass(part)?;
+            moment = moment + center * mass;
+            total += mass;
+        }
+        (total > 0.0).then(|| moment / total)
+    }
+
     pub fn is_sleeping(&self, id: InstanceId) -> bool {
         self.parts
             .get(&id)

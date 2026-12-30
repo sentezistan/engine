@@ -39,16 +39,26 @@ impl PhysicsWorld {
                 weightless.extend(component.iter().filter(|id| massless(id)));
             }
         }
-        for (id, tracked) in &self.parts {
-            let wanted = if weightless.contains(id) {
+        for (id, tracked) in &mut self.parts {
+            let next = weightless.contains(id);
+            if next == tracked.weightless {
+                continue;
+            }
+            let wanted = if next {
                 MASSLESS_DENSITY
             } else {
                 tracked.state.density
             };
             if let Some(c) = self.colliders.get_mut(tracked.collider) {
-                if c.density() != wanted {
-                    c.set_density(wanted);
-                }
+                let mut props = c.mass_properties();
+                let previous = if tracked.weightless {
+                    MASSLESS_DENSITY
+                } else {
+                    tracked.state.density
+                };
+                props.set_mass(props.mass() * (wanted / previous), true);
+                c.set_mass_properties(props);
+                tracked.weightless = next;
             }
         }
     }

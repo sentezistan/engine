@@ -1,5 +1,6 @@
 //! `MeshPart`: the model its `MeshId` names.
 
+mod collision;
 mod materials;
 pub use materials::{cached_color_maps, cached_material_maps, MapKind};
 
@@ -200,19 +201,14 @@ pub fn mesh_collision_points(
     }
     let scale = crate::character::scale_of(&asset, size.to_glam());
     let dense = asset.vertices.len() > limit;
+    if dense && !asset.indices.is_empty() && asset.indices.len() <= index_limit {
+        if let Some(mesh) = collision::compact(&asset, scale, limit) {
+            return Some(mesh);
+        }
+    }
     let mut vertices = Vec::with_capacity(asset.vertices.len().min(limit));
     if dense {
-        // Keep the actual support points along each axis, even for uneven tessellation.
-        for axis in Vec3::AXES {
-            for direction in [axis, -axis] {
-                let best = asset.vertices.iter().max_by(|a, b| {
-                    a.position
-                        .dot(direction)
-                        .total_cmp(&b.position.dot(direction))
-                })?;
-                vertices.push(sentez_types::Vector3::from_glam(best.position * scale));
-            }
-        }
+        collision::extrema(&asset, scale, &mut vertices);
     }
     let remaining = limit.checked_sub(vertices.len())?;
     if remaining != 0 {
