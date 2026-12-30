@@ -40,18 +40,13 @@ impl Field {
         widget: egui::Id,
         bounds: egui::Rect,
     ) -> (Response, Outcome) {
-        let mut edit = if self.multiline {
+        let size = sentez_render::gui::field_size(ui.ctx(), dm, self.id, bounds.size(), &self.text);
+        let edit = if self.multiline {
             TextEdit::multiline(&mut self.text)
         } else {
             TextEdit::singleline(&mut self.text)
         };
-        if let Some(size) = dm
-            .property(self.id, names::TextSize)
-            .and_then(|v| v.as_f64())
-            .filter(|n| *n >= 1.)
-        {
-            edit = edit.font(egui::FontId::proportional(size as f32));
-        }
+        let edit = edit.font(egui::FontId::proportional(size));
         let (tint, horizontal, vertical) = sentez_render::gui::text_style(dm, self.id);
         let edit = edit
             .frame(false)

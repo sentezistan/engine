@@ -2,6 +2,87 @@ use super::*;
 use sentez_types::UDim2;
 
 #[test]
+fn nested_stroke_and_font_opacity_are_local_to_the_tag() {
+    let runs=Runs::new(r##"<stroke color="#ff0000" thickness="2"><font transparency="0.5" weight="Bold">A</font></stroke>B"##.into(),true);
+    assert_eq!(runs.text, "AB");
+    let styled = runs.spans[0].1;
+    let stroke = styled.outline(Color32::WHITE, Tint::WHITE).unwrap();
+    assert_eq!(stroke.width, 2.);
+    assert_eq!(stroke.color, Color32::RED.gamma_multiply(0.5));
+    assert!(styled.bold);
+    assert!(runs.spans[1]
+        .1
+        .outline(Color32::WHITE, Tint::WHITE)
+        .is_none());
+}
+
+#[test]
+fn constrained_fields_and_hidden_labels_use_the_same_font_limits() {
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let starter = dm.get_service(names::StarterGui).unwrap();
+    let root = dm.create(names::ScreenGui).unwrap();
+    dm.set_parent(root, Some(starter)).unwrap();
+    let id = dm.create(names::TextBox).unwrap();
+    dm.set_parent(id, Some(root)).unwrap();
+    let c = dm.create(names::UITextSizeConstraint).unwrap();
+    dm.set_parent(c, Some(id)).unwrap();
+    dm.set_property(c, names::MinTextSize, Variant::Int(12))
+        .unwrap();
+    dm.set_property(c, names::MaxTextSize, Variant::Int(24))
+        .unwrap();
+    dm.set_property(id, names::TextScaled, Variant::Bool(true))
+        .unwrap();
+    dm.set_property(id, names::RichText, Variant::Bool(true))
+        .unwrap();
+    dm.set_property(id, names::Visible, Variant::Bool(false))
+        .unwrap();
+    dm.set_property(
+        id,
+        names::Text,
+        Variant::String("<uppercase>hi</uppercase><!--note--><smallcaps>ya</smallcaps>".into()),
+    )
+    .unwrap();
+    let ctx = egui::Context::default();
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        assert_eq!(
+            field_size(ctx, &dm, id, egui::vec2(500., 200.), "Hello"),
+            24.
+        );
+        assert_eq!(field_size(ctx, &dm, id, egui::vec2(10., 1.), "Hello"), 12.);
+        assert!(layout_gui(ctx, &mut dm, &[root], Vector2::new(800., 600.)).is_empty());
+        assert_eq!(
+            dm.property(id, names::ContentText),
+            Some(Variant::String("HIYA".into()))
+        );
+        dm.set_property(id, names::TextScaled, Variant::Bool(false))
+            .unwrap();
+        dm.set_property(id, names::Visible, Variant::Bool(true))
+            .unwrap();
+        dm.set_property(id, names::Size, Variant::UDim2(UDim2::default()))
+            .unwrap();
+        let xy = dm
+            .db()
+            .enum_info(names::AutomaticSize)
+            .unwrap()
+            .by_name("XY")
+            .unwrap()
+            .value;
+        dm.set_property(
+            id,
+            names::AutomaticSize,
+            Variant::Enum(sentez_types::EnumValue::new(names::AutomaticSize, xy)),
+        )
+        .unwrap();
+        let items = layout_gui(ctx, &mut dm, &[root], Vector2::new(800., 600.));
+        assert!(items[0].rect.max.x > items[0].rect.min.x);
+        assert_eq!(
+            dm.property(id, names::AbsoluteSize),
+            dm.property(id, names::TextBounds)
+        );
+    });
+}
+
+#[test]
 fn nested_tags_restore_the_previous_style_and_keep_utf8_ranges() {
     let source = r##"<b>İç <font color="#00ff00" size="20"><i>ışık</i></font></b><br/>A &amp; B"##;
     let runs = Runs::new(source.into(), true);

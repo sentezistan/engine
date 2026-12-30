@@ -12,6 +12,7 @@ pub(in super::super) fn grid_shape(
     let space = extent(frame);
     let cell = udim2(dm, layout, names::CellSize).resolve(space);
     let cell = Vector2::new(cell.x.max(0.), cell.y.max(0.));
+    let cell = constrain(dm, layout, cell, space);
     let pad = udim2(dm, layout, names::CellPadding).resolve(space);
     let row = enum_name(dm, layout, names::FillDirection, "FillDirection") != Some("Vertical");
     let (room, step) = if row {
@@ -93,7 +94,12 @@ pub(in super::super) fn grid(
                 origin.x + x as f32 * (cell.x + pad.x),
                 origin.y + y as f32 * (cell.y + pad.y),
             );
-            (id, rect(min, cell))
+            let size = constrain(dm, id, cell, cell);
+            let origin = Vector2::new(
+                min.x + (cell.x - size.x) / 2.,
+                min.y + (cell.y - size.y) / 2.,
+            );
+            (id, rect(origin, size))
         })
         .collect()
 }

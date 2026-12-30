@@ -15,4 +15,4 @@ sentez-reflection.workspace = true
 sentez-dom.workspace = true
 sentez-luau.workspace = true
 sentez-project.workspace = true
-sentez-runtime.workspace = true
+sentez-runtime = {workspace=true,features=["egui"]}

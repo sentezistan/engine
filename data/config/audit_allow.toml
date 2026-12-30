@@ -7,6 +7,11 @@ values = [0, 1, 2]
 
 [[allow]]
 file = "crates/sentez-render/src/gui/rich_text.rs"
+value = 'Bold|Heavy|ExtraBold|SemiBold|Code|Monospace'
+reason = "RichText font weight and family tokens in user-authored markup."
+
+[[allow]]
+file = "crates/sentez-render/src/gui/rich_text.rs"
 kind = "numeric literal"
 value = '6|16'
 reason = "RGB markup uses six hexadecimal digits parsed in radix sixteen."

@@ -33,7 +33,7 @@ pub(in super::super) fn list(
     layout: InstanceId,
     frame: Rect,
     children: &[InstanceId],
-    preview: &[Placement],
+    sizing: &Sizing<'_>,
 ) -> Vec<(InstanceId, Rect)> {
     let row = list_horizontal(dm, layout);
     let space = extent(frame);
@@ -64,7 +64,7 @@ pub(in super::super) fn list(
     let items: Vec<Item> = ordered(dm, layout, children)
         .into_iter()
         .map(|id| {
-            let size = extent(place(dm, id, frame, preview));
+            let size = extent(place(dm, id, frame, sizing));
             let (main, cross) = if row {
                 (size.x, size.y)
             } else {
@@ -133,14 +133,29 @@ pub(in super::super) fn list(
             line.iter_mut()
                 .for_each(|i| i.main = (i.main + free * i.shrink * i.main / shrink).max(0.));
         }
+        for item in &mut line {
+            let mode = item.line.as_deref().or(line_default);
+            let stretch =
+                mode == Some("Stretch") || (cross_flex == Some("Fill") && mode != Some("Start"));
+            let cross = if stretch { thick } else { item.cross };
+            let requested = if row {
+                Vector2::new(item.main, cross)
+            } else {
+                Vector2::new(cross, item.main)
+            };
+            let actual = constrain(dm, item.id, requested, space);
+            (item.main, item.cross) = if row {
+                (actual.x, actual.y)
+            } else {
+                (actual.y, actual.x)
+            };
+        }
         let total = line.iter().map(|i| i.main).sum::<f32>() + gaps;
         let (start, extra) = distribute(main_flex, space_main - total, line.len(), align_main);
         let mut cursor = start;
         for item in line {
             let mode = item.line.as_deref().or(line_default);
-            let stretch =
-                mode == Some("Stretch") || (cross_flex == Some("Fill") && mode != Some("Start"));
-            let size = if stretch { thick } else { item.cross };
+            let size = item.cross;
             let within = match mode {
                 Some("Start" | "Stretch") => 0.,
                 Some("Center") => 1. / 2.,

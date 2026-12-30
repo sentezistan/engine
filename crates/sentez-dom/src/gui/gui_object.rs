@@ -13,8 +13,8 @@ pub fn size_basis(dm: &DataModel, id: InstanceId, parent: Vector2) -> Vector2 {
 
 /// Position and size are relative to the parent; `AnchorPoint` picks the point of the element
 /// that lands on the position.
-pub(super) fn place(dm: &DataModel, id: InstanceId, parent: Rect, preview: &[Placement]) -> Rect {
-    let placement = preview.iter().find(|p| p.id == id);
+pub(super) fn place(dm: &DataModel, id: InstanceId, parent: Rect, sizing: &Sizing<'_>) -> Rect {
+    let placement = sizing.preview.iter().find(|p| p.id == id);
     let attr = |name| match placement {
         Some(p) if name == names::Size => p.size,
         Some(p) => p.position,
@@ -23,6 +23,7 @@ pub(super) fn place(dm: &DataModel, id: InstanceId, parent: Rect, preview: &[Pla
     let space = Vector2::new(parent.max.x - parent.min.x, parent.max.y - parent.min.y);
     let size = attr(names::Size).resolve(size_basis(dm, id, space));
     let size = Vector2::new(size.x.max(0.0), size.y.max(0.0));
+    let size = constrain(dm, id, sizing.resolve(dm, id, size), space);
     let at = attr(names::Position).resolve(space);
     let anchor = match dm.property(id, names::AnchorPoint) {
         Some(Variant::Vector2(v)) => v,

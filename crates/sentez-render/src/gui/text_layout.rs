@@ -35,9 +35,15 @@ fn cached_size(ctx: &egui::Context, key: egui::Id, compute: impl FnOnce() -> u16
     })
 }
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct Ink {
+    pub bold: bool,
+    pub stroke: Option<egui::Stroke>,
+}
 pub(super) struct Layout {
     pub galley: Arc<egui::Galley>,
-    pub bold: Vec<bool>,
+    pub ink: Vec<Ink>,
+    pub size: f32,
     pub vertical: Align,
     pub color: Color32,
     placeholder: bool,
@@ -54,10 +60,44 @@ pub(super) fn measure(
     bounds: egui::Vec2,
     group: Tint,
 ) -> Option<Layout> {
+    measure_value(ctx, dm, id, bounds, group, None)
+}
+
+/// Focused fields display literal markup so the caret follows the source.
+pub fn field_size(
+    ctx: &egui::Context,
+    dm: &DataModel,
+    id: InstanceId,
+    bounds: egui::Vec2,
+    value: &str,
+) -> f32 {
+    measure_value(ctx, dm, id, bounds, Tint::WHITE, Some(value)).map_or_else(
+        || {
+            let (min, max) = sentez_dom::gui::text_size_bounds(dm, id);
+            (dm.property(id, names::TextSize)
+                .and_then(|v| v.as_f64())
+                .unwrap_or_default() as f32)
+                .clamp(f32::from(min), f32::from(max))
+        },
+        |l| l.size,
+    )
+}
+
+fn measure_value(
+    ctx: &egui::Context,
+    dm: &DataModel,
+    id: InstanceId,
+    bounds: egui::Vec2,
+    group: Tint,
+    editing: Option<&str>,
+) -> Option<Layout> {
     let Variant::String(mut value) = dm.property(id, names::Text)? else {
         return None;
     };
     let (mut color, horizontal, vertical) = text_label::base_style(dm, id);
+    if let Some(raw) = editing {
+        value = raw.to_owned();
+    }
     let placeholder = value.is_empty();
     if placeholder {
         (value, color) = text_label::base_placeholder(dm, id)?;
@@ -69,10 +109,13 @@ pub(super) fn measure(
     };
     let scaled = flag(names::TextScaled);
     let wrapped = scaled || flag(names::TextWrapped);
-    let rich = !placeholder && flag(names::RichText);
+    let (floor, cap) = sentez_dom::gui::text_size_bounds(dm, id);
+    let rich = editing.is_none() && !placeholder && flag(names::RichText);
     let key = scaled.then(|| {
         egui::Id::new((
             &value,
+            floor,
+            cap,
             rich,
             bounds.x.to_bits(),
             bounds.y.to_bits(),
@@ -90,16 +133,19 @@ pub(super) fn measure(
         job.wrap.max_width = bounds.x.max(0.);
     }
     job.text = runs.text;
-    let mut bold = Vec::new();
+    let mut ink = Vec::new();
     for (byte_range, style) in &runs.spans {
-        bold.push(style.bold);
+        ink.push(Ink {
+            bold: style.bold,
+            stroke: style.outline(color, group),
+        });
         job.sections.push(egui::text::LayoutSection {
             leading_space: 0.,
             byte_range: byte_range.clone(),
             format: style.format(1., color, group),
         });
     }
-    let cap = sentez_dom::gui::text_size_cap();
+
     let set_size = |job: &mut LayoutJob, size: f32| {
         for (section, (_, style)) in job.sections.iter_mut().zip(&runs.spans) {
             section.format = style.format(size, color, group);
@@ -108,7 +154,7 @@ pub(super) fn measure(
     let size = if let Some(key) = key {
         f32::from(cached_size(ctx, key, || {
             ctx.fonts(|fonts| {
-                let (mut low, mut high) = (1, cap);
+                let (mut low, mut high) = (floor, cap);
                 while low < high {
                     let mid = low + (high - low).div_ceil(2);
                     set_size(&mut job, f32::from(mid));
@@ -127,13 +173,14 @@ pub(super) fn measure(
             .property(id, names::TextSize)
             .and_then(|v| v.as_f64())
             .unwrap_or_default() as f32;
-        size.clamp(1., f32::from(cap))
+        size.clamp(f32::from(floor), f32::from(cap))
     };
     set_size(&mut job, size);
     let galley = ctx.fonts(|fonts| fonts.layout_job(job));
     Some(Layout {
+        size,
         galley,
-        bold,
+        ink,
         vertical,
         color: group.apply(color),
         placeholder,
@@ -143,12 +190,54 @@ pub(super) fn measure(
 /// Refresh script-visible properties after layout, without publishing placeholder hints.
 pub fn publish_text(ctx: &egui::Context, dm: &mut DataModel, elements: &[Element]) {
     for e in elements {
-        let id = e.id;
+        Metrics(ctx).publish(
+            dm,
+            e.id,
+            Vector2::new(e.rect.max.x - e.rect.min.x, e.rect.max.y - e.rect.min.y),
+        );
+    }
+}
+
+use sentez_dom::gui::TextMetrics;
+pub(super) struct Metrics<'a>(pub &'a egui::Context);
+
+/// Lay out a screen with host fonts and publish hidden text as well as visible text.
+pub fn layout_gui(
+    ctx: &egui::Context,
+    dm: &mut DataModel,
+    roots: &[InstanceId],
+    size: Vector2,
+) -> Vec<Element> {
+    sentez_dom::gui::layout_with_metrics(dm, roots, size, Some(&Metrics(ctx)))
+}
+
+impl TextMetrics for Metrics<'_> {
+    fn intrinsic(
+        &self,
+        dm: &DataModel,
+        id: InstanceId,
+        available: Vector2,
+        auto_x: bool,
+    ) -> Vector2 {
         if !is_text(dm, id) {
-            continue;
+            return Vector2::ZERO;
         }
-        let bounds = egui::vec2(e.rect.max.x - e.rect.min.x, e.rect.max.y - e.rect.min.y);
-        let layout = measure(ctx, dm, id, bounds, Tint::WHITE).filter(|l| !l.placeholder);
+        let width = if auto_x { f32::INFINITY } else { available.x };
+        measure(self.0, dm, id, egui::vec2(width, available.y), Tint::WHITE).map_or(
+            Vector2::ZERO,
+            |layout| {
+                let size = layout.galley.size();
+                Vector2::new(size.x.ceil(), size.y.ceil())
+            },
+        )
+    }
+    fn publish(&self, dm: &mut DataModel, id: InstanceId, size: Vector2) {
+        if !is_text(dm, id) {
+            return;
+        }
+        let content = sentez_dom::gui::padded(dm, id, sentez_types::Rect::new(Vector2::ZERO, size));
+        let bounds = egui::vec2(content.max.x - content.min.x, content.max.y - content.min.y);
+        let layout = measure(self.0, dm, id, bounds, Tint::WHITE).filter(|l| !l.placeholder);
         let (size, content, fit) = layout.map_or((Vector2::ZERO, String::new(), true), |l| {
             let g = l.galley;
             (

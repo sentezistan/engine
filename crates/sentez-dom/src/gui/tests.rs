@@ -4,6 +4,96 @@ fn model() -> DataModel {
     DataModel::new(sentez_reflection::embedded())
 }
 
+#[test]
+fn constrained_grid_items_are_centred_without_shrinking_the_cell() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let layout = add(&mut dm, names::UIGridLayout, root);
+    set(
+        &mut dm,
+        layout,
+        names::CellSize,
+        Variant::UDim2(UDim2::new(0., 100, 0., 80)),
+    );
+    let item = add(&mut dm, names::Frame, root);
+    let limit = add(&mut dm, names::UISizeConstraint, item);
+    set(
+        &mut dm,
+        limit,
+        names::MaxSize,
+        Variant::Vector2(Vector2::new(60., 100.)),
+    );
+    add(&mut dm, names::UIAspectRatioConstraint, item);
+    let elements = layout_and_publish(&mut dm, &[root], Vector2::new(500., 300.));
+    assert_eq!(elements[0].rect, rect(20., 10., 80., 70.));
+    assert_eq!(
+        dm.property(layout, names::AbsoluteCellSize),
+        Some(Variant::Vector2(Vector2::new(100., 80.)))
+    );
+    add(&mut dm, names::UIAspectRatioConstraint, layout);
+    let elements = layout_and_publish(&mut dm, &[root], Vector2::new(500., 300.));
+    assert_eq!(elements[0].rect, rect(10., 10., 70., 70.));
+    assert_eq!(
+        dm.property(layout, names::AbsoluteCellSize),
+        Some(Variant::Vector2(Vector2::new(80., 80.)))
+    );
+}
+
+#[test]
+fn nested_auto_lists_measure_visible_children_and_reanchor_after_resize() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let px = |x, y| UDim2::new(0., x, 0., y);
+    let outer = frame(&mut dm, root, px(100, 100), px(0, 0));
+    set(
+        &mut dm,
+        outer,
+        names::AnchorPoint,
+        Variant::Vector2(Vector2::new(0.5, 0.5)),
+    );
+    let inner = frame(&mut dm, outer, px(0, 0), px(0, 0));
+    let xy = dm
+        .db()
+        .enum_info(names::AutomaticSize)
+        .unwrap()
+        .by_name("XY")
+        .unwrap()
+        .value;
+    for id in [outer, inner] {
+        set(
+            &mut dm,
+            id,
+            names::AutomaticSize,
+            Variant::Enum(sentez_types::EnumValue::new(names::AutomaticSize, xy)),
+        );
+    }
+    let pad = add(&mut dm, names::UIPadding, outer);
+    set(
+        &mut dm,
+        pad,
+        names::PaddingRight,
+        Variant::UDim(sentez_types::UDim::new(0., 10)),
+    );
+    add(&mut dm, names::UIListLayout, inner);
+    let first = frame(&mut dm, inner, px(0, 0), px(30, 10));
+    let limit = add(&mut dm, names::UISizeConstraint, first);
+    set(
+        &mut dm,
+        limit,
+        names::MinSize,
+        Variant::Vector2(Vector2::new(40., 20.)),
+    );
+    let second = frame(&mut dm, inner, px(0, 0), px(50, 20));
+    let elements = shown(&dm, 500., 300.);
+    assert_eq!(elements[0].rect, rect(70., 80., 130., 120.));
+    assert_eq!(
+        elements.iter().find(|e| e.id == second).unwrap().rect.min.y,
+        100.
+    );
+    set(&mut dm, second, names::Visible, Variant::Bool(false));
+    assert_eq!(shown(&dm, 500., 300.)[0].rect, rect(75., 90., 125., 110.));
+}
+
 fn add(dm: &mut DataModel, class: &str, parent: InstanceId) -> InstanceId {
     let id = dm.create(class).unwrap();
     dm.set_parent(id, Some(parent)).unwrap();

@@ -37,10 +37,11 @@ impl LayoutCache {
             || self.pixels_per_point != pixels_per_point
         {
             self.roots = gui::screens(&dm, false);
-            self.base = gui::layout_and_publish(&mut dm, &self.roots, size).into();
-            if let Some(ctx) = ctx {
-                sentez_render::gui::publish_text(ctx, &mut dm, &self.base);
+            self.base = match ctx {
+                Some(ctx) => sentez_render::gui::layout_gui(ctx, &mut dm, &self.roots, size),
+                None => gui::layout_and_publish(&mut dm, &self.roots, size),
             }
+            .into();
             self.pixels_per_point = pixels_per_point;
             self.model = model;
             self.revision = dm.revision();
@@ -52,6 +53,7 @@ impl LayoutCache {
     }
     pub(super) fn preview(
         &mut self,
+        ctx: &egui::Context,
         s: &EditorSession,
         size: Vector2,
         next: &[Placement],
@@ -62,7 +64,7 @@ impl LayoutCache {
             }
         }
         let result: Rc<[Element]> =
-            gui::layout_preview_many(&s.dm.borrow(), &self.roots, size, next).into();
+            sentez_render::gui::preview_gui(ctx, &s.dm.borrow(), &self.roots, size, next).into();
         self.preview = Some((next.to_vec(), result.clone()));
         result
     }

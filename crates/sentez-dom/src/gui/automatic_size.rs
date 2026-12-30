@@ -1,0 +1,75 @@
+//! Intrinsic measurement is local to one layout walk. Never feed last frame's absolute size back.
+use super::*;
+use std::{cell::RefCell, collections::HashMap};
+
+/// Font-dependent work supplied by the host, keeping the DOM renderer-independent.
+pub trait TextMetrics {
+    fn intrinsic(
+        &self,
+        dm: &DataModel,
+        id: InstanceId,
+        available: Vector2,
+        auto_x: bool,
+    ) -> Vector2;
+    fn publish(&self, dm: &mut DataModel, id: InstanceId, size: Vector2);
+}
+
+#[derive(Default)]
+pub(super) struct Sizing<'a> {
+    pub preview: &'a [Placement],
+    pub text: Option<&'a dyn TextMetrics>,
+    pub content: RefCell<HashMap<InstanceId, Vector2>>,
+}
+
+impl Sizing<'_> {
+    pub fn resolve(&self, dm: &DataModel, id: InstanceId, base: Vector2) -> Vector2 {
+        let (x, y) = match enum_name(dm, id, names::AutomaticSize, names::AutomaticSize) {
+            Some("X") => (true, false),
+            Some("Y") => (false, true),
+            Some("XY") => (true, true),
+            _ => return base,
+        };
+        let cached = self.content.borrow().get(&id).copied();
+        let required = cached.unwrap_or_else(|| {
+            let frame = Rect::new(Vector2::ZERO, base);
+            let inside = padded(dm, id, frame);
+            let mut needed = self.text.map_or(Vector2::ZERO, |text| {
+                text.intrinsic(dm, id, extent(inside), x)
+            });
+            let mut children = Vec::new();
+            collect(dm, id, names::GuiObject, &mut children);
+            children.retain(|&child| flag(dm, child, names::Visible));
+            let items = arranged(dm, id, inside, &children, self);
+            if items.is_empty() {
+                for child in children {
+                    let r = place(dm, child, inside, self);
+                    needed.x = needed.x.max(r.max.x - inside.min.x);
+                    needed.y = needed.y.max(r.max.y - inside.min.y);
+                }
+            } else {
+                // Alignment may put a centred list at a negative origin during measurement.
+                let mut bounds = items[0].1;
+                for (_, r) in items {
+                    bounds.min.x = bounds.min.x.min(r.min.x);
+                    bounds.min.y = bounds.min.y.min(r.min.y);
+                    bounds.max.x = bounds.max.x.max(r.max.x);
+                    bounds.max.y = bounds.max.y.max(r.max.y);
+                }
+                needed.x = needed.x.max(extent(bounds).x);
+                needed.y = needed.y.max(extent(bounds).y);
+            }
+            if let Some(pad) = dm.find_first_child_of_class(id, names::UIPadding) {
+                needed.x += udim(dm, pad, names::PaddingLeft, base.x)
+                    + udim(dm, pad, names::PaddingRight, base.x);
+                needed.y += udim(dm, pad, names::PaddingTop, base.y)
+                    + udim(dm, pad, names::PaddingBottom, base.y);
+            }
+            self.content.borrow_mut().insert(id, needed);
+            needed
+        });
+        Vector2::new(
+            if x { base.x.max(required.x) } else { base.x },
+            if y { base.y.max(required.y) } else { base.y },
+        )
+    }
+}

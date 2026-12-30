@@ -2,7 +2,9 @@
 
 use egui::text::LayoutJob;
 use egui::{Align, Color32, FontId, Painter, Rect};
-use sentez_dom::gui::{layout, screens, Element};
+#[cfg(test)]
+use sentez_dom::gui::layout;
+use sentez_dom::gui::{screens, Element};
 use sentez_dom::DataModel;
 use sentez_types::{names, InstanceId, Variant, Vector2};
 mod canvas_group;
@@ -16,7 +18,7 @@ mod text_label;
 mod text_layout;
 use text_label::text;
 pub use text_label::{placeholder, text_style};
-pub use text_layout::publish_text;
+pub use text_layout::{field_size, layout_gui, publish_text};
 mod image_label;
 pub use crate::image_cache::synchronous_images;
 pub use image_label::set_assets;
@@ -91,14 +93,31 @@ fn element(
         image(&painter, dm, e, bounds, &mask, tint);
     }
     if label && editing != Some(e.id) {
-        text(&painter, dm, e.id, bounds, &mask, tint);
+        let content = screen(sentez_dom::gui::padded(dm, e.id, e.rect));
+        text(&painter, dm, e.id, content, &mask, tint);
     }
+}
+
+/// Measure transient placements without publishing properties or mutating the model.
+pub fn preview_gui(
+    ctx: &egui::Context,
+    dm: &DataModel,
+    roots: &[InstanceId],
+    size: Vector2,
+    preview: &[sentez_dom::gui::Placement],
+) -> Vec<Element> {
+    sentez_dom::gui::layout_measured(dm, roots, size, preview, &text_layout::Metrics(ctx))
 }
 
 /// Lays the screen GUI out over `rect` and paints it back to front.
 pub fn paint(painter: &Painter, rect: Rect, dm: &DataModel, playing: bool) {
     let size = Vector2::new(rect.width(), rect.height());
-    paint_elements(painter, rect, dm, &layout(dm, &screens(dm, playing), size));
+    paint_elements(
+        painter,
+        rect,
+        dm,
+        &preview_gui(painter.ctx(), dm, &screens(dm, playing), size, &[]),
+    );
 }
 pub fn paint_elements(painter: &Painter, rect: Rect, dm: &DataModel, elements: &[Element]) {
     paint_editable(painter, rect, dm, elements, None);

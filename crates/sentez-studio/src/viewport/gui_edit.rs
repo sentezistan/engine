@@ -272,7 +272,7 @@ impl Editor {
         let Some(p) = pos else { return out };
         if let Some(group) = &self.group {
             let next = group.preview(p, ctx.input(|i| i.modifiers));
-            out.elements = self.cache.preview(s, size, &next);
+            out.elements = self.cache.preview(ctx, s, size, &next);
             out.hot = Some(group.edge);
             if released {
                 group.commit(s, &next);
@@ -410,7 +410,7 @@ impl Editor {
             };
             let next = d.placement(aligned, mods);
             if next.position != d.start.position || next.size != d.start.size {
-                out.elements = self.cache.preview(s, size, &[next]);
+                out.elements = self.cache.preview(ctx, s, size, &[next]);
             }
             if released {
                 d.commit(s, next);

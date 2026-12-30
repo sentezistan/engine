@@ -24,7 +24,7 @@ impl Walk<'_> {
     fn measure_canvas(&self, id: InstanceId, basis: Vector2) -> Vector2 {
         let mut dry = Walk {
             measured: Some(Vector2::ZERO),
-            preview: self.preview,
+            sizing: self.sizing,
             dm: self.dm,
             sibling: self.sibling,
             out: Vec::new(),

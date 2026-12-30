@@ -1,6 +1,8 @@
 //! `Game` = a DataModel + a Luau VM in Play mode, with no window attached.
 
 #[cfg(feature = "egui")]
+pub mod headless_gui;
+#[cfg(feature = "egui")]
 pub mod play;
 
 use sentez_dom::DataModel;

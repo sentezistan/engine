@@ -1,5 +1,7 @@
 # Sentez schema
 
+The abstract `UIConstraint` component has three concrete children. `UISizeConstraint` bounds pixel sizes, `UIAspectRatioConstraint` controls the ratio and dominant axis, and `UITextSizeConstraint` bounds the base font size. Definitions live in `crates/sentez-reflection/src/classes/gui/`. Runtime measurements do not overwrite authored Size or TextSize.
+
 `SurfaceAppearance` (effects) exposes `Color` and `ColorMap`. A MeshPart can override embedded colors and maps without duplicating geometry. Additional PBR channels are not implemented.
 
 The class / property / enum / member schema is code: `crates/sentez-reflection/src/classes/`. There are no schema

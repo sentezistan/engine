@@ -1,6 +1,6 @@
 //! `UIListLayout` (with wrapping and flex) and `UIGridLayout`.
 
-use super::{enum_name, extent, flag, integer, place, settings, udim, udim2, Placement};
+use super::{constrain, enum_name, extent, flag, integer, place, settings, udim, udim2, Sizing};
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Rect, Variant, Vector2};
 mod ui_flex_item;
@@ -16,7 +16,7 @@ fn ordered(dm: &DataModel, layout: InstanceId, children: &[InstanceId]) -> Vec<I
     if enum_name(dm, layout, names::SortOrder, "SortOrder") == Some("LayoutOrder") {
         items.sort_by_key(|&id| integer(dm, id, names::LayoutOrder));
     } else {
-        items.sort_by_key(|&id| dm.instance(id).map(|i| i.name().to_owned()));
+        items.sort_by_cached_key(|&id| dm.instance(id).map(|i| i.name().to_owned()));
     }
     items
 }

@@ -4,21 +4,48 @@ use super::*;
 #[derive(Clone, Copy, Default)]
 pub(super) struct Style {
     pub bold: bool,
+    outline: Option<egui::Stroke>,
     italic: bool,
     underline: bool,
     strike: bool,
     color: Option<Color32>,
     size: Option<f32>,
+    transparency: f32,
+    caps: Option<Case>,
+    reduced: bool,
+    monospace: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Case {
+    Upper,
+    Lower,
+    Small,
 }
 
 impl Style {
+    pub fn outline(self, base: Color32, group: Tint) -> Option<egui::Stroke> {
+        let mut stroke = self.outline?;
+        let opacity = (1. - self.transparency) * f32::from(base.a()) / f32::from(u8::MAX);
+        stroke.color = group.apply(stroke.color.gamma_multiply(opacity));
+        (stroke.width > 0. && stroke.color.a() > 0).then_some(stroke)
+    }
     pub fn format(self, size: f32, base: Color32, group: Tint) -> egui::TextFormat {
         let color = group.apply(self.color.map_or(base, |c| {
             c.gamma_multiply(f32::from(base.a()) / f32::from(u8::MAX))
         }));
+        let color = color.gamma_multiply(1. - self.transparency);
+        let mut size = self.size.unwrap_or(size);
+        if self.reduced {
+            size *= sentez_dom::gui::small_caps_scale();
+        }
         let line = egui::Stroke::new(1., color);
         egui::TextFormat {
-            font_id: FontId::proportional(self.size.unwrap_or(size)),
+            font_id: if self.monospace {
+                FontId::monospace(size)
+            } else {
+                FontId::proportional(size)
+            },
             color,
             italics: self.italic,
             underline: if self.underline {
@@ -53,7 +80,9 @@ fn rgb(value: &str) -> Option<Color32> {
     nums.next().is_none().then_some(result)
 }
 
-fn font(mut attrs: &str, style: &mut Style) -> Option<()> {
+fn attributes(mut attrs: &str, style: &mut Style, outline: bool) -> Option<()> {
+    let mut stroke = egui::Stroke::new(1., Color32::BLACK);
+    let mut opacity = 1.;
     while !attrs.trim().is_empty() {
         let (key, rest) = attrs.split_once('=')?;
         let rest = rest.trim_start();
@@ -62,8 +91,44 @@ fn font(mut attrs: &str, style: &mut Style) -> Option<()> {
             return None;
         }
         let (value, tail) = rest[1..].split_once(quote)?;
+        if outline {
+            match key.trim() {
+                "color" => stroke.color = rgb(value)?,
+                "thickness" => {
+                    stroke.width = value.parse().ok()?;
+                    if !stroke.width.is_finite() {
+                        return None;
+                    }
+                }
+                "transparency" => {
+                    let alpha = value.parse::<f32>().ok()?;
+                    if !alpha.is_finite() {
+                        return None;
+                    }
+                    opacity = 1. - alpha.clamp(0., 1.);
+                }
+                "joins" => {}
+                _ => return None,
+            }
+            attrs = tail;
+            continue;
+        }
         match key.trim() {
             "color" => style.color = Some(rgb(value)?),
+            "transparency" => {
+                let alpha = value.parse::<f32>().ok()?;
+                if !alpha.is_finite() {
+                    return None;
+                }
+                style.transparency = alpha.clamp(0., 1.);
+            }
+            "weight" => {
+                style.bold = matches!(
+                    value,
+                    "Bold" | "Heavy" | "ExtraBold" | "SemiBold" | "600" | "700" | "800" | "900"
+                )
+            }
+            "face" => style.monospace = matches!(value, "Code" | "Monospace"),
             "size" => {
                 style.size = Some(
                     value
@@ -75,6 +140,10 @@ fn font(mut attrs: &str, style: &mut Style) -> Option<()> {
             _ => return None,
         }
         attrs = tail;
+    }
+    if outline {
+        stroke.color = stroke.color.gamma_multiply(opacity);
+        style.outline = Some(stroke);
     }
     Some(())
 }
@@ -106,6 +175,10 @@ impl Runs {
         let mut style = Style::default();
         while !input.is_empty() {
             if let Some(tail) = input.strip_prefix('<') {
+                if let Some(comment) = tail.strip_prefix("!--") {
+                    input = comment.split_once("-->")?.1;
+                    continue;
+                }
                 let (tag, rest) = tail.split_once('>')?;
                 input = rest;
                 let tag = tag.trim();
@@ -121,11 +194,14 @@ impl Runs {
                     let (name, attrs) = tag.split_once(char::is_whitespace).unwrap_or((tag, ""));
                     stack.push((name, style));
                     match name {
+                        "uppercase" => style.caps = Some(Case::Upper),
+                        "lowercase" => style.caps = Some(Case::Lower),
+                        "smallcaps" => style.caps = Some(Case::Small),
                         "i" => style.italic = true,
                         "b" => style.bold = true,
                         "u" => style.underline = true,
                         "s" => style.strike = true,
-                        "font" => font(attrs, &mut style)?,
+                        "font" | "stroke" => attributes(attrs, &mut style, name == "stroke")?,
                         _ => return None,
                     }
                 }
@@ -151,6 +227,30 @@ impl Runs {
     }
 
     fn push(&mut self, s: &str, style: Style) {
+        match style.caps {
+            Some(Case::Upper) => self.append(&s.to_uppercase(), style),
+            Some(Case::Lower) => self.append(&s.to_lowercase(), style),
+            Some(Case::Small) => {
+                let mut start = 0;
+                let mut reduced = false;
+                for (index, c) in s.char_indices() {
+                    if c.is_lowercase() != reduced {
+                        if start < index {
+                            self.append(
+                                &s[start..index].to_uppercase(),
+                                Style { reduced, ..style },
+                            );
+                        }
+                        start = index;
+                        reduced = c.is_lowercase();
+                    }
+                }
+                self.append(&s[start..].to_uppercase(), Style { reduced, ..style });
+            }
+            None => self.append(s, style),
+        }
+    }
+    fn append(&mut self, s: &str, style: Style) {
         let start = self.text.len();
         self.text.push_str(s);
         self.spans.push((start..self.text.len(), style));

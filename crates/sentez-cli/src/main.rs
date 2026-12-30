@@ -72,6 +72,8 @@ fn new_place(out: &str, template: Option<&str>) -> Result<(), String> {
 fn run(place: &str, seconds: f64) -> Result<(), String> {
     let game = Game::from_path(Path::new(place))?;
     game.warnings.iter().for_each(|w| eprintln!("warning: {w}"));
+    let mut gui = sentez_runtime::headless_gui::HeadlessGui::default();
+    gui.update(&mut game.dm.borrow_mut());
     let report = game.start();
     for (_, line) in game.runtime.report_lines(&report) {
         eprintln!("{line}");
@@ -81,6 +83,7 @@ fn run(place: &str, seconds: f64) -> Result<(), String> {
     let steps = (seconds * hz).ceil() as usize;
     for _ in 0..steps {
         game.tick(1.0 / hz);
+        gui.update(&mut game.dm.borrow_mut());
         for l in game.log.since(printed) {
             println!("[{:?}] {}", l.kind, l.text);
         }

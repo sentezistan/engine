@@ -39,6 +39,8 @@ pub(super) struct Gui {
     pub(super) corner_segments: u16,
     canvas_work_limit: usize,
     text_size_cap: u16,
+    headless_size: [f32; 2],
+    small_caps_scale: f32,
     pub(super) drag_scroll: f32,
     pub(super) layout_slack: f32,
 }
@@ -63,6 +65,16 @@ pub fn canvas_work_limit() -> usize {
 /// Upper bound for scaled text in logical pixels.
 pub fn text_size_cap() -> u16 {
     settings().gui.text_size_cap.max(1)
+}
+
+/// Logical viewport for runs without a window.
+pub fn headless_size() -> Vector2 {
+    let [width, height] = settings().gui.headless_size;
+    Vector2::new(width, height)
+}
+
+pub fn small_caps_scale() -> f32 {
+    settings().gui.small_caps_scale
 }
 
 pub fn screen_frame(dm: &DataModel, gui: InstanceId, mut screen: Rect) -> Rect {

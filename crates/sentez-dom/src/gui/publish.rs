@@ -15,9 +15,23 @@ pub fn layout_and_publish(
     screens: &[InstanceId],
     size: Vector2,
 ) -> Vec<Element> {
+    layout_with_metrics(dm, screens, size, None)
+}
+
+/// Publish geometry and optional font metrics for visible and hidden objects.
+pub fn layout_with_metrics(
+    dm: &mut DataModel,
+    screens: &[InstanceId],
+    size: Vector2,
+    text: Option<&dyn TextMetrics>,
+) -> Vec<Element> {
+    let sizing = Sizing {
+        text,
+        ..Default::default()
+    };
     let viewport = Rect::new(Vector2::ZERO, size);
     let mut geometry = Geometry::default();
-    let elements = walk_screens(dm, screens, size, &[], Some(&mut geometry));
+    let elements = walk_screens(dm, screens, size, &sizing, Some(&mut geometry));
     let mut by_screen = std::collections::HashMap::new();
     let mut bounds_by_parent = std::collections::HashMap::new();
     let mut writes = Vec::new();
@@ -26,6 +40,9 @@ pub fn layout_and_publish(
         writes.push((id, names::AbsoluteWindowSize, window));
     }
     for (root, id, rect) in geometry.rects {
+        if let Some(metrics) = text {
+            metrics.publish(dm, id, extent(rect));
+        }
         by_screen
             .entry(root)
             .or_insert_with(Vec::new)

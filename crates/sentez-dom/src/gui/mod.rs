@@ -1,6 +1,12 @@
 //! Screen GUI layout: one uncached pass from the DataModel to rectangles in paint order.
 //! Painting and hit testing read the same list.
 
+mod automatic_size;
+use automatic_size::Sizing;
+pub use automatic_size::TextMetrics;
+mod ui_constraint;
+use ui_constraint::constrain;
+pub use ui_constraint::text_size_bounds;
 mod drag;
 mod layouts;
 pub use drag::{drag_start, Drag};
@@ -17,7 +23,9 @@ use rect::*;
 mod screen_gui;
 pub use screen_gui::screen_frame;
 use screen_gui::*;
-pub use screen_gui::{canvas_work_limit, corner_segments, screens, text_size_cap};
+pub use screen_gui::{
+    canvas_work_limit, corner_segments, headless_size, screens, small_caps_scale, text_size_cap,
+};
 mod gui_object;
 use gui_object::*;
 pub use gui_object::{hit, size_basis, Placement};
@@ -28,7 +36,7 @@ pub use ui_padding::padded;
 mod ui_corner;
 use ui_corner::*;
 mod publish;
-pub use publish::{layout_and_publish, publish};
+pub use publish::{layout_and_publish, layout_with_metrics, publish};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Element {
@@ -81,7 +89,7 @@ impl Mask {
 struct Walk<'a> {
     /// During automatic canvas measurement only direct child bounds are needed.
     measured: Option<Vector2>,
-    preview: &'a [Placement],
+    sizing: &'a Sizing<'a>,
     dm: &'a DataModel,
     /// `ZIndexBehavior.Sibling`: `ZIndex` only orders siblings and children stay above parents.
     sibling: bool,
@@ -111,7 +119,7 @@ impl Walk<'_> {
         });
         let frame = padded(dm, parent, frame);
         let listed: std::collections::HashMap<_, _> =
-            arranged(dm, parent, frame, &children, self.preview)
+            arranged(dm, parent, frame, &children, self.sizing)
                 .into_iter()
                 .collect();
         // Layout ties use tree order. Paint order is independent of layout.
@@ -128,7 +136,7 @@ impl Walk<'_> {
             let rect = listed
                 .get(&id)
                 .copied()
-                .unwrap_or_else(|| place(dm, id, frame, self.preview));
+                .unwrap_or_else(|| place(dm, id, frame, self.sizing));
             if let Some(max) = &mut self.measured {
                 max.x = max.x.max(rect.max.x);
                 max.y = max.y.max(rect.max.y);
@@ -183,10 +191,10 @@ fn arranged(
     parent: InstanceId,
     frame: Rect,
     children: &[InstanceId],
-    preview: &[Placement],
+    sizing: &Sizing<'_>,
 ) -> Vec<(InstanceId, Rect)> {
     if let Some(layout) = dm.find_first_child_of_class(parent, names::UIListLayout) {
-        layouts::list(dm, layout, frame, children, preview)
+        layouts::list(dm, layout, frame, children, sizing)
     } else if let Some(layout) = dm.find_first_child_of_class(parent, names::UIGridLayout) {
         layouts::grid(dm, layout, frame, children)
     } else {
@@ -215,7 +223,37 @@ pub fn layout_preview_many(
     size: Vector2,
     preview: &[Placement],
 ) -> Vec<Element> {
-    walk_screens(dm, screens, size, preview, None)
+    walk_screens(
+        dm,
+        screens,
+        size,
+        &Sizing {
+            preview,
+            ..Default::default()
+        },
+        None,
+    )
+}
+
+/// Resolve a paint-only layout or drag preview with host font metrics.
+pub fn layout_measured(
+    dm: &DataModel,
+    screens: &[InstanceId],
+    size: Vector2,
+    preview: &[Placement],
+    text: &dyn TextMetrics,
+) -> Vec<Element> {
+    walk_screens(
+        dm,
+        screens,
+        size,
+        &Sizing {
+            preview,
+            text: Some(text),
+            ..Default::default()
+        },
+        None,
+    )
 }
 
 #[derive(Default)]
@@ -228,7 +266,7 @@ fn walk_screens(
     dm: &DataModel,
     screens: &[InstanceId],
     size: Vector2,
-    preview: &[Placement],
+    sizing: &Sizing<'_>,
     mut geometry: Option<&mut Geometry>,
 ) -> Vec<Element> {
     let hidden = geometry.is_some();
@@ -243,7 +281,7 @@ fn walk_screens(
     for gui in screens {
         let mut walk = Walk {
             measured: None,
-            preview,
+            sizing,
             dm,
             sibling: !is_global(dm, gui),
             out: Vec::new(),
