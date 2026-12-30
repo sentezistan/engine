@@ -18,10 +18,16 @@ pub(super) fn angular(dm: &DataModel, id: InstanceId, cylinder: bool) -> AxisDri
         actuator: match enum_name(dm, id, mode).as_deref() {
             Some(n::Motor) => Actuator::Motor {
                 velocity: read(n::AngularVelocity),
+                acceleration: read(if cylinder {
+                    n::MotorMaxAngularAcceleration
+                } else {
+                    n::MotorMaxAcceleration
+                }),
                 force: read(n::MotorMaxTorque),
             },
             Some("Servo") => Actuator::Servo {
                 target: angle(n::TargetAngle),
+                speed: read(n::AngularSpeed),
                 response: read(n::AngularResponsiveness),
                 force: read(n::ServoMaxTorque),
             },

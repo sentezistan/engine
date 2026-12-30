@@ -5,6 +5,7 @@ use sentez_physics::PhysicsWorld;
 use sentez_types::{CFrame, InstanceId, Variant, Vector3};
 
 struct Rig {
+    constraint: InstanceId,
     dm: DataModel,
     world: PhysicsWorld,
     anchor: InstanceId,
@@ -58,6 +59,7 @@ fn rig(
     let ws = dm.get_service("Workspace").unwrap();
     dm.set_parent(c, Some(ws)).unwrap();
     Rig {
+        constraint: c,
         dm,
         world: PhysicsWorld::new(),
         anchor,
@@ -66,6 +68,14 @@ fn rig(
 }
 
 impl Rig {
+    fn measurement(&self, key: &str) -> f64 {
+        self.dm
+            .property(self.constraint, key)
+            .unwrap()
+            .as_f64()
+            .unwrap()
+    }
+
     fn run(&mut self, seconds: f64) {
         for _ in 0..(seconds * 60.0) as usize {
             self.world.step(&mut self.dm, 1.0 / 60.0);
@@ -161,16 +171,64 @@ fn prismatic_slides_along_its_axis_inside_its_limits_and_never_rotates() {
     assert!(cf.rotation.y_axis.y > 0.99, "prismatic must not rotate");
 }
 
+fn mode(name: &str) -> Variant {
+    let db = sentez_reflection::embedded();
+    let kind = db.enum_info("ActuatorType").unwrap();
+    Variant::Enum(sentez_types::EnumValue::new(
+        "ActuatorType",
+        kind.by_name(name).unwrap().value,
+    ))
+}
+
+#[test]
+fn cylinder_readouts_use_signed_world_frames_before_simulation() {
+    let mut r = rig(
+        "CylindricalConstraint",
+        Vector3::ZERO,
+        v(-3., 4., 0.),
+        Vector3::ZERO,
+        &[],
+    );
+    assert_eq!(r.measurement("CurrentPosition"), -3.);
+    let mut cf = CFrame::from_euler_angles_xyz(-60_f32.to_radians(), 0., 0.);
+    cf.position = v(2., 0., 0.);
+    r.dm.set_property(r.body, "CFrame", Variant::CFrame(cf))
+        .unwrap();
+    assert!((r.measurement("CurrentAngle") + 60.).abs() < 0.001);
+    assert_eq!(r.measurement("CurrentPosition"), 2.);
+    r.dm.set_property(r.constraint, "Attachment1", Variant::Ref(None))
+        .unwrap();
+    assert_eq!(r.measurement("CurrentAngle"), 0.);
+    assert_eq!(r.measurement("CurrentPosition"), 0.);
+}
+
+#[test]
+fn cylinder_limits_linear_acceleration_and_angular_servo_speed() {
+    let mut r = rig(
+        "CylindricalConstraint",
+        v(0., 30., 0.),
+        v(0., 30., 0.),
+        Vector3::ZERO,
+        &[
+            ("ActuatorType", mode("Motor")),
+            ("Velocity", Variant::Float(20.)),
+            ("MotorMaxAcceleration", Variant::Float(4.)),
+            ("MotorMaxForce", Variant::Float(10000.)),
+            ("AngularActuatorType", mode("Servo")),
+            ("AngularSpeed", Variant::Float(0.5)),
+            ("TargetAngle", Variant::Float(90.)),
+            ("ServoMaxTorque", Variant::Float(10000.)),
+        ],
+    );
+    r.run(0.5);
+    let position = r.measurement("CurrentPosition");
+    let angle = r.measurement("CurrentAngle").to_radians();
+    assert!((0.45..0.55).contains(&position), "{position}");
+    assert!((0.22..0.27).contains(&angle), "{angle}");
+}
+
 #[test]
 fn cylinder_drives_translation_and_rotation_independently() {
-    let db = sentez_reflection::embedded();
-    let mode = |name| {
-        let kind = db.enum_info("ActuatorType").unwrap();
-        Variant::Enum(sentez_types::EnumValue::new(
-            "ActuatorType",
-            kind.by_name(name).unwrap().value,
-        ))
-    };
     let mut r = rig(
         "CylindricalConstraint",
         v(0.0, 30.0, 0.0),
@@ -180,8 +238,10 @@ fn cylinder_drives_translation_and_rotation_independently() {
             ("ActuatorType", mode("Motor")),
             ("Velocity", Variant::Float(2.0)),
             ("MotorMaxForce", Variant::Float(10000.0)),
+            ("MotorMaxAcceleration", Variant::Float(1000.0)),
             ("AngularActuatorType", mode("Servo")),
             ("TargetAngle", Variant::Float(30.0)),
+            ("AngularSpeed", Variant::Float(5.0)),
             ("ServoMaxTorque", Variant::Float(10000.0)),
         ],
     );

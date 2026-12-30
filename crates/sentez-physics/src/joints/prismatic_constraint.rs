@@ -12,10 +12,12 @@ pub(super) fn linear(dm: &DataModel, id: InstanceId) -> AxisDrive {
         actuator: match enum_name(dm, id, n::ActuatorType).as_deref() {
             Some(n::Motor) => Actuator::Motor {
                 velocity: read(n::Velocity),
+                acceleration: read(n::MotorMaxAcceleration),
                 force: read(n::MotorMaxForce),
             },
             Some("Servo") => Actuator::Servo {
                 target: read(n::TargetPosition),
+                speed: read(n::Speed),
                 response: read(n::LinearResponsiveness),
                 force: read(n::ServoMaxForce),
             },

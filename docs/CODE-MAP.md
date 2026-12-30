@@ -228,3 +228,4 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 - `render/scene/constraint.rs` builds visible rope, rod and spring segments. `studio/scene_update.rs` hashes each segment independently. Regression coverage lives in `render/scene/constraint/tests.rs`.
 - `physics/src/joints/{rope_constraint,rod_constraint}.rs` define winch tension, rebound and cone limits. `physics/src/world/link_impulse.rs` applies them at attachment points each fixed step. Tests live in `physics/tests/constraints.rs`.
 - `sentez-physics/src/joints/axis_drive.rs` applies limits, motors and servos. Hinge and prismatic readers supply the angular and linear settings respectively. Cylinders use both. Velocity gain lives in `data/config/engine/physics.toml`.
+- `sentez-dom/src/attachment.rs` computes signed angle and slide position from live attachment frames. `sentez-physics/src/world/joint_sync.rs` tracks active drives for fixed-step velocity updates.

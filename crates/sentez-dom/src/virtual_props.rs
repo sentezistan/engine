@@ -124,11 +124,17 @@ fn is_script_enabled(dm: &DataModel, id: InstanceId, name: &str) -> bool {
 
 pub fn get(dm: &DataModel, id: InstanceId, name: &str) -> Option<Variant> {
     if (name == n::CurrentLength && dm.class(id) == Some(n::SpringConstraint))
+        || (name == n::CurrentPosition && dm.is_a(id, n::SlidingBallConstraint))
+        || (name == n::CurrentAngle
+            && matches!(
+                dm.class(id),
+                Some(n::HingeConstraint | n::CylindricalConstraint)
+            ))
         || (name == n::CurrentDistance
             && matches!(dm.class(id), Some(n::RodConstraint | n::RopeConstraint)))
     {
         return Some(Variant::Float(
-            crate::attachment::distance(dm, id)
+            crate::attachment::measurement(dm, id, name)
                 .unwrap_or_default()
                 .into(),
         ));

@@ -1,6 +1,20 @@
 use super::*;
 
 impl PhysicsWorld {
+    pub(super) fn update_drive_targets(&mut self, dt: Real) {
+        for id in &self.driven_joints {
+            let tracked = &self.joints[id];
+            if let Some(joint) = self.impulse_joints.get_mut(tracked.handle) {
+                tracked.spec.update_targets(
+                    &mut joint.data,
+                    &self.bodies[joint.body1],
+                    &self.bodies[joint.body2],
+                    dt,
+                );
+            }
+        }
+    }
+
     pub(super) fn align_distance_limits(&mut self) {
         for &handle in &self.distance_limits {
             let Some(joint) = self.impulse_joints.get_mut(handle) else {
@@ -28,6 +42,7 @@ impl PhysicsWorld {
             }
             self.distance_limits.remove(&j.handle);
             self.active_links.remove(&id);
+            self.driven_joints.remove(&id);
             self.impulse_joints.remove(j.handle, true);
         }
     }
@@ -125,6 +140,9 @@ impl PhysicsWorld {
             let handle = self.impulse_joints.insert(bodies.0, bodies.1, joint, true);
             if limited {
                 self.distance_limits.insert(handle);
+            }
+            if spec.driven() {
+                self.driven_joints.insert(*id);
             }
             if matches!(spec.kind, JointKind::Rod | JointKind::Rope) && spec.params.len() > 1 {
                 self.active_links.insert(*id);

@@ -47,7 +47,7 @@ pub fn world(dm: &DataModel, id: InstanceId, animated: bool) -> Option<CFrame> {
     Some(cf)
 }
 
-pub(crate) fn distance(dm: &DataModel, constraint: InstanceId) -> Option<f32> {
+pub(crate) fn measurement(dm: &DataModel, constraint: InstanceId, name: &str) -> Option<f32> {
     let endpoint = |key: &str| {
         let Variant::Ref(Some(id)) = dm.property(constraint, key)? else {
             return None;
@@ -55,9 +55,27 @@ pub(crate) fn distance(dm: &DataModel, constraint: InstanceId) -> Option<f32> {
         if !dm.is_a(id, n::Attachment) {
             return None;
         }
-        Some(world(dm, id, true)?.position)
+        world(dm, id, true)
     };
-    Some((endpoint(n::Attachment1)? - endpoint(n::Attachment0)?).magnitude())
+    let a = endpoint(n::Attachment0)?;
+    let b = endpoint(n::Attachment1)?;
+    let delta = b.position - a.position;
+    match name {
+        n::CurrentPosition => Some(delta.dot(a.right_vector())),
+        n::CurrentAngle => {
+            let mut basis = a.rotation;
+            if dm.class(constraint) == Some(n::CylindricalConstraint) {
+                let degrees = dm
+                    .property(constraint, n::InclinationAngle)
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or_default() as f32;
+                basis *= sentez_types::glam::Mat3::from_rotation_z(degrees.to_radians());
+            }
+            let local = basis.transpose() * b.rotation.y_axis;
+            Some(local.z.atan2(local.y).to_degrees())
+        }
+        _ => Some(delta.magnitude()),
+    }
 }
 
 #[test]

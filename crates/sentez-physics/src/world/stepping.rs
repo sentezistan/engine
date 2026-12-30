@@ -123,6 +123,7 @@ impl PhysicsWorld {
             self.accumulator -= h;
             self.align_distance_limits();
             self.apply_link_impulses(h as f32);
+            self.update_drive_targets(h as f32);
             self.pipeline.step(
                 &gravity,
                 &self.params,
