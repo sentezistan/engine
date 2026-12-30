@@ -4,6 +4,43 @@ use sentez_types::{names as n, EnumValue, Variant, Vector3};
 use std::{cell::RefCell, rc::Rc};
 
 #[test]
+fn over_budget_precise_mesh_keeps_separate_shells_and_valid_triangles() {
+    use std::fmt::Write;
+    let root = tempfile::tempdir().unwrap();
+    let mut obj = String::new();
+    // Almost coincident copies exceed both budgets until spatial clustering.
+    for copy in 0..12 {
+        for side in 0..2 {
+            let base = (copy * 2 + side) * 4;
+            let x = side as f32 * 3. + copy as f32 * 0.00001;
+            for (dx, y, z) in [(0., 0, 0), (1., 0, 0), (0., 1, 0), (0., 0, 1)] {
+                writeln!(obj, "v {} {y} {z}", x + dx).unwrap();
+            }
+            for [a, b, c] in [[1, 3, 2], [1, 2, 4], [1, 4, 3], [2, 3, 4]] {
+                writeln!(obj, "f {} {} {}", base + a, base + b, base + c).unwrap();
+            }
+        }
+    }
+    std::fs::write(root.path().join("shells.obj"), obj).unwrap();
+    let mesh = sentez_render::mesh_collision_points(
+        root.path(),
+        "project://shells.obj",
+        Vector3::new(4., 1., 1.),
+        8,
+        24,
+    )
+    .unwrap();
+    assert_eq!(mesh.vertices.len(), 8);
+    assert_eq!(mesh.indices.len(), 24);
+    for face in mesh.indices.chunks_exact(3) {
+        let left = mesh.vertices[face[0] as usize].x < 0.;
+        assert!(face
+            .iter()
+            .all(|&i| (mesh.vertices[i as usize].x < 0.) == left));
+    }
+}
+
+#[test]
 fn precise_decomposition_preserves_a_gap_and_dense_meshes_keep_extents() {
     use std::fmt::Write;
     let mut obj = String::new();

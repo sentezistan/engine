@@ -4,3 +4,5 @@ entries = 256
 refresh_ms = 1500
 poll_ms = 40
 leaf_triangles = 12
+# Fine to coarse grids for oversized precise colliders. Stop before thin gaps vanish.
+collision_grids = [64, 32, 16, 8]

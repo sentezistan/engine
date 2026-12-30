@@ -42,6 +42,7 @@ pub(crate) fn asset_for(
 type Stamp = (PathBuf, Option<SystemTime>, u64);
 #[derive(serde::Deserialize)]
 pub(crate) struct Policy {
+    collision_grids: Vec<u32>,
     pub leaf_triangles: usize,
     pub cpu_bytes: usize,
     pub gpu_bytes: usize,
@@ -201,8 +202,8 @@ pub fn mesh_collision_points(
     }
     let scale = crate::character::scale_of(&asset, size.to_glam());
     let dense = asset.vertices.len() > limit;
-    if dense && !asset.indices.is_empty() && asset.indices.len() <= index_limit {
-        if let Some(mesh) = collision::compact(&asset, scale, limit) {
+    if index_limit > 0 && (dense || asset.indices.len() > index_limit) {
+        if let Some(mesh) = collision::compact(&asset, scale, limit, index_limit) {
             return Some(mesh);
         }
     }

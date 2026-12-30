@@ -6,6 +6,12 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-render/src/mesh_part/collision.rs"
+kind = "numeric literal"
+value = '3'
+reason = "Each triangle in the imported index buffer has exactly three vertex indices."
+
+[[allow]]
 file = "crates/sentez-import/src/gltf_importer.rs"
 kind = "numeric literal"
 value = '16'
