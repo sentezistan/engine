@@ -1,14 +1,12 @@
 use super::{viewport_metrics, Drag, EditorSession, Element, Placement, Tool};
 use egui::{Context, Key, Modifiers, Pos2, Vec2};
 use sentez_dom::DataModel;
-use sentez_types::{names, InstanceId, UDim, Variant};
+use sentez_types::{names, UDim, Variant, Vector2};
 
-pub(super) fn parent_size(dm: &DataModel, id: InstanceId) -> Option<Vec2> {
-    let parent = dm.parent(id)?;
-    let Variant::Vector2(v) = dm.property(parent, names::AbsoluteSize)? else {
-        return None;
-    };
-    Some(egui::vec2(v.x, v.y))
+pub(super) fn bases(dm: &DataModel, e: &Element) -> (Vec2, Vec2) {
+    let parent = super::screen(e.parent_frame, Pos2::ZERO).size();
+    let size = sentez_dom::gui::size_basis(dm, e.id, Vector2::new(parent.x, parent.y));
+    (parent, egui::vec2(size.x, size.y))
 }
 
 pub(super) fn adjust(value: &mut UDim, delta: f32, parent: f32) {
@@ -52,8 +50,8 @@ impl Drag {
             let min = Vec2::splat(viewport_metrics().gui_min_size);
             let growth =
                 growth(delta, self.edge, self.extent.max(min), mods).max(min - self.extent);
-            adjust(&mut next.size.x, growth.x, self.parent.x);
-            adjust(&mut next.size.y, growth.y, self.parent.y);
+            adjust(&mut next.size.x, growth.x, self.size_basis.x);
+            adjust(&mut next.size.y, growth.y, self.size_basis.y);
             let correction = |before: UDim, after: UDim, parent: f32, edge: f32, anchor: f32| {
                 if symmetric || edge == 0. {
                     return 0.;
@@ -65,14 +63,14 @@ impl Drag {
                 correction(
                     self.start.size.x,
                     next.size.x,
-                    self.parent.x,
+                    self.size_basis.x,
                     self.edge.x,
                     self.anchor.x,
                 ),
                 correction(
                     self.start.size.y,
                     next.size.y,
-                    self.parent.y,
+                    self.size_basis.y,
                     self.edge.y,
                     self.anchor.y,
                 ),
@@ -103,16 +101,18 @@ pub(super) fn nudge(ctx: &Context, s: &mut EditorSession, elements: &[Element]) 
     {
         let dm = s.dm.borrow();
         for &id in &s.selection {
-            if !elements.iter().any(|e| e.id == id) {
+            let Some(element) = elements.iter().find(|e| e.id == id) else {
                 continue;
-            }
+            };
             if super::layout(&dm, id) != super::Layout::Free {
                 continue;
             }
-            if let (Some(size), Some(Variant::UDim2(pos))) =
-                (parent_size(&dm, id), dm.property(id, names::Position))
-            {
-                targets.push((id, size, pos));
+            if let Some(Variant::UDim2(pos)) = dm.property(id, names::Position) {
+                targets.push((
+                    id,
+                    super::screen(element.parent_frame, Pos2::ZERO).size(),
+                    pos,
+                ));
             }
         }
     }

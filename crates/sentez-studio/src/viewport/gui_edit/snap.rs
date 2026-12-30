@@ -19,23 +19,13 @@ impl Targets {
         let mut container_bounds = None;
         let mut boxes = Vec::new();
         if let Some(parent) = dm.parent(e.id) {
-            if let Some(container) = items.iter().find(|item| item.id == parent) {
-                boxes.push(screen(
-                    sentez_dom::gui::padded(&dm, parent, container.rect),
-                    origin,
-                ));
-            } else if dm.is_a(parent, sentez_types::names::ScreenGui) {
-                let bounds = sentez_types::Rect::new(
-                    sentez_types::Vector2::ZERO,
-                    sentez_types::Vector2::new(viewport.width(), viewport.height()),
-                );
+            if dm.is_a(parent, sentez_types::names::ScreenGui) {
                 // Root rulers measure the visible canvas, even when layout reserves the top bar.
                 boxes.push(viewport);
-                let frame = sentez_dom::gui::screen_frame(&dm, parent, bounds);
-                let content = screen(sentez_dom::gui::padded(&dm, parent, frame), origin);
-                if content != viewport {
-                    boxes.push(content);
-                }
+            }
+            let content = screen(e.parent_frame, origin);
+            if boxes.first() != Some(&content) {
+                boxes.push(content);
             }
             container_bounds = boxes.first().copied();
             boxes.extend(

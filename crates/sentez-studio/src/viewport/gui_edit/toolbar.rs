@@ -1,23 +1,24 @@
 use super::{
-    names, parent_size, screen, viewport_metrics, EditorSession, Overlay, Rect, Variant, Vector2,
+    names, screen, viewport_metrics, EditorSession, Element, Overlay, Rect, Variant, Vector2,
 };
 use crate::config::GuiAction;
 use egui::{Ui, Vec2};
 use sentez_dom::DataModel;
-use sentez_types::{InstanceId, UDim, UDim2};
+use sentez_types::{UDim, UDim2};
 
-fn convert(dm: &mut DataModel, id: InstanceId) {
-    let (Some(parent), Some(Variant::UDim2(mut pos)), Some(Variant::UDim2(mut size))) = (
-        parent_size(dm, id),
+fn convert(dm: &mut DataModel, element: &Element) {
+    let id = element.id;
+    let (parent, basis) = super::transform::bases(dm, element);
+    let (Some(Variant::UDim2(mut pos)), Some(Variant::UDim2(mut size))) = (
         dm.property(id, names::Position),
         dm.property(id, names::Size),
     ) else {
         return;
     };
-    let parent = parent.max(Vec2::splat(1.));
     let scale = [pos.x, pos.y, size.x, size.y].iter().any(|v| v.offset != 0);
     let precision = viewport_metrics().gui_bar.precision;
-    for v in [&mut pos, &mut size] {
+    for (v, parent) in [(&mut pos, parent), (&mut size, basis)] {
+        let parent = parent.max(Vec2::splat(1.));
         for (dim, length) in [(&mut v.x, parent.x), (&mut v.y, parent.y)] {
             *dim = if scale {
                 UDim::new(
@@ -33,7 +34,7 @@ fn convert(dm: &mut DataModel, id: InstanceId) {
     let _ = dm.set_property(id, names::Size, Variant::UDim2(size));
 }
 
-fn apply(s: &mut EditorSession, action: GuiAction, label: &str) {
+fn apply(s: &mut EditorSession, action: GuiAction, label: &str, elements: &[Element]) {
     use GuiAction::*;
     match action {
         Duplicate => return s.duplicate_selection(),
@@ -44,7 +45,11 @@ fn apply(s: &mut EditorSession, action: GuiAction, label: &str) {
     s.edit(label, None, |dm| {
         for id in ids {
             match action {
-                Convert => convert(dm, id),
+                Convert => {
+                    if let Some(element) = elements.iter().find(|e| e.id == id) {
+                        convert(dm, element);
+                    }
+                }
                 Center | Fill => {
                     let pivot = if action == Center { 1. / 2. } else { 0. };
                     let _ = dm.set_property(
@@ -110,7 +115,7 @@ impl super::Editor {
         }
         if let Some(i) = crate::ui::widgets::gui_toolbar(ui, rect, bounds) {
             let item = &viewport_metrics().gui_bar.buttons[i];
-            apply(s, item.action, &item.label);
+            apply(s, item.action, &item.label, &out.elements);
         }
     }
 }
@@ -119,7 +124,7 @@ impl super::Editor {
 fn quick_actions_preserve_geometry_and_undo() {
     let (mut s, id) = super::tests::fixture();
     s.select(id, false);
-    super::cache::LayoutCache::default().layout(&s, Vector2::new(400., 300.));
+    let elements = super::cache::LayoutCache::default().layout(&s, Vector2::new(400., 300.));
     let bar = &viewport_metrics().gui_bar;
     assert!(bar.buttons.iter().all(|b| crate::ui::icons::has(&b.icon)));
     let run = |s: &mut EditorSession, action| {
@@ -131,6 +136,7 @@ fn quick_actions_preserve_geometry_and_undo() {
                 .find(|b| b.action == action)
                 .unwrap()
                 .label,
+            &elements,
         )
     };
     run(&mut s, GuiAction::Convert);

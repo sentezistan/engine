@@ -126,7 +126,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | GuiBase2d | bağımlılık | `gui/gui_base_2d.rs` | — | üst sınıf |
 | GuiButton | kısmi | `gui/gui_button.rs` | `runtime/play/input/gui_button.rs` | test: `runtime/play/input/tests.rs` |
 | GuiLabel | bağımlılık | `gui/gui_label.rs` | — | üst sınıf |
-| GuiObject | kısmi | `gui/gui_object.rs` | `dom/gui/gui_object.rs`, `dom/gui/layouts/mod.rs`, `dom/gui/mod.rs` | test yok; kod: `dom/gui/gui_object.rs` |
+| GuiObject | kısmi | `gui/gui_object.rs` | `dom/gui/mod.rs` içerik alanını, `dom/gui/gui_object.rs` boyut eksenlerini belirler. Studio aynı ölçüleri `viewport/gui_edit/transform.rs` üzerinden kullanır. | `dom/gui/tests.rs`, `studio/viewport/gui_edit/tests.rs` |
 | HingeConstraint | çalışıyor | `joints/hinge_constraint.rs` | `physics/joints/hinge_constraint.rs` | test: `physics/tests/constraints.rs` |
 | HttpService | kısmi | `services/http_service.rs` | `luau/api/http_service.rs` | API 10/12; test: `luau/tests/runtime/physics.rs` |
 | Humanoid | çalışıyor | `characters/humanoid.rs` | `luau/gameplay/humanoid.rs`, `luau/api/animation.rs`, `luau/api/animation/animator.rs` | hareket yalnız oyuncu karakterinde (`luau/gameplay/motion.rs`); test: `luau/tests/animation.rs`, `luau/tests/runtime/{player,physics}.rs` |

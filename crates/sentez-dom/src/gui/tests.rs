@@ -258,6 +258,53 @@ fn list_layout_corners_and_published_absolutes() {
 }
 
 #[test]
+fn constrained_size_keeps_position_relative_to_both_parent_axes() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let parent = frame(
+        &mut dm,
+        root,
+        UDim2::new(0., 10, 0., 20),
+        UDim2::new(0.5, 0, 0.5, 0),
+    );
+    let child = frame(
+        &mut dm,
+        parent,
+        UDim2::new(0.5, 5, 0.5, -5),
+        UDim2::new(0.5, 10, 0.5, -10),
+    );
+    put(&mut dm, child, names::AnchorPoint, 0.5, 0.5);
+    for (mode, small, large) in [
+        (
+            "RelativeXX",
+            rect(110., 70., 320., 260.),
+            rect(160., 70., 470., 360.),
+        ),
+        (
+            "RelativeYY",
+            rect(135., 95., 295., 235.),
+            rect(210., 120., 420., 310.),
+        ),
+    ] {
+        let value = dm
+            .db()
+            .enum_info(names::SizeConstraint)
+            .unwrap()
+            .by_name(mode)
+            .unwrap()
+            .value;
+        set(
+            &mut dm,
+            child,
+            names::SizeConstraint,
+            Variant::Enum(sentez_types::EnumValue::new(names::SizeConstraint, value)),
+        );
+        assert_eq!(shown(&dm, 800., 600.)[1].rect, small);
+        assert_eq!(shown(&dm, 1200., 800.)[1].rect, large);
+    }
+}
+
+#[test]
 fn automatic_canvas_measures_only_visible_children_against_the_window() {
     let mut dm = model();
     let root = gui(&mut dm);

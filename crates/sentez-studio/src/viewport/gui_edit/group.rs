@@ -101,8 +101,8 @@ impl Group {
                 let ds = d.extent * factor;
                 adjust(&mut next.position.x, dp.x, d.parent.x);
                 adjust(&mut next.position.y, dp.y, d.parent.y);
-                adjust(&mut next.size.x, ds.x, d.parent.x);
-                adjust(&mut next.size.y, ds.y, d.parent.y);
+                adjust(&mut next.size.x, ds.x, d.size_basis.x);
+                adjust(&mut next.size.y, ds.y, d.size_basis.y);
                 next
             })
             .collect()

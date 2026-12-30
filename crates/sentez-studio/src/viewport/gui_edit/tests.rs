@@ -78,6 +78,46 @@ pub(super) fn fixture() -> (EditorSession, InstanceId) {
     (s, id)
 }
 #[test]
+fn constrained_resize_uses_padded_content_and_keeps_the_left_edge() {
+    let (s, id) = fixture();
+    let mut dm = s.dm.borrow_mut();
+    let root = dm.parent(id).unwrap();
+    let padding = dm.create(names::UIPadding).unwrap();
+    dm.set_parent(padding, Some(root)).unwrap();
+    dm.set_property(
+        padding,
+        names::PaddingLeft,
+        Variant::UDim(sentez_types::UDim::new(0., 40)),
+    )
+    .unwrap();
+    let yy = dm
+        .db()
+        .enum_info(names::SizeConstraint)
+        .unwrap()
+        .by_name("RelativeYY")
+        .unwrap()
+        .value;
+    dm.set_property(
+        id,
+        names::SizeConstraint,
+        Variant::Enum(sentez_types::EnumValue::new(names::SizeConstraint, yy)),
+    )
+    .unwrap();
+    let view = Vector2::new(400., 300.);
+    let items = gui::layout(&dm, &[root], view);
+    drop(dm);
+    let drag = Drag::begin(&s, items[0].clone(), Pos2::ZERO, egui::vec2(1., 0.)).unwrap();
+    assert_eq!(drag.parent, egui::vec2(360., 300.));
+    assert_eq!(drag.size_basis, egui::vec2(300., 300.));
+    let next = drag.placement(pos2(36., 0.), Default::default());
+    assert!((next.size.x.scale - 0.37).abs() < 0.0001);
+    assert!((next.position.x.scale - 0.55).abs() < 0.0001);
+    let preview = gui::layout_preview(&s.dm.borrow(), &[root], view, Some(next));
+    assert!((preview[0].rect.min.x - items[0].rect.min.x).abs() < 0.01);
+    assert!((preview[0].rect.max.x - items[0].rect.max.x - 36.).abs() < 0.01);
+}
+
+#[test]
 fn root_rulers_include_top_bar_and_snap_to_viewport_center() {
     let (s, id) = fixture();
     let mut dm = s.dm.borrow_mut();
@@ -157,6 +197,7 @@ fn corner_modifiers_preserve_aspect_or_anchor() {
     let (s, id) = fixture();
     let drag = Drag {
         parent: egui::vec2(400., 300.),
+        size_basis: egui::vec2(400., 300.),
         epoch: s.documents.epoch,
         start: Placement {
             id,

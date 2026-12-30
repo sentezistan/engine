@@ -20,7 +20,7 @@ use screen_gui::*;
 pub use screen_gui::{corner_segments, screens};
 mod gui_object;
 use gui_object::*;
-pub use gui_object::{hit, Placement};
+pub use gui_object::{hit, size_basis, Placement};
 mod scrolling_frame;
 pub use scrolling_frame::{scroll, Scroll};
 mod ui_padding;
@@ -32,6 +32,8 @@ pub use publish::{layout_and_publish, publish};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Element {
+    /// Parent content area after padding and scrolling, in layout coordinates.
+    pub parent_frame: Rect,
     pub id: InstanceId,
     pub rect: Rect,
     /// Where the element may paint and be hit: the screen cut by every clipping ancestor.
@@ -132,6 +134,7 @@ impl Walk<'_> {
                 .is_a(id, names::ScrollingFrame)
                 .then(|| self.scrolling(id, rect, extent(frame)));
             let element = Element {
+                parent_frame: frame,
                 id,
                 rect,
                 clip,

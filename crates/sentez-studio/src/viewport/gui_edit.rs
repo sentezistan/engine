@@ -26,9 +26,9 @@ mod snap;
 mod toolbar;
 mod transform;
 use reorder::{layout, Layout, Reorder};
-use transform::parent_size;
 struct Drag {
     parent: Vec2,
+    size_basis: Vec2,
     epoch: u64,
     start: Placement,
     anchor: Vector2,
@@ -97,8 +97,10 @@ impl Drag {
             Some(Variant::Vector2(v)) => v,
             _ => Vector2::ZERO,
         };
+        let (parent, size_basis) = transform::bases(&dm, &e);
         Some(Self {
-            parent: parent_size(&dm, id)?,
+            parent,
+            size_basis,
             epoch: s.documents.epoch,
             start: Placement { id, position, size },
             anchor,
