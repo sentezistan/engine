@@ -1,6 +1,69 @@
 use super::*;
 
 #[test]
+fn live_queries_share_filters_and_track_changes_inside_the_root() {
+    let lines = run(r#"
+        local cs = game:GetService("CollectionService")
+        local root = Instance.new("Folder", workspace)
+        local first = Instance.new("Part", root)
+        first.Name = "First"
+        first.Anchored = true
+        first:AddTag("moving")
+        local nested = Instance.new("Folder", root)
+        local second = Instance.new("Part", nested)
+        second.Name = "Second"
+        local h = cs:CreateCollection("BasePart.moving", root)
+        assert(h.Root == root and h.Query == "BasePart.moving")
+        assert(h:GetCount() == 1 and cs:GetCollections(first)[1] == h)
+        assert(#root:QueryDescendants("> Part") == 1)
+        assert(#root:QueryDescendants('#First, Part.moving') == 1)
+        assert(not pcall(function() cs:CreateCollection("") end))
+        h.OnAdded = function(item) print("in",item.Name) end
+        h.OnRemoved = function(item) print("out",item.Name) end
+        h.OnChanged = function(item,key) print("changed",key) end
+        task.wait()
+        second:AddTag("moving")
+        first.Transparency = 0.5
+        assert(#root:QueryDescendants("Part[Anchored=true]") == 1)
+        nested.Parent = nil
+        task.wait()
+        print(h:GetCount(), #cs:GetCollections(second))
+        h:Destroy()
+        assert(not pcall(function() h:GetCount() end))
+        assert(#cs:GetCollections(first) == 0)
+    "#);
+    assert_eq!(
+        lines,
+        [
+            "in First",
+            "in Second",
+            "changed Transparency",
+            "out Second",
+            "1 0",
+            "out First"
+        ]
+    );
+}
+
+#[test]
+fn detached_collection_follows_local_tags_attributes_and_root_destruction() {
+    let lines = run(r#"
+        local cs = game:GetService("CollectionService")
+        local root = Instance.new("Folder")
+        local child = Instance.new("Folder", root)
+        local h = cs:CreateCollection(".active[$ready]",root)
+        child:AddTag("active")
+        child:SetAttribute("ready",true)
+        print(h:GetCount())
+        child:RemoveTag("active")
+        print(h:GetCount())
+        root:Destroy()
+        print((pcall(function() h:GetCount() end)))
+    "#);
+    assert_eq!(lines, ["1", "0", "false"]);
+}
+
+#[test]
 fn loading_a_tagged_place_seeds_first_use_history() {
     let mut dm = DataModel::new(sentez_reflection::embedded());
     let ws = dm.get_service(sentez_types::names::Workspace).unwrap();

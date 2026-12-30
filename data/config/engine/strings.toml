@@ -1,3 +1,7 @@
+"luau_collection.dead" = "Collection does not exist"
+"luau_collection.bad_query" = "Invalid or unsupported collection selector"
+"luau_collection.empty" = "Expected at least one combinator or a filter"
+"luau_collection.duplicate" = "Callback {} already assigned"
 # Strings shown to users and scripts, and built-in ids. Key: "<crate>_<file>.<first words>".
 "cli_cli.baseplate" = "Baseplate"
 "cli_cli.roblox_api_functions_implemented" = "Roblox API functions implemented: {}/{} ({}%)"

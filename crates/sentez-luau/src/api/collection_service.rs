@@ -1,9 +1,11 @@
 //! Tag queries and membership signals for CollectionService.
 
+mod handle;
 use super::{instance, ret, MethodFn, Registry};
 use crate::instance::{instance_to_lua, InstanceRef};
 use crate::shared::Shared;
 use crate::signals;
+pub(crate) use handle::{update, Entry};
 use mlua::{FromLuaMulti, Lua, MultiValue, UserDataRef, Value};
 use sentez_types::{names as n, InstanceId};
 use std::rc::Rc;
@@ -66,6 +68,8 @@ pub(crate) fn membership_changed(
 
 pub fn register(r: &mut Registry) {
     let service = n::CollectionService;
+    r.method(service, "CreateCollection", handle::create);
+    r.method(service, "GetCollections", handle::get);
     r.method(service, "GetTagged", get_tagged);
     r.method(service, "GetAllTags", get_all_tags);
     r.method(service, "GetInstanceAddedSignal", |lua, this, args| {

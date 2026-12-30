@@ -84,6 +84,7 @@ impl LuauRuntime {
         self.shared.scheduler.borrow_mut().clear();
         self.shared.render_steps.borrow_mut().clear();
         self.shared.signals.borrow_mut().clear();
+        self.shared.collections.borrow_mut().clear();
         self.shared.modules.borrow_mut().clear();
         self.shared.animation.borrow_mut().states.clear();
     }

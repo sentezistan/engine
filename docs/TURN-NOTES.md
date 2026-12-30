@@ -230,7 +230,7 @@ Her düzeltmeden önce hatayı gösteren test yazıldı ve kırmızı görüldü
 
 ### Kalan, bilinen eksikler
 - Oyuncuya ait olmayan `Humanoid:MoveTo` hiçbir şey yapmıyor ve hata da vermiyor (hareket denetleyicisi yalnız `players/player.rs` içinde kuruluyor). "Sessiz stub yok" kuralına aykırı; NPC denetleyicisi ayrı iş.
-- `CollectionService` 10 güncel işlevin 8’ini uyguluyor. `CreateCollection` ve `GetCollections` henüz uygulanmadı.
+- `CollectionService` için 10 çağrı kayıtlı. `CreateCollection` ve `QueryDescendants` sınıf, etiket, ad, özellik eşitliği, öznitelik, doğrudan çocuk ve virgülle birleşim filtrelerini destekliyor. Zincirleme ve iç içe seçiciler hata veriyor.
 - Gizmo ile model ölçeklemek kayıtlı pivotu ölçeklemiyor.
 
 ### Emin olunmayanlar (değiştirilmedi)

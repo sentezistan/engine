@@ -53,6 +53,8 @@ impl DataModel {
             self.record_change(Change::Other);
             if self.is_descendant_of(id, self.root) {
                 self.events.push(self.tag_index.update(id, tag, present));
+            } else {
+                self.events.push(DomEvent::DetachedTagChanged { id });
             }
         }
     }

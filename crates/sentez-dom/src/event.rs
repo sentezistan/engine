@@ -10,6 +10,9 @@ pub enum DomEvent {
         old: Option<InstanceId>,
         new: Option<InstanceId>,
     },
+    DetachedTagChanged {
+        id: InstanceId,
+    },
     /// Membership in a tag collection under the root changed.
     TagChanged {
         id: InstanceId,

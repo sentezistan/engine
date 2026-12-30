@@ -27,6 +27,11 @@ fn drain(lua: &Lua, shared: &Rc<Shared>) {
         }
         let mut destroyed = HashSet::new();
         for ev in events {
+            if !shared.collections.borrow().is_empty() {
+                if let Err(e) = crate::api::collection_service::update(lua, shared, &ev) {
+                    shared.report_bridge(crate::Bridge::Events, &format!("{ev:?}"), &e);
+                }
+            }
             if let DomEvent::PropertyChanged { id, .. } = &ev {
                 if !shared.signals.borrow().handlers.contains_key(id) {
                     continue;
@@ -54,6 +59,7 @@ fn dispatch(
     let inst = |id: InstanceId| instance_to_lua(lua, shared, id);
     let one = |v: Value| MultiValue::from_iter([v]);
     match *event {
+        DomEvent::DetachedTagChanged { .. } => {}
         DomEvent::TeamChanged { player, old, new } => {
             for (team, name) in [(old, n::PlayerRemoved), (new, n::PlayerAdded)] {
                 if let Some(owner) = team.filter(|&id| has_listeners(shared, id, name)) {

@@ -52,7 +52,7 @@ Açık satırlarda varsayılanlar, olaylar ve metotlar henüz doğrulanmadı. Ad
 | Camera | API | parts/camera.rs | Açık | Aday GetLargestCutoffDistance, GetPanSpeed, GetPartsObscuringTarget | 2 |
 | CanvasGroup | API | gui/canvas_group.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
 | ClickDetector | API | interaction/click_detector.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
-| CollectionService | API | services/collection_service.rs | Açık | Aday CreateCollection, GetCollections | 2 |
+| CollectionService | API | services/collection_service.rs | Kısmi | CreateCollection ve GetCollections mevcut. Zincirleme ve iç içe seçiciler eksik. | 2 |
 | Constraint | API | joints/constraint.rs | Açık | Aday GetDebugAppliedForce, GetDebugAppliedTorque | 2 |
 | ContextActionService | API | services/context_action_service.rs | Açık | Aday BindActionToInputTypes, BindActivate, GetAllBoundActionInfo | 2 |
 | CylindricalConstraint | API | joints/cylindrical_constraint.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
@@ -75,7 +75,7 @@ Açık satırlarda varsayılanlar, olaylar ve metotlar henüz doğrulanmadı. Ad
 | Humanoid | API | characters/humanoid.rs | Açık | Aday AddAccessory, AddCustomStatus, AddStatus | 2 |
 | ImageButton | API | gui/image_button.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
 | ImageLabel | API | gui/image_label.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
-| Instance | API | base/instance.rs | Açık | Aday GetStyled, GetStyledPropertyChangedSignal, QueryDescendants | 2 |
+| Instance | API | base/instance.rs | Açık | GetStyled ve GetStyledPropertyChangedSignal eksik. QueryDescendants kısmi. | 2 |
 | JointInstance | API | joints/joint_instance.rs | Açık | Varsayılan ve olay karşılaştırması | 2 |
 | LayerCollector | API | gui/layer_collector.rs | Açık | Aday GetGuiObjectsAtPosition, GetLayoutNodeTree | 2 |
 | Lighting | API | services/lighting.rs | Liste | Aday GetMinutesAfterMidnight, GetMoonDirection, GetMoonPhase | 4 |

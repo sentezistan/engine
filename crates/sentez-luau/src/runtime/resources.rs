@@ -17,6 +17,7 @@ impl LuauRuntime {
             ("colliders", colliders),
             ("joints", physics.joint_count()),
             ("connections", connections),
+            ("collections", s.collections.borrow().len()),
             ("signals", signals),
             ("threads", s.scheduler.borrow().len()),
             ("animators", animation.states.len()),

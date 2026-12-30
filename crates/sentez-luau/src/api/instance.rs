@@ -369,7 +369,22 @@ fn reset_property(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     ret(lua, ())
 }
 
+fn query_descendants(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
+    let source = string(&args, 0, "QueryDescendants")?;
+    let ids = if source.is_empty() {
+        Vec::new()
+    } else {
+        super::selector::Selector::parse(&source)?.select(&this.shared.dm.borrow(), this.id)
+    };
+    ret(lua, inst_list(lua, this, ids)?)
+}
+
 pub fn register(r: &mut Registry) {
+    r.method(
+        sentez_types::names::Instance,
+        "QueryDescendants",
+        query_descendants,
+    );
     r.method(
         sentez_types::names::Instance,
         "FindFirstDescendant",

@@ -18,6 +18,7 @@ mod model;
 mod physics_service;
 mod pv_instance;
 mod run_service;
+mod selector;
 mod service_provider;
 mod teams;
 mod workspace;
