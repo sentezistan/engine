@@ -45,6 +45,7 @@ Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `
 | Undo/Redo ve sahipsiz nesne temizliği | `dom/history.rs`, `dom/history/retirement.rs`, `studio/session/editing.rs` |
 | Yerel GUI ve egui yüzey dokuları | `render/image_cache.rs` (arka plan yükleme ve görünmeyen dokuları bırakma) |
 | 2D GUI çizimi | `render/gui/` (`text_label`, `image_label`, `scrolling_frame`; ortak `gui_object`, `clip`) |
+| GUI metin ölçümü | `render/gui/rich_text.rs` biçimlendirme, `text_layout.rs` boyut seçimi ve salt okunur ölçümler, `text_label.rs` çizim. Studio yerleşim önbelleği ve Play girdisi aynı ölçümü çağırır. Testler `render/gui/text_layout/tests.rs`. |
 | Luau sınıf üyeleri | `luau/api/` (sınıf adlı dosya; ortak `arguments.rs`) |
 | Oyuncu, karakter, girdi | `luau/gameplay/` (`players/`, `humanoid`, `motion`, `tool`, `backpack`, `starter_player`, `base_script`, `user_input_service/`; ortak `instance_calls.rs`) |
 | Script çalıştırma ve kare sırası | `luau/runtime/`, `luau/runtime/frame.rs` |

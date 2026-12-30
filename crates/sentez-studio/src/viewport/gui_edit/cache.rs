@@ -9,22 +9,39 @@ pub(super) struct LayoutCache {
     revision: u64,
     epoch: u64,
     size: Vector2,
+    pixels_per_point: Option<f32>,
     roots: Vec<InstanceId>,
     base: Rc<[Element]>,
     preview: Option<(Vec<Placement>, Rc<[Element]>)>,
 }
 
 impl LayoutCache {
+    #[cfg(test)]
     pub(super) fn layout(&mut self, s: &EditorSession, size: Vector2) -> Rc<[Element]> {
+        self.layout_with_fonts(s, size, None)
+    }
+
+    pub(super) fn layout_with_fonts(
+        &mut self,
+        s: &EditorSession,
+        size: Vector2,
+        ctx: Option<&egui::Context>,
+    ) -> Rc<[Element]> {
+        let pixels_per_point = ctx.map(|ctx| ctx.pixels_per_point());
         let model = Rc::downgrade(&s.dm);
         let mut dm = s.dm.borrow_mut();
         if !self.model.ptr_eq(&model)
             || self.revision != dm.revision()
             || self.epoch != s.documents.epoch
             || self.size != size
+            || self.pixels_per_point != pixels_per_point
         {
             self.roots = gui::screens(&dm, false);
             self.base = gui::layout_and_publish(&mut dm, &self.roots, size).into();
+            if let Some(ctx) = ctx {
+                sentez_render::gui::publish_text(ctx, &mut dm, &self.base);
+            }
+            self.pixels_per_point = pixels_per_point;
             self.model = model;
             self.revision = dm.revision();
             self.epoch = s.documents.epoch;

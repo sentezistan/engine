@@ -38,6 +38,7 @@ pub(super) struct Gui {
     pub(super) top_inset: f32,
     pub(super) corner_segments: u16,
     canvas_work_limit: usize,
+    text_size_cap: u16,
     pub(super) drag_scroll: f32,
     pub(super) layout_slack: f32,
 }
@@ -57,6 +58,11 @@ pub fn corner_segments() -> u16 {
 /// Maximum cell and paint operation pairs per rectangular composite.
 pub fn canvas_work_limit() -> usize {
     settings().gui.canvas_work_limit
+}
+
+/// Upper bound for scaled text in logical pixels.
+pub fn text_size_cap() -> u16 {
+    settings().gui.text_size_cap.max(1)
 }
 
 pub fn screen_frame(dm: &DataModel, gui: InstanceId, mut screen: Rect) -> Rect {

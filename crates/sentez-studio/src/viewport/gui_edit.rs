@@ -216,7 +216,7 @@ impl Editor {
         self.play_text.clear();
         let rect = resp.rect;
         let size = Vector2::new(rect.width(), rect.height());
-        out.elements = self.cache.layout(s, size);
+        out.elements = self.cache.layout_with_fonts(s, size, Some(&resp.ctx));
         if let Some(edit) = &s.gui_text {
             out.editing = Some(edit.id);
             out.consumed = true;

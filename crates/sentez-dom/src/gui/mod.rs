@@ -17,7 +17,7 @@ use rect::*;
 mod screen_gui;
 pub use screen_gui::screen_frame;
 use screen_gui::*;
-pub use screen_gui::{canvas_work_limit, corner_segments, screens};
+pub use screen_gui::{canvas_work_limit, corner_segments, screens, text_size_cap};
 mod gui_object;
 use gui_object::*;
 pub use gui_object::{hit, size_basis, Placement};

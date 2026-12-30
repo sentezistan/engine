@@ -88,7 +88,9 @@ pub fn update_with_tool(
     let elements = {
         let mut dm = rt.data_model().borrow_mut();
         let screens = gui::screens(&dm, true);
-        gui::layout_and_publish(&mut dm, &screens, size)
+        let elements = gui::layout_and_publish(&mut dm, &screens, size);
+        sentez_render::gui::publish_text(ui.ctx(), &mut dm, &elements);
+        elements
     };
     let mut screen = Screen {
         elements,

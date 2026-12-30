@@ -20,6 +20,7 @@ drag_scroll = 8.0       # pixels a press must travel before it scrolls the conte
 top_inset = 58.0
 corner_segments = 8
 canvas_work_limit = 65536
+text_size_cap = 100
 
 [input]
 tool_input = "MouseButton1"

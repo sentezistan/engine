@@ -11,9 +11,12 @@ mod clip;
 mod gui_object;
 use clip::*;
 use gui_object::*;
+mod rich_text;
 mod text_label;
+mod text_layout;
 use text_label::text;
 pub use text_label::{placeholder, text_style};
+pub use text_layout::publish_text;
 mod image_label;
 pub use crate::image_cache::synchronous_images;
 pub use image_label::set_assets;
@@ -34,6 +37,10 @@ fn background(dm: &DataModel, id: InstanceId) -> Color32 {
     )
 }
 
+fn is_text(dm: &DataModel, id: InstanceId) -> bool {
+    dm.is_a(id, names::TextLabel) || dm.is_a(id, names::TextButton) || dm.is_a(id, names::TextBox)
+}
+
 fn element(
     painter: &Painter,
     origin: egui::Vec2,
@@ -45,9 +52,7 @@ fn element(
     if tint.invisible() {
         return;
     }
-    let label = dm.is_a(e.id, names::TextLabel)
-        || dm.is_a(e.id, names::TextButton)
-        || dm.is_a(e.id, names::TextBox);
+    let label = is_text(dm, e.id);
     let screen = |r| screen_rect(r, origin);
     let clip = screen(e.clip);
     if !clip.is_positive() {

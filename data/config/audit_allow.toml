@@ -6,6 +6,18 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-render/src/gui/rich_text.rs"
+kind = "numeric literal"
+value = '6|16'
+reason = "RGB markup uses six hexadecimal digits parsed in radix sixteen."
+
+[[allow]]
+file = "crates/sentez-render/src/gui/text_label.rs"
+kind = "numeric literal"
+value = '4'
+reason = "An epaint glyph quad has four vertices."
+
+[[allow]]
 file = "crates/sentez-render/src/mesh_part/collision.rs"
 kind = "numeric literal"
 value = '3'
