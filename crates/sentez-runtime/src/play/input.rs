@@ -90,13 +90,11 @@ pub fn update_with_tool(
         let screens = gui::screens(&dm, true);
         gui::layout_and_publish(&mut dm, &screens, size)
     };
-    let dm = rt.data_model().borrow();
-    let targets = Targets::new(&dm, &elements);
-    drop(dm);
     let mut screen = Screen {
         elements,
         consumed: false,
     };
+    let targets = Targets::new(&rt.data_model().borrow(), &screen.elements);
     // A text field has the keyboard. The window itself is still focused and the mouse still plays.
     let typing = ui.memory(|m| m.focused().is_some_and(|id| id != resp.id));
     let (mut events, delta, wheel, focus, pt) = ui.input(|i| {

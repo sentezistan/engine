@@ -174,6 +174,51 @@ fn zindex_orders_siblings_by_default_and_everything_when_global() {
 }
 
 #[test]
+fn reenabled_screen_wins_ties_but_display_order_has_priority() {
+    let mut dm = model();
+    let first = gui(&mut dm);
+    let second = gui(&mut dm);
+    let size = UDim2::new(0., 50, 0., 50);
+    let a = frame(&mut dm, first, UDim2::default(), size);
+    let b = frame(&mut dm, second, UDim2::default(), size);
+    set(&mut dm, a, names::ZIndex, Variant::Int(50));
+    let top = |dm: &DataModel| hit(&shown(dm, 100., 100.), Vector2::new(1., 1.));
+    assert_eq!(top(&dm), Some(b));
+    set(&mut dm, first, names::Enabled, Variant::Bool(true));
+    assert_eq!(top(&dm), Some(b));
+    set(&mut dm, first, names::Enabled, Variant::Bool(false));
+    set(&mut dm, first, names::Enabled, Variant::Bool(true));
+    assert_eq!(top(&dm), Some(a));
+    set(&mut dm, second, names::DisplayOrder, Variant::Int(1));
+    assert_eq!(top(&dm), Some(b));
+}
+
+#[test]
+fn clipped_overlay_only_blocks_scrolling_inside_visible_region() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let canvas = add(&mut dm, names::ScrollingFrame, root);
+    let size = UDim2::new(0., 100, 0., 100);
+    set(&mut dm, canvas, names::Size, Variant::UDim2(size));
+    set(
+        &mut dm,
+        canvas,
+        names::CanvasSize,
+        Variant::UDim2(UDim2::new(0., 0, 0., 200)),
+    );
+    let panel = frame(&mut dm, root, UDim2::default(), UDim2::new(0., 20, 0., 100));
+    set(&mut dm, panel, names::ClipsDescendants, Variant::Bool(true));
+    let cover = frame(&mut dm, panel, UDim2::default(), size);
+    set(&mut dm, cover, names::Active, Variant::Bool(true));
+    let items = shown(&dm, 200., 200.);
+    let delta = Vector2::new(0., 20.);
+    let blocked = Vector2::new(10., 10.);
+    assert!(!scroll(&mut dm, &items, blocked, delta));
+    assert!(drag_start(&dm, &items, blocked).is_none());
+    assert!(scroll(&mut dm, &items, Vector2::new(30., 10.), delta));
+}
+
+#[test]
 fn display_order_stacks_screens() {
     let mut dm = model();
     let top = gui(&mut dm);

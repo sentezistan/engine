@@ -120,7 +120,30 @@ impl DataModel {
             _ => Change::Other,
         };
         self.record_change(change);
+        use sentez_types::names as n;
+        match &event {
+            DomEvent::ChildAdded { child, .. } if self.class(*child) == Some(n::ScreenGui) => {
+                self.screen_order.insert(*child, self.revision);
+            }
+            DomEvent::PropertyChanged { id, name }
+                if name == n::Enabled && self.class(*id) == Some(n::ScreenGui) =>
+            {
+                if self.property(*id, n::Enabled).and_then(|v| v.as_bool()) == Some(false) {
+                    self.screen_order.remove(id);
+                } else {
+                    self.screen_order.entry(*id).or_insert(self.revision);
+                }
+            }
+            DomEvent::Destroying { id } => {
+                self.screen_order.remove(id);
+            }
+            _ => {}
+        }
         self.events.push(event);
+    }
+
+    pub(crate) fn screen_order(&self, id: InstanceId) -> u64 {
+        self.screen_order.get(&id).copied().unwrap_or_default()
     }
 
     /// Edit mode has no script consumer. Keep the revision journal for incremental readers.

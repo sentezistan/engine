@@ -30,7 +30,6 @@ pub(super) fn distribute(mode: Option<&str>, free: f32, count: usize, align: f32
 
 pub(in super::super) fn list(
     dm: &DataModel,
-    parent: InstanceId,
     layout: InstanceId,
     frame: Rect,
     children: &[InstanceId],
@@ -62,7 +61,7 @@ pub(in super::super) fn list(
     let wraps = flag(dm, layout, names::Wraps);
     let gap = udim(dm, layout, names::Padding, space_main);
 
-    let items: Vec<Item> = ordered(dm, parent, layout, children)
+    let items: Vec<Item> = ordered(dm, layout, children)
         .into_iter()
         .map(|id| {
             let size = extent(place(dm, id, frame, preview));

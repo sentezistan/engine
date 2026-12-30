@@ -170,6 +170,29 @@ fn cancel_held_button() {
     }
 }
 #[test]
+fn active_overlay_blocks_both_button_and_world_until_deactivated() {
+    let ctx = Context::default();
+    let g = game();
+    script(
+        &g,
+        r#"local cover=Instance.new("Frame")
+        cover.Name="Cover"
+        cover.Size=b.Size
+        cover.ZIndex=10
+        cover.Active=true
+        cover.Parent=b.Parent"#,
+    );
+    frame(&ctx, &g, 20., None, true);
+    assert!(frame(&ctx, &g, 20., Some(true), true));
+    assert!(frame(&ctx, &g, 20., Some(false), true));
+    assert!(logs(&g).is_empty());
+    script(&g, "b.Parent.Cover.Active=false");
+    frame(&ctx, &g, 20., Some(true), true);
+    frame(&ctx, &g, 20., Some(false), true);
+    assert_eq!(logs(&g), ["click", "activate"]);
+}
+
+#[test]
 fn overlap_only_top_active_button() {
     let ctx = Context::default();
     let g = game();

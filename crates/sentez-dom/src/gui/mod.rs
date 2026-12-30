@@ -106,14 +106,15 @@ impl Walk<'_> {
                 false
             }
         });
-        if self.sibling {
-            children.sort_by_key(|&id| integer(dm, id, names::ZIndex));
-        }
         let frame = padded(dm, parent, frame);
         let listed: std::collections::HashMap<_, _> =
             arranged(dm, parent, frame, &children, self.preview)
                 .into_iter()
                 .collect();
+        // Layout ties use tree order. Paint order is independent of layout.
+        if self.sibling && self.measured.is_none() {
+            children.sort_by_key(|&id| integer(dm, id, names::ZIndex));
+        }
         let visible_count = children.len();
         let ancestor_hidden = self.invisible;
         if self.hidden {
@@ -176,9 +177,9 @@ fn arranged(
     preview: &[Placement],
 ) -> Vec<(InstanceId, Rect)> {
     if let Some(layout) = dm.find_first_child_of_class(parent, names::UIListLayout) {
-        layouts::list(dm, parent, layout, frame, children, preview)
+        layouts::list(dm, layout, frame, children, preview)
     } else if let Some(layout) = dm.find_first_child_of_class(parent, names::UIGridLayout) {
-        layouts::grid(dm, parent, layout, frame, children)
+        layouts::grid(dm, layout, frame, children)
     } else {
         Vec::new()
     }
@@ -228,7 +229,7 @@ fn walk_screens(
         .copied()
         .filter(|&id| hidden || flag(dm, id, names::Enabled))
         .collect();
-    screens.sort_by_key(|&id| integer(dm, id, names::DisplayOrder));
+    screens.sort_by_key(|&id| (integer(dm, id, names::DisplayOrder), dm.screen_order(id)));
     let mut out = Vec::new();
     for gui in screens {
         let mut walk = Walk {

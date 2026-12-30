@@ -39,12 +39,11 @@ pub(in super::super) fn grid_shape(
 
 pub(in super::super) fn grid(
     dm: &DataModel,
-    parent: InstanceId,
     layout: InstanceId,
     frame: Rect,
     children: &[InstanceId],
 ) -> Vec<(InstanceId, Rect)> {
-    let items = ordered(dm, parent, layout, children);
+    let items = ordered(dm, layout, children);
     let (cell, columns, rows) = grid_shape(dm, layout, frame, items.len());
     let space = extent(frame);
     let pad = udim2(dm, layout, names::CellPadding).resolve(space);

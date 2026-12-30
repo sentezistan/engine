@@ -128,22 +128,32 @@ impl Walk<'_> {
     }
 }
 
-pub(super) fn accepts_input(dm: &DataModel, e: &Element, point: Vector2) -> bool {
-    contains(e.rect, point)
-        && contains(e.clip, point)
-        && e.masks.iter().all(|mask| mask.contains(point))
-        && flag(dm, e.id, names::ScrollingEnabled)
+/// Only the top hit and its ancestors may accept scrolling.
+pub(super) fn scroll_path<'a>(
+    dm: &'a DataModel,
+    elements: &'a [Element],
+    point: Vector2,
+) -> impl Iterator<Item = &'a Element> {
+    let mut target = None;
+    elements.iter().rev().filter(move |e| {
+        if !e.covers(point) {
+            return false;
+        }
+        let scrollable = e.scroll.is_some() && flag(dm, e.id, names::ScrollingEnabled);
+        if let Some(id) = target {
+            return scrollable && dm.is_descendant_of(id, e.id);
+        }
+        if scrollable || flag(dm, e.id, names::Active) {
+            target = Some(e.id);
+        }
+        scrollable
+    })
 }
 
 /// A wheel event at the end of a nested canvas can still move its parent.
 pub fn scroll(dm: &mut DataModel, elements: &[Element], point: Vector2, delta: Vector2) -> bool {
-    let mut child = None;
-    for e in elements.iter().rev() {
-        let Some(s) = e.scroll else { continue };
-        if !accepts_input(dm, e, point) || child.is_some_and(|id| !dm.is_descendant_of(id, e.id)) {
-            continue;
-        }
-        child = Some(e.id);
+    let change = scroll_path(dm, elements, point).find_map(|e| {
+        let s = e.scroll?;
         let dx = if s.room.y <= 0. && delta.x == 0. {
             delta.y
         } else {
@@ -153,11 +163,10 @@ pub fn scroll(dm: &mut DataModel, elements: &[Element], point: Vector2, delta: V
             (s.position.x + dx).clamp(0., s.room.x),
             (s.position.y + delta.y).clamp(0., s.room.y),
         );
-        if next != s.position {
-            return dm
-                .set_property(e.id, names::CanvasPosition, Variant::Vector2(next))
-                .is_ok();
-        }
-    }
-    false
+        (next != s.position).then_some((e.id, next))
+    });
+    change.is_some_and(|(id, next)| {
+        dm.set_property(id, names::CanvasPosition, Variant::Vector2(next))
+            .is_ok()
+    })
 }

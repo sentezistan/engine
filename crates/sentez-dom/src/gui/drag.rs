@@ -1,6 +1,6 @@
 //! Scrolling a frame by dragging its bar thumb or its content.
 
-use super::{scrolling_frame::accepts_input, settings, Element, Scroll};
+use super::{scrolling_frame::scroll_path, settings, Element, Scroll};
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Variant, Vector2};
 
@@ -16,10 +16,10 @@ pub struct Drag {
 
 /// The drag a press at `point` would start on the topmost scrollable frame under it.
 pub fn drag_start(dm: &DataModel, elements: &[Element], point: Vector2) -> Option<Drag> {
-    elements.iter().rev().find_map(|e| {
+    scroll_path(dm, elements, point).find_map(|e| {
         let scroll = e.scroll?;
         let room = (scroll.room.x > 0., scroll.room.y > 0.);
-        if !(accepts_input(dm, e, point) && (room.0 || room.1)) {
+        if !(room.0 || room.1) {
             return None;
         }
         let thickness = dm

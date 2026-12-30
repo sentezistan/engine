@@ -1,6 +1,6 @@
 //! `UIListLayout` (with wrapping and flex) and `UIGridLayout`.
 
-use super::{collect, enum_name, extent, flag, integer, place, settings, udim, udim2, Placement};
+use super::{enum_name, extent, flag, integer, place, settings, udim, udim2, Placement};
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Rect, Variant, Vector2};
 mod ui_flex_item;
@@ -11,15 +11,8 @@ mod ui_grid_layout;
 pub(super) use ui_grid_layout::{grid, grid_shape};
 
 /// Visible children in the order the layout places them; ties keep the tree order.
-fn ordered(
-    dm: &DataModel,
-    parent: InstanceId,
-    layout: InstanceId,
-    children: &[InstanceId],
-) -> Vec<InstanceId> {
-    let mut items = Vec::new();
-    collect(dm, parent, names::GuiObject, &mut items);
-    items.retain(|id| children.contains(id));
+fn ordered(dm: &DataModel, layout: InstanceId, children: &[InstanceId]) -> Vec<InstanceId> {
+    let mut items = children.to_vec();
     if enum_name(dm, layout, names::SortOrder, "SortOrder") == Some("LayoutOrder") {
         items.sort_by_key(|&id| integer(dm, id, names::LayoutOrder));
     } else {

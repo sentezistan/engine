@@ -9,55 +9,57 @@ fn flag(dm: &DataModel, id: InstanceId, key: &str) -> bool {
         .unwrap_or_default()
 }
 
-/// The laid out elements that can take a primary press.
-pub(in crate::play) struct Targets {
-    /// Buttons that are both `Active` and `Interactable`.
-    buttons: Vec<Element>,
-    /// Editable text boxes, and whatever `Active` element may cover one.
-    cover: Vec<Element>,
-    text_boxes: HashSet<InstanceId>,
+#[derive(Clone, Copy, PartialEq)]
+enum Role {
+    Button,
+    TextBox,
+    Blocker,
 }
 
-impl Targets {
-    pub(in crate::play) fn new(dm: &DataModel, elements: &[Element]) -> Self {
-        let text_boxes: HashSet<InstanceId> = elements
-            .iter()
-            .map(|e| e.id)
-            .filter(|id| dm.is_a(*id, names::TextBox) && flag(dm, *id, names::TextEditable))
-            .collect();
-        let buttons = elements
-            .iter()
-            .filter(|e| {
-                dm.is_a(e.id, names::GuiButton)
-                    && flag(dm, e.id, names::Active)
-                    && flag(dm, e.id, names::Interactable)
-            })
-            .cloned()
-            .collect();
-        let cover = elements
-            .iter()
-            .filter(|e| text_boxes.contains(&e.id) || flag(dm, e.id, names::Active))
-            .cloned()
-            .collect();
-        Self {
-            buttons,
-            cover,
-            text_boxes,
-        }
+/// A single back-to-front stack prevents separate searches from bypassing overlays.
+pub(in crate::play) struct Targets<'a>(Vec<(&'a Element, Role)>);
+
+impl<'a> Targets<'a> {
+    pub(in crate::play) fn new(dm: &DataModel, elements: &'a [Element]) -> Self {
+        Self(
+            elements
+                .iter()
+                .filter_map(|e| {
+                    if !flag(dm, e.id, names::Active) {
+                        return None;
+                    }
+                    let role = if !flag(dm, e.id, names::Interactable) {
+                        Role::Blocker
+                    } else if dm.is_a(e.id, names::GuiButton) {
+                        Role::Button
+                    } else if dm.is_a(e.id, names::TextBox) && flag(dm, e.id, names::TextEditable) {
+                        Role::TextBox
+                    } else {
+                        Role::Blocker
+                    };
+                    Some((e, role))
+                })
+                .collect(),
+        )
     }
 
-    /// The text box a press at `point` lands in.
     pub(in crate::play) fn text_box(&self, point: Vector2) -> Option<InstanceId> {
-        gui::hit(&self.cover, point).filter(|id| self.text_boxes.contains(id))
+        self.hit(point)
+            .and_then(|(id, role)| (role == Role::TextBox).then_some(id))
     }
 
-    fn hit(&self, point: Vector2) -> Option<InstanceId> {
-        self.text_box(point)
-            .or_else(|| gui::hit(&self.buttons, point))
+    fn hit(&self, point: Vector2) -> Option<(InstanceId, Role)> {
+        self.0
+            .iter()
+            .rev()
+            .find(|(e, _)| e.covers(point))
+            .map(|(e, role)| (e.id, *role))
     }
 
     pub(super) fn contains(&self, id: InstanceId) -> bool {
-        self.text_boxes.contains(&id) || self.buttons.iter().any(|b| b.id == id)
+        self.0
+            .iter()
+            .any(|(e, role)| e.id == id && *role != Role::Blocker)
     }
 }
 
@@ -65,7 +67,7 @@ impl Targets {
 /// `inside` says whether a press belongs to this viewport.
 pub(super) fn take(
     rt: &LuauRuntime,
-    targets: &Targets,
+    targets: &Targets<'_>,
     rect: egui::Rect,
     event: &Event,
     capture: &mut Capture,
@@ -85,8 +87,9 @@ pub(super) fn take(
     let point = Vector2::new(local.x, local.y);
     let hit = targets.hit(point);
     if *pressed {
-        capture.target = hit.filter(|_| inside());
-        capture.held = capture.target.is_some();
+        capture.held = hit.is_some() && inside();
+        capture.target =
+            hit.and_then(|(id, role)| (capture.held && role != Role::Blocker).then_some(id));
         *consumed |= capture.held;
         if capture.held {
             rt.button_press(PRIMARY, UNKNOWN, "Begin", point);
@@ -94,8 +97,7 @@ pub(super) fn take(
         capture.held
     } else if capture.held {
         rt.button_press(PRIMARY, UNKNOWN, END, point);
-        let clicked = capture.target.filter(|id| Some(*id) == hit);
-        if let Some(id) = clicked.filter(|id| !targets.text_boxes.contains(id)) {
+        if let Some(id) = capture.target.filter(|id| Some((*id, Role::Button)) == hit) {
             rt.button_click(id, PRIMARY, UNKNOWN, END, point);
         }
         *capture = Capture::default();

@@ -42,15 +42,20 @@ pub struct Placement {
     pub size: UDim2,
 }
 
-/// The topmost element under `point`, honouring clipping.
+impl Element {
+    /// Shared hit region for Studio selection and runtime input.
+    pub fn covers(&self, point: Vector2) -> bool {
+        contains(self.rect, point)
+            && contains(self.clip, point)
+            && self.masks.iter().all(|mask| mask.contains(point))
+    }
+}
+
+/// The topmost element under the pointer, honouring clipping.
 pub fn hit(elements: &[Element], point: Vector2) -> Option<InstanceId> {
     elements
         .iter()
         .rev()
-        .find(|e| {
-            contains(e.rect, point)
-                && contains(e.clip, point)
-                && e.masks.iter().all(|m| m.contains(point))
-        })
+        .find(|e| e.covers(point))
         .map(|e| e.id)
 }
