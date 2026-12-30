@@ -77,7 +77,11 @@ pub(super) fn append(dm: &DataModel, id: InstanceId, parts: &mut Vec<DrawPart>) 
     };
     match dm.class(id) {
         Some(n::RopeConstraint) => {
-            let length = number(n::Length);
+            let length = if matches!(dm.property(id, n::WinchEnabled), Some(Variant::Bool(true))) {
+                number(n::WinchTarget).max(delta.length())
+            } else {
+                number(n::Length)
+            };
             if length > delta.length() {
                 let depth = sag(delta, length);
                 for i in 1..ROPE_STEPS {

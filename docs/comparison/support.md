@@ -6,8 +6,8 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 
 | İş | Özellik | Durum | Mevcut davranış | Açık kontrol |
 |---|---|---|---|---|
-| F1–F2 | RopeConstraint | Kısmi | CurrentDistance ve sarkmalı ip çizimi | Görsel doğrulama, Winch, Restitution |
-| F1–F2 | RodConstraint | Kısmi | Düz çubuk çizimi ve [iki yönlü mesafe sınırı](../../crates/sentez-physics/tests/constraints.rs) | Görsel ve sıkışma testlerinin doğrulanması, açı sınırları |
+| F1–F2 | RopeConstraint | Doğrulanacak | CurrentDistance, sarkma, vinç hedefi, hız ve kuvvet sınırı, gerilmede geri sekme | [Çekiş ve sekme testleri](../../crates/sentez-physics/tests/constraints.rs), görsel doğrulama |
+| F1–F2 | RodConstraint | Doğrulanacak | Düz çubuk, iki yönlü mesafe sınırı ve iki uçta açı düzeltmesi | [Sıkışma ve salınım testleri](../../crates/sentez-physics/tests/constraints.rs), hareketli iki uç ve görsel doğrulama |
 | F1–F2 | SpringConstraint | Kısmi | Spiral çizimi ve [kuvvet sınırı testleri](../../crates/sentez-physics/tests/constraints.rs) | Görsel doğrulama ve sınırların Actions sonucu |
 | F3 | MeshPart | Doğrulanacak | [Yerel katı mesh ayrıştırma testleri](../../crates/sentez-runtime/tests/mesh_part.rs) | Büyük model, kütle merkezi ve atalet |
 | U2 | CanvasGroup | Kısmi | [Kırpma maskesi](../../crates/sentez-dom/src/gui/canvas_group.rs) | GroupColor3 ve GroupTransparency |

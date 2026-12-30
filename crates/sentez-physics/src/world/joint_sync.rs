@@ -27,6 +27,7 @@ impl PhysicsWorld {
                 }
             }
             self.distance_limits.remove(&j.handle);
+            self.active_links.remove(&id);
             self.impulse_joints.remove(j.handle, true);
         }
     }
@@ -124,6 +125,9 @@ impl PhysicsWorld {
             let handle = self.impulse_joints.insert(bodies.0, bodies.1, joint, true);
             if limited {
                 self.distance_limits.insert(handle);
+            }
+            if matches!(spec.kind, JointKind::Rod | JointKind::Rope) && spec.params.len() > 1 {
+                self.active_links.insert(*id);
             }
             for part in [spec.part0, spec.part1] {
                 self.joint_ids.entry(part).or_default().insert(*id);

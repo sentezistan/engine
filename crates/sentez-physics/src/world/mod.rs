@@ -11,9 +11,10 @@ use crate::shapes::build_collider;
 use rapier3d::prelude::*;
 use sentez_dom::DataModel;
 use sentez_types::{CFrame, InstanceId, Variant, Vector3};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 mod joint_sync;
+mod link_impulse;
 mod parts;
 mod queries;
 mod stepping;
@@ -74,6 +75,7 @@ pub struct PhysicsWorld {
     unanchored: HashSet<InstanceId>,
     pub(crate) parts: HashMap<InstanceId, Tracked>,
     distance_limits: HashSet<ImpulseJointHandle>,
+    active_links: BTreeSet<InstanceId>,
     joint_ids: HashMap<InstanceId, HashSet<InstanceId>>,
     pub(crate) joints: HashMap<InstanceId, TrackedJoint>,
     pub groups: CollisionGroups,
@@ -119,6 +121,7 @@ impl PhysicsWorld {
             unanchored: HashSet::new(),
             parts: HashMap::new(),
             distance_limits: HashSet::new(),
+            active_links: BTreeSet::new(),
             joint_ids: HashMap::new(),
             joints: HashMap::new(),
             groups,

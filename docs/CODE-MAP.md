@@ -226,3 +226,4 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 - `dom/datamodel/properties.rs` batches simulation writeback in `write_motion`. `physics/queries.rs` refreshes the query index on demand after movement or structural changes.
 
 - `render/scene/constraint.rs` builds visible rope, rod and spring segments. `studio/scene_update.rs` hashes each segment independently. Regression coverage lives in `render/scene/constraint/tests.rs`.
+- `physics/src/joints/{rope_constraint,rod_constraint}.rs` define winch tension, rebound and cone limits. `physics/src/world/link_impulse.rs` applies them at attachment points each fixed step. Tests live in `physics/tests/constraints.rs`.

@@ -280,6 +280,72 @@ fn spring_limits_resist_both_compression_and_extension() {
 }
 
 #[test]
+fn rod_cone_limits_swing_under_gravity() {
+    let mut r = rig(
+        "RodConstraint",
+        v(0.0, 30.0, 0.0),
+        v(5.0, 30.0, 0.0),
+        Vector3::ZERO,
+        &[
+            ("Length", Variant::Float(5.0)),
+            ("LimitsEnabled", Variant::Bool(true)),
+            ("LimitAngle0", Variant::Float(20.0)),
+            ("LimitAngle1", Variant::Float(180.0)),
+        ],
+    );
+    r.run(1.0);
+    let offset = r.cframe(r.body).position - r.cframe(r.anchor).position;
+    let angle = (-offset.y).atan2(offset.x).to_degrees();
+    assert!((15.0..22.0).contains(&angle), "angle {angle}");
+}
+
+#[test]
+fn winch_reels_in_without_pushing_or_exceeding_speed() {
+    for (target, force, expected) in [(3.0, 1000.0, 5.0), (8.0, 1000.0, 6.0), (3.0, 0.0, 6.0)] {
+        let mut r = rig(
+            "RopeConstraint",
+            v(0.0, 30.0, 0.0),
+            v(6.0, 30.0, 0.0),
+            Vector3::ZERO,
+            &[
+                ("Length", Variant::Float(10.0)),
+                ("WinchEnabled", Variant::Bool(true)),
+                ("WinchTarget", Variant::Float(target)),
+                ("WinchSpeed", Variant::Float(2.0)),
+                ("WinchForce", Variant::Float(force)),
+            ],
+        );
+        let ws = r.dm.find_service("Workspace").unwrap();
+        r.dm.set_property(ws, "Gravity", Variant::Float(0.0))
+            .unwrap();
+        r.run(0.5);
+        assert!((r.gap() - expected).abs() < 0.1, "gap {}", r.gap());
+    }
+}
+
+#[test]
+fn taut_rope_rebounds_only_when_separating() {
+    for (speed, expected) in [(10.0, 4.5), (-10.0, 4.0)] {
+        let mut r = rig(
+            "RopeConstraint",
+            v(0.0, 30.0, 0.0),
+            v(5.0, 30.0, 0.0),
+            Vector3::ZERO,
+            &[
+                ("Length", Variant::Float(5.0)),
+                ("Restitution", Variant::Float(0.5)),
+            ],
+        );
+        let ws = r.dm.find_service("Workspace").unwrap();
+        r.dm.set_property(ws, "Gravity", Variant::Float(0.0))
+            .unwrap();
+        r.push(v(speed, 0.0, 0.0), Vector3::ZERO);
+        r.run(0.1);
+        assert!((r.gap() - expected).abs() < 0.1, "gap {}", r.gap());
+    }
+}
+
+#[test]
 fn rope_lets_a_part_fall_until_taut_then_holds_its_length() {
     let mut r = rig(
         "RopeConstraint",

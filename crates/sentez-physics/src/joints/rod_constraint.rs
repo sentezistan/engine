@@ -1,6 +1,40 @@
 //! `RodConstraint`: fixed distance between two anchors.
 
 use super::*;
+use sentez_types::names as n;
+
+pub(super) fn params(dm: &DataModel, id: InstanceId) -> Vec<f32> {
+    let length = float_prop(dm, id, n::Length, 0.0).max(0.0);
+    if !flag(dm, id, n::LimitsEnabled) {
+        return vec![length];
+    }
+    let angle = |key| float_prop(dm, id, key, 0.0).clamp(0.0, 180.0).to_radians();
+    vec![length, angle(n::LimitAngle0), angle(n::LimitAngle1)]
+}
+
+pub(crate) fn correction(
+    axis: Vector<Real>,
+    direction: Vector<Real>,
+    limit: Real,
+) -> Option<(Vector<Real>, Real)> {
+    let dot = axis.dot(&direction).clamp(-1.0, 1.0);
+    let error = dot.acos() - limit;
+    if error < 0.0 {
+        return None;
+    }
+    let tangent = (axis - direction * dot).try_normalize(1e-6).or_else(|| {
+        if dot >= 0.0 {
+            return None;
+        }
+        let seed = if direction.y.abs() < 0.9 {
+            Vector::y()
+        } else {
+            Vector::x()
+        };
+        direction.cross(&seed).try_normalize(1e-6)
+    })?;
+    Some((tangent, error))
+}
 
 pub(super) fn build(spec: &JointSpec) -> GenericJoint {
     let length = spec.params[0].max(0.0);

@@ -4,8 +4,8 @@ mod ball_socket_constraint;
 mod cylindrical_constraint;
 mod hinge_constraint;
 mod prismatic_constraint;
-mod rod_constraint;
-mod rope_constraint;
+pub(crate) mod rod_constraint;
+pub(crate) mod rope_constraint;
 mod spring_constraint;
 mod weld;
 mod weld_constraint;
@@ -126,9 +126,8 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
                     prismatic_constraint::params(dm, id)
                 }
                 JointKind::Spring => spring_constraint::params(dm, id),
-                JointKind::Rope | JointKind::Rod => {
-                    vec![float_prop(dm, id, sentez_types::names::Length, 5.0)]
-                }
+                JointKind::Rope => rope_constraint::params(dm, id),
+                JointKind::Rod => rod_constraint::params(dm, id),
                 JointKind::Weld | JointKind::WeldConstraint => unreachable!(),
             };
             (p0, p1, c0, c1, params)
