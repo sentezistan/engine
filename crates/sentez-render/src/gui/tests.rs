@@ -2,6 +2,79 @@ use super::*;
 use sentez_types::{Color3, UDim2};
 
 #[test]
+fn nested_groups_fade_the_composite_once_and_leave_siblings_untouched() {
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let starter = dm.get_service(names::StarterGui).unwrap();
+    let gui = dm.create(names::ScreenGui).unwrap();
+    dm.set_parent(gui, Some(starter)).unwrap();
+    let mut add = |class: &str, parent| {
+        let id = dm.create(class).unwrap();
+        dm.set_parent(id, Some(parent)).unwrap();
+        dm.set_property(
+            id,
+            names::Size,
+            Variant::UDim2(UDim2::new(0., 100, 0., 100)),
+        )
+        .unwrap();
+        id
+    };
+    let outer = add(names::CanvasGroup, gui);
+    let inner = add(names::CanvasGroup, outer);
+    let lower = add(names::Frame, inner);
+    let upper = add(names::Frame, inner);
+    let sibling = add(names::Frame, gui);
+    for id in [outer, inner] {
+        dm.set_property(id, names::GroupTransparency, Variant::Float(0.5))
+            .unwrap();
+        dm.set_property(id, names::BackgroundTransparency, Variant::Float(1.))
+            .unwrap();
+    }
+    for id in [lower, upper, sibling] {
+        dm.set_property(
+            id,
+            names::BackgroundColor3,
+            Variant::Color3(Color3::new(1., 1., 1.)),
+        )
+        .unwrap();
+        dm.set_property(id, names::BackgroundTransparency, Variant::Float(0.))
+            .unwrap();
+    }
+    dm.set_property(
+        outer,
+        names::GroupColor3,
+        Variant::Color3(Color3::new(1., 0., 0.)),
+    )
+    .unwrap();
+    let screen = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800., 600.));
+    let ctx = egui::Context::default();
+    let output = ctx.run(egui::RawInput::default(), |ctx| {
+        paint(
+            &ctx.layer_painter(egui::LayerId::background()),
+            screen,
+            &dm,
+            false,
+        );
+    });
+    let mesh = output
+        .shapes
+        .iter()
+        .find_map(|s| match &s.shape {
+            egui::Shape::Mesh(m) => Some(m),
+            _ => None,
+        })
+        .unwrap();
+    assert!(!mesh.vertices.is_empty());
+    assert!(mesh
+        .vertices
+        .iter()
+        .all(|v| v.color.to_array() == [64, 0, 0, 64]));
+    assert!(output
+        .shapes
+        .iter()
+        .any(|s| matches!(&s.shape,egui::Shape::Rect(r) if r.fill==Color32::WHITE)));
+}
+
+#[test]
 fn a_clipped_child_is_never_drawn_outside_its_parent_on_two_screens() {
     let mut dm = DataModel::new(sentez_reflection::embedded());
     let starter = dm.get_service(names::StarterGui).unwrap();

@@ -37,6 +37,7 @@ pub(super) struct Player {
 pub(super) struct Gui {
     pub(super) top_inset: f32,
     pub(super) corner_segments: u16,
+    canvas_work_limit: usize,
     pub(super) drag_scroll: f32,
     pub(super) layout_slack: f32,
 }
@@ -51,6 +52,11 @@ pub(super) fn settings() -> &'static Player {
 /// Straight segments used to draw one rounded corner.
 pub fn corner_segments() -> u16 {
     settings().gui.corner_segments
+}
+
+/// Maximum cell and paint operation pairs per rectangular composite.
+pub fn canvas_work_limit() -> usize {
+    settings().gui.canvas_work_limit
 }
 
 pub fn screen_frame(dm: &DataModel, gui: InstanceId, mut screen: Rect) -> Rect {

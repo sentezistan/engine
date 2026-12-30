@@ -17,7 +17,7 @@ use rect::*;
 mod screen_gui;
 pub use screen_gui::screen_frame;
 use screen_gui::*;
-pub use screen_gui::{corner_segments, screens};
+pub use screen_gui::{canvas_work_limit, corner_segments, screens};
 mod gui_object;
 use gui_object::*;
 pub use gui_object::{hit, size_basis, Placement};
@@ -44,6 +44,8 @@ pub struct Element {
     pub scroll: Option<Scroll>,
     /// Rounded outlines of the `CanvasGroup` ancestors, outermost first; each cuts its descendants.
     pub masks: Arc<[Mask]>,
+    /// Compositing groups, outermost first, including the element itself.
+    pub groups: Option<Arc<[InstanceId]>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -88,6 +90,7 @@ struct Walk<'a> {
     hidden: bool,
     invisible: bool,
     masks: Arc<[Mask]>,
+    groups: Option<Arc<[InstanceId]>>,
 }
 
 impl Walk<'_> {
@@ -134,7 +137,14 @@ impl Walk<'_> {
             let scroll = dm
                 .is_a(id, names::ScrollingFrame)
                 .then(|| self.scrolling(id, rect, extent(frame)));
+            let outer_groups = self.groups.clone();
+            let is_group = dm.is_a(id, names::CanvasGroup);
+            if is_group {
+                let ancestors = outer_groups.as_deref().unwrap_or_default();
+                self.groups = Some(ancestors.iter().copied().chain([id]).collect());
+            }
             let element = Element {
+                groups: self.groups.clone(),
                 parent_frame: frame,
                 id,
                 rect,
@@ -143,9 +153,7 @@ impl Walk<'_> {
                 scroll,
                 masks: self.masks.clone(),
             };
-            let group = dm
-                .is_a(id, names::CanvasGroup)
-                .then(|| canvas_group::mask(&element));
+            let group = is_group.then(|| canvas_group::mask(&element));
             self.out
                 .push((integer(dm, id, names::ZIndex), self.invisible, element));
             let inner =
@@ -163,6 +171,7 @@ impl Walk<'_> {
                 self.masks = outer.iter().copied().chain([mask]).collect();
             }
             self.children(id, content, inner);
+            self.groups = outer_groups;
             self.masks = outer;
         }
     }
@@ -241,6 +250,7 @@ fn walk_screens(
             hidden,
             invisible: hidden && !flag(dm, gui, names::Enabled),
             masks: Arc::default(),
+            groups: None,
         };
         let frame = screen_frame(dm, gui, screen);
         walk.children(gui, frame, screen);

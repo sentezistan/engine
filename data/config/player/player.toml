@@ -19,6 +19,7 @@ layout_slack = 0.5      # pixels a wrapped line or grid row may overflow by roun
 drag_scroll = 8.0       # pixels a press must travel before it scrolls the content under it
 top_inset = 58.0
 corner_segments = 8
+canvas_work_limit = 65536
 
 [input]
 tool_input = "MouseButton1"

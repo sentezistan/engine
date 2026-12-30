@@ -107,7 +107,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | BloomEffect | bağımlılık | `effects/bloom_effect.rs` | — | test: `studio/parenting.rs` |
 | Bone | çalışıyor | `joints/bone.rs` | `render/bone.rs` (dünya çerçevesi) | test: `dom/character.rs` |
 | Camera | kısmi | `parts/camera.rs` | `luau/api/camera.rs`, `dom/virtual_props.rs`, `studio/actions/model.rs` | API 4/10; test: `dom/virtual_props.rs` |
-| CanvasGroup | çalışıyor | `gui/canvas_group.rs` | `dom/gui/canvas_group.rs` | test: `dom/tests/gui_layouts.rs` |
+| CanvasGroup | kısmi | `gui/canvas_group.rs` | `dom/gui/canvas_group.rs` maske, `render/gui/canvas_group.rs` renk ve katman birleştirme | `dom/tests/gui_layouts.rs`, `render/gui/tests.rs` |
 | ClickDetector | kısmi | `interaction/click_detector.rs` | `luau/gameplay/user_input_service/click_detector.rs` | test yok; kod: `luau/gameplay/user_input_service/click_detector.rs` |
 | CollectionService | kısmi | `services/collection_service.rs` | `luau/api/collection_service.rs`, `luau/api/collection_service/handle.rs`, `luau/api/selector.rs`, `dom/datamodel/tags.rs` | 10 işlev kayıtlı. Sorgu dili kısmi. Testler `sentez-luau/tests/runtime/collection_service.rs` |
 | Constraint | bağımlılık | `joints/constraint.rs` | — | üst sınıf |

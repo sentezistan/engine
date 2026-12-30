@@ -5,6 +5,8 @@ use egui::{Align, Color32, FontId, Painter, Rect};
 use sentez_dom::gui::{layout, screens, Element};
 use sentez_dom::DataModel;
 use sentez_types::{names, InstanceId, Variant, Vector2};
+mod canvas_group;
+use canvas_group::Tint;
 mod clip;
 mod gui_object;
 use clip::*;
@@ -19,6 +21,19 @@ use image_label::*;
 mod scrolling_frame;
 use scrolling_frame::*;
 
+fn screen_rect(r: sentez_types::Rect, origin: egui::Vec2) -> Rect {
+    Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y)).translate(origin)
+}
+
+fn background(dm: &DataModel, id: InstanceId) -> Color32 {
+    color(
+        dm,
+        id,
+        names::BackgroundColor3,
+        names::BackgroundTransparency,
+    )
+}
+
 fn element(
     painter: &Painter,
     origin: egui::Vec2,
@@ -26,25 +41,21 @@ fn element(
     e: &Element,
     editing: Option<InstanceId>,
 ) {
+    let tint = Tint::for_element(dm, e);
+    if tint.invisible() {
+        return;
+    }
     let label = dm.is_a(e.id, names::TextLabel)
         || dm.is_a(e.id, names::TextButton)
         || dm.is_a(e.id, names::TextBox);
-    let screen = |r: sentez_types::Rect| {
-        Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y))
-            .translate(origin)
-    };
+    let screen = |r| screen_rect(r, origin);
     let clip = screen(e.clip);
     if !clip.is_positive() {
         return;
     }
     let painter = painter.with_clip_rect(clip);
     let bounds = screen(e.rect);
-    let fill = color(
-        dm,
-        e.id,
-        names::BackgroundColor3,
-        names::BackgroundTransparency,
-    );
+    let fill = tint.apply(background(dm, e.id));
     let mut outlines = e.masks.iter().map(|m| rounded(screen(m.rect), m.radius));
     let mask = outlines.next().map_or_else(Vec::new, |first| {
         outlines.fold(first, |shape, outline| within(shape, &outline))
@@ -72,10 +83,10 @@ fn element(
         }
     }
     if dm.is_a(e.id, names::ImageLabel) || dm.is_a(e.id, names::ImageButton) {
-        image(&painter, dm, e, bounds, &mask);
+        image(&painter, dm, e, bounds, &mask, tint);
     }
     if label && editing != Some(e.id) {
-        text(&painter, dm, e.id, bounds, &mask);
+        text(&painter, dm, e.id, bounds, &mask, tint);
     }
 }
 
@@ -96,14 +107,9 @@ pub fn paint_editable(
     elements: &[Element],
     editing: Option<InstanceId>,
 ) {
-    for e in elements {
-        element(painter, rect.min.to_vec2(), dm, e, editing);
-    }
+    canvas_group::paint_batches(painter, rect, dm, elements, editing);
     for e in elements.iter().filter(|e| e.scroll.is_some()) {
-        let screen = |r: sentez_types::Rect| {
-            Rect::from_min_max(egui::pos2(r.min.x, r.min.y), egui::pos2(r.max.x, r.max.y))
-                .translate(rect.min.to_vec2())
-        };
+        let screen = |r| screen_rect(r, rect.min.to_vec2());
         let clip = screen(e.clip);
         if clip.is_positive() {
             scroll_bars(&painter.with_clip_rect(clip), dm, e, screen(e.rect));

@@ -10,13 +10,13 @@ pub(super) fn scroll_bars(painter: &Painter, dm: &DataModel, e: &Element, bounds
         .property(e.id, names::ScrollBarThickness)
         .and_then(|v| v.as_f64())
         .unwrap_or_default() as f32;
-    let tint = color(
+    let tint = Tint::for_element(dm, e).apply(color(
         dm,
         e.id,
         names::ScrollBarImageColor3,
         names::ScrollBarImageTransparency,
-    );
-    if thickness <= 0. {
+    ));
+    if tint.a() == 0 || thickness <= 0. {
         return;
     }
     let canvas = egui::vec2(scroll.canvas.x, scroll.canvas.y);

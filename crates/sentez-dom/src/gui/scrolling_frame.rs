@@ -31,6 +31,7 @@ impl Walk<'_> {
             hidden: false,
             invisible: false,
             masks: Default::default(),
+            groups: None,
         };
         let frame = Rect::new(Vector2::ZERO, basis);
         dry.children(id, frame, frame);

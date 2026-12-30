@@ -3,6 +3,11 @@
 use super::*;
 
 pub fn text_style(dm: &DataModel, id: InstanceId) -> (Color32, Align, Align) {
+    let (color, x, y) = base_style(dm, id);
+    (Tint::for_field(dm, id).apply(color), x, y)
+}
+
+fn base_style(dm: &DataModel, id: InstanceId) -> (Color32, Align, Align) {
     (
         color(dm, id, names::TextColor3, names::TextTransparency),
         alignment(dm, id, names::TextXAlignment, "TextXAlignment"),
@@ -11,6 +16,10 @@ pub fn text_style(dm: &DataModel, id: InstanceId) -> (Color32, Align, Align) {
 }
 /// What an empty `TextBox` shows in place of its `Text`, and in which colour.
 pub fn placeholder(dm: &DataModel, id: InstanceId) -> Option<(String, Color32)> {
+    base_placeholder(dm, id).map(|(hint, color)| (hint, Tint::for_field(dm, id).apply(color)))
+}
+
+fn base_placeholder(dm: &DataModel, id: InstanceId) -> Option<(String, Color32)> {
     let Variant::String(text) = dm.property(id, names::PlaceholderText)? else {
         return None;
     };
@@ -23,6 +32,7 @@ pub(super) fn text(
     id: InstanceId,
     bounds: Rect,
     mask: &[egui::Pos2],
+    group: Tint,
 ) {
     let Some(Variant::String(value)) = dm.property(id, names::Text) else {
         return;
@@ -38,9 +48,9 @@ pub(super) fn text(
         .property(id, names::TextWrapped)
         .and_then(|v| v.as_bool())
         .unwrap_or_default();
-    let (mut tint, horizontal, vertical) = text_style(dm, id);
+    let (mut tint, horizontal, vertical) = base_style(dm, id);
     let value = if value.is_empty() {
-        let Some((hint, faded)) = placeholder(dm, id) else {
+        let Some((hint, faded)) = base_placeholder(dm, id) else {
             return;
         };
         tint = faded;
@@ -48,6 +58,7 @@ pub(super) fn text(
     } else {
         value
     };
+    let tint = group.apply(tint);
     let wrap = if wrapped {
         bounds.width()
     } else {

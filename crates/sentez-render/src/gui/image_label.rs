@@ -160,11 +160,17 @@ pub(super) fn image(
     e: &Element,
     bounds: Rect,
     mask: &[egui::Pos2],
+    group: Tint,
 ) {
     let Some(Variant::Content(id) | Variant::String(id)) = dm.property(e.id, names::Image) else {
         return;
     };
-    let tint = color(dm, e.id, names::ImageColor3, names::ImageTransparency);
+    let tint = group.apply(color(
+        dm,
+        e.id,
+        names::ImageColor3,
+        names::ImageTransparency,
+    ));
     if id.is_empty() || tint == Color32::TRANSPARENT || !bounds.is_positive() {
         return;
     }
