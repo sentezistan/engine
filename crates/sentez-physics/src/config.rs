@@ -21,6 +21,7 @@ pub struct Config {
     pub mesh_hull_vertices: usize,
     pub mesh_cache_entries: usize,
     pub step_hz: f64,
+    pub motor_velocity_gain: f32,
     pub max_substeps_per_frame: u32,
     pub max_collision_groups: usize,
     pub default_group: String,

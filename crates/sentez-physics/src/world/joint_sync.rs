@@ -119,7 +119,7 @@ impl PhysicsWorld {
                 self.parts[&spec.part0].written,
                 self.parts[&spec.part1].written,
             );
-            let joint = joints::build(&spec, cf0.inverse().mul_cframe(cf1));
+            let joint = joints::build(&spec, cf0.inverse().mul_cframe(cf1), &self.cfg);
             let limited = matches!(spec.kind, JointKind::Rod | JointKind::Spring)
                 && !joint.limit_axes.is_empty();
             let handle = self.impulse_joints.insert(bodies.0, bodies.1, joint, true);

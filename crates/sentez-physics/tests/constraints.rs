@@ -162,6 +162,59 @@ fn prismatic_slides_along_its_axis_inside_its_limits_and_never_rotates() {
 }
 
 #[test]
+fn cylinder_drives_translation_and_rotation_independently() {
+    let db = sentez_reflection::embedded();
+    let mode = |name| {
+        let kind = db.enum_info("ActuatorType").unwrap();
+        Variant::Enum(sentez_types::EnumValue::new(
+            "ActuatorType",
+            kind.by_name(name).unwrap().value,
+        ))
+    };
+    let mut r = rig(
+        "CylindricalConstraint",
+        v(0.0, 30.0, 0.0),
+        v(0.0, 30.0, 0.0),
+        Vector3::ZERO,
+        &[
+            ("ActuatorType", mode("Motor")),
+            ("Velocity", Variant::Float(2.0)),
+            ("MotorMaxForce", Variant::Float(10000.0)),
+            ("AngularActuatorType", mode("Servo")),
+            ("TargetAngle", Variant::Float(30.0)),
+            ("ServoMaxTorque", Variant::Float(10000.0)),
+        ],
+    );
+    r.run(1.0);
+    let cf = r.cframe(r.body);
+    assert!((cf.position.x - 2.0).abs() < 0.1, "{cf:?}");
+    assert!((cf.rotation.y_axis.z - 0.5).abs() < 0.05, "{cf:?}");
+}
+
+#[test]
+fn cylinder_orders_reversed_limits_on_both_axes() {
+    let mut r = rig(
+        "CylindricalConstraint",
+        v(0.0, 30.0, 0.0),
+        v(0.0, 30.0, 0.0),
+        Vector3::ZERO,
+        &[
+            ("LimitsEnabled", Variant::Bool(true)),
+            ("LowerLimit", Variant::Float(1.0)),
+            ("UpperLimit", Variant::Float(-1.0)),
+            ("AngularLimitsEnabled", Variant::Bool(true)),
+            ("LowerAngle", Variant::Float(20.0)),
+            ("UpperAngle", Variant::Float(-20.0)),
+        ],
+    );
+    r.push(v(5.0, 0.0, 0.0), v(3.0, 0.0, 0.0));
+    r.run(0.5);
+    let cf = r.cframe(r.body);
+    assert!((0.8..1.1).contains(&cf.position.x), "{cf:?}");
+    assert!((0.25..0.4).contains(&cf.rotation.y_axis.z), "{cf:?}");
+}
+
+#[test]
 fn cylindrical_slides_like_a_prismatic_but_also_spins_about_the_axis() {
     let props = [
         ("LimitsEnabled", Variant::Bool(true)),

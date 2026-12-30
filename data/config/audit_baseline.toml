@@ -152,43 +152,10 @@
 "crates/sentez-physics/src/groups.rs" = [
   "numeric literal: 32",
 ]
-"crates/sentez-physics/src/joints.rs" = [
-  "numeric literal: 5.0",
-]
 "crates/sentez-physics/src/joints/ball_socket_constraint.rs" = [
   "numeric literal: 0.5",
   "numeric literal: 45.0",
   "numeric literal: 45.0",
-]
-"crates/sentez-physics/src/joints/cylindrical_constraint.rs" = [
-  "numeric literal: 0.5",
-]
-"crates/sentez-physics/src/joints/hinge_constraint.rs" = [
-  "numeric literal: 0.5",
-  "numeric literal: 10.0",
-  "numeric literal: 100.0",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 4",
-  "numeric literal: 45.0",
-  "numeric literal: 45.0",
-  "numeric literal: 45.0",
-  "numeric literal: 5",
-  "numeric literal: 6",
-  "numeric literal: 7",
-  "numeric literal: 8",
-]
-"crates/sentez-physics/src/joints/prismatic_constraint.rs" = [
-  "numeric literal: 0.5",
-  "numeric literal: 1000.0",
-  "numeric literal: 3",
-  "numeric literal: 3",
-  "numeric literal: 4",
-  "numeric literal: 5",
-  "numeric literal: 5.0",
-  "numeric literal: 50.0",
-  "numeric literal: 6",
-  "numeric literal: 7",
 ]
 "crates/sentez-physics/src/joints/spring_constraint.rs" = [
   "numeric literal: 5.0",

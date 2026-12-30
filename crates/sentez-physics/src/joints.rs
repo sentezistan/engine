@@ -1,5 +1,6 @@
 //! Welds and constraints: reading them from the DataModel and turning them into rapier joints.
 
+mod axis_drive;
 mod ball_socket_constraint;
 mod cylindrical_constraint;
 mod hinge_constraint;
@@ -14,6 +15,7 @@ use crate::attachment::attachment;
 use crate::config::Config;
 use crate::convert::iso;
 use crate::part_state::{float_prop, ref_prop};
+use axis_drive::AxisDrive;
 use rapier3d::math::Point;
 use rapier3d::prelude::*;
 use sentez_dom::DataModel;
@@ -57,6 +59,7 @@ pub struct JointSpec {
     pub frame0: CFrame,
     pub frame1: CFrame,
     pub params: Vec<f32>,
+    drives: Vec<AxisDrive>,
 }
 
 fn enum_name(dm: &DataModel, id: InstanceId, prop: &str) -> Option<String> {
@@ -78,14 +81,6 @@ fn frame_prop(dm: &DataModel, id: InstanceId, prop: &str) -> CFrame {
     dm.property(id, prop)
         .and_then(|v| v.as_cframe())
         .unwrap_or_default()
-}
-
-fn actuator(dm: &DataModel, id: InstanceId) -> f32 {
-    match enum_name(dm, id, sentez_types::names::ActuatorType).as_deref() {
-        Some(sentez_types::names::Motor) => 1.0,
-        Some("Servo") => 2.0,
-        _ => 0.0,
-    }
 }
 
 pub fn is_joint_class(dm: &DataModel, id: InstanceId, cfg: &Config) -> Option<JointKind> {
@@ -120,11 +115,8 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
             let (p0, c0) = attachment(dm, id, sentez_types::names::Attachment0)?;
             let (p1, c1) = attachment(dm, id, sentez_types::names::Attachment1)?;
             let params = match kind {
-                JointKind::Hinge => hinge_constraint::params(dm, id),
+                JointKind::Hinge | JointKind::Prismatic | JointKind::Cylindrical => vec![],
                 JointKind::Ball => ball_socket_constraint::params(dm, id),
-                JointKind::Prismatic | JointKind::Cylindrical => {
-                    prismatic_constraint::params(dm, id)
-                }
                 JointKind::Spring => spring_constraint::params(dm, id),
                 JointKind::Rope => rope_constraint::params(dm, id),
                 JointKind::Rod => rod_constraint::params(dm, id),
@@ -133,7 +125,17 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
             (p0, p1, c0, c1, params)
         }
     };
+    let drives = match kind {
+        JointKind::Hinge => vec![hinge_constraint::angular(dm, id, false)],
+        JointKind::Prismatic => vec![prismatic_constraint::linear(dm, id)],
+        JointKind::Cylindrical => vec![
+            prismatic_constraint::linear(dm, id),
+            hinge_constraint::angular(dm, id, true),
+        ],
+        _ => Vec::new(),
+    };
     Some(JointSpec {
+        drives,
         kind,
         part0,
         part1,
@@ -157,8 +159,8 @@ fn motor_force(max: f32) -> f32 {
 
 /// `relative` is `part0.cframe:inverse() * part1.cframe`, used by `WeldConstraint`, which keeps
 /// the offset the parts have when it starts.
-pub fn build(spec: &JointSpec, relative: CFrame) -> GenericJoint {
-    match spec.kind {
+pub fn build(spec: &JointSpec, relative: CFrame, cfg: &Config) -> GenericJoint {
+    let mut joint = match spec.kind {
         JointKind::Weld => weld::build(spec),
         JointKind::WeldConstraint => weld_constraint::build(relative),
         JointKind::Hinge => hinge_constraint::build(spec),
@@ -168,5 +170,9 @@ pub fn build(spec: &JointSpec, relative: CFrame) -> GenericJoint {
         JointKind::Spring => spring_constraint::build(spec),
         JointKind::Rope => rope_constraint::build(spec),
         JointKind::Rod => rod_constraint::build(spec),
+    };
+    for drive in &spec.drives {
+        drive.apply(&mut joint, cfg.motor_velocity_gain);
     }
+    joint
 }
