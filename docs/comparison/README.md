@@ -4,7 +4,7 @@
 
 Sentez’in 120 tanımının tamamı [Rustudio 30edc2b](https://github.com/rustudio-org/rustudio/tree/30edc2b795bd36e5efc0525c39bf0528ac579e07) sürümünde var. **72 tanımda doğrudan üye adları ve üye türleri eşleşiyor. 48 tanımda fark var.** Üst sınıflar, servis, NotCreatable, NotBrowsable ve Deprecated işaretleri karşılaştırılan sınıflarda aynı. Referansın Sentez’de bulunmayan diğer 850 tanımı bu karşılaştırmanın dışında.
 
-Oyun geliştiricisini en çok etkileyen farklardan bazıları ad listelerinde görünmüyor. Örneğin Teams iki tarafta da aynı iki üyeyi bildiriyor. [Rustudio](https://github.com/rustudio-org/rustudio/blob/30edc2b795bd36e5efc0525c39bf0528ac579e07/crates/rustudio-engine/src/domains/players_chat.rs#L837) RebalanceTeams çağrısını işliyor. Sentez’de de takım dengeleme, üyelik ve renk takibi eklendi. MeshPart için yerel katı modellerin çarpışma gövdesi artık kütle ve sorgularda ortak. Box dışında tek dışbükey gövde kullanılıyor. İçbükey ayrıştırma, iskeletli varlıklar ve nokta bütçesini aşan modeller kapsam dışında.
+Oyun geliştiricisini en çok etkileyen farklardan bazıları ad listelerinde görünmüyor. Örneğin Teams iki tarafta da aynı iki üyeyi bildiriyor. [Rustudio](https://github.com/rustudio-org/rustudio/blob/30edc2b795bd36e5efc0525c39bf0528ac579e07/crates/rustudio-engine/src/domains/players_chat.rs#L837) RebalanceTeams çağrısını işliyor. Sentez’de de takım dengeleme, üyelik ve renk takibi eklendi. MeshPart için yerel katı modellerin çarpışma gövdesi artık kütle ve sorgularda ortak. Yerel katı modeller için PreciseConvexDecomposition eklendi. [Özellik destek tablosu](support.md) açık davranışları ve doğrulama kapsamını gösterir.
 
 ## Önce ne düzeltilmeli?
 

@@ -4,6 +4,28 @@
 
 **S1–S3 ve G1–G4 doğrulama aşamasında.** G2 ve G3 için gerçek pencere kontrolü açık. Kutular tüm kabul senaryosu doğrulandığında kapatılır. Geçen davranışı yeniden yazma.
 
+## Motor düzeltmelerinin uygulama sırası
+
+İlk iş **F1**. Aşağıdaki Studio kabul senaryoları açık kalır. Her değişiklikte ilgili [destek satırını](comparison/support.md) ve regresyon testini birlikte güncelle. Önce [Rustudio davranışını](REFERENCE.md) ilgili sürümde incele, farkı aynı küçük sahnede göster. Derleme, test, ekran görüntüsü ve profil ölçümleri yalnız GitHub Actions üzerinde yapılır. Her commit doğrudan main dalına gider.
+
+| Sıra | İş | Kabul kontrolü |
+|---|---|---|
+| F1 | Rope, Rod ve Spring çizimi. Önce ip, sonra çubuk ve yay. Edit ve Play aynı uç konumlarını kullansın. | İki Attachment arasındaki mesafeyi değiştir. Gevşek ip sarksın, çubuk düz kalsın, yay uzasın. Renk, kalınlık ve Visible güncellensin. Bir ucu silince eski çizim kalmasın. |
+| F2 | Rod sıkışması ve açı sınırları, Rope vinç ve geri sekme, diğer motor ve limitler. Yay ölçümleri ile MaxForce için mevcut testleri doğrula. | Sabit ve hareketli uçlarda limit altı, sınır ve limit üstü mesafeleri ölç. Görünürlüğü kapatmak fiziği değiştirmesin. |
+| F3 | Büyük MeshPart çarpışma bütçesi, kütle, ağırlık merkezi, atalet ve önbellek. | İçbükey modelde boşluktan ışın geçir, temasla karşılaştır. Ölçek değişince kütleyi ve eski geometrinin bırakıldığını denetle. |
+| U1 | ScrollingFrame, otomatik boyut, AnchorPoint, Scale/Offset, layout ve UI constraint'leri. | İç içe kaydırılan alanlarda çizim, tıklama ve hizalama cetvelleri dar ve geniş ekranda örtüşsün. |
+| U2 | ZIndex, DisplayOrder, ClipsDescendants, CanvasGroup, TextScaled ve RichText. | Örtüşen öğelerde doğru hedef tıklansın. Grup solarken çocuklar birlikte solsun. Durağan karede gereksiz yerleşim tekrarlanmasın. |
+| K1 | Humanoid durumları, koşma, eğim, zıplama, düşme, kamera çarpışması ve animasyon öncelikleri. | Parkurda iniş ve duvar takibinde durum, animasyon ve kamera birlikte kontrol edilsin. |
+| K2 | Respawn, StarterPlayer, StarterGui ve mevcut Teams dengelemesi. | İki doğuşta arayüz ve olaylar çoğalmasın. Takım ataması ve üyelik olaylarını say. |
+| E1 | ProximityPrompt arayüzü, basılı tutma, görüş, hedef seçimi ve ClickDetector olayları. | İki adaydan doğru olanı seç, erken bırakmayı ve sağ tıklamayı dene. Her tuşta tüm sahneyi tarama. |
+| R1 | CastShadow, DoubleSided, ForceField, MeshPart ve SurfaceAppearance, yansıma ve şeffaflık sırası. | Aynı kamerada özellikleri tek tek değiştir. Arka yüzü, gölgeyi ve üst üste iki saydam nesneyi karşılaştır. |
+| R2 | Lighting, Sky, Atmosphere, Bloom, SunRays ve DepthOfField. | Kalite sabitken nesne ayarlarının görüntüyü değiştirdiğini, nesne kaldırılınca varsayılanın döndüğünü doğrula. |
+| L1 | Instance, BrickColor, TweenService, RunService ve eksik servis işlevleri. CollectionService sorgu ve bağlantı ömrünü doğrula. | Tekrarlanan Play/Stop ve Destroy sonrası eski bağlantılar tetiklenmesin. Desteklenmeyen çağrı açık hata versin. |
+| S | Aşağıdaki Studio kontrolleri, Explorer, Properties, toplu düzenleme, geri alma/yineleme, gizmo, pivot, snapping, Asset Manager, model aktarımı ve kod tamamlama. | Çoklu düzenlemeyi geri al, yinele, kaydet ve yeniden aç. İçe aktarılan modelin doku kaynağını denetle. |
+| P | Her aşamada sorumlulukları ayır. Son olarak büyük sahnede kopyalama, tarama, görünmeyen çizimler ve önbellek maliyetlerini karşılaştır. | [Profil](PERF.md) koşullarını sabit tutarak CPU, GPU ve bellek farklarını raporla. |
+
+Mevcut davranışlar doğrulandıktan sonra yeni kapsamı yerel ışıklar, ParticleEmitter/Beam/Trail, BillboardGui/SurfaceGui, Sound ve Terrain voxel desteği olarak sırala.
+
 ## 1 · Düzenleme ve Play güvenilirliği
 
 | İş | Uygulanan değişiklik ve regresyon testi | Elle kontrol |
