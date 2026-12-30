@@ -1,8 +1,8 @@
 use super::*;
 
 impl PhysicsWorld {
-    pub(super) fn align_limited_springs(&mut self) {
-        for &handle in &self.limited_springs {
+    pub(super) fn align_distance_limits(&mut self) {
+        for &handle in &self.distance_limits {
             let Some(joint) = self.impulse_joints.get_mut(handle) else {
                 continue;
             };
@@ -26,7 +26,7 @@ impl PhysicsWorld {
                     }
                 }
             }
-            self.limited_springs.remove(&j.handle);
+            self.distance_limits.remove(&j.handle);
             self.impulse_joints.remove(j.handle, true);
         }
     }
@@ -119,10 +119,11 @@ impl PhysicsWorld {
                 self.parts[&spec.part1].written,
             );
             let joint = joints::build(&spec, cf0.inverse().mul_cframe(cf1));
-            let limited = spec.kind == JointKind::Spring && !joint.limit_axes.is_empty();
+            let limited = matches!(spec.kind, JointKind::Rod | JointKind::Spring)
+                && !joint.limit_axes.is_empty();
             let handle = self.impulse_joints.insert(bodies.0, bodies.1, joint, true);
             if limited {
-                self.limited_springs.insert(handle);
+                self.distance_limits.insert(handle);
             }
             for part in [spec.part0, spec.part1] {
                 self.joint_ids.entry(part).or_default().insert(*id);

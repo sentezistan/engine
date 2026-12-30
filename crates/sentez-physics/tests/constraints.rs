@@ -296,6 +296,21 @@ fn rope_lets_a_part_fall_until_taut_then_holds_its_length() {
 }
 
 #[test]
+fn rod_supports_a_body_above_the_anchor_under_compression() {
+    let mut r = rig(
+        "RodConstraint",
+        v(0.0, 30.0, 0.0),
+        v(0.0, 35.0, 0.0),
+        Vector3::ZERO,
+        &[("Length", Variant::Float(5.0))],
+    );
+    r.push(v(0.0, -10.0, 0.0), Vector3::ZERO);
+    r.run(0.2);
+    let height = r.cframe(r.body).position.y;
+    assert!((height - 35.0).abs() < 0.1, "height {height}");
+}
+
+#[test]
 fn rod_keeps_an_exact_distance() {
     let mut r = rig(
         "RodConstraint",
