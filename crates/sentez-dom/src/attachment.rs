@@ -47,6 +47,19 @@ pub fn world(dm: &DataModel, id: InstanceId, animated: bool) -> Option<CFrame> {
     Some(cf)
 }
 
+pub(crate) fn distance(dm: &DataModel, constraint: InstanceId) -> Option<f32> {
+    let endpoint = |key: &str| {
+        let Variant::Ref(Some(id)) = dm.property(constraint, key)? else {
+            return None;
+        };
+        if !dm.is_a(id, n::Attachment) {
+            return None;
+        }
+        Some(world(dm, id, true)?.position)
+    };
+    Some((endpoint(n::Attachment1)? - endpoint(n::Attachment0)?).magnitude())
+}
+
 #[test]
 fn nested_frames_round_trip() {
     use sentez_types::Vector3;

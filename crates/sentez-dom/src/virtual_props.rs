@@ -123,6 +123,16 @@ fn is_script_enabled(dm: &DataModel, id: InstanceId, name: &str) -> bool {
 }
 
 pub fn get(dm: &DataModel, id: InstanceId, name: &str) -> Option<Variant> {
+    if (name == n::CurrentLength && dm.class(id) == Some(n::SpringConstraint))
+        || (name == n::CurrentDistance
+            && matches!(dm.class(id), Some(n::RodConstraint | n::RopeConstraint)))
+    {
+        return Some(Variant::Float(
+            crate::attachment::distance(dm, id)
+                .unwrap_or_default()
+                .into(),
+        ));
+    }
     if name == n::Team && dm.class(id) == Some(n::Player) {
         return Some(Variant::Ref(dm.player_team(id)));
     }

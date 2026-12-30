@@ -22,7 +22,7 @@ pub struct PartState {
     pub can_query: bool,
     pub massless: bool,
     pub shape: ShapeKind,
-    pub mesh: Option<String>,
+    pub mesh: Option<crate::mesh_part::MeshKey>,
     pub density: f32,
     pub friction: f32,
     pub elasticity: f32,

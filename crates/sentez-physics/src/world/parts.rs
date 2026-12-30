@@ -44,7 +44,7 @@ impl PhysicsWorld {
     ) -> ColliderHandle {
         let hull = state
             .mesh
-            .as_deref()
+            .as_ref()
             .and_then(|asset| self.hulls.shape(asset, state.size, &self.cfg));
         let collider = build_collider(
             state,

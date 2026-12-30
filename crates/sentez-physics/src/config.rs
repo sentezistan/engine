@@ -14,6 +14,10 @@ pub struct MaterialProps {
 pub struct Config {
     pub minimum_density: f32,
     pub mesh_box_fidelity: String,
+    pub mesh_precise_fidelity: String,
+    pub mesh_decomposition_resolution: u32,
+    pub mesh_decomposition_parts: u32,
+    pub mesh_triangle_budget: usize,
     pub mesh_hull_vertices: usize,
     pub mesh_cache_entries: usize,
     pub step_hz: f64,

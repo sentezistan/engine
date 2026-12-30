@@ -4,6 +4,89 @@ use sentez_types::{names as n, EnumValue, Variant, Vector3};
 use std::{cell::RefCell, rc::Rc};
 
 #[test]
+fn precise_decomposition_preserves_a_gap_and_dense_meshes_keep_extents() {
+    use std::fmt::Write;
+    let mut obj = String::new();
+    for (offset, center) in [(0, -2), (8, 2)] {
+        for z in [-1, 1] {
+            for y in [-1, 1] {
+                for x in [-1, 1] {
+                    writeln!(obj, "v {} {y} {z}", center + x).unwrap();
+                }
+            }
+        }
+        for [a, b, c, d] in [
+            [1, 3, 4, 2],
+            [5, 6, 8, 7],
+            [1, 2, 6, 5],
+            [3, 7, 8, 4],
+            [1, 5, 7, 3],
+            [2, 4, 8, 6],
+        ] {
+            writeln!(
+                obj,
+                "f {} {} {} {}",
+                a + offset,
+                b + offset,
+                c + offset,
+                d + offset
+            )
+            .unwrap();
+        }
+    }
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("pair.obj"), obj).unwrap();
+    let content = "project://pair.obj";
+    let size = Vector3::new(6., 2., 2.);
+    let sampled = sentez_render::mesh_collision_points(root.path(), content, size, 8, 128).unwrap();
+    assert!(sampled.indices.is_empty() && sampled.vertices.len() <= 8);
+    for x in [-3., 3.] {
+        assert!(sampled.vertices.iter().any(|v| (v.x - x).abs() < 0.001));
+    }
+    let mut dm = DataModel::new(sentez_reflection::embedded());
+    let ws = dm.get_service(n::Workspace).unwrap();
+    let part = dm.create(n::MeshPart).unwrap();
+    dm.set_property(part, n::MeshId, Variant::Content(content.into()))
+        .unwrap();
+    dm.set_property(part, n::Size, Variant::Vector3(size))
+        .unwrap();
+    dm.set_parent(part, Some(ws)).unwrap();
+    let dm = Rc::new(RefCell::new(dm));
+    let log = OutputLog::default();
+    let rt = LuauRuntime::new(dm.clone(), log.clone(), RunMode::Play).unwrap();
+    sentez_runtime::install_mesh_assets(&rt, Some(root.path().to_owned()));
+    for mode in ["Hull", "PreciseConvexDecomposition", "Hull"] {
+        let value = dm
+            .borrow()
+            .db()
+            .enum_info(n::CollisionFidelity)
+            .unwrap()
+            .by_name(mode)
+            .unwrap()
+            .value;
+        dm.borrow_mut()
+            .set_property(
+                part,
+                n::CollisionFidelity,
+                Variant::Enum(EnumValue::new(n::CollisionFidelity, value)),
+            )
+            .unwrap();
+        rt.run_source(r#"
+            local p = workspace:FindFirstChildOfClass("MeshPart")
+            local function hit(x)
+                return workspace:Raycast(p.Position + Vector3.new(x,5,0),Vector3.new(0,-10,0)) ~= nil
+            end
+            print(hit(0),hit(2),p:GetMass() > 14)
+        "#,"gap",None).unwrap();
+    }
+    let lines: Vec<_> = log.lines().into_iter().map(|line| line.text).collect();
+    assert_eq!(
+        lines,
+        ["true true true", "false true false", "true true true"]
+    );
+}
+
+#[test]
 fn a_rigid_project_mesh_shares_collision_and_mass_between_queries() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(

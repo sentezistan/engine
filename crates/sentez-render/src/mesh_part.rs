@@ -192,19 +192,46 @@ pub fn mesh_collision_points(
     content: &str,
     size: sentez_types::Vector3,
     limit: usize,
-) -> Option<Vec<sentez_types::Vector3>> {
+    index_limit: usize,
+) -> Option<sentez_types::spatial::CollisionMesh> {
     let asset = project_asset(content, Some(root))?;
-    if !asset.rigid || asset.vertices.len() > limit {
+    if !asset.rigid || limit == 0 {
         return None;
     }
     let scale = crate::character::scale_of(&asset, size.to_glam());
-    Some(
-        asset
-            .vertices
-            .iter()
-            .map(|v| sentez_types::Vector3::from_glam(v.position * scale))
-            .collect(),
-    )
+    let dense = asset.vertices.len() > limit;
+    let mut vertices = Vec::with_capacity(asset.vertices.len().min(limit));
+    if dense {
+        // Keep the actual support points along each axis, even for uneven tessellation.
+        for axis in Vec3::AXES {
+            for direction in [axis, -axis] {
+                let best = asset.vertices.iter().max_by(|a, b| {
+                    a.position
+                        .dot(direction)
+                        .total_cmp(&b.position.dot(direction))
+                })?;
+                vertices.push(sentez_types::Vector3::from_glam(best.position * scale));
+            }
+        }
+    }
+    let remaining = limit.checked_sub(vertices.len())?;
+    if remaining != 0 {
+        let stride = asset.vertices.len().div_ceil(remaining).max(1);
+        vertices.extend(
+            asset
+                .vertices
+                .iter()
+                .step_by(stride)
+                .map(|v| sentez_types::Vector3::from_glam(v.position * scale)),
+        );
+    }
+    // Triangle offsets are valid only for the complete vertex buffer.
+    let indices = if !dense && asset.indices.len() <= index_limit {
+        asset.indices.clone()
+    } else {
+        Vec::new()
+    };
+    Some(sentez_types::spatial::CollisionMesh { vertices, indices })
 }
 
 pub(crate) fn draw_model(

@@ -12,8 +12,8 @@ use std::rc::Rc;
 /// Resolve rigid collision shapes and bone poses through the same local asset cache.
 pub fn install_mesh_assets(runtime: &LuauRuntime, assets: Option<std::path::PathBuf>) {
     if let Some(root) = assets.clone() {
-        runtime.set_mesh_source(Box::new(move |content, size, limit| {
-            sentez_render::mesh_collision_points(&root, content, size, limit)
+        runtime.set_mesh_source(Box::new(move |content, size, limit, index_limit| {
+            sentez_render::mesh_collision_points(&root, content, size, limit, index_limit)
         }));
     }
     runtime.set_bone_pose(Box::new(move |dm, bone| {

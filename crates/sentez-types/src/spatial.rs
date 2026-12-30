@@ -24,3 +24,9 @@ impl Ray {
         Self { origin, direction }
     }
 }
+
+/// Rigid geometry in part space. Empty indices request a single hull.
+pub struct CollisionMesh {
+    pub vertices: Vec<Vector3>,
+    pub indices: Vec<u32>,
+}

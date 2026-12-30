@@ -206,6 +206,45 @@ fn spring_pulls_a_stretched_part_back_to_near_its_free_length() {
 }
 
 #[test]
+fn spring_force_cap_and_measured_length_follow_live_edits() {
+    let mut r = rig(
+        "SpringConstraint",
+        v(0., 30., 0.),
+        v(0., 24., 0.),
+        v(0., 1., 0.),
+        &[
+            ("MaxForce", Variant::Float(0.)),
+            ("Stiffness", Variant::Float(1000.)),
+            ("Damping", Variant::Float(50.)),
+        ],
+    );
+    let spring =
+        r.dm.instances()
+            .find(|i| r.dm.is_a(i.id, "SpringConstraint"))
+            .unwrap()
+            .id;
+    let ws = r.dm.find_service("Workspace").unwrap();
+    r.dm.set_property(ws, "Gravity", Variant::Float(0.))
+        .unwrap();
+    let length = |r: &Rig| {
+        r.dm.property(spring, "CurrentLength")
+            .unwrap()
+            .as_f64()
+            .unwrap()
+    };
+    assert_eq!(length(&r), 5.);
+    r.run(0.2);
+    assert!((length(&r) - 5.).abs() < 0.01);
+    r.dm.set_property(spring, "MaxForce", Variant::Float(10.))
+        .unwrap();
+    r.run(0.2);
+    assert!((4.5..5.).contains(&length(&r)));
+    r.dm.set_property(spring, "Attachment1", Variant::Ref(None))
+        .unwrap();
+    assert_eq!(length(&r), 0.);
+}
+
+#[test]
 fn spring_limits_resist_both_compression_and_extension() {
     for (length, expected) in [(1.0, 3.0), (8.0, 5.0)] {
         let mut r = rig(

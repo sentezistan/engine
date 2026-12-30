@@ -178,7 +178,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | Snap | bağımlılık | `joints/snap.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
 | SoundService | bağımlılık | `services/sound_service.rs` | — | varsayılan servis |
 | SpawnLocation | çalışıyor | `parts/spawn_location.rs` | `luau/gameplay/players/spawn_location.rs` | test: `project/templates.rs` |
-| SpringConstraint | kısmi | `joints/spring_constraint.rs` | `physics/joints/spring_constraint.rs` | test: `physics/tests/constraints.rs` |
+| SpringConstraint | kısmi | `joints/spring_constraint.rs` | Kuvvet sınırı `physics/joints/spring_constraint.rs`, bağlantı uzaklığı `dom/attachment.rs` ve `dom/virtual_props.rs` | test: `physics/tests/constraints.rs` |
 | StarterCharacterScripts | çalışıyor | `players/starter_character_scripts.rs` | kendi kodu yok: ortak kopyalama ile karaktere aktarılır (`players/player.rs`) | test: `studio/panels/properties/reflected_tests.rs` |
 | StarterGui | çalışıyor | `services/starter_gui.rs` | kendi kodu yok: `PlayerGui` yenilemesinin kaynağı (`players/starter_refill.rs`); ekran toplama `ScreenGui` kodunda | test: `dom/gui/tests.rs` |
 | StarterPack | kısmi | `services/starter_pack.rs` | kendi kodu yok: `Backpack` yenilemesinin kaynağı (`players/starter_refill.rs`) | test yok |
