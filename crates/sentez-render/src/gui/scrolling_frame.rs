@@ -21,15 +21,16 @@ pub(super) fn scroll_bars(painter: &Painter, dm: &DataModel, e: &Element, bounds
     }
     let canvas = egui::vec2(scroll.canvas.x, scroll.canvas.y);
     let at = egui::vec2(scroll.position.x, scroll.position.y);
-    let shown = bounds.size() / canvas;
-    if canvas.y > bounds.height() {
+    let window = egui::vec2(scroll.window.x, scroll.window.y);
+    let shown = window / canvas.max(egui::Vec2::splat(1.));
+    if scroll.room.y > 0. {
         let min = egui::pos2(bounds.right() - thickness, bounds.top() + at.y * shown.y);
-        let size = egui::vec2(thickness, bounds.height() * shown.y);
+        let size = egui::vec2(thickness, window.y * shown.y);
         painter.rect_filled(Rect::from_min_size(min, size), thickness / 2., tint);
     }
-    if canvas.x > bounds.width() {
+    if scroll.room.x > 0. {
         let min = egui::pos2(bounds.left() + at.x * shown.x, bounds.bottom() - thickness);
-        let size = egui::vec2(bounds.width() * shown.x, thickness);
+        let size = egui::vec2(window.x * shown.x, thickness);
         painter.rect_filled(Rect::from_min_size(min, size), thickness / 2., tint);
     }
 }

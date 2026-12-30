@@ -16,11 +16,16 @@ pub fn layout_and_publish(
     size: Vector2,
 ) -> Vec<Element> {
     let viewport = Rect::new(Vector2::ZERO, size);
-    let mut geometry = Vec::new();
+    let mut geometry = Geometry::default();
     let elements = walk_screens(dm, screens, size, &[], Some(&mut geometry));
     let mut by_screen = std::collections::HashMap::new();
     let mut bounds_by_parent = std::collections::HashMap::new();
-    for (root, id, rect) in geometry {
+    let mut writes = Vec::new();
+    for (id, canvas, window) in geometry.scrolls {
+        writes.push((id, names::AbsoluteCanvasSize, canvas));
+        writes.push((id, names::AbsoluteWindowSize, window));
+    }
+    for (root, id, rect) in geometry.rects {
         by_screen
             .entry(root)
             .or_insert_with(Vec::new)
@@ -37,7 +42,6 @@ pub fn layout_and_publish(
                 .or_insert(rect);
         }
     }
-    let mut writes = Vec::new();
     for &gui in screens {
         let frame = screen_frame(dm, gui, viewport);
         // Positions are reported from below the top bar once a screen states how it treats it.

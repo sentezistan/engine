@@ -1,6 +1,6 @@
 //! Scrolling a frame by dragging its bar thumb or its content.
 
-use super::{contains, extent, flag, settings, Element, Scroll};
+use super::{scrolling_frame::accepts_input, settings, Element, Scroll};
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Variant, Vector2};
 
@@ -9,7 +9,6 @@ pub struct Drag {
     pub id: InstanceId,
     start: Vector2,
     scroll: Scroll,
-    size: Vector2,
     /// The bar axes the press landed on; neither means the content itself.
     bar: (bool, bool),
     active: bool,
@@ -19,13 +18,8 @@ pub struct Drag {
 pub fn drag_start(dm: &DataModel, elements: &[Element], point: Vector2) -> Option<Drag> {
     elements.iter().rev().find_map(|e| {
         let scroll = e.scroll?;
-        let size = extent(e.rect);
-        let room = (scroll.canvas.x > size.x, scroll.canvas.y > size.y);
-        if !(contains(e.rect, point)
-            && contains(e.clip, point)
-            && flag(dm, e.id, names::ScrollingEnabled)
-            && (room.0 || room.1))
-        {
+        let room = (scroll.room.x > 0., scroll.room.y > 0.);
+        if !(accepts_input(dm, e, point) && (room.0 || room.1)) {
             return None;
         }
         let thickness = dm
@@ -41,7 +35,6 @@ pub fn drag_start(dm: &DataModel, elements: &[Element], point: Vector2) -> Optio
             id: e.id,
             start: point,
             scroll,
-            size,
             bar,
             active: bar.0 || bar.1,
         })
@@ -52,10 +45,7 @@ impl Drag {
     /// Moves the canvas to follow the pointer. Returns whether the press has become a scroll.
     pub fn update(&mut self, dm: &mut DataModel, point: Vector2) -> bool {
         let moved = Vector2::new(point.x - self.start.x, point.y - self.start.y);
-        let room = Vector2::new(
-            (self.scroll.canvas.x - self.size.x).max(0.),
-            (self.scroll.canvas.y - self.size.y).max(0.),
-        );
+        let room = self.scroll.room;
         let bar = self.bar.0 || self.bar.1;
         if !self.active {
             let far = settings().gui.drag_scroll;
@@ -74,8 +64,18 @@ impl Drag {
                 0.
             }
         };
-        let dx = step(moved.x, self.scroll.canvas.x, self.size.x, self.bar.0);
-        let dy = step(moved.y, self.scroll.canvas.y, self.size.y, self.bar.1);
+        let dx = step(
+            moved.x,
+            self.scroll.canvas.x,
+            self.scroll.window.x,
+            self.bar.0,
+        );
+        let dy = step(
+            moved.y,
+            self.scroll.canvas.y,
+            self.scroll.window.y,
+            self.bar.1,
+        );
         let next = Variant::Vector2(Vector2::new(
             (self.scroll.position.x + dx).min(room.x).max(0.),
             (self.scroll.position.y + dy).min(room.y).max(0.),

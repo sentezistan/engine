@@ -169,7 +169,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | RunService | kısmi | `services/run_service.rs` | `luau/api/run_service.rs`, `luau/api/run_service/render_step.rs`, `luau/runtime/frame.rs`, `luau/gameplay/motion.rs` | API 11/20 · `luau/tests/budget.rs`, `luau/tests/runtime/{physics,scheduling,signals}.rs` |
 | ScreenGui | çalışıyor | `gui/screen_gui.rs` | `dom/gui/screen_gui.rs`, `studio/tree_ops/insert.rs` | test: `dom/gui/tests.rs` |
 | Script | çalışıyor | `scripting/script.rs` | `luau/gameplay/base_script.rs`, `studio/snapshot/setup.rs` | test: `luau/tests/diagnostics.rs` |
-| ScrollingFrame | çalışıyor | `gui/scrolling_frame.rs` | `render/gui/scrolling_frame.rs`, `dom/gui/scrolling_frame.rs`, `dom/gui/mod.rs` | test: `dom/gui/tests.rs` |
+| ScrollingFrame | doğrulanacak | `gui/scrolling_frame.rs` | `dom/gui/scrolling_frame.rs` tuval ve pencereyi hesaplar. `dom/gui/{drag,publish}.rs` ile `render/gui/scrolling_frame.rs` aynı ölçüleri kullanır. | test: `dom/gui/tests.rs` |
 | ServerScriptService | bağımlılık | `services/server_script_service.rs` | — | test: `luau/tests/diagnostics.rs` |
 | ServerStorage | bağımlılık | `services/server_storage.rs` | — | varsayılan servis |
 | ServiceProvider | kısmi | `services/service_provider.rs` | `luau/api/service_provider.rs` | API 2/2; test yok; kod: `luau/api/service_provider.rs` |

@@ -75,6 +75,8 @@ impl Mask {
 }
 
 struct Walk<'a> {
+    /// During automatic canvas measurement only direct child bounds are needed.
+    measured: Option<Vector2>,
     preview: &'a [Placement],
     dm: &'a DataModel,
     /// `ZIndexBehavior.Sibling`: `ZIndex` only orders siblings and children stay above parents.
@@ -121,9 +123,14 @@ impl Walk<'_> {
                 .get(&id)
                 .copied()
                 .unwrap_or_else(|| place(dm, id, frame, self.preview));
+            if let Some(max) = &mut self.measured {
+                max.x = max.x.max(rect.max.x);
+                max.y = max.y.max(rect.max.y);
+                continue;
+            }
             let scroll = dm
                 .is_a(id, names::ScrollingFrame)
-                .then(|| self.scrolling(id, rect));
+                .then(|| self.scrolling(id, rect, extent(frame)));
             let element = Element {
                 id,
                 rect,
@@ -145,7 +152,7 @@ impl Walk<'_> {
                 };
             let content = scroll.map_or(rect, |s| {
                 let min = Vector2::new(rect.min.x - s.position.x, rect.min.y - s.position.y);
-                Rect::new(min, Vector2::new(min.x + s.canvas.x, min.y + s.canvas.y))
+                Rect::new(min, Vector2::new(min.x + s.basis.x, min.y + s.basis.y))
             });
             let outer = self.masks.clone();
             if let Some(mask) = group.flatten() {
@@ -198,12 +205,18 @@ pub fn layout_preview_many(
     walk_screens(dm, screens, size, preview, None)
 }
 
+#[derive(Default)]
+struct Geometry {
+    rects: Vec<(InstanceId, InstanceId, Rect)>,
+    scrolls: Vec<(InstanceId, Vector2, Vector2)>,
+}
+
 fn walk_screens(
     dm: &DataModel,
     screens: &[InstanceId],
     size: Vector2,
     preview: &[Placement],
-    mut geometry: Option<&mut Vec<(InstanceId, InstanceId, Rect)>>,
+    mut geometry: Option<&mut Geometry>,
 ) -> Vec<Element> {
     let hidden = geometry.is_some();
     let screen = Rect::new(Vector2::ZERO, size);
@@ -216,6 +229,7 @@ fn walk_screens(
     let mut out = Vec::new();
     for gui in screens {
         let mut walk = Walk {
+            measured: None,
             preview,
             dm,
             sibling: !is_global(dm, gui),
@@ -231,7 +245,10 @@ fn walk_screens(
         }
         for (_, invisible, element) in walk.out {
             if let Some(all) = geometry.as_mut() {
-                all.push((gui, element.id, element.rect));
+                all.rects.push((gui, element.id, element.rect));
+                if let Some(scroll) = element.scroll {
+                    all.scrolls.push((element.id, scroll.canvas, scroll.window));
+                }
             }
             if !invisible {
                 out.push(element);

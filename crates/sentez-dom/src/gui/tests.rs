@@ -258,6 +258,158 @@ fn list_layout_corners_and_published_absolutes() {
 }
 
 #[test]
+fn automatic_canvas_measures_only_visible_children_against_the_window() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let window = add(&mut dm, names::ScrollingFrame, root);
+    let pixels = |w, h| Variant::UDim2(UDim2::new(0., w, 0., h));
+    set(&mut dm, window, names::Size, pixels(120, 100));
+    set(&mut dm, window, names::CanvasSize, pixels(0, 0));
+    set(&mut dm, window, names::ScrollBarThickness, Variant::Int(10));
+    set(&mut dm, window, names::BorderSizePixel, Variant::Int(0));
+    let y = dm
+        .db()
+        .enum_info(names::AutomaticSize)
+        .unwrap()
+        .by_name("Y")
+        .unwrap()
+        .value;
+    set(
+        &mut dm,
+        window,
+        names::AutomaticCanvasSize,
+        Variant::Enum(sentez_types::EnumValue::new(names::AutomaticSize, y)),
+    );
+    let nested = add(&mut dm, names::ScrollingFrame, window);
+    set(&mut dm, nested, names::Position, pixels(0, 100));
+    set(
+        &mut dm,
+        nested,
+        names::Size,
+        Variant::UDim2(UDim2::new(0., 80, 0.5, 0)),
+    );
+    frame(
+        &mut dm,
+        nested,
+        UDim2::new(0., 0, 0., 900),
+        UDim2::new(0., 20, 0., 20),
+    );
+    let viewport = Vector2::new(800., 600.);
+    let items = layout_and_publish(&mut dm, &[root], viewport);
+    assert_eq!(
+        property(&dm, window, names::AbsoluteCanvasSize),
+        Vector2::new(120., 150.)
+    );
+    assert_eq!(
+        property(&dm, window, names::AbsoluteWindowSize),
+        Vector2::new(110., 100.)
+    );
+    assert_eq!(
+        extent(items.iter().find(|e| e.id == nested).unwrap().rect).y,
+        50.
+    );
+    set(&mut dm, nested, names::Visible, Variant::Bool(false));
+    layout_and_publish(&mut dm, &[root], viewport);
+    assert_eq!(
+        property(&dm, window, names::AbsoluteCanvasSize),
+        Vector2::new(120., 100.)
+    );
+}
+
+#[test]
+fn horizontal_canvas_uses_parent_scale_and_blocks_vertical_input() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let parent = frame(
+        &mut dm,
+        root,
+        UDim2::new(0., 0, 0., 0),
+        UDim2::new(0., 400, 0., 300),
+    );
+    let window = add(&mut dm, names::ScrollingFrame, parent);
+    set(
+        &mut dm,
+        window,
+        names::Size,
+        Variant::UDim2(UDim2::new(0., 100, 0., 100)),
+    );
+    set(
+        &mut dm,
+        window,
+        names::CanvasSize,
+        Variant::UDim2(UDim2::new(0.5, 0, 1., 0)),
+    );
+    let x = dm
+        .db()
+        .enum_info(names::ScrollingDirection)
+        .unwrap()
+        .by_name("X")
+        .unwrap()
+        .value;
+    set(
+        &mut dm,
+        window,
+        names::ScrollingDirection,
+        Variant::Enum(sentez_types::EnumValue::new(names::ScrollingDirection, x)),
+    );
+    let items = shown(&dm, 800., 600.);
+    let state = items
+        .iter()
+        .find(|e| e.id == window)
+        .unwrap()
+        .scroll
+        .unwrap();
+    assert_eq!(state.canvas, Vector2::new(200., 300.));
+    assert_eq!(state.room, Vector2::new(100., 0.));
+    let at = Vector2::new(10., 10.);
+    assert!(scroll(&mut dm, &items, at, Vector2::new(0., 30.)));
+    assert_eq!(
+        property(&dm, window, names::CanvasPosition),
+        Vector2::new(30., 0.)
+    );
+    let mut drag = drag_start(&dm, &items, at).unwrap();
+    assert!(!drag.update(&mut dm, Vector2::new(10., 70.)));
+}
+
+#[test]
+fn wheel_at_nested_boundary_moves_the_outer_canvas() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let outer = add(&mut dm, names::ScrollingFrame, root);
+    let inner = add(&mut dm, names::ScrollingFrame, outer);
+    for id in [outer, inner] {
+        set(
+            &mut dm,
+            id,
+            names::Size,
+            Variant::UDim2(UDim2::new(0., 100, 0., 100)),
+        );
+        set(
+            &mut dm,
+            id,
+            names::CanvasSize,
+            Variant::UDim2(UDim2::new(0., 0, 0., 200)),
+        );
+    }
+    put(&mut dm, inner, names::CanvasPosition, 0., 100.);
+    let items = shown(&dm, 800., 600.);
+    assert!(scroll(
+        &mut dm,
+        &items,
+        Vector2::new(5., 5.),
+        Vector2::new(0., 20.)
+    ));
+    assert_eq!(
+        property(&dm, outer, names::CanvasPosition),
+        Vector2::new(0., 20.)
+    );
+    assert_eq!(
+        property(&dm, inner, names::CanvasPosition),
+        Vector2::new(0., 100.)
+    );
+}
+
+#[test]
 fn scrolling_frame_moves_and_clips_its_canvas() {
     let mut dm = model();
     let gui = gui(&mut dm);
