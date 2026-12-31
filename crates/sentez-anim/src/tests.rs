@@ -1,6 +1,32 @@
 use crate::*;
 use std::sync::Arc;
 
+#[test]
+fn simultaneous_fades_return_weight_to_core_and_preserve_event_order() {
+    let mut a = Animator::default();
+    let core = load(&mut a, ramp("base", 4., 4., 2., true), Priority::Core);
+    let one = load(&mut a, ramp("one", 8., 8., 2., true), Priority::Action4);
+    let two = load(&mut a, ramp("two", 16., 16., 2., true), Priority::Action4);
+    a.track_mut(core).unwrap().play(0., 1., 1.);
+    for id in [one, two] {
+        a.track_mut(id).unwrap().play(0.5, 0.5, 1.);
+    }
+    a.step(0.5);
+    near(x(&a).unwrap(), 12.);
+    let mut events = Vec::new();
+    a.destroy(one, &mut events);
+    a.destroy(two, &mut events);
+    a.step(0.25);
+    near(x(&a).unwrap(), 8.);
+    assert_eq!(
+        a.step(0.25),
+        vec![(one, TrackEvent::Ended), (two, TrackEvent::Ended)]
+    );
+    assert_eq!(a.listed(), vec![core]);
+    assert!(a.track(one).is_none() && a.track(two).is_none());
+    near(x(&a).unwrap(), 4.);
+}
+
 fn ramp(name: &str, from: f32, to: f32, length: f32, looped: bool) -> Clip {
     Clip {
         name: name.into(),

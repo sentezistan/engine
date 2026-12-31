@@ -58,21 +58,19 @@ impl Animator {
 
     pub fn step(&mut self, dt: f32) -> Vec<(TrackId, TrackEvent)> {
         let mut out = Vec::new();
-        for id in self.order.clone() {
-            let mut ev = Vec::new();
-            if let Some(t) = self.tracks.get_mut(&id) {
-                t.step(dt, &mut ev);
+        let mut events = Vec::new();
+        self.order.retain(|id| {
+            let Some(track) = self.tracks.get_mut(id) else {
+                return false;
+            };
+            track.step(dt, &mut events);
+            out.extend(events.drain(..).map(|event| (*id, event)));
+            if track.destroyed && !track.listed {
+                self.tracks.remove(id);
+                return false;
             }
-            out.extend(ev.into_iter().map(|e| (id, e)));
-            if self
-                .tracks
-                .get(&id)
-                .is_some_and(|t| t.destroyed && !t.listed)
-            {
-                self.tracks.remove(&id);
-                self.order.retain(|x| *x != id);
-            }
-        }
+            true
+        });
         out
     }
 

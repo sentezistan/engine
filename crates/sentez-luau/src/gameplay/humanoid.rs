@@ -62,7 +62,11 @@ const STATE_TYPE: &str = "HumanoidStateType";
 fn state_name(item: &U) -> Result<String> {
     let value = item.borrow::<LEnumItem>()?;
     if value.enum_name != STATE_TYPE {
-        return Err(mlua::Error::runtime("Expected Enum.HumanoidStateType"));
+        return Err(mlua::Error::FromLuaConversionError {
+            from: "userdata",
+            to: STATE_TYPE.into(),
+            message: Some(value.enum_name.clone()),
+        });
     }
     Ok(value.name.clone())
 }
@@ -86,7 +90,7 @@ pub(super) fn change(lua: &Lua, h: &U, next: &str) -> Result<()> {
         } else {
             d.manual.get_or_insert_with(|| "Running".into())
         };
-        if current == next {
+        if current.as_str() == next {
             return Ok(());
         }
         std::mem::replace(current, next.into())
