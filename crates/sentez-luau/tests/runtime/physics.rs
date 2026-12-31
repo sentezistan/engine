@@ -15,6 +15,7 @@ fn capsule_sweep_reports_travel_and_support_without_moving_parts() {
         local origin = Vector3.new(0, 3, 0)
         local delta = Vector3.new(6, 0, 0)
         local settings = {width=1, height=2, clearance=2, maxSlopeAngle=45, skin=0.1}
+        assert(type(workspace.SweepCapsule) == "function")
         local move, hit = workspace:SweepCapsule(origin, delta, settings)
         assert(math.abs(move.X - 2.4) < 0.001)
         assert(hit.Instance == ground and wall.Position.X == 4)

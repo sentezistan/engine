@@ -1,10 +1,10 @@
 class!(WorldRoot: Model [NotCreatable] {
-    fn SweepCapsule(origin: DataType Vector3, displacement: DataType Vector3, settings: Group Dictionary, params: DataType "RaycastParams?" = "nil") -> Group Tuple [] (None);
     prop AutoSimulate: Primitive bool in "Behavior" [Hidden] (RobloxSecurity RobloxSecurity) [save load] = d::boolean(true);
     prop GravityDirection: DataType Vector3 in "Behavior" [Hidden] (RobloxSecurity RobloxSecurity) [save load] = d::vector3(0.0, -1.0, 0.0);
     prop SimulationRate: Primitive float in "Behavior" [Hidden] (RobloxSecurity RobloxSecurity) [save load] = d::float(1.0);
     prop Wind: Primitive float in "AirProperties" [Hidden] (RobloxSecurity RobloxSecurity) [save load];
     prop WindDirection: DataType Vector3 in "AirProperties" [Hidden] (RobloxSecurity RobloxSecurity) [save load];
+    fn SweepCapsule(origin: DataType Vector3, displacement: DataType Vector3, settings: Group Dictionary, params: DataType "RaycastParams?" = "nil") -> Group Tuple [] (None);
     fn ArePartsTouchingOthers(partList: DataType Instances, overlapIgnored: Primitive float = "0.000199999995") -> Primitive bool [] (None);
     fn Blockcast(cframe: DataType CFrame, size: DataType Vector3, direction: DataType Vector3, params: DataType RaycastParams = "RaycastParams{IgnoreWater=false, Margin=0, SizeGradient=0, BruteForceAllSlow=false, RespectCanCollide=false, CollisionGroup=Default, FilterDescendantsInstances={}}") -> DataType "RaycastResult?" [] (None);
     fn BulkMoveTo(partList: DataType Instances, cframeList: Group Array, eventMode: Enum BulkMoveMode = "FireAllEvents") -> Primitive null [] (None);
