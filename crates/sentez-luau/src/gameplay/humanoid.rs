@@ -22,6 +22,7 @@ pub(super) struct Record {
     manual: Option<String>,
     pub disabled: HashSet<String>,
     pub goal: Option<Goal>,
+    life: Option<Table>,
     hp: f64,
 }
 type Handle = Rc<RefCell<Record>>;
@@ -36,6 +37,7 @@ pub(super) fn record(lua: &Lua, h: &U) -> Result<Handle> {
         manual: None,
         disabled: HashSet::new(),
         goal: None,
+        life: None,
         hp: h.get("Health")?,
     }));
     lua.app_data_mut::<Records>().unwrap().insert(id, r.clone());
@@ -152,16 +154,24 @@ pub(crate) fn health(lua: &Lua, h: &U) -> Result<()> {
         r.borrow_mut().hp = hp;
         fire(lua, h, "HealthChanged", hp)?
     }
-    if hp <= 0. && h.get::<bool>(sentez_types::names::EvaluateStateMachine)? {
-        change(lua, h, "Dead")?
+    if h.get::<bool>(sentez_types::names::EvaluateStateMachine)? {
+        let rules = r.borrow().life.clone();
+        let dead = match rules {
+            Some(rules) => rules.call_function::<bool>("shouldDie", hp)?,
+            None => hp <= 0.,
+        };
+        if dead {
+            change(lua, h, "Dead")?
+        }
     }
     Ok(())
 }
 pub(crate) fn prepare_write(lua: &Lua, h: &U) -> Result<()> {
     record(lua, h).map(|_| ())
 }
-fn watch(lua: &Lua, (h, c, p): (U, U, U)) -> Result<()> {
-    record(lua, &h)?;
+pub(super) fn watch(lua: &Lua, h: &U, c: &U, p: U, life: &Table) -> Result<()> {
+    record(lua, h)?.borrow_mut().life = Some(life.clone());
+    life.call_function::<()>("bind", (&p, c, h))?;
     let target = h.clone();
     let model = c.clone();
     let update = lua.create_function(move |lua, ()| {
@@ -176,10 +186,10 @@ fn watch(lua: &Lua, (h, c, p): (U, U, U)) -> Result<()> {
         signals::connect(lua, &signal, update.clone(), false)?;
     }
     engine(lua)?
-        .call_function::<()>("set", (&h, "RootPart", c.get::<Option<U>>("PrimaryPart")?))?;
-    health(lua, &h)
+        .call_function::<()>("set", (h, "RootPart", c.get::<Option<U>>("PrimaryPart")?))?;
+    health(lua, h)
 }
-pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
+pub(super) fn install(lua: &Lua, native: &Table) -> Result<()> {
     lua.set_app_data(Records::new());
     let api = lua.create_table()?;
     api.set(
@@ -228,15 +238,23 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
     api.set(
         "TakeDamage",
         lua.create_function(|lua, (h, n): (U, f64)| {
-            if let Some(p) = h.get::<Option<U>>("Parent")? {
-                if p.call_method::<Option<U>>("FindFirstChildOfClass", "ForceField")?
-                    .is_some()
-                {
-                    return Ok(());
+            let rules = record(lua, &h)?.borrow().life.clone();
+            let damage = if let Some(rules) = rules {
+                rules.call_function::<f64>("damage", (&h, n))?
+            } else {
+                if let Some(p) = h.get::<Option<U>>("Parent")? {
+                    if p.call_method::<Option<U>>("FindFirstChildOfClass", "ForceField")?
+                        .is_some()
+                    {
+                        return Ok(());
+                    }
                 }
+                n
+            };
+            if damage == 0. {
+                return Ok(());
             }
-            record(lua, &h)?;
-            h.set("Health", h.get::<f64>("Health")? - n)?;
+            h.set("Health", h.get::<f64>("Health")? - damage)?;
             health(lua, &h)
         })?,
     )?;
@@ -275,7 +293,5 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
             Ok(())
         })?,
     )?;
-    native.set("Humanoid", api)?;
-    e.set("watch", lua.create_function(watch)?)?;
-    e.set("motion", lua.create_function(super::motion::start)?)
+    native.set("Humanoid", api)
 }

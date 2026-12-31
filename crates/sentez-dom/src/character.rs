@@ -8,6 +8,10 @@ use std::{collections::HashMap, sync::LazyLock};
 pub struct Character {
     pub starter_metadata: String,
     pub starter_character: String,
+    pub package_folder: String,
+    pub package_metadata: String,
+    pub movement_rules: String,
+    pub life_rules: String,
     pub rig_attribute: String,
     pub default_rig: String,
     pub role_attribute: String,

@@ -1,5 +1,6 @@
 //! `Player`: character loading, removal and respawn.
 
+use super::super::{character_rules, humanoid, motion};
 use super::*;
 use crate::datatypes::LCFrame;
 use sentez_types::CFrame;
@@ -55,37 +56,14 @@ pub(super) fn remove(lua: &Lua, p: &U) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn respawn(lua: &Lua, h: &U, p: U, c: U) -> Result<()> {
-    let died = lua.create_function(move |lua, ()| {
-        let players = service(lua, "Players")?;
-        if players.get::<bool>("CharacterAutoLoads")? {
-            let (p, c) = (p.clone(), c.clone());
-            let reload = lua.create_function(move |lua, ()| {
-                if p.get::<Option<U>>(n::Parent)?.as_ref() == Some(&service(lua, n::Players)?)
-                    && local(lua)?.as_ref() == Some(&p)
-                    && p.get::<Option<U>>("Character")?.as_ref() == Some(&c)
-                    && service(lua, "Players")?.get::<bool>("CharacterAutoLoads")?
-                {
-                    load(lua, p.clone())?
-                }
-                Ok(())
-            })?;
-            lua.globals()
-                .get::<Table>("task")?
-                .call_function::<()>("delay", (players.get::<f64>("RespawnTime")?, reload))?
-        }
-        Ok(())
-    })?;
-    let signal = h.get::<UserDataRef<signals::LSignal>>("Died")?;
-    signals::connect(lua, &signal, died, true)?;
-    Ok(())
-}
-
 pub(super) fn load(lua: &Lua, p: U) -> Result<()> {
     let e = engine(lua)?;
     if !e.get::<bool>("client")? || local(lua)?.as_ref() != Some(&p) {
         return Ok(());
     }
+    let Some(rules) = character_rules::load(lua, &p)? else {
+        return Ok(());
+    };
     let ws = lua.globals().get::<U>("workspace")?;
     let s = pad(&ws, &p)?;
     let cfg = config(lua)?.get::<Table>("spawn")?;
@@ -103,7 +81,7 @@ pub(super) fn load(lua: &Lua, p: U) -> Result<()> {
         let clearance = h.get::<f32>("HipHeight")? + vec(&root, "Size")?.y / 2.;
         let pad = frame(s)?;
         let pos = pad.position + pad.up_vector() * (vec(s, "Size")?.y / 2.) + V::Y_AXIS * clearance;
-        let dir = super::super::humanoid::flat(pad.look_vector());
+        let dir = humanoid::flat(pad.look_vector());
         let at = if dir.magnitude() > cfg.get("forward_epsilon")? {
             CFrame::look_at(pos, pos + dir, V::Y_AXIS)
         } else {
@@ -117,18 +95,13 @@ pub(super) fn load(lua: &Lua, p: U) -> Result<()> {
     c.set("Parent", ws)?;
     track(lua, Some(&c), false)?;
     p.set("Character", &c)?;
-    if let Some(s) = s {
-        let duration = s.get::<f64>("Duration")?;
-        if duration > 0. {
-            force_field::protect(lua, &c, duration)?;
-        }
+    let duration = rules.life.call_function::<f64>("protection", s)?;
+    if duration > 0. {
+        force_field::protect(lua, &c, duration)?;
     }
-    respawn(lua, &h, p.clone(), c.clone())?;
-    e.call_function::<()>("watch", (&h, &c, &p))?;
-    e.set(
-        "stopMotion",
-        e.call_function::<Function>("motion", (&h, &c))?,
-    )?;
+    humanoid::watch(lua, &h, &c, p.clone(), &rules.life)?;
+    let stop = motion::start(lua, h, c.clone(), rules)?;
+    e.set("stopMotion", stop)?;
     fire(lua, &p, "CharacterAdded", &c)?;
     starter_refill::on_spawn(lua, &p)?;
     scripts(lua, &c)?;

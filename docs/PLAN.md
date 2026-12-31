@@ -15,6 +15,14 @@ Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni 
 5. **Tekrar kullanılabilir oyun içeriği.** Girdi eylemleri, prefab, özel kaynaklar ve sahne geçişlerini sırayla ekle. Karaktersiz bir masa oyunu ve kontrol edilebilir araçla doğrula.
 6. **Ölçek ve yayınlama.** Fizik, UI, görüntüleme, Luau ve Studio açıklarını mevcut yol haritasında izle. Ardından navigasyon, 2B, dünya akışı, ağ ve bağımsız dışa aktarma için ayrı kabul senaryoları hazırla.
 
+## Karakter paketinin güncel kapsamı
+
+Yeni proje formunda karakter paketi sahneden ayrı seçilir. Empty için başlangıçta kapalıdır. Baseplate paketsiz oluşturulduğunda zemin korunur ve doğma platformu eklenmez. Hazır kontrol modülü giriş hedefini kameradan bağımsız seçebilir.
+
+Hız, zıplama, iniş ve düşüş kuralları MovementRules içindedir. LifeRules oyuncunun hasar, koruma, ölüm ve yeniden doğma davranışını belirler. Rust sabit adımı, çarpışmaları, Humanoid durumlarını ve olayları yönetir. Paket sözleşmesi [karakter belgesinde](CHARACTER.md) yer alır.
+
+Sonraki genel motor çalışması girdi eylemleri ve tekrar kullanılabilir sahne içeriğidir. Mevcut projeye sonradan paket kurma, kaldırma ve sürüm yükseltme ayrı işlerdir. Eski parkur, boş sahne ve paketli sahne testlerini Actions üzerinde doğrulamadan uyumluluk tamamlandı sayılmaz.
+
 ## Uyumluluk senaryosu · Studio içinde oynanabilir bir parkur
 
 Başlangıç noktası [Obby](../examples/obby). Mevcut örnek çalışır durumda korunacak. Aşağıdaki akış yeni kabul senaryosudur.

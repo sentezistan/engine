@@ -89,6 +89,10 @@ invalid_character = "StarterPlayer.StarterCharacter must be an archivable Model 
 [character]
 starter_metadata = "starter_content_initialized"
 starter_character = "StarterCharacter"
+package_folder = "CharacterPackage"
+package_metadata = "sentez_character_package"
+movement_rules = "MovementRules"
+life_rules = "LifeRules"
 rig_attribute = "RigType"
 default_rig = "mannequin"
 role_attribute = "SentezRole"

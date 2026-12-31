@@ -1,6 +1,7 @@
 use sentez_project::{place, templates};
 use sentez_runtime::Game;
 mod appearance;
+mod character_package;
 mod controls;
 mod humanoid;
 mod places;

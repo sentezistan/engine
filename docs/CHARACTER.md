@@ -2,6 +2,36 @@
 
 rustudio v0.10.4 (`play.rs`, `mech.rs`) allows manual LoadCharacter with automatic loading off, waits five seconds by default after death, and estimates the fallback spawn centre at Y=10. Sentez implements the service in `crates/sentez-luau/src/gameplay/players.rs`. Edit and server Run have no local join. Play joins after server setup; Stop restores the Edit snapshot. Respawn reads `Players.RespawnTime` from the reflected property, not a timer constant in the script. The local player joins after server script registration; an enabled matching RespawnLocation wins over the first eligible spawn. A delayed reload checks character identity before replacing it.
 
+## Optional character package
+
+In Home, **Include playable character and controls** selects the character separately
+from the scene. Empty starts unchecked. Enabling it adds a rig and scripts but no
+ground to Empty. Turning it off for Baseplate preserves the floor and lighting and
+omits the spawn pad. The checkbox only applies when creating a project.
+
+New opted-in projects store two editable ModuleScripts under
+`StarterPlayer.CharacterPackage`. Edit their source before Play. Modules load once
+per runtime through the normal module cache. Each spawn gets a new movement
+controller and a private scalar copy of its movement preset.
+
+- `MovementRules(feel)` returns a table of synchronous callbacks. `drive` selects
+  speed and acceleration. `jump` tracks the jump buffer, ledge grace period and
+  landing recovery. `launchSpeed` sets the initial upward speed. `airStep` returns
+  the vertical displacement and the next vertical velocity.
+- `LifeRules` supplies `protection` (shield duration), `damage` (applied damage),
+  `shouldDie` (health threshold), `fellBelowWorld` and `bind` (death subscription
+  and delayed reload). A queued reload checks that the player is still local,
+  still owns the same character and still has automatic loading enabled.
+- Rust synchronizes the fixed step, queries collisions, applies the pivot, clamps
+  health and publishes Humanoid state changes. Standalone Humanoids retain their
+  native health and damage behavior.
+
+The package registration is saved in place metadata. Old places use bundled
+compatibility rules and ignore unrelated folders with the same name. Removing the
+registered folder suppresses character loading. Removing just one required module
+reports an error. Neither operation removes separately installed player scripts.
+See `crates/sentez-runtime/tests/character/character_package.rs`.
+
 ## Capsule queries without a character
 
 Sentez exposes the same upright capsule sweep used by the starter controller to Luau.

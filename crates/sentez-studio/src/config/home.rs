@@ -34,6 +34,7 @@ pub struct Home {
     pub back: String,
     pub name: String,
     pub placeholder: String,
+    pub character_package: String,
     pub create: String,
     pub save: String,
     pub search: String,

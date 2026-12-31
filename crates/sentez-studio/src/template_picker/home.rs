@@ -206,7 +206,10 @@ impl Picker {
                         .on_hover_text(&template.description)
                         .clicked()
                         {
-                            self.template = i;
+                            if self.template != i {
+                                self.character_package = None;
+                                self.template = i;
+                            }
                             if launch {
                                 self.navigate(Page::New);
                             }
@@ -234,6 +237,11 @@ impl Picker {
             .inner_margin(h.inset)
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
+                if !save {
+                    let default = TEMPLATES[self.template].starter_content;
+                    let enabled = self.character_package.get_or_insert(default);
+                    ui.checkbox(enabled, h.character_package.as_str());
+                }
                 ui.label(RichText::new(&h.name).strong().size(h.body));
                 ui.horizontal_wrapped(|ui| {
                     let width = (ui.available_width() - h.cta - h.gap).max(h.cta);
@@ -269,9 +277,11 @@ impl Picker {
             if save {
                 folder::create(root, &self.name, &s.dm.borrow(), s.path.as_deref())
             } else {
-                let dm = sentez_project::templates::instantiate(
+                let template = &TEMPLATES[self.template];
+                let dm = sentez_project::templates::instantiate_with_character(
                     sentez_reflection::embedded(),
-                    &TEMPLATES[self.template],
+                    template,
+                    self.character_package.unwrap_or(template.starter_content),
                 )
                 .map_err(std::io::Error::other)?;
                 folder::create(root, &self.name, &dm, None)

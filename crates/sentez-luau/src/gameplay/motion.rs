@@ -1,4 +1,5 @@
-//! Fixed-step controller. Speed is `WalkSpeed` and facing `AutoRotate`; scripts own both.
+//! Fixed-step Humanoid adapter. Gameplay rules choose speeds and jump timing.
+use super::character_rules::{Controller, Rules};
 use super::humanoid::*;
 use crate::{
     datatypes::{LCFrame, LVector3},
@@ -21,10 +22,6 @@ struct Motion {
     vertical: f64,
     grounded: bool,
     floor: Option<InstanceId>,
-    buffer: f64,
-    air: f64,
-    recover: f64,
-    jumped: bool,
 }
 struct Body {
     h: U,
@@ -32,6 +29,8 @@ struct Body {
     ws: U,
     f: Table,
     q: QueryParams,
+    controller: Controller,
+    life: Table,
 }
 impl Body {
     fn publish_floor(&self, floor: Option<InstanceId>) -> Result<()> {
@@ -54,10 +53,7 @@ impl Body {
         let Some(root) = c.get::<Option<U>>("PrimaryPart")? else {
             return Ok(());
         };
-        if !h.get::<bool>(names::EvaluateStateMachine)?
-            || h.get::<f64>("Health")? <= 0.
-            || root.get::<bool>(names::Anchored)?
-        {
+        if !h.get::<bool>(names::EvaluateStateMachine)? || root.get::<bool>(names::Anchored)? {
             return Ok(());
         }
         let owner = c.borrow::<InstanceRef>()?;
@@ -66,7 +62,7 @@ impl Body {
         let a = |key: &str| f.get::<f32>(key);
         let pos = vec(&root, "Position")?;
         let record = record(lua, h)?;
-        if record.borrow().state == "Physics" {
+        if matches!(record.borrow().state.as_str(), "Physics" | "Dead") {
             return Ok(());
         }
         let goal = record.borrow_mut().goal.take();
@@ -91,26 +87,14 @@ impl Body {
         let idle = sit || stand;
         let pressed = h.get::<bool>("Jump")?;
         if pressed {
-            m.buffer = n("jump_buffer")?;
             h.set("Jump", false)?
         }
-        let speed = if idle {
-            0.
-        } else {
-            h.get::<f64>("WalkSpeed")?
-                * if m.recover > 0. {
-                    n("landing_speed_scale")?
-                } else {
-                    1.
-                }
-        };
-        let want = vec(h, "MoveDirection")? * speed as f32;
-        let rate = match (m.grounded, want.magnitude() > 0.) {
-            (true, true) => n("ground_accel")?,
-            (true, false) => n("ground_decel")? + n("ground_friction")?,
-            (false, true) => n("air_accel")?,
-            _ => n("air_decel")?,
-        };
+        let direction = vec(h, "MoveDirection")?;
+        let walk_speed = h.get::<f64>("WalkSpeed")?;
+        let moving = direction.magnitude() > 0.;
+        let inputs = (m.grounded, moving, idle, walk_speed);
+        let (speed, rate): (f64, f64) = self.controller.drive.call(inputs)?;
+        let want = direction * speed as f32;
         let diff = want - m.vel;
         let limit = (rate * dt) as f32;
         m.vel = if rate <= 0. || diff.magnitude() <= limit {
@@ -143,26 +127,33 @@ impl Body {
         let mut next = pos + offset;
         let gravity = ws.get::<f64>("Gravity")?;
         let state = record.borrow().state.clone();
-        let wants = (pressed || m.buffer > 0. || state == "Jumping")
-            && !record.borrow().disabled.contains("Jumping");
+        let floor = movement.floor.filter(|_| m.vertical <= 0.);
+        let recovering = matches!(
+            state.as_str(),
+            "PlatformStanding" | "Seated" | names::FallingDown | names::Ragdoll
+        );
+        let enabled = !record.borrow().disabled.contains(names::Jumping);
+        let wants = self.controller.jump.call::<bool>((
+            dt,
+            floor.is_some(),
+            pressed,
+            state == names::Jumping,
+            enabled,
+            idle || (floor.is_some() && recovering),
+            m.vertical,
+            state == "Freefall",
+        ))?;
         let launch = |m: &mut Motion| -> Result<()> {
-            m.vertical = if h.get::<bool>("UseJumpPower")? {
-                h.get::<f64>("JumpPower")? * n("jump_velocity_scale")?
-            } else {
-                (2. * gravity * h.get::<f64>("JumpHeight")?).sqrt()
-            };
-            m.buffer = 0.;
-            m.jumped = true;
+            m.vertical = self.controller.launch_speed.call((h, gravity))?;
             m.grounded = false;
             m.floor = None;
             self.publish_floor(None)?;
             change(lua, h, "Jumping")
         };
-        if let Some(floor) = movement.floor.filter(|_| m.vertical <= 0.) {
+        if let Some(floor) = floor {
             m.grounded = true;
             next.y = floor.position.y + motor.clearance;
             m.vertical = 0.;
-            m.jumped = false;
             self.publish_floor(Some(floor.part))?;
             if m.floor != Some(floor.part) {
                 m.floor = Some(floor.part);
@@ -175,54 +166,31 @@ impl Body {
                 change(lua, h, "PlatformStanding")?
             } else if sit {
                 change(lua, h, "Seated")?
-            } else if matches!(
-                state.as_str(),
-                "PlatformStanding"
-                    | "Seated"
-                    | sentez_types::names::FallingDown
-                    | sentez_types::names::Ragdoll
-            ) {
+            } else if recovering {
                 change(lua, h, "GettingUp")?
             } else if wants {
                 launch(m)?
             } else if state == "Freefall" {
-                m.recover = if m.air > n("coyote_time")? {
-                    n("landing_recovery")?
-                } else {
-                    0.
-                };
                 change(lua, h, "Landed")?
             } else {
                 change(lua, h, "Running")?
             }
-            m.air = 0.;
         } else {
             m.grounded = false;
             if m.floor.take().is_some() {
                 self.publish_floor(None)?;
             }
-            m.air += dt;
-            if wants && !idle && !m.jumped && m.vertical <= 0. && m.air <= n("coyote_time")? {
+            if wants {
                 launch(m)?
             } else if !matches!(state.as_str(), "Climbing" | "Swimming") {
                 change(lua, h, "Freefall")?
             }
         }
-        if !pressed {
-            m.buffer = (m.buffer - dt).max(0.)
-        }
-        m.recover = (m.recover - dt).max(0.);
         if !m.grounded || m.vertical > 0. {
-            let mut dy = m.vertical * dt - gravity * dt * dt / 2.;
-            m.vertical -= gravity * dt;
-            let cap = n("max_fall_speed")?;
-            if cap > 0. {
-                m.vertical = m.vertical.max(-cap)
-            }
-            if matches!(state.as_str(), "Climbing" | "Swimming") {
-                dy = speed * dt * n("climb_speed_scale")?;
-                m.vertical = 0.
-            }
+            let climbing = matches!(state.as_str(), "Climbing" | "Swimming");
+            let inputs = (dt, m.vertical, gravity, speed, climbing);
+            let (mut dy, velocity): (f64, f64) = self.controller.air_step.call(inputs)?;
+            m.vertical = velocity;
             if dy > 0. {
                 let probe = UP * (a("ceiling_probe")? + dy as f32);
                 let ceiling = shared.physics.borrow_mut().raycast(
@@ -258,12 +226,12 @@ impl Body {
             c.call_method::<()>("PivotTo", LCFrame(cf))?
         }
         if next.y < ws.get::<f32>("FallenPartsDestroyHeight")? {
-            h.set("Health", 0)?
+            self.life.call_function::<()>("fellBelowWorld", h)?
         }
         Ok(())
     }
 }
-pub(super) fn start(lua: &Lua, (h, c): (U, U)) -> Result<Function> {
+pub(super) fn start(lua: &Lua, h: U, c: U, rules: Rules) -> Result<Function> {
     let e = engine(lua)?;
     let f = e.get::<Table>("feel")?;
     let chosen = service(lua, "StarterPlayer")?
@@ -284,16 +252,15 @@ pub(super) fn start(lua: &Lua, (h, c): (U, U)) -> Result<Function> {
     let model = c.borrow::<InstanceRef>()?.id;
     let shared = c.borrow::<InstanceRef>()?.shared.clone();
     let body = Body {
+        controller: rules.controller(lua, &f)?,
+        life: rules.life,
         h,
         c,
         ws: lua.globals().get("workspace")?,
         q,
         f: f.clone(),
     };
-    let mut m = Motion {
-        jumped: true,
-        ..Motion::default()
-    };
+    let mut m = Motion::default();
     let tick = lua.create_function_mut(move |lua, dt: f64| {
         m.acc = (m.acc + dt).min(f.get("max_frame_time")?);
         let step = f.get::<f64>("fixed_step")?;

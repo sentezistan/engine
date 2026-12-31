@@ -78,6 +78,9 @@ macro_rules! source {
         include_str!(concat!("../../../data/gameplay/", $file, ".luau"))
     };
 }
+pub const MOVEMENT_RULES: &str = source!("movement_rules");
+pub const LIFE_RULES: &str = source!("life_rules");
+
 static SOURCES: LazyLock<Vec<(&str, &str)>> = LazyLock::new(|| {
     vec![
         ("player_module", source!("player_module")),
@@ -268,6 +271,33 @@ pub fn ensure(dm: &mut DataModel) -> Result<Vec<Added>, String> {
     }
     populate(dm)
 }
+/// Install editable gameplay rules only when creating a new character package.
+pub fn install_package(dm: &mut DataModel) -> Result<(), crate::DomError> {
+    let cfg = &*crate::character::CONFIG;
+    let service = dm.get_service(&CONFIG.service)?;
+    if dm
+        .find_first_child(service, &cfg.package_folder, false)
+        .is_some()
+    {
+        return Ok(());
+    }
+    let folder = dm.create(names::Folder)?;
+    let name = Variant::String(cfg.package_folder.clone());
+    dm.set_property(folder, names::Name, name)?;
+    for (name, source) in [
+        (&cfg.movement_rules, MOVEMENT_RULES),
+        (&cfg.life_rules, LIFE_RULES),
+    ] {
+        let module = dm.create(names::ModuleScript)?;
+        dm.set_property(module, names::Name, Variant::String(name.clone()))?;
+        dm.set_property(module, names::Source, Variant::String(source.into()))?;
+        dm.set_parent(module, Some(folder))?;
+    }
+    dm.set_parent(folder, Some(service))?;
+    dm.set_metadata(&cfg.package_metadata, Some(cfg.package_folder.clone()));
+    Ok(())
+}
+
 pub fn populate(dm: &mut DataModel) -> Result<Vec<Added>, String> {
     let mut added = Vec::new();
     let service = dm.get_service(&CONFIG.service).map_err(|e| e.to_string())?;

@@ -36,7 +36,7 @@ pub struct Template {
     #[serde(default)]
     default_project: bool,
     #[serde(default)]
-    starter_content: bool,
+    pub starter_content: bool,
     pub name: String,
     pub description: String,
     /// Property overrides on instances a new place already has (Camera, Terrain, services).
@@ -56,6 +56,8 @@ pub struct TemplateSet {
 
 #[derive(Deserialize, Clone)]
 pub struct TemplateInstance {
+    #[serde(default)]
+    requires_character: bool,
     /// Dotted path from `game`, e.g. `Workspace` or `Workspace.Map`.
     pub parent: String,
     pub class: String,
@@ -89,6 +91,17 @@ fn resolve(dm: &DataModel, path: &str) -> Option<sentez_types::InstanceId> {
 }
 
 pub fn instantiate(db: Arc<ClassDb>, t: &Template) -> Result<DataModel, String> {
+    instantiate_with_character(db, t, t.starter_content)
+}
+
+/// Select the character package independently of the scene template.
+pub fn instantiate_with_character(
+    db: Arc<ClassDb>,
+    t: &Template,
+    enabled: bool,
+) -> Result<DataModel, String> {
+    use sentez_types::{names, Variant};
+
     let mut dm = DataModel::new(db.clone());
     for set in &t.set {
         let id = resolve(&dm, &set.path)
@@ -100,6 +113,9 @@ pub fn instantiate(db: Arc<ClassDb>, t: &Template) -> Result<DataModel, String> 
         }
     }
     for inst in &t.instance {
+        if inst.requires_character && !enabled {
+            continue;
+        }
         let mut parent = dm.root();
         for part in inst.parent.split('.') {
             parent = dm
@@ -115,8 +131,12 @@ pub fn instantiate(db: Arc<ClassDb>, t: &Template) -> Result<DataModel, String> 
         }
         dm.set_parent(id, Some(parent)).map_err(|e| e.to_string())?;
     }
-    if t.starter_content {
+    let players = dm.get_service(names::Players).map_err(|e| e.to_string())?;
+    dm.set_property(players, names::CharacterAutoLoads, Variant::Bool(enabled))
+        .map_err(|e| e.to_string())?;
+    if enabled {
         sentez_dom::starters::populate(&mut dm)?;
+        sentez_dom::starters::install_package(&mut dm).map_err(|e| e.to_string())?;
     } else {
         sentez_dom::starters::mark(&mut dm);
     }

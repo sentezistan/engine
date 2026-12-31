@@ -29,6 +29,7 @@ pub struct Picker {
     collapsed: bool,
     query: String,
     template: usize,
+    character_package: Option<bool>,
     error: String,
     previews: preview::Previews,
     history: Option<Vec<home::Project>>,

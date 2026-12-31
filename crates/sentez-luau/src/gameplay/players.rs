@@ -6,8 +6,7 @@ use super::{
     motion::{frame, vec},
     starter_player::*,
 };
-use crate::signals;
-use mlua::{AnyUserData as U, Function, Lua, ObjectLike, Result, Table, UserDataRef, Value};
+use mlua::{AnyUserData as U, Function, Lua, ObjectLike, Result, Table, Value};
 use sentez_types::{names as n, Vector3 as V};
 mod player;
 use player::*;

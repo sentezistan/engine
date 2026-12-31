@@ -1,8 +1,3 @@
 name = "Empty"
-description = "Start without a floor, character or gameplay scripts."
+description = "An empty world without a floor or spawn point."
 default_project = true
-
-[[set]]
-path = "Players"
-[set.props]
-CharacterAutoLoads = false

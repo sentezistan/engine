@@ -10,6 +10,8 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 |---|---|
 | Başlangıç ekranı, proje kitaplığı ve şablonlar | `studio/template_picker/{home,sidebar,preview}.rs`, `studio/ui/widgets/{sidebar_item,project_card}.rs`, `project/templates.rs`, `data/theme/home.toml` |
 | Yeni proje varsayılanı ve isteğe bağlı karakter içeriği | `data/templates/*.toml` (default_project, starter_content, CharacterAutoLoads), `project/templates.rs` (visible, instantiate), `dom/starters.rs` (mark, ensure), `runtime/tests/starters.rs` |
+| Karakter paketi seçimi | `studio/template_picker/home.rs`, `project/templates.rs` (instantiate_with_character, requires_character), `dom/starters.rs` (install_package), `data/config/player/player.toml` (paket adları) |
+| Hareket ve yaşam kuralları | `data/gameplay/movement_rules.luau`, `data/gameplay/life_rules.luau`, `luau/gameplay/character_rules.rs` (yükleme), `luau/gameplay/motion.rs` (fizik adımı), `luau/gameplay/humanoid.rs` (durum ve olaylar), `runtime/tests/character/character_package.rs` |
 | Asset Manager yerleşimi ve araç çubukları | `studio/panels/assets/chrome.rs`, klasör geçmişi `navigation.rs`, sıralama ve görünür satırlar `browser.rs` |
 | MeshPart renk, ContentId ve Content doku önceliği | `reflection/src/classes/effects/surface_appearance.rs`, `render/surface_appearance.rs`, `render/gpu/{surface,skin}.rs` |
 | MeshPart çarpışma ve kütle | `runtime/lib.rs` yerel model kaynağını bağlar. `render/mesh_part/collision.rs` köşeleri birleştirir. `physics/mesh_part.rs` geometri ve birim yoğunluktaki kütle verisini saklar. `physics/world/queries.rs` ve `luau/api/base_part.rs` kütle merkezi sorgularını sağlar. Testler `physics/mesh_part/tests.rs` ve `runtime/tests/mesh_part.rs`. |

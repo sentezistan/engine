@@ -1,6 +1,7 @@
 //! Private bindings shared only with embedded gameplay modules.
 mod backpack;
 mod base_script;
+mod character_rules;
 pub(crate) mod humanoid;
 mod instance_calls;
 mod motion;
@@ -69,7 +70,7 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
     crate::feel::install(lua, &engine)?;
     let native = lua.create_table()?;
     lua.set_named_registry_value("native_services", native.clone())?;
-    humanoid::install(lua, &native, &engine)?;
+    humanoid::install(lua, &native)?;
     tool::install(lua, &native)?;
     players::install(lua, &native, &engine)?;
     user_input_service::install(lua, &native, &engine)?;
