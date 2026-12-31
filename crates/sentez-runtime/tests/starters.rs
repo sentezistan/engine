@@ -42,6 +42,60 @@ fn empty_project_stays_empty_after_save_and_play() {
 }
 
 #[test]
+fn player_content_starts_once_with_or_without_an_avatar() {
+    for (name, manual) in [("Empty", false), ("Baseplate", false), ("Baseplate", true)] {
+        let g = game(&template(name));
+        if manual {
+            let disable = "game.Players.CharacterAutoLoads = false";
+            g.runtime.run_source(disable, "manual", None).unwrap();
+        }
+        let setup = r#"
+            local gui = Instance.new("ScreenGui")
+            gui.Name = "Menu"
+            gui.ResetOnSpawn = false
+            local script = Instance.new("LocalScript")
+            script.Source = "print('menu started')"
+            script.Parent = gui
+            gui.Parent = game:GetService("StarterGui")
+            local item = Instance.new("Folder")
+            item.Name = "Inventory"
+            item.Parent = game:GetService("StarterPack")
+            game.Players.PlayerAdded:Connect(function(player)
+                local folder = Instance.new("Folder")
+                folder.Name = "Joined"
+                folder.Parent = player.Backpack
+            end)
+        "#;
+        g.runtime.run_source(setup, "setup", None).unwrap();
+        g.start();
+        g.tick(0.05);
+        let verify = r#"
+            local p = game.Players.LocalPlayer
+            assert(p.PlayerGui.Menu)
+            assert(p.Backpack.Joined and p.Backpack.Inventory)
+            assert(#p.PlayerGui:GetChildren() == 1)
+            assert(#p.Backpack:GetChildren() == 2)
+        "#;
+        g.runtime.run_source(verify, "verify", None).unwrap();
+        if name == "Baseplate" {
+            let reload = r#"
+                local p = game.Players.LocalPlayer
+                local menu = p.PlayerGui.Menu
+                p:LoadCharacter()
+                assert(p.Character and p.PlayerGui.Menu == menu)
+                assert(#p.PlayerGui:GetChildren() == 1)
+                assert(#p.Backpack:GetChildren() == 1)
+                assert(p.Backpack.Inventory)
+            "#;
+            g.runtime.run_source(reload, "reload", None).unwrap();
+            g.tick(0.05);
+        }
+        let starts = texts(&g).into_iter().filter(|s| s == "menu started").count();
+        assert_eq!(starts, 1, "{name}");
+    }
+}
+
+#[test]
 fn gameplay_templates_hold_visible_editable_starter_scripts() {
     for name in ["Baseplate", "Classic Baseplate", "Flat Terrain"] {
         let dm = template(name);

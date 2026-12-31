@@ -108,7 +108,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | Animator | kısmi | `characters/animator.rs` | `luau/api/animation/animator.rs`, `luau/api/animation.rs`, `dom/block_character.rs` | API 2/6; test: `luau/tests/animation.rs` |
 | Atmosphere | bağımlılık | `effects/atmosphere.rs` | — | test: `project/templates.rs` |
 | Attachment | çalışıyor | `joints/attachment.rs` | `physics/attachment.rs` (kısıt çerçevesi); oluşturma `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
-| Backpack | kısmi | `players/backpack.rs` | `luau/gameplay/backpack.rs`, `luau/gameplay/players/starter_refill.rs` | test yok; kod: `luau/gameplay/players/player.rs` |
+| Backpack | kısmi | `players/backpack.rs` | `luau/gameplay/backpack.rs`, `luau/gameplay/players/starter_refill.rs` | Karaktersiz katılım ve yeniden doğma · `runtime/tests/starters.rs` |
 | BackpackItem | bağımlılık | `parts/backpack_item.rs` | — | üst sınıf |
 | BallSocketConstraint | çalışıyor | `joints/ball_socket_constraint.rs` | `physics/joints/ball_socket_constraint.rs` | test: `physics/tests/constraints.rs` |
 | BasePart | kısmi | `parts/base_part.rs` | `luau/api/base_part.rs`, `luau/api/model.rs`, `luau/api/pv_instance.rs` | API 18/24; test: `luau/tests/runtime/language.rs` |
@@ -165,7 +165,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | Part | çalışıyor | `parts/part.rs` | `dom/block_character.rs`, `dom/character.rs`, `studio/bench/profile.rs` | test: `dom/datamodel/tests.rs` |
 | PhysicsService | çalışıyor | `services/physics_service.rs` | `luau/api/physics_service.rs` | API 8/8; test: `luau/tests/runtime/physics.rs` |
 | Player | çalışıyor | `players/player.rs` | `luau/gameplay/players/player.rs`, `luau/gameplay/players.rs`, `luau/gameplay/tool.rs` | test: `studio/panels/properties/reflected_tests.rs` |
-| PlayerGui | kısmi | `players/player_gui.rs` | `luau/gameplay/players/player_gui.rs`, `luau/gameplay/players.rs`, `luau/gameplay/players/player.rs` | test yok; kod: `luau/gameplay/players/player_gui.rs` |
+| PlayerGui | kısmi | `players/player_gui.rs` | `luau/gameplay/players/player_gui.rs`, `luau/gameplay/players/starter_refill.rs` | Karaktersiz katılım, kalıcı ekranlar · `runtime/tests/starters.rs`, `runtime/tests/character/starter_character.rs` |
 | PlayerMouse | kısmi | `players/player_mouse.rs` | kendi kodu yok: `Mouse` üyelerini kullanır (`user_input_service/mouse.rs`); yalnız örnek oluşturulur | test yok |
 | PlayerScripts | çalışıyor | `players/player_scripts.rs` | `luau/gameplay/players/player_scripts.rs` | test: `luau/tests/runtime/player.rs` |
 | Players | çalışıyor | `services/players.rs` | `luau/gameplay/players.rs`, `luau/gameplay/players/player.rs`, `luau/gameplay/tool.rs` | test: `physics/groups.rs` |

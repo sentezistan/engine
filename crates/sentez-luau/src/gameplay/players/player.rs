@@ -130,8 +130,7 @@ pub(super) fn load(lua: &Lua, p: U) -> Result<()> {
         e.call_function::<Function>("motion", (&h, &c))?,
     )?;
     fire(lua, &p, "CharacterAdded", &c)?;
-    refill(lua, &p, "StarterGui", "PlayerGui")?;
-    refill(lua, &p, "StarterPack", "Backpack")?;
+    starter_refill::on_spawn(lua, &p)?;
     scripts(lua, &c)?;
     track(lua, Some(&c), true)?;
     fire(lua, &p, "CharacterAppearanceLoaded", c)

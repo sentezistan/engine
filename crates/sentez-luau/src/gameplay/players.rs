@@ -18,7 +18,6 @@ mod player_gui;
 mod player_scripts;
 use player_gui::*;
 mod starter_refill;
-use starter_refill::*;
 fn join(lua: &Lua, (): ()) -> Result<()> {
     if local(lua)?.is_some() {
         return Ok(());
@@ -35,15 +34,14 @@ fn join(lua: &Lua, (): ()) -> Result<()> {
     p.set("Parent", &players)?;
     e.call_function::<()>("set", (&players, "LocalPlayer", &p))?;
     e.call_function::<()>("inputSetup", &p)?;
-    create(lua, n::PlayerGui, &p)?;
-    appearance(lua)?.set(n::PlayerGui, false)?;
+    starter_refill::prepare(lua, &p)?;
     player::assign_on_join(lua, &p)?;
     fire(lua, &players, "PlayerAdded", &p)?;
     player_scripts::setup(lua, &p)?;
     if players.get::<bool>("CharacterAutoLoads")? && p.get::<Option<U>>("Character")?.is_none() {
-        load(lua, p)?
+        load(lua, p.clone())?;
     }
-    Ok(())
+    starter_refill::finish_join(lua, &p)
 }
 fn leave(lua: &Lua, (): ()) -> Result<()> {
     if let Some(p) = local(lua)? {

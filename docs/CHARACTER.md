@@ -69,7 +69,7 @@ PlayerScriptsLoader requires the live PlayerModule once. All ModuleScripts run w
 
 Spawn clearance uses HipHeight plus half the root height; horizontal facing avoids inheriting a tilted pad's roll. Camera smoothing snaps over teleports longer than the boom. Stop restores pre-play tabs, history, selection and clipboard in addition to the scene.
 
-Server Run uses no local player or render callbacks. Pause releases held client actions and blocks both input and simulation updates. StarterGui and StarterPack templates copy into PlayerGui and Backpack on character load. `tilted_pad_respawns_upright` exercises explicit RespawnLocation and vertical clearance. Interactive movement and mouse feel have not been verified on a physical desktop.
+Server Run uses no local player or render callbacks. Pause releases held client actions and blocks both input and simulation updates. `tilted_pad_respawns_upright` exercises explicit RespawnLocation and vertical clearance. Interactive movement and mouse feel have not been verified on a physical desktop.
 
 ## Rotation regression (build 13)
 Rustudio v0.10.4's play_server_character_tests drives a focused, joined player with keyboard transitions at 60 Hz. Here we drive the public input bridge in Baseplate, also varying frame duration. World position and heading must change; local limb offsets, sizes and unit axes must not.
@@ -196,7 +196,7 @@ The previous host required the template before LocalPlayer existed, called arbit
 
 ### PlayerGui lifetime
 
-Rustudio 1c0e264 distinguishes the first spawn from later resets in play.rs. PlayerGui is available before player scripts run. The first spawn keeps objects made before CharacterAdded. Respawn used to destroy persistent screens and restart their LocalScripts. Direct LayerCollector children with ResetOnSpawn disabled now keep their identities and running scripts. StarterGui.ResetPlayerGuiOnSpawn disabled skips subsequent GUI resets. See the two GUI regression tests in sentez-runtime/tests/character.rs.
+PlayerGui and Backpack exist before PlayerAdded. Character loading fills them from StarterGui and StarterPack. When no character loads, the end of the join sequence fills them instead. The first fill keeps objects created by join handlers. Each later character load replaces backpack contents and resets eligible screens. Direct LayerCollector children with ResetOnSpawn disabled keep their identities and running scripts. Disabling StarterGui.ResetPlayerGuiOnSpawn skips subsequent GUI resets. See `sentez-runtime/tests/starters.rs` and `sentez-runtime/tests/character/starter_character.rs`.
 
 ### Block character
 

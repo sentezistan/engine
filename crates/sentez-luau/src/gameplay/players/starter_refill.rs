@@ -1,11 +1,43 @@
-//! Refilling `PlayerGui` and `Backpack` from their starter containers on each spawn.
+//! Player-owned containers exist before PlayerAdded, even without a character.
 use super::*;
 
-pub(super) fn refill(lua: &Lua, p: &U, source: &str, class: &str) -> Result<()> {
+const CONTAINERS: [(&str, &str); 2] =
+    [(n::StarterGui, n::PlayerGui), (n::StarterPack, n::Backpack)];
+const FILLED: &str = "starterContainersFilled";
+
+pub(super) fn prepare(lua: &Lua, player: &U) -> Result<()> {
+    let state = lua.create_table()?;
+    for (_, class) in CONTAINERS {
+        create(lua, class, player)?;
+        state.set(class, false)?;
+    }
+    lua.set_named_registry_value(FILLED, state)
+}
+
+pub(super) fn finish_join(lua: &Lua, player: &U) -> Result<()> {
+    // PlayerAdded or a starter script may already have loaded a character.
+    let state = lua.named_registry_value::<Table>(FILLED)?;
+    for (source, class) in CONTAINERS {
+        if !state.get::<bool>(class)? {
+            refill(lua, player, source, class, &state)?;
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn on_spawn(lua: &Lua, player: &U) -> Result<()> {
+    let state = lua.named_registry_value::<Table>(FILLED)?;
+    for (source, class) in CONTAINERS {
+        refill(lua, player, source, class, &state)?;
+    }
+    Ok(())
+}
+
+fn refill(lua: &Lua, p: &U, source: &str, class: &str, state: &Table) -> Result<()> {
     let gui = class == n::PlayerGui;
     let starter = service(lua, source)?;
     let existing = find(p, class)?;
-    let first = gui && (existing.is_none() || !appearance(lua)?.get::<bool>(n::PlayerGui)?);
+    let first = existing.is_none() || !state.get::<bool>(class)?;
     if gui && !first && !starter.get::<bool>(n::ResetPlayerGuiOnSpawn)? {
         return Ok(());
     }
@@ -30,8 +62,6 @@ pub(super) fn refill(lua: &Lua, p: &U, source: &str, class: &str) -> Result<()> 
         added.push(copy.clone());
         added.extend(children(&copy, true)?);
     }
-    if gui {
-        appearance(lua)?.set(n::PlayerGui, true)?;
-    }
+    state.set(class, true)?;
     run_scripts(lua, added)
 }
