@@ -18,7 +18,7 @@ pub trait TextMetrics {
 pub(super) struct Sizing<'a> {
     pub preview: &'a [Placement],
     pub text: Option<&'a dyn TextMetrics>,
-    pub content: RefCell<HashMap<InstanceId, Vector2>>,
+    pub content: RefCell<HashMap<InstanceId, (Vector2, Vector2)>>,
 }
 
 impl Sizing<'_> {
@@ -29,7 +29,14 @@ impl Sizing<'_> {
             Some("XY") => (true, true),
             _ => return base,
         };
-        let cached = self.content.borrow().get(&id).copied();
+        // A dry scroll pass and final placement can have different wrapping widths.
+        let cached = self
+            .content
+            .borrow()
+            .get(&id)
+            .copied()
+            .filter(|(basis, _)| *basis == base)
+            .map(|(_, size)| size);
         let required = cached.unwrap_or_else(|| {
             let frame = Rect::new(Vector2::ZERO, base);
             let inside = padded(dm, id, frame);
@@ -64,7 +71,7 @@ impl Sizing<'_> {
                 needed.y += udim(dm, pad, names::PaddingTop, base.y)
                     + udim(dm, pad, names::PaddingBottom, base.y);
             }
-            self.content.borrow_mut().insert(id, needed);
+            self.content.borrow_mut().insert(id, (base, needed));
             needed
         });
         Vector2::new(

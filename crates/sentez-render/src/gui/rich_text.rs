@@ -5,6 +5,7 @@ use super::*;
 pub(super) struct Style {
     pub bold: bool,
     outline: Option<egui::Stroke>,
+    mark: Option<Color32>,
     italic: bool,
     underline: bool,
     strike: bool,
@@ -47,6 +48,9 @@ impl Style {
                 FontId::proportional(size)
             },
             color,
+            background: self.mark.map_or(Color32::TRANSPARENT, |c| {
+                group.apply(c.gamma_multiply(f32::from(base.a()) / f32::from(u8::MAX)))
+            }),
             italics: self.italic,
             underline: if self.underline {
                 line
@@ -80,7 +84,7 @@ fn rgb(value: &str) -> Option<Color32> {
     nums.next().is_none().then_some(result)
 }
 
-fn attributes(mut attrs: &str, style: &mut Style, outline: bool) -> Option<()> {
+fn attributes(mut attrs: &str, style: &mut Style, tag: &str) -> Option<()> {
     let mut stroke = egui::Stroke::new(1.0_f32, Color32::BLACK);
     let mut opacity = 1.;
     while !attrs.trim().is_empty() {
@@ -91,10 +95,10 @@ fn attributes(mut attrs: &str, style: &mut Style, outline: bool) -> Option<()> {
             return None;
         }
         let (value, tail) = rest[1..].split_once(quote)?;
-        if outline {
+        if tag != "font" {
             match key.trim() {
                 "color" => stroke.color = rgb(value)?,
-                "thickness" => {
+                "thickness" if tag == "stroke" => {
                     stroke.width = value.parse().ok()?;
                     if !stroke.width.is_finite() {
                         return None;
@@ -107,7 +111,7 @@ fn attributes(mut attrs: &str, style: &mut Style, outline: bool) -> Option<()> {
                     }
                     opacity = 1. - alpha.clamp(0., 1.);
                 }
-                "joins" => {}
+                "joins" if tag == "stroke" => {}
                 _ => return None,
             }
             attrs = tail;
@@ -141,7 +145,9 @@ fn attributes(mut attrs: &str, style: &mut Style, outline: bool) -> Option<()> {
         }
         attrs = tail;
     }
-    if outline {
+    if tag == "mark" {
+        style.mark = Some(stroke.color.gamma_multiply(opacity));
+    } else if tag == "stroke" {
         stroke.color = stroke.color.gamma_multiply(opacity);
         style.outline = Some(stroke);
     }
@@ -201,7 +207,7 @@ impl Runs {
                         "b" => style.bold = true,
                         "u" => style.underline = true,
                         "s" => style.strike = true,
-                        "font" | "stroke" => attributes(attrs, &mut style, name == "stroke")?,
+                        "font" | "stroke" | "mark" => attributes(attrs, &mut style, name)?,
                         _ => return None,
                     }
                 }

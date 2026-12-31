@@ -58,6 +58,40 @@ fn corner(r: Rect) -> (f32, f32, f32, f32) {
 }
 
 #[test]
+fn flex_redistributes_space_after_a_sibling_hits_its_limit() {
+    let (mut dm, parent, c) = scene("Frame", 200, 100, 2);
+    let list = add(&mut dm, "UIListLayout", parent);
+    item(
+        &mut dm,
+        list,
+        "FillDirection",
+        "FillDirection",
+        "Horizontal",
+    );
+    item(&mut dm, list, "HorizontalFlex", "UIFlexAlignment", "Fill");
+    let cap = add(&mut dm, "UISizeConstraint", c[0]);
+    set(
+        &mut dm,
+        cap,
+        "MaxSize",
+        Variant::Vector2(Vector2::new(60., 100.)),
+    );
+    set(
+        &mut dm,
+        cap,
+        "MinSize",
+        Variant::Vector2(Vector2::new(35., 0.)),
+    );
+    for (width, first) in [(200, 60.), (60, 35.), (120, 60.)] {
+        set(&mut dm, parent, "Size", size(width, 100));
+        let r = rects(&dm, &c);
+        assert_eq!(r[0].max.x, first);
+        assert_eq!(r[1].min.x, first);
+        assert_eq!(r[1].max.x, width as f32);
+    }
+}
+
+#[test]
 fn a_wrapping_row_starts_new_lines_and_flex_fills_them() {
     let (mut dm, parent, c) = scene("Frame", 100, 100, 3);
     let list = add(&mut dm, "UIListLayout", parent);

@@ -3,6 +3,15 @@ use sentez_types::{Color3, UDim2};
 
 #[test]
 fn nested_groups_fade_the_composite_once_and_leave_siblings_untouched() {
+    check_group_composite(false);
+}
+
+#[test]
+fn rounded_groups_clip_after_compositing_overlapping_children() {
+    check_group_composite(true);
+}
+
+fn check_group_composite(rounded: bool) {
     let mut dm = DataModel::new(sentez_reflection::embedded());
     let starter = dm.get_service(names::StarterGui).unwrap();
     let gui = dm.create(names::ScreenGui).unwrap();
@@ -23,6 +32,16 @@ fn nested_groups_fade_the_composite_once_and_leave_siblings_untouched() {
     let lower = add(names::Frame, inner);
     let upper = add(names::Frame, inner);
     let sibling = add(names::Frame, gui);
+    if rounded {
+        let corner = dm.create(names::UICorner).unwrap();
+        dm.set_parent(corner, Some(outer)).unwrap();
+        dm.set_property(
+            corner,
+            names::CornerRadius,
+            Variant::UDim(sentez_types::UDim::new(0., 20)),
+        )
+        .unwrap();
+    }
     for id in [outer, inner] {
         dm.set_property(id, names::GroupTransparency, Variant::Float(0.5))
             .unwrap();
@@ -64,6 +83,10 @@ fn nested_groups_fade_the_composite_once_and_leave_siblings_untouched() {
         })
         .unwrap();
     assert!(!mesh.vertices.is_empty());
+    if rounded {
+        assert!(mesh.vertices.iter().all(|v| v.pos.x + v.pos.y > 1.));
+    }
+    assert!(mesh.vertices.iter().any(|v| v.pos.x < 1.));
     assert!(mesh
         .vertices
         .iter()

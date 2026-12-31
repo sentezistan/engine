@@ -7,6 +7,7 @@ pub(super) struct Item {
     pub(super) id: InstanceId,
     pub(super) main: f32,
     pub(super) cross: f32,
+    cross_basis: f32,
     pub(super) grow: f32,
     pub(super) shrink: f32,
     /// `ItemLineAlignment` of the item's `UIFlexItem`, unless it follows the layout.
@@ -75,6 +76,7 @@ pub(in super::super) fn list(
                 id,
                 main,
                 cross,
+                cross_basis: cross,
                 grow,
                 shrink,
                 line,
@@ -123,16 +125,6 @@ pub(in super::super) fn list(
     let mut out = Vec::new();
     for (mut line, thick) in lines.into_iter().zip(thickness) {
         let gaps = gap * line.len().saturating_sub(1) as f32;
-        let free = space_main - gaps - line.iter().map(|i| i.main).sum::<f32>();
-        let grow: f32 = line.iter().map(|i| i.grow).sum();
-        let shrink: f32 = line.iter().map(|i| i.shrink * i.main).sum();
-        if free > 0. && grow > 0. {
-            line.iter_mut()
-                .for_each(|i| i.main += free * i.grow / grow.max(1.));
-        } else if free < 0. && shrink > 0. {
-            line.iter_mut()
-                .for_each(|i| i.main = (i.main + free * i.shrink * i.main / shrink).max(0.));
-        }
         for item in &mut line {
             let mode = item.line.as_deref().or(line_default);
             let stretch =
@@ -150,6 +142,7 @@ pub(in super::super) fn list(
                 (actual.y, actual.x)
             };
         }
+        fit_line(dm, &mut line, row, space, space_main - gaps);
         let total = line.iter().map(|i| i.main).sum::<f32>() + gaps;
         let (start, extra) = distribute(main_flex, space_main - total, line.len(), align_main);
         let mut cursor = start;
@@ -180,6 +173,61 @@ pub(in super::super) fn list(
         line_at += thick + cross_gap + line_extra;
     }
     out
+}
+
+/// Freeze constrained items and redistribute their unused share from the original bases.
+fn fit_line(dm: &DataModel, line: &mut [Item], row: bool, space: Vector2, available: f32) {
+    let mut free = available - line.iter().map(|i| i.main).sum::<f32>();
+    if free == 0. {
+        return;
+    }
+    let growing = free > 0.;
+    for item in line.iter_mut() {
+        item.cross_basis = item.cross;
+    }
+    let weight = |item: &Item| {
+        if growing {
+            item.grow
+        } else {
+            item.shrink * item.main
+        }
+    };
+    loop {
+        let total: f32 = line.iter().map(weight).sum();
+        if total <= 0. || !total.is_finite() || !free.is_finite() {
+            return;
+        }
+        let share = free / if growing { total.max(1.) } else { total };
+        let mut limited = false;
+        for item in line.iter_mut() {
+            let w = weight(item);
+            if w <= 0. {
+                continue;
+            }
+            let target = item.main + share * w;
+            let request = if row {
+                Vector2::new(target.max(0.), item.cross_basis)
+            } else {
+                Vector2::new(item.cross_basis, target.max(0.))
+            };
+            let actual = constrain(dm, item.id, request, space);
+            let main = if row { actual.x } else { actual.y };
+            item.cross = if row { actual.y } else { actual.x };
+            if main != target {
+                free -= main - item.main;
+                item.main = main;
+                item.grow = 0.;
+                item.shrink = 0.;
+                limited = true;
+            }
+        }
+        if !limited {
+            for item in line.iter_mut() {
+                item.main += share * weight(item);
+            }
+            return;
+        }
+    }
 }
 
 pub fn list_horizontal(dm: &DataModel, layout: InstanceId) -> bool {

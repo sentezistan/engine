@@ -80,6 +80,7 @@ enum Op {
 
 #[derive(Default)]
 struct Panels {
+    outline: Vec<egui::Pos2>,
     ops: Vec<Op>,
     xs: Vec<f32>,
     ys: Vec<f32>,
@@ -87,10 +88,19 @@ struct Panels {
 
 impl Panels {
     fn collect(&mut self, dm: &DataModel, elements: &[Element], origin: egui::Vec2) -> Option<()> {
+        let root = elements.first()?;
+        if root.groups.as_deref()?.first() != Some(&root.id) || !root.masks.is_empty() {
+            return None;
+        }
+        if root.radius.iter().any(|&radius| radius > 0.) {
+            self.outline = rounded(screen_rect(root.rect, origin), root.radius);
+        }
         let mut previous: &[InstanceId] = &[];
         for e in elements {
-            if e.radius != [0.; 4]
-                || !e.masks.is_empty()
+            if (e.id != root.id && e.radius.iter().any(|&radius| radius > 0.))
+                || e.masks
+                    .iter()
+                    .any(|mask| mask.rect != root.rect || mask.radius != root.radius)
                 || !(dm.is_a(e.id, names::Frame) || dm.is_a(e.id, names::CanvasGroup))
             {
                 return None;
@@ -159,7 +169,26 @@ impl Panels {
                     }
                 }
                 if pixel.a() > 0 {
-                    mesh.add_colored_rect(cell, pixel);
+                    if self.outline.is_empty() || encloses(&self.outline, cell) {
+                        mesh.add_colored_rect(cell, pixel);
+                    } else {
+                        let polygon = within(
+                            vec![
+                                cell.left_top(),
+                                cell.right_top(),
+                                cell.right_bottom(),
+                                cell.left_bottom(),
+                            ],
+                            &self.outline,
+                        );
+                        let first = mesh.vertices.len() as u32;
+                        for &point in &polygon {
+                            mesh.colored_vertex(point, pixel);
+                        }
+                        for i in 2..polygon.len() as u32 {
+                            mesh.add_triangle(first, first + i - 1, first + i);
+                        }
+                    }
                 }
             }
         }

@@ -2,6 +2,23 @@ use super::*;
 use sentez_types::UDim2;
 
 #[test]
+fn rich_highlight_ends_at_the_closing_tag() {
+    let runs = Runs::new(
+        r##"<mark color="#ff0000" transparency="0.5">A</mark>B"##.into(),
+        true,
+    );
+    assert_eq!(runs.text, "AB");
+    let background = |i: usize| {
+        runs.spans[i]
+            .1
+            .format(16., Color32::WHITE, Tint::WHITE)
+            .background
+    };
+    assert_eq!(background(0), Color32::RED.gamma_multiply(0.5));
+    assert_eq!(background(1), Color32::TRANSPARENT);
+}
+
+#[test]
 fn nested_stroke_and_font_opacity_are_local_to_the_tag() {
     let runs=Runs::new(r##"<stroke color="#ff0000" thickness="2"><font transparency="0.5" weight="Bold">A</font></stroke>B"##.into(),true);
     assert_eq!(runs.text, "AB");
