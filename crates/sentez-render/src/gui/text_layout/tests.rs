@@ -2,6 +2,17 @@ use super::*;
 use sentez_types::UDim2;
 
 #[test]
+fn stroke_joins_restore_the_outer_shape() {
+    let runs = Runs::new(
+        r#"<stroke joins="Bevel">A<stroke joins="MITER">B</stroke>C</stroke>"#.into(),
+        true,
+    );
+    assert_eq!(runs.spans[0].1.join.diagonal(), 0.5);
+    assert_eq!(runs.spans[1].1.join.diagonal(), 1.);
+    assert_eq!(runs.spans[2].1.join.diagonal(), 0.5);
+}
+
+#[test]
 fn rich_highlight_ends_at_the_closing_tag() {
     let runs = Runs::new(
         r##"<mark color="#ff0000" transparency="0.5">A</mark>B"##.into(),

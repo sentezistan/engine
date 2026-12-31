@@ -1,5 +1,41 @@
 use super::*;
 
+#[test]
+fn auto_width_includes_percentage_padding_at_the_final_size() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let px = |x, y| UDim2::new(0., x, 0., y);
+    let outer = frame(&mut dm, root, px(0, 0), px(0, 40));
+    let x = dm
+        .db()
+        .enum_info(names::AutomaticSize)
+        .unwrap()
+        .by_name("X")
+        .unwrap()
+        .value;
+    set(
+        &mut dm,
+        outer,
+        names::AutomaticSize,
+        Variant::Enum(sentez_types::EnumValue::new(names::AutomaticSize, x)),
+    );
+    let pad = add(&mut dm, names::UIPadding, outer);
+    for side in [names::PaddingLeft, names::PaddingRight] {
+        set(
+            &mut dm,
+            pad,
+            side,
+            Variant::UDim(sentez_types::UDim::new(0.25, 5)),
+        );
+    }
+    frame(&mut dm, outer, px(0, 0), px(40, 20));
+    for width in [320., 1280.] {
+        let elements = shown(&dm, width, 300.);
+        assert_eq!(elements[0].rect, rect(0., 0., 100., 40.));
+        assert_eq!(elements[1].rect, rect(30., 0., 70., 20.));
+    }
+}
+
 fn model() -> DataModel {
     DataModel::new(sentez_reflection::embedded())
 }

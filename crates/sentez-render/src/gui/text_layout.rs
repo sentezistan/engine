@@ -38,6 +38,7 @@ fn cached_size(ctx: &egui::Context, key: egui::Id, compute: impl FnOnce() -> u16
 #[derive(Clone, Copy, Default)]
 pub(super) struct Ink {
     pub bold: bool,
+    pub join: rich_text::Join,
     pub stroke: Option<egui::Stroke>,
 }
 pub(super) struct Layout {
@@ -123,6 +124,7 @@ fn measure_value(
             ctx.pixels_per_point().to_bits(),
             horizontal,
             &face.family,
+            &face.bold_family,
         ))
     });
     let runs = Runs::new(value, rich);
@@ -140,7 +142,8 @@ fn measure_value(
     let mut ink = Vec::new();
     for (byte_range, style) in &runs.spans {
         ink.push(Ink {
-            bold: style.bold || face.bold,
+            bold: (style.bold || face.bold) && (style.monospace || face.bold_family.is_none()),
+            join: style.join,
             stroke: style.outline(color, group),
         });
         job.sections.push(egui::text::LayoutSection {
@@ -154,7 +157,11 @@ fn measure_value(
         for (section, (_, style)) in job.sections.iter_mut().zip(&runs.spans) {
             let mut format = style.format(size, color, group);
             if format.font_id.family == egui::FontFamily::Proportional {
-                format.font_id.family = face.family.clone();
+                format.font_id.family = if style.bold || face.bold {
+                    face.bold_family.as_ref().unwrap_or(&face.family).clone()
+                } else {
+                    face.family.clone()
+                };
             }
             format.italics |= face.italic;
             section.format = format;

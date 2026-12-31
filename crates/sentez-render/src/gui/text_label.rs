@@ -156,8 +156,12 @@ fn cut_glyphs(
                     for x in -1..=1 {
                         for y in -1..=1 {
                             if x != 0 || y != 0 {
-                                let direction = egui::vec2(x as f32, y as f32).normalized();
-                                emit(direction * stroke.width, stroke.color);
+                                let radius = if x != 0 && y != 0 {
+                                    stroke.width * ink.join.diagonal()
+                                } else {
+                                    stroke.width
+                                };
+                                emit(egui::vec2(x as f32, y as f32) * radius, stroke.color);
                             }
                         }
                     }

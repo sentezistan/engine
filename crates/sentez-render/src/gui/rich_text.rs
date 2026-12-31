@@ -2,8 +2,27 @@
 use super::*;
 
 #[derive(Clone, Copy, Default)]
+pub(super) enum Join {
+    #[default]
+    Round,
+    Bevel,
+    Miter,
+}
+
+impl Join {
+    pub fn diagonal(self) -> f32 {
+        match self {
+            Self::Round => std::f32::consts::FRAC_1_SQRT_2,
+            Self::Bevel => 0.5,
+            Self::Miter => 1.,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
 pub(super) struct Style {
     pub bold: bool,
+    pub join: Join,
     outline: Option<egui::Stroke>,
     mark: Option<Color32>,
     italic: bool,
@@ -14,7 +33,7 @@ pub(super) struct Style {
     transparency: f32,
     caps: Option<Case>,
     reduced: bool,
-    monospace: bool,
+    pub monospace: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -85,6 +104,7 @@ fn rgb(value: &str) -> Option<Color32> {
 }
 
 fn attributes(mut attrs: &str, style: &mut Style, tag: &str) -> Option<()> {
+    let mut join = Join::Round;
     let mut stroke = egui::Stroke::new(1.0_f32, Color32::BLACK);
     let mut opacity = 1.;
     while !attrs.trim().is_empty() {
@@ -111,7 +131,13 @@ fn attributes(mut attrs: &str, style: &mut Style, tag: &str) -> Option<()> {
                     }
                     opacity = 1. - alpha.clamp(0., 1.);
                 }
-                "joins" if tag == "stroke" => {}
+                "joins" if tag == "stroke" => {
+                    join = match value.trim().to_ascii_lowercase().as_str() {
+                        "bevel" => Join::Bevel,
+                        "miter" => Join::Miter,
+                        _ => Join::Round,
+                    };
+                }
                 _ => return None,
             }
             attrs = tail;
@@ -150,6 +176,7 @@ fn attributes(mut attrs: &str, style: &mut Style, tag: &str) -> Option<()> {
     } else if tag == "stroke" {
         stroke.color = stroke.color.gamma_multiply(opacity);
         style.outline = Some(stroke);
+        style.join = join;
     }
     Some(())
 }

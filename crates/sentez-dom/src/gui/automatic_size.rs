@@ -66,10 +66,28 @@ impl Sizing<'_> {
                 needed.y = needed.y.max(extent(bounds).y);
             }
             if let Some(pad) = dm.find_first_child_of_class(id, names::UIPadding) {
-                needed.x += udim(dm, pad, names::PaddingLeft, base.x)
-                    + udim(dm, pad, names::PaddingRight, base.x);
-                needed.y += udim(dm, pad, names::PaddingTop, base.y)
-                    + udim(dm, pad, names::PaddingBottom, base.y);
+                let grow = |content: f32, initial: f32, sides: [&str; 2]| {
+                    let mut fixed = content;
+                    let mut fraction = 0.;
+                    for side in sides {
+                        if let Some(Variant::UDim(value)) = dm.property(pad, side) {
+                            fixed += value.offset as f32;
+                            fraction += value.scale;
+                        }
+                    }
+                    // Padding depends on the final extent. At 100% no finite fit exists.
+                    if fraction < 1. {
+                        fixed / (1. - fraction)
+                    } else {
+                        fixed + initial * fraction
+                    }
+                };
+                if x {
+                    needed.x = grow(needed.x, base.x, [names::PaddingLeft, names::PaddingRight]);
+                }
+                if y {
+                    needed.y = grow(needed.y, base.y, [names::PaddingTop, names::PaddingBottom]);
+                }
             }
             self.content.borrow_mut().insert(id, (base, needed));
             needed

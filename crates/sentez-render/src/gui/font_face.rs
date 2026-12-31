@@ -140,6 +140,7 @@ fn registered(ctx: &egui::Context, family: &FontFamily) -> bool {
 
 pub(super) struct Face {
     pub family: FontFamily,
+    pub bold_family: Option<FontFamily>,
     pub bold: bool,
     pub italic: bool,
 }
@@ -154,6 +155,7 @@ pub(super) fn resolve(ctx: &egui::Context, dm: &DataModel, id: InstanceId) -> Fa
             .map(|item| item.name.clone())
             .unwrap_or_default(),
     };
+    let mut bold_family = None;
     let mut family = FontFamily::Proportional;
     if POLICY.monospace.contains(&name) {
         family = FontFamily::Monospace;
@@ -164,10 +166,19 @@ pub(super) fn resolve(ctx: &egui::Context, dm: &DataModel, id: InstanceId) -> Fa
             .and_then(|r| r.entries.iter().find(|(id, _)| id == &name));
         if let Some((_, registered)) = candidate.filter(|(_, f)| registered(ctx, f)) {
             family = registered.clone();
+            if let Some((stem, ext)) = name.rsplit_once('.') {
+                let stem = stem.strip_suffix("-Regular").unwrap_or(stem);
+                let bold = format!("{stem}-Bold.{ext}");
+                bold_family = registry
+                    .as_ref()
+                    .and_then(|r| r.entries.iter().find(|(id, _)| id == &bold))
+                    .map(|(_, family)| family.clone());
+            }
         }
     }
     Face {
         family,
+        bold_family,
         bold: POLICY.bold.contains(&name),
         italic: POLICY.italic.contains(&name),
     }
