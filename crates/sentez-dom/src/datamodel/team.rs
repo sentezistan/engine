@@ -3,6 +3,44 @@ use super::*;
 use sentez_types::names as n;
 
 impl DataModel {
+    /// Pick the least populated eligible team, breaking ties in service order.
+    pub fn team_for_join(&self) -> Option<InstanceId> {
+        let teams = self.children(self.find_service(n::Teams)?);
+        if teams.is_empty() {
+            return None;
+        }
+        let mut counts = HashMap::new();
+        for &id in self.children(self.find_service(n::Players)?) {
+            if self.class(id) == Some(n::Player)
+                && self.property(id, n::Neutral) == Some(Variant::Bool(false))
+            {
+                if let Some(Variant::Int(color)) = self.property(id, n::TeamColor) {
+                    *counts.entry(color).or_insert(0usize) += 1;
+                }
+            }
+        }
+
+        // Team lookup resolves duplicate colors to their first owner.
+        let mut seen = HashSet::new();
+        teams
+            .iter()
+            .copied()
+            .filter(|&id| self.class(id) == Some(n::Team))
+            .filter_map(|id| {
+                let Variant::Int(color) = self.property(id, n::TeamColor)? else {
+                    return None;
+                };
+                if !seen.insert(color)
+                    || self.property(id, n::AutoAssignable) != Some(Variant::Bool(true))
+                {
+                    return None;
+                }
+                Some((id, counts.get(&color).copied().unwrap_or_default()))
+            })
+            .min_by_key(|&(_, count)| count)
+            .map(|(id, _)| id)
+    }
+
     pub(crate) fn player_team(&self, player: InstanceId) -> Option<InstanceId> {
         if self.property(player, n::Neutral)?.as_bool()? {
             return None;

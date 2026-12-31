@@ -1,6 +1,60 @@
 use super::*;
 
 #[test]
+fn join_balances_before_spawn_and_reload_preserves_script_choices() {
+    let (rt, log) = rt();
+    rt.run_source(
+        r#"
+local teams = game:GetService("Teams")
+local players = game:GetService("Players")
+local function team(name, color, auto)
+    local t = Instance.new("Team", teams)
+    t.Name, t.TeamColor, t.AutoAssignable = name, color, auto
+    return t
+end
+local manual = team("Manual", 21, false)
+local busy = team("Busy", 23, true)
+local open = team("Open", 24, true)
+team("Tie", 25, true)
+local other = Instance.new("Player", players)
+other.Team = busy
+local function pad(x, color, neutral)
+    local s = Instance.new("SpawnLocation", workspace)
+    s.Anchored = true
+    s.Position = Vector3.new(x, 5, 0)
+    s.TeamColor, s.Neutral = color, neutral
+end
+pad(20, 21, false)
+pad(40, 24, false)
+pad(60, 23, true)
+open.PlayerAdded:Connect(function(p) print("joined", p == players.LocalPlayer) end)
+players.PlayerAdded:Connect(function(p)
+    print(p.Team.Name)
+    p.CharacterAdded:Connect(function(c) print(c.PrimaryPart.Position.X) end)
+end)
+"#,
+        "test",
+        None,
+    )
+    .unwrap();
+    rt.run_scripts();
+    rt.run_source(
+        r#"
+local p = game.Players.LocalPlayer
+p.Team = game:GetService("Teams").Manual
+p:LoadCharacter()
+p.Neutral = true
+p:LoadCharacter()
+"#,
+        "test",
+        None,
+    )
+    .unwrap();
+    let lines: Vec<_> = log.lines().into_iter().map(|line| line.text).collect();
+    assert_eq!(lines, ["joined true", "Open", "40", "20", "60"]);
+}
+
+#[test]
 fn team_lifecycle_tracks_color_neutrality_and_parenting() {
     let lines = run(r#"
         local teams = game:GetService("Teams")

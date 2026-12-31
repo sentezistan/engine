@@ -37,6 +37,7 @@ fn join(lua: &Lua, (): ()) -> Result<()> {
     e.call_function::<()>("inputSetup", &p)?;
     create(lua, n::PlayerGui, &p)?;
     appearance(lua)?.set(n::PlayerGui, false)?;
+    player::assign_on_join(lua, &p)?;
     fire(lua, &players, "PlayerAdded", &p)?;
     player_scripts::setup(lua, &p)?;
     if players.get::<bool>("CharacterAutoLoads")? && p.get::<Option<U>>("Character")?.is_none() {

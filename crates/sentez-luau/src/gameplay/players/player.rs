@@ -4,6 +4,20 @@ use super::*;
 use crate::datatypes::LCFrame;
 use sentez_types::CFrame;
 
+pub(super) fn assign_on_join(lua: &Lua, player: &U) -> Result<()> {
+    use crate::instance::{instance_to_lua, InstanceRef};
+
+    if !player.get::<bool>(n::Neutral)? {
+        return Ok(());
+    }
+    let shared = player.borrow::<InstanceRef>()?.shared.clone();
+    let team = shared.dm.borrow().team_for_join();
+    if let Some(id) = team {
+        player.set(n::Team, instance_to_lua(lua, &shared, id)?)?;
+    }
+    Ok(())
+}
+
 pub(super) fn local(lua: &Lua) -> Result<Option<U>> {
     service(lua, "Players")?.get("LocalPlayer")
 }
