@@ -1,3 +1,4 @@
+starter_content = true
 name = "Flat Terrain"
 # Keep this fixture available to the engine until voxel terrain can be created.
 hidden = true

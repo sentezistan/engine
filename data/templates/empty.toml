@@ -1,2 +1,8 @@
 name = "Empty"
-description = "Only the default services."
+description = "Start without a floor, character or gameplay scripts."
+default_project = true
+
+[[set]]
+path = "Players"
+[set.props]
+CharacterAutoLoads = false

@@ -33,6 +33,10 @@ pub struct Template {
     pub thumbnail: &'static [u8],
     #[serde(default)]
     pub hidden: bool,
+    #[serde(default)]
+    default_project: bool,
+    #[serde(default)]
+    starter_content: bool,
     pub name: String,
     pub description: String,
     /// Property overrides on instances a new place already has (Camera, Terrain, services).
@@ -71,6 +75,14 @@ pub fn builtin() -> Vec<Template> {
         .collect()
 }
 
+/// Visible projects in picker order, with the default selection first.
+pub fn visible() -> Vec<Template> {
+    let mut templates = builtin();
+    templates.retain(|t| !t.hidden);
+    templates.sort_by_key(|t| !t.default_project);
+    templates
+}
+
 fn resolve(dm: &DataModel, path: &str) -> Option<sentez_types::InstanceId> {
     path.split('.')
         .try_fold(dm.root(), |at, part| dm.find_first_child(at, part, false))
@@ -103,7 +115,11 @@ pub fn instantiate(db: Arc<ClassDb>, t: &Template) -> Result<DataModel, String> 
         }
         dm.set_parent(id, Some(parent)).map_err(|e| e.to_string())?;
     }
-    sentez_dom::starters::populate(&mut dm)?;
+    if t.starter_content {
+        sentez_dom::starters::populate(&mut dm)?;
+    } else {
+        sentez_dom::starters::mark(&mut dm);
+    }
     dm.drain_events();
     Ok(dm)
 }
@@ -111,6 +127,15 @@ pub fn instantiate(db: Arc<ClassDb>, t: &Template) -> Result<DataModel, String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn picker_defaults_to_one_empty_project() {
+        let list = visible();
+        assert_eq!(list.iter().filter(|t| t.default_project).count(), 1);
+        assert_eq!(list[0].name, "Empty");
+        assert!(list[0].instance.is_empty());
+        assert!(!list[0].starter_content);
+    }
 
     #[test]
     fn every_builtin_template_instantiates() {

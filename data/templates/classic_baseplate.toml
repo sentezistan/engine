@@ -1,3 +1,4 @@
+starter_content = true
 name = "Classic Baseplate"
 description = "Studio's Classic Baseplate: 512x20x512 grey plate, no spawn point, no Lighting children."
 

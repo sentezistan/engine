@@ -24,8 +24,26 @@ fn texts(g: &Game) -> Vec<String> {
 }
 
 #[test]
-fn new_places_hold_visible_editable_starter_scripts() {
-    for name in ["Baseplate", "Classic Baseplate", "Flat Terrain", "Empty"] {
+fn empty_project_stays_empty_after_save_and_play() {
+    let g = game(&template("Empty"));
+    g.start();
+    g.tick(0.05);
+    let dm = g.dm.borrow();
+    assert_eq!(humanoids(&dm), 0);
+    for character in [false, true] {
+        if let Some(id) = starters::container(&dm, character) {
+            assert!(dm.children(id).is_empty());
+        }
+    }
+    drop(dm);
+    let probe = "print(game.Players.LocalPlayer.Character == nil)";
+    g.runtime.run_source(probe, "probe", None).unwrap();
+    assert_eq!(texts(&g).last().map(String::as_str), Some("true"));
+}
+
+#[test]
+fn gameplay_templates_hold_visible_editable_starter_scripts() {
+    for name in ["Baseplate", "Classic Baseplate", "Flat Terrain"] {
         let dm = template(name);
         let player = starters::container(&dm, false).unwrap();
         let character = starters::container(&dm, true).unwrap();

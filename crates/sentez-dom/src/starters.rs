@@ -243,7 +243,7 @@ fn ensure_character(dm: &mut DataModel, service: InstanceId) -> Result<(), crate
 }
 
 /// Records that the starter content now belongs to the place, so deletions stick.
-fn mark(dm: &mut DataModel) {
+pub fn mark(dm: &mut DataModel) {
     dm.set_metadata(
         &crate::character::CONFIG.starter_metadata,
         Some(CONFIG.service.clone()),

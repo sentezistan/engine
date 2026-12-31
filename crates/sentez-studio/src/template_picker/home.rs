@@ -5,12 +5,7 @@ use egui::{vec2, Align, Button, Frame, Layout, RichText, TextEdit, Ui};
 use sentez_project::templates::Template;
 use std::sync::LazyLock;
 
-static TEMPLATES: LazyLock<Vec<Template>> = LazyLock::new(|| {
-    sentez_project::templates::builtin()
-        .into_iter()
-        .filter(|t| !t.hidden)
-        .collect()
-});
+static TEMPLATES: LazyLock<Vec<Template>> = LazyLock::new(sentez_project::templates::visible);
 static ROOT: LazyLock<Option<PathBuf>> = LazyLock::new(|| folder::library_root().ok());
 
 fn grid(width: f32, count: usize) -> (usize, f32) {

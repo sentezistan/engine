@@ -9,6 +9,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | İş | Sahibi |
 |---|---|
 | Başlangıç ekranı, proje kitaplığı ve şablonlar | `studio/template_picker/{home,sidebar,preview}.rs`, `studio/ui/widgets/{sidebar_item,project_card}.rs`, `project/templates.rs`, `data/theme/home.toml` |
+| Yeni proje varsayılanı ve isteğe bağlı karakter içeriği | `data/templates/*.toml` (default_project, starter_content, CharacterAutoLoads), `project/templates.rs` (visible, instantiate), `dom/starters.rs` (mark, ensure), `runtime/tests/starters.rs` |
 | Asset Manager yerleşimi ve araç çubukları | `studio/panels/assets/chrome.rs`, klasör geçmişi `navigation.rs`, sıralama ve görünür satırlar `browser.rs` |
 | MeshPart renk, ContentId ve Content doku önceliği | `reflection/src/classes/effects/surface_appearance.rs`, `render/surface_appearance.rs`, `render/gpu/{surface,skin}.rs` |
 | MeshPart çarpışma ve kütle | `runtime/lib.rs` yerel model kaynağını bağlar. `render/mesh_part/collision.rs` köşeleri birleştirir. `physics/mesh_part.rs` geometri ve birim yoğunluktaki kütle verisini saklar. `physics/world/queries.rs` ve `luau/api/base_part.rs` kütle merkezi sorgularını sağlar. Testler `physics/mesh_part/tests.rs` ve `runtime/tests/mesh_part.rs`. |

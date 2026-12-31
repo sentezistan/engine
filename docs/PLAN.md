@@ -4,7 +4,18 @@
 
 Öncelik [Studio yol haritasında](ROADMAP.md). Bugünkü kapsam ve eksikler [durum incelemesinde](GAPS.md), dış projeden alınan davranış örnekleri [Rustudio incelemesinde](REFERENCE.md). Önceki [plan](archive/PLAN.md) ve [M0–M10 tablosu](archive/ROADMAP.md) tarihsel kayıtlardır.
 
-## İlk hedef · Studio içinde oynanabilir bir parkur
+## Genel amaçlı motor için uygulama sırası
+
+Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni davranışlar eski sahnelere sessizce uygulanmaz.
+
+1. **Boş başlangıç.** Home'da Empty seçili gelir. Kaydet, aç ve Play sonrasında zemin, doğma noktası, karakter veya hazır oyun betiği eklenmez. Kamera ve Terrain altyapısı korunur. Baseplate açıkça seçilebilir.
+2. **Sahne işaretleri.** Marker3D konum ve yön taşır. Editör simgesi oyun görüntüsüne veya fiziğe girmez. Üst nesne dönüşümü, geri alma ve kayıt sınanır. Eski SpawnLocation projeleri korunur.
+3. **Kontrol ve hareket.** Oyuncu kimliğini kontrol edilen nesneden ayır. Rust çarpışma, zemin, eğim ve hareket çözümünü sunar. Luau girdiyi harekete çevirir. Kamera, araç ve karakter arasında geçişte eski kontrolcü devreden çıkmalıdır.
+4. **İsteğe bağlı karakter paketi.** Varsayılan model ve animasyonlar paket verisi olur. Kamera takibi, zıplama toleransı, can, takım, doğma noktası seçimi ve yeniden doğma kararları düzenlenebilir Luau modüllerine taşınır. Rust iskelet çizimi ve fizik sorgularını sağlar. Paket kaldırıldığında Play içeriği geri getirmemelidir.
+5. **Tekrar kullanılabilir oyun içeriği.** Girdi eylemleri, prefab, özel kaynaklar ve sahne geçişlerini sırayla ekle. Karaktersiz bir masa oyunu ve kontrol edilebilir araçla doğrula.
+6. **Ölçek ve yayınlama.** Fizik, UI, görüntüleme, Luau ve Studio açıklarını mevcut yol haritasında izle. Ardından navigasyon, 2B, dünya akışı, ağ ve bağımsız dışa aktarma için ayrı kabul senaryoları hazırla.
+
+## Uyumluluk senaryosu · Studio içinde oynanabilir bir parkur
 
 Başlangıç noktası [Obby](../examples/obby). Mevcut örnek çalışır durumda korunacak. Aşağıdaki akış yeni kabul senaryosudur.
 

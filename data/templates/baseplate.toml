@@ -1,3 +1,4 @@
+starter_content = true
 name = "Baseplate"
 description = "Studio's default Baseplate: 2048x16x2048 plate, spawn point, Sky/Atmosphere and post effects."
 
