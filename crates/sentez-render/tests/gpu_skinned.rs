@@ -77,6 +77,7 @@ fn draw(asset: &Arc<SkinnedAsset>, id: u64, root: Mat4, arm: f32) -> SkinnedDraw
         tint: sentez_types::glam::Vec3::ONE,
         opacity: 1.,
         cast_shadow: true,
+        double_sided: true,
         id: InstanceId(id),
         asset: asset.clone(),
         palette: sentez_render::skinned::DrawTransform::Joints(asset.palette(root, &locals)),
@@ -113,6 +114,43 @@ fn save(name: &str, img: &Image) {
         .unwrap()
         .write_image_data(&img.rgba)
         .unwrap();
+}
+
+#[test]
+fn double_sided_shows_both_orientations_of_a_plane() {
+    let Some(mut gpu) = headless() else { return };
+    let asset =
+        sentez_render::prepare_mesh("plane.obj", b"v -1 -1 0\nv 1 -1 0\nv 0 1 0\nf 1 2 3\n")
+            .unwrap();
+    let cam = Camera {
+        eye: Vec3::new(0., 0., 4.),
+        yaw: 0.,
+        pitch: 0.,
+        ..Camera::default()
+    };
+    let empty = gpu.render_image(&scene(vec![], None), &cam, W, H);
+    let mut coverage = |double_sided: bool, angle: f32| {
+        let plane = SkinnedDraw {
+            asset: asset.clone(),
+            id: InstanceId(7),
+            tint: Vec3::ONE,
+            opacity: 1.,
+            pbr_maps: Default::default(),
+            color_map: None,
+            cast_shadow: false,
+            double_sided,
+            palette: sentez_render::skinned::DrawTransform::Rigid(Mat4::from_rotation_y(angle)),
+        };
+        differing(
+            &empty,
+            &gpu.render_image(&scene(vec![plane], None), &cam, W, H),
+        )
+    };
+    let half_turn = std::f32::consts::PI;
+    let front = coverage(false, 0.);
+    let back = coverage(false, half_turn);
+    assert!(front.max(back) > 300 && front.min(back) == 0);
+    assert!(coverage(true, 0.) > 300 && coverage(true, half_turn) > 300);
 }
 
 #[test]

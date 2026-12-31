@@ -109,6 +109,7 @@ pub struct SkinBatch {
     pub key: u64,
     pub instances: Range<u32>,
     shadow_end: u32,
+    double_sided: bool,
     pub triangles: u32,
     draws: u32,
 }
@@ -152,6 +153,7 @@ impl SkinFrame {
                 .cmp(&b.asset.key)
                 .then_with(|| a.color_map.cmp(&b.color_map))
                 .then_with(|| a.pbr_maps.cmp(&b.pbr_maps))
+                .then_with(|| a.double_sided.cmp(&b.double_sided))
                 .then_with(|| b.cast_shadow.cmp(&a.cast_shadow))
         });
         let selected: std::collections::HashSet<_> = selection.iter().copied().collect();
@@ -165,10 +167,11 @@ impl SkinFrame {
             let base = frame.matrices;
             let new_asset = frame.batches.last().is_none_or(|b| b.key != d.asset.key);
             if new_asset
-                || frame
-                    .batches
-                    .last()
-                    .is_some_and(|b| b.color_map != d.color_map || b.pbr_maps != d.pbr_maps)
+                || frame.batches.last().is_some_and(|b| {
+                    b.color_map != d.color_map
+                        || b.pbr_maps != d.pbr_maps
+                        || b.double_sided != d.double_sided
+                })
             {
                 frame.batches.push(SkinBatch {
                     pbr_maps: d.pbr_maps.clone(),
@@ -176,9 +179,11 @@ impl SkinFrame {
                     key: d.asset.key,
                     instances: index..index,
                     shadow_end: index,
+                    double_sided: d.double_sided,
                     triangles: d.asset.triangle_count(),
                     draws: d.asset.surfaces.len() as u32,
                 });
+                d.double_sided.hash(&mut hasher);
                 d.pbr_maps.hash(&mut hasher);
                 d.color_map.hash(&mut hasher);
                 if new_asset {
@@ -219,7 +224,7 @@ impl SkinFrame {
         frame
     }
 
-    /// Draw calls and triangles for one pass over every instance.
+    /// Draw calls and triangles for shadow casters only.
     pub fn shadow_tally(&self) -> (u32, u64) {
         let mut draws = 0;
         let mut triangles = 0;
@@ -416,9 +421,11 @@ impl SkinStore {
         &'a self,
         pass: &mut RenderPass<'a>,
         frame: &SkinFrame,
+        pipelines: &'a super::pipelines::MeshPipelines,
         surfaces: &'a super::surface::SurfaceStore,
     ) {
         for b in &frame.batches {
+            pass.set_pipeline(pipelines.select(b.double_sided));
             self.draw_range(pass, b, b.instances.clone(), surfaces);
         }
     }
@@ -427,10 +434,12 @@ impl SkinStore {
         &'a self,
         pass: &mut RenderPass<'a>,
         frame: &SkinFrame,
+        pipelines: &'a super::pipelines::MeshPipelines,
         surfaces: &'a super::surface::SurfaceStore,
     ) {
         for b in &frame.batches {
             if b.instances.start < b.shadow_end {
+                pass.set_pipeline(pipelines.select(b.double_sided));
                 self.draw_range(pass, b, b.instances.start..b.shadow_end, surfaces);
             }
         }
@@ -440,9 +449,11 @@ impl SkinStore {
         &'a self,
         pass: &mut RenderPass<'a>,
         frame: &SkinFrame,
+        pipelines: &'a super::pipelines::MeshPipelines,
         surfaces: &'a super::surface::SurfaceStore,
     ) {
         for &(batch, index) in &frame.selected {
+            pass.set_pipeline(pipelines.select(frame.batches[batch].double_sided));
             self.draw_range(pass, &frame.batches[batch], index..index + 1, surfaces);
         }
     }
@@ -493,6 +504,7 @@ mod tests {
             tint: Vec3::ONE,
             opacity: 1.,
             cast_shadow: true,
+            double_sided: false,
             palette: crate::skinned::DrawTransform::Rigid(Mat4::IDENTITY),
             asset: asset.clone(),
         };

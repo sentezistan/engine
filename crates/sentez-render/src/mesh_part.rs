@@ -264,6 +264,10 @@ pub(crate) fn draw_model(
         pbr_maps,
         color_map,
         cast_shadow: crate::scene::cast_shadow(dm, id),
+        double_sided: dm
+            .property(id, n::DoubleSided)
+            .and_then(|v| v.as_bool())
+            .unwrap_or_default(),
         opacity: opacity.clamp(0., 1.),
         id,
         palette,

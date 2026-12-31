@@ -28,7 +28,7 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 | E1 | ClickDetector | Kısmi | [Parça ve üst nesnelerde sol ve sağ tık, hareket ve odak kaybında hover](../../crates/sentez-luau/src/gameplay/user_input_service/click_detector.rs) | Yerel CursorIcon ve sabit fare altında hedef takibi var. CursorIconContent açık. |
 | R1 | ForceField | Kısmi | TakeDamage koruması | Visible efekti |
 | R1 | BasePart.CastShadow | Kısmi | CPU üçgenleri, GPU parçaları ve mesh gölge geçişleri nesne ayarını izler. | CPU mesh gölgeleri yaklaşık geometri kullanır. |
-| R1 | MeshPart.DoubleSided | Açık | Özellik tanımlı | Arka yüz çizimi |
+| R1 | MeshPart.DoubleSided | Kısmi | GPU renk, gölge ve seçim geçişlerinde tek veya çift yüz seçimi. [Piksel testi](../../crates/sentez-render/tests/gpu_skinned.rs) | CPU yaklaşık geometri kullanır. |
 | R2 | Lighting | Kısmi | [ClockTime ve GlobalShadows](../../crates/sentez-render/src/lighting.rs) | Brightness, OutdoorAmbient, ExposureCompensation, FogStart ve FogEnd |
 | R2 | Sky | Açık | Varsayılan gökyüzü | Özel Skybox yüzleri ve StarCount |
 | R2 | Atmosphere ve BloomEffect | Kısmi | [Motor kalite ayarları](../../data/config/engine/render_quality.toml) | Sahne nesnelerinden canlı ayar |

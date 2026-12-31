@@ -124,6 +124,21 @@ impl Layouts {
     }
 }
 
+pub struct MeshPipelines {
+    front: RenderPipeline,
+    both: RenderPipeline,
+}
+
+impl MeshPipelines {
+    pub fn select(&self, double_sided: bool) -> &RenderPipeline {
+        if double_sided {
+            &self.both
+        } else {
+            &self.front
+        }
+    }
+}
+
 pub struct Pipelines {
     pub shadow: RenderPipeline,
     pub opaque: RenderPipeline,
@@ -133,9 +148,9 @@ pub struct Pipelines {
     pub sky: RenderPipeline,
     pub post: RenderPipeline,
     pub ao: RenderPipeline,
-    pub skin: RenderPipeline,
-    pub skin_shadow: RenderPipeline,
-    pub skin_outline: RenderPipeline,
+    pub skin: MeshPipelines,
+    pub skin_shadow: MeshPipelines,
+    pub skin_outline: MeshPipelines,
     pub surface: RenderPipeline,
 }
 
@@ -363,7 +378,6 @@ impl Pipelines {
         };
         let skin_scene_pl = skin_pl("skin-pl", &layouts.scene);
         let skin_shadow_pl = skin_pl("skin-shadow-pl", &layouts.shadow);
-        let two_sided = PrimitiveState::default();
         let vertex_attrs = attributes(0, VERTEX_FORMATS);
         let instance_attrs = attributes(VERTEX_FORMATS.len() as u32, INSTANCE_FORMATS);
         let skin_pipeline = |label: &str,
@@ -387,27 +401,36 @@ impl Pipelines {
                     attributes: &instance_attrs,
                 },
             ];
-            device.create_render_pipeline(&RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(pl),
-                vertex: VertexState {
-                    module,
-                    entry_point: vs,
-                    compilation_options: Default::default(),
-                    buffers: &bufs,
-                },
-                fragment: fs.map(|entry_point| FragmentState {
-                    module,
-                    entry_point,
-                    compilation_options: Default::default(),
-                    targets: &targets,
-                }),
-                primitive: two_sided,
-                depth_stencil: Some(depth),
-                multisample: samples,
-                multiview: None,
-                cache: None,
-            })
+            let build = |cull_mode| {
+                device.create_render_pipeline(&RenderPipelineDescriptor {
+                    label: Some(label),
+                    layout: Some(pl),
+                    vertex: VertexState {
+                        module,
+                        entry_point: vs,
+                        compilation_options: Default::default(),
+                        buffers: &bufs,
+                    },
+                    fragment: fs.map(|entry_point| FragmentState {
+                        module,
+                        entry_point,
+                        compilation_options: Default::default(),
+                        targets: &targets,
+                    }),
+                    primitive: PrimitiveState {
+                        cull_mode,
+                        ..Default::default()
+                    },
+                    depth_stencil: Some(depth.clone()),
+                    multisample: samples,
+                    multiview: None,
+                    cache: None,
+                })
+            };
+            MeshPipelines {
+                front: build(Some(Face::Back)),
+                both: build(None),
+            }
         };
         let skin = skin_pipeline(
             "skin",
