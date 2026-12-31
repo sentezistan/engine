@@ -20,6 +20,8 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Asset Manager dosya türleri ve doğrulayıcılar | `data/config/studio/asset_formats.toml`, `studio/panels/assets/files.rs` |
 | Model içe aktarma ve MeshPart atama | `studio/panels/assets/mesh.rs`, `render/mesh_part.rs` (önbellek), `render/skinned.rs` (geometri) |
 | Ortak eklem uzayları ve fizik bağlantıları | `dom/attachment.rs`, `dom/virtual_props.rs`, `physics/attachment.rs`, `luau/joints/rigid_constraint.rs` |
+| Marker3D konumu ve editör görünürlüğü | `reflection/classes/joints/marker_3d.rs`, `dom/attachment.rs`, `studio/gizmo/joints.rs`, `runtime/tests/marker_3d.rs` |
+| Mesh ölçeği ve iskelet pozu | `render/mesh_pose.rs` (genel dönüşümler), `render/mesh_part.rs` (kaynak seçimi), `render/character.rs` (hazır model ve dışa aktarma) |
 | Attachment ve Bone | `studio/gizmo/joints.rs` (dönüşüm, görünürlük ve seçim), `studio/gizmo/joints/paint.rs` (çizim), `studio/viewport/transform_tool.rs` (sürükleme), `data/config/studio/gizmo.toml` |
 | Paket yayımlama ve hata geri dönüşü | `project/pack/publish.rs`, `studio/actions/export.rs`, `cli/main.rs` |
 | Metre dönüşümü | `studio/units.rs`, `data/config/engine/units.toml`. Dosya ve Luau koordinatları korunur. Yeni modelde bir kaynak birimi bir metredir. |

@@ -342,7 +342,9 @@ impl Extractor {
                     if name.starts_with(sentez_types::asset_id::project_prefix()) =>
                 {
                     used.insert(name.to_owned());
-                    stream.lookup(name).map(|a| (a, false))
+                    stream
+                        .lookup(name)
+                        .map(crate::mesh_part::MeshSource::project)
                 }
                 _ => crate::mesh_part::asset_for(dm, id, assets),
             };

@@ -34,6 +34,7 @@ mod image_cache;
 mod lighting;
 pub mod mesh;
 mod mesh_part;
+mod mesh_pose;
 mod mesh_stream;
 mod surface_appearance;
 pub use bone::{bone_world, frames as bone_frames};

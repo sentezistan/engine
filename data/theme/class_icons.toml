@@ -262,6 +262,11 @@ icon = "shield"
 color = [120, 200, 255]
 
 [[icon]]
+class = "Marker3D"
+icon = "map-pin"
+color = [70, 210, 200]
+
+[[icon]]
 class = "Attachment"
 icon = "circle-dot"
 color = [70, 210, 200]

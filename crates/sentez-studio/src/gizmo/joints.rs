@@ -378,6 +378,32 @@ mod tests {
     use sentez_types::Vector3;
 
     #[test]
+    fn scene_marker_is_visible_without_details_and_tracks_parent_space() {
+        let s = EditorSession::new();
+        let mut dm = s.dm.borrow_mut();
+        let ws = dm.get_service(n::Workspace).unwrap();
+        let parent = dm.create(n::Marker3D).unwrap();
+        let child = dm.create(n::Marker3D).unwrap();
+        dm.set_parent(parent, Some(ws)).unwrap();
+        dm.set_parent(child, Some(parent)).unwrap();
+        assert!(!dm.is_a(child, n::BasePart));
+        let offset = CFrame::from_position(Vector3::new(2., 0., 0.));
+        write(&mut dm, child, offset);
+        write(&mut dm, parent, offset);
+        let expected = offset.mul_cframe(offset);
+        assert_eq!(world(&dm, child), Some(expected));
+        drop(dm);
+        let mut markers = Markers::default();
+        markers.prepare(&s, false);
+        assert!(markers.visible.iter().any(|m| m.id == child));
+        s.dm.borrow_mut()
+            .set_property(child, n::Visible, Variant::Bool(false))
+            .unwrap();
+        markers.prepare(&s, false);
+        assert!(markers.visible.iter().all(|m| m.id != child));
+    }
+
+    #[test]
     fn details_selection_and_link_picking() {
         let mut s = EditorSession::new();
         let mut dm = s.dm.borrow_mut();

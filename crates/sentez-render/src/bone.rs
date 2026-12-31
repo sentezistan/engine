@@ -1,6 +1,6 @@
 //! `Bone`: the world frame the renderer gives it.
 
-use crate::character::{posed, Posed};
+use crate::mesh_pose::{posed, Posed};
 use sentez_dom::DataModel;
 use sentez_types::glam::{Mat3, Vec3};
 use sentez_types::{names as n, CFrame, InstanceId};

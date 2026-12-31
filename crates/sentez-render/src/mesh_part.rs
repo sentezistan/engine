@@ -7,9 +7,8 @@ pub use materials::{cached_color_maps, cached_material_maps, MapKind};
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::character::ASSET;
+use crate::mesh_pose;
 use crate::skinned::{SkinnedAsset, SkinnedDraw};
-use sentez_dom::character::RIG;
 use sentez_dom::DataModel;
 use sentez_import::{FormatRegistry, ImportContext};
 use sentez_types::glam::{Mat4, Vec3};
@@ -21,22 +20,29 @@ use std::{
     time::SystemTime,
 };
 
-/// The model behind a `MeshPart`'s `MeshId`, decided by the file's own skin data.
-/// The flag says whether it is the embedded default character.
+pub(crate) struct MeshSource {
+    pub(crate) asset: Arc<SkinnedAsset>,
+    pub(crate) facing: f32,
+}
+
+impl MeshSource {
+    pub(crate) fn project(asset: Arc<SkinnedAsset>) -> Self {
+        Self { asset, facing: 0.0 }
+    }
+}
+
 pub(crate) fn asset_for(
     dm: &DataModel,
     id: InstanceId,
     assets: Option<&Path>,
-) -> Option<(Arc<SkinnedAsset>, bool)> {
+) -> Option<MeshSource> {
     if !dm.is_a(id, n::MeshPart) {
         return None;
     }
     let content = dm.property(id, n::MeshId)?;
     let content = content.as_str()?;
-    if content == RIG.source {
-        return Some((ASSET.as_ref().ok()?.clone(), true));
-    }
-    Some((project_asset(content, assets)?, false))
+    crate::character::source(content)
+        .or_else(|| project_asset(content, assets).map(MeshSource::project))
 }
 
 type Stamp = (PathBuf, Option<SystemTime>, u64);
@@ -200,7 +206,7 @@ pub fn mesh_collision_points(
     if !asset.rigid || limit == 0 {
         return None;
     }
-    let scale = crate::character::scale_of(&asset, size.to_glam());
+    let scale = mesh_pose::scale_of(&asset, size.to_glam());
     let dense = asset.vertices.len() > limit;
     if index_limit > 0 && (dense || asset.indices.len() > index_limit) {
         if let Some(mesh) = collision::compact(&asset, scale, limit, index_limit) {
@@ -234,17 +240,17 @@ pub fn mesh_collision_points(
 pub(crate) fn draw_model(
     dm: &DataModel,
     id: InstanceId,
-    model: (Arc<SkinnedAsset>, bool),
+    model: MeshSource,
 ) -> Option<SkinnedDraw> {
-    let (asset, palette) = if model.0.rigid {
-        let asset = model.0;
+    let (asset, palette) = if model.asset.rigid {
+        let asset = model.asset;
         let cf = dm.property(id, n::CFrame)?.as_cframe()?;
         let size = dm.property(id, n::Size)?.as_vector3()?.to_glam();
         let matrix =
-            Mat4::from(cf.to_affine()) * Mat4::from_scale(crate::character::scale_of(&asset, size));
+            Mat4::from(cf.to_affine()) * Mat4::from_scale(mesh_pose::scale_of(&asset, size));
         (asset, crate::skinned::DrawTransform::Rigid(matrix))
     } else {
-        let pose = crate::character::pose_model(dm, id, model)?;
+        let pose = mesh_pose::pose_model(dm, id, model)?;
         let palette = pose.asset.palette(pose.origin, &pose.locals);
         (pose.asset, crate::skinned::DrawTransform::Joints(palette))
     };
