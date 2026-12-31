@@ -7,7 +7,11 @@ use sentez_dom::gui::layout;
 use sentez_dom::gui::{screens, Element};
 use sentez_dom::DataModel;
 use sentez_types::{names, InstanceId, Variant, Vector2};
+#[cfg(feature = "egui-gpu")]
+mod canvas_gpu;
 mod canvas_group;
+#[cfg(feature = "egui-gpu")]
+pub use canvas_gpu::begin_frame as begin_canvas_frame;
 use canvas_group::Tint;
 mod clip;
 mod font_face;
@@ -51,8 +55,8 @@ fn element(
     dm: &DataModel,
     e: &Element,
     editing: Option<InstanceId>,
+    tint: Tint,
 ) {
-    let tint = Tint::for_element(dm, e);
     if tint.invisible() {
         return;
     }
@@ -133,12 +137,19 @@ pub fn paint_editable(
     elements: &[Element],
     editing: Option<InstanceId>,
 ) {
-    canvas_group::paint_batches(painter, rect, dm, elements, editing);
-    for e in elements.iter().filter(|e| e.scroll.is_some()) {
+    let mut bars = Vec::new();
+    canvas_group::paint_batches(painter, rect, dm, elements, editing, &mut bars);
+    for e in bars {
         let screen = |r| screen_rect(r, rect.min.to_vec2());
         let clip = screen(e.clip);
         if clip.is_positive() {
-            scroll_bars(&painter.with_clip_rect(clip), dm, e, screen(e.rect));
+            scroll_bars(
+                &painter.with_clip_rect(clip),
+                dm,
+                e,
+                screen(e.rect),
+                Tint::for_element(dm, e),
+            );
         }
     }
 }

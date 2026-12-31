@@ -38,6 +38,7 @@ jobs:
       - name: Render scenes and mesh materials
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP"
+          cargo test --locked -p sentez-render --features egui-gpu --lib gui::canvas_gpu::tests -- --test-threads=1
           cargo test --locked -p sentez-render --features gpu --test gpu_render --test gpu_skinned -- --test-threads=1
   audit:
     concurrency:

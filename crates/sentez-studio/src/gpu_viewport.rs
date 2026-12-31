@@ -122,6 +122,7 @@ impl GpuViewport {
         camera: &Camera,
         selection: &[sentez_types::InstanceId],
     ) {
+        sentez_render::gui::begin_canvas_frame(painter.ctx(), &self.state);
         let ppp = painter.ctx().pixels_per_point();
         let size = [
             ((rect.width() * ppp).round() as u32).max(1),

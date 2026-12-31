@@ -2,7 +2,13 @@
 
 use super::*;
 
-pub(super) fn scroll_bars(painter: &Painter, dm: &DataModel, e: &Element, bounds: Rect) {
+pub(super) fn scroll_bars(
+    painter: &Painter,
+    dm: &DataModel,
+    e: &Element,
+    bounds: Rect,
+    group: Tint,
+) {
     let Some(scroll) = e.scroll else {
         return;
     };
@@ -10,7 +16,7 @@ pub(super) fn scroll_bars(painter: &Painter, dm: &DataModel, e: &Element, bounds
         .property(e.id, names::ScrollBarThickness)
         .and_then(|v| v.as_f64())
         .unwrap_or_default() as f32;
-    let tint = Tint::for_element(dm, e).apply(color(
+    let tint = group.apply(color(
         dm,
         e.id,
         names::ScrollBarImageColor3,

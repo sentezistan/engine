@@ -26,6 +26,7 @@ impl Viewport {
     }
 
     pub fn paint(&mut self, painter: &Painter, rect: Rect, scene: &Scene, camera: &Camera) {
+        sentez_render::gui::begin_canvas_frame(painter.ctx(), &self.state);
         let size = rect.size() * painter.ctx().pixels_per_point();
         if !rect.is_positive() {
             return;

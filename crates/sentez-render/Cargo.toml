@@ -16,6 +16,7 @@ sentez-anim = { path = "../sentez-anim" }
 serde.workspace = true
 toml.workspace = true
 egui = { workspace = true, optional = true }
+egui-wgpu = { workspace = true, optional = true }
 wgpu = { workspace = true, optional = true }
 bytemuck = { workspace = true, optional = true }
 pollster = { workspace = true, optional = true }
@@ -35,7 +36,7 @@ naga = { version = "22", features = ["wgsl-in"] }
 [features]
 egui = ["dep:egui", "dep:ab_glyph"]
 gpu = ["dep:wgpu", "dep:bytemuck", "dep:pollster", "dep:flate2"]
-egui-gpu = ["gpu", "egui"]
+egui-gpu = ["gpu", "egui", "dep:egui-wgpu"]
 
 [[test]]
 name = "gpu_render"

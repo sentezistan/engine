@@ -9,7 +9,7 @@ pub(super) struct Tint([f32; 4]);
 impl Tint {
     pub(super) const WHITE: Self = Self([1.; 4]);
 
-    fn group(dm: &DataModel, id: InstanceId) -> Self {
+    pub(super) fn group(dm: &DataModel, id: InstanceId) -> Self {
         let rgb = dm
             .property(id, names::GroupColor3)
             .and_then(|v| v.as_color3())
@@ -206,18 +206,22 @@ fn composite(painter: &Painter, dm: &DataModel, elements: &[Element], origin: eg
         .and_then(|()| panels.paint(painter))
         .is_some()
 }
-pub(super) fn paint_batches(
+pub(super) fn paint_batches<'a>(
     painter: &Painter,
     rect: Rect,
     dm: &DataModel,
-    elements: &[Element],
+    elements: &'a [Element],
     editing: Option<InstanceId>,
+    bars: &mut Vec<&'a Element>,
 ) {
     let origin = rect.min.to_vec2();
     let mut remaining = elements;
     while let Some(first) = remaining.first() {
         let Some(groups) = &first.groups else {
-            element(painter, origin, dm, first, editing);
+            element(painter, origin, dm, first, editing, Tint::WHITE);
+            if first.scroll.is_some() {
+                bars.push(first);
+            }
             remaining = &remaining[1..];
             continue;
         };
@@ -227,9 +231,20 @@ pub(super) fn paint_batches(
             .count();
         let (batch, rest) = remaining.split_at(count);
         remaining = rest;
-        if Tint::group(dm, groups[0]).invisible() {
+        let outer = Tint::group(dm, groups[0]);
+        if outer.invisible() {
             continue;
         }
+        #[cfg(feature = "egui-gpu")]
+        if (outer.0 != Tint::WHITE.0
+            || batch
+                .iter()
+                .any(|e| e.groups.as_deref().is_some_and(|path| path.len() > 1)))
+            && canvas_gpu::paint(painter, origin, dm, batch, editing)
+        {
+            continue;
+        }
+        bars.extend(batch.iter().filter(|e| e.scroll.is_some()));
         if batch.len() > 1
             && batch.iter().any(|e| {
                 e.groups.as_ref().is_some_and(|g| g.last() == Some(&e.id))
@@ -240,7 +255,7 @@ pub(super) fn paint_batches(
             continue;
         }
         for e in batch {
-            element(painter, origin, dm, e, editing);
+            element(painter, origin, dm, e, editing, Tint::for_element(dm, e));
         }
     }
 }
