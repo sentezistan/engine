@@ -5,7 +5,7 @@ use crate::{
     instance::{instance_to_lua, InstanceRef},
 };
 use mlua::{AnyUserData as U, Function, Lua, ObjectLike, Result, Table, UserDataRef};
-use sentez_physics::QueryParams;
+use sentez_physics::{kinematic::CapsuleMotor, QueryParams};
 use sentez_types::{names, CFrame, InstanceId, Vector3 as V};
 const UP: V = V::Y_AXIS;
 pub(super) fn vec(o: &U, k: &str) -> Result<V> {
@@ -104,7 +104,6 @@ impl Body {
                     1.
                 }
         };
-        let capsule = a("capsule_height")?;
         let want = vec(h, "MoveDirection")? * speed as f32;
         let rate = match (m.grounded, want.magnitude() > 0.) {
             (true, true) => n("ground_accel")?,
@@ -119,41 +118,29 @@ impl Body {
         } else {
             m.vel + diff.unit() * limit
         };
-        let mut offset = m.vel * dt as f32;
-        let height = h.get::<f32>("HipHeight")? + vec(&root, "Size")?.y / 2.;
-        let slope = h.get::<f64>("MaxSlopeAngle")?.to_radians().cos() as f32;
-        if offset.magnitude() > 0. {
-            let wall = shared.physics.borrow_mut().capsulecast(
-                &mut shared.dm.borrow_mut(),
-                pos,
-                a("capsule_width")?,
-                capsule,
-                offset,
-                q,
-            );
-            if let Some(w) = wall.filter(|w| w.normal.y < slope) {
-                offset = offset.unit() * (w.distance - a("wall_skin")?).max(0.);
-                m.vel = offset / dt as f32
-            }
+        let motor = CapsuleMotor {
+            width: a("capsule_width")?,
+            height: a("capsule_height")?,
+            clearance: h.get::<f32>("HipHeight")? + vec(&root, "Size")?.y / 2.,
+            skin: a("wall_skin")?,
+            snap: a("ground_snap")?,
+            step_height: a("step_height")?,
+            min_normal_y: h.get::<f64>("MaxSlopeAngle")?.to_radians().cos() as f32,
+        };
+        let requested = m.vel * dt as f32;
+        let movement = motor.sweep(
+            &mut shared.physics.borrow_mut(),
+            &mut shared.dm.borrow_mut(),
+            q,
+            pos,
+            requested,
+            (-m.vertical * dt) as f32,
+        );
+        let offset = movement.displacement;
+        if offset != requested {
+            m.vel = offset / dt as f32;
         }
         let mut next = pos + offset;
-        let snap = a("ground_snap")?;
-        let ray = |p, d| {
-            shared
-                .physics
-                .borrow_mut()
-                .raycast(&mut shared.dm.borrow_mut(), p, d, q)
-        };
-        let mut floor = ray(
-            next,
-            -UP * (height + snap + (-m.vertical * dt).max(0.) as f32),
-        );
-        let step_height = a("step_height")?;
-        if floor.is_some_and(|b| b.normal.y < slope || height - b.distance > step_height) {
-            next = pos;
-            m.vel = V::ZERO;
-            floor = ray(pos, -UP * (height + snap)).filter(|b| b.normal.y >= slope)
-        }
         let gravity = ws.get::<f64>("Gravity")?;
         let state = record.borrow().state.clone();
         let wants = (pressed || m.buffer > 0. || state == "Jumping")
@@ -171,9 +158,9 @@ impl Body {
             self.publish_floor(None)?;
             change(lua, h, "Jumping")
         };
-        if let Some(floor) = floor.filter(|_| m.vertical <= 0.) {
+        if let Some(floor) = movement.floor.filter(|_| m.vertical <= 0.) {
             m.grounded = true;
-            next.y = floor.position.y + height;
+            next.y = floor.position.y + motor.clearance;
             m.vertical = 0.;
             m.jumped = false;
             self.publish_floor(Some(floor.part))?;
@@ -236,9 +223,18 @@ impl Body {
                 dy = speed * dt * n("climb_speed_scale")?;
                 m.vertical = 0.
             }
-            if dy > 0. && ray(next, UP * (a("ceiling_probe")? + dy as f32)).is_some() {
-                dy = 0.;
-                m.vertical = 0.
+            if dy > 0. {
+                let probe = UP * (a("ceiling_probe")? + dy as f32);
+                let ceiling = shared.physics.borrow_mut().raycast(
+                    &mut shared.dm.borrow_mut(),
+                    next,
+                    probe,
+                    q,
+                );
+                if ceiling.is_some() {
+                    dy = 0.;
+                    m.vertical = 0.
+                }
             }
             next.y += dy as f32;
         }

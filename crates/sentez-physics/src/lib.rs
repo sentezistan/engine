@@ -11,6 +11,7 @@ mod convert;
 mod events;
 mod groups;
 mod joints;
+pub mod kinematic;
 mod massless;
 mod mesh_part;
 pub use mesh_part::MeshSource;
