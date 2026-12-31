@@ -38,6 +38,12 @@ fn capsule_sweep_rejects_invalid_geometry_and_filters() {
         end
         assert(not pcall(sweep, Vector3.new(0, 1, 0)))
         assert(not pcall(sweep, zero, {}))
+        settings.maxSlopeAngle = 90
+        assert(pcall(sweep, zero))
+        settings.maxSlopeAngle = 91
+        local ok, message = pcall(sweep, zero)
+        assert(not ok and string.find(message, "maxSlopeAngle", 1, true))
+        settings.maxSlopeAngle = 45
         settings.width = 3
         assert(not pcall(sweep, zero))
         settings.width = 0/0

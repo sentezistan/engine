@@ -3,6 +3,7 @@ use super::{ret, vec3, InstanceRef, R};
 use crate::datatypes::{LRaycastParams, LRaycastResult, LVector3};
 use mlua::{Error, Lua, MultiValue, Table, Value};
 use sentez_physics::kinematic::CapsuleMotor;
+use sentez_types::text;
 
 pub(super) const NAME: &str = "SweepCapsule";
 
@@ -15,18 +16,16 @@ fn settings(table: &Table) -> mlua::Result<(CapsuleMotor, f32)> {
         crate::datatypes::num(&value)
             .map(|v| v as f32)
             .filter(|v| v.is_finite() && *v >= 0.)
-            .ok_or_else(|| Error::runtime(format!("{NAME}: invalid settings.{key}")))
+            .ok_or_else(|| Error::runtime(text::fill("sweep_capsule.setting", &[&key])))
     };
     let width = read("width", false)?;
     let height = read("height", false)?;
-    let slope = read("maxSlopeAngle", false)?;
+    let slope = read("maxSlopeAngle", false)?.to_radians();
     if width <= 0. || height < width {
-        return Err(Error::runtime(format!(
-            "{NAME}: expected height >= width > 0"
-        )));
+        return Err(Error::runtime(text::get("sweep_capsule.size")));
     }
-    if slope > 90. {
-        return Err(Error::runtime(format!("{NAME}: maxSlopeAngle exceeds 90")));
+    if slope > std::f32::consts::FRAC_PI_2 {
+        return Err(Error::runtime(text::get("sweep_capsule.slope")));
     }
     let motor = CapsuleMotor {
         width,
@@ -35,7 +34,7 @@ fn settings(table: &Table) -> mlua::Result<(CapsuleMotor, f32)> {
         skin: read("skin", true)?,
         snap: read("snap", true)?,
         step_height: read("stepHeight", true)?,
-        min_normal_y: slope.to_radians().cos().max(0.),
+        min_normal_y: slope.cos().max(0.),
     };
     Ok((motor, read("descent", true)?))
 }
@@ -44,19 +43,18 @@ pub(super) fn query(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let origin = vec3(&args, 0, NAME)?;
     let delta = vec3(&args, 1, NAME)?;
     if !origin.to_glam().is_finite() || !delta.magnitude().is_finite() || delta.y != 0. {
-        return Err(Error::runtime(format!(
-            "{NAME}: expected finite origin and horizontal displacement"
-        )));
+        return Err(Error::runtime(text::get("sweep_capsule.vector")));
     }
-    let Some(Value::Table(options)) = args.get(2) else {
-        return Err(Error::runtime(format!("{NAME}: settings table expected")));
+    let mut tail = args.iter().skip(2);
+    let Some(Value::Table(options)) = tail.next() else {
+        return Err(Error::runtime(text::get("sweep_capsule.table")));
     };
     let (motor, descent) = settings(options)?;
     let shared = &this.shared;
-    let filter = match args.get(3) {
+    let filter = match tail.next() {
         None | Some(Value::Nil) => sentez_physics::default_params(&shared.physics.borrow()),
         Some(Value::UserData(params)) => params.borrow::<LRaycastParams>()?.0.to_query(),
-        _ => return Err(Error::runtime(format!("{NAME}: RaycastParams expected"))),
+        _ => return Err(Error::runtime(text::get("sweep_capsule.filter"))),
     };
     let movement = motor.sweep(
         &mut shared.physics.borrow_mut(),
