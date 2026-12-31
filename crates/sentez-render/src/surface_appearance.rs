@@ -14,15 +14,17 @@ pub(crate) fn material(
         let value = dm.property(owner, name)?;
         value.as_str().filter(|s| !s.is_empty()).map(str::to_owned)
     };
-    let map = appearance
-        .and_then(|a| content(a, n::ColorMap))
+    let channel = |legacy, modern| {
+        let owner = appearance?;
+        content(owner, legacy).or_else(|| content(owner, modern))
+    };
+    let map = channel(n::ColorMap, n::ColorMapContent)
         .or_else(|| content(id, n::TextureID))
         .or_else(|| content(id, n::TextureContent));
-    let channel = |name| appearance.and_then(|a| content(a, name));
     let maps = crate::skinned::PbrOverrides {
-        normal: channel(n::NormalMap),
-        roughness: channel(n::RoughnessMap),
-        metalness: channel(n::MetalnessMap),
+        normal: channel(n::NormalMap, n::NormalMapContent),
+        roughness: channel(n::RoughnessMap, n::RoughnessMapContent),
+        metalness: channel(n::MetalnessMap, n::MetalnessMapContent),
     };
     (tint, map, maps)
 }
@@ -46,6 +48,23 @@ fn overrides_are_local_and_removable() {
         (Vec3::X, Some("local.png".into()), Default::default())
     );
     assert_eq!(material(&dm, other), (Vec3::ONE, None, Default::default()));
+    for key in [
+        n::ColorMapContent,
+        n::NormalMapContent,
+        n::RoughnessMapContent,
+        n::MetalnessMapContent,
+    ] {
+        dm.set_property(child, key, Variant::Content(format!("{key}.png")))
+            .unwrap();
+    }
+    assert_eq!(material(&dm, mesh).1.as_deref(), Some("local.png"));
+    dm.set_property(child, n::ColorMap, Variant::Content(String::new()))
+        .unwrap();
+    let (_, color, maps) = material(&dm, mesh);
+    assert_eq!(color.as_deref(), Some("ColorMapContent.png"));
+    assert_eq!(maps.normal.as_deref(), Some("NormalMapContent.png"));
+    assert_eq!(maps.roughness.as_deref(), Some("RoughnessMapContent.png"));
+    assert_eq!(maps.metalness.as_deref(), Some("MetalnessMapContent.png"));
     dm.set_parent(child, None).unwrap();
     assert_eq!(
         material(&dm, mesh),

@@ -21,6 +21,7 @@ part.Position = center
 local detector = Instance.new("ClickDetector", model)
 _G.detector = detector
 _G.part = part
+detector.CursorIconContent = "alternate.png"
 detector.CursorIcon = "pointer.png"
 for _, event in ipairs({"MouseHoverEnter", "MouseHoverLeave", "MouseClick", "RightMouseClick"}) do
     detector[event]:Connect(function(player)
@@ -50,6 +51,11 @@ end
     assert_eq!(
         g.runtime.detector_cursor(center, true).unwrap().as_deref(),
         Some("pointer.png")
+    );
+    lua(&g, "_G.detector.CursorIcon = ''");
+    assert_eq!(
+        g.runtime.detector_cursor(center, false).unwrap().as_deref(),
+        Some("alternate.png")
     );
     lua(&g, "_G.part.Position += Vector3.new(40,0,0)");
     assert_eq!(g.runtime.detector_cursor(center, true).unwrap(), None);

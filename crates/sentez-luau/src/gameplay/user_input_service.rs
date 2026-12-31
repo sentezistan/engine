@@ -69,10 +69,16 @@ pub(crate) fn refresh_detector(
         return Ok(None);
     };
     let id = detector.borrow::<crate::instance::InstanceRef>()?.id;
-    let icon = dm
-        .borrow()
-        .property(id, n::CursorIcon)
-        .and_then(|v| v.as_str().map(str::to_owned))
+    let dm = dm.borrow();
+    let icon = [n::CursorIcon, n::CursorIconContent]
+        .into_iter()
+        .find_map(|key| {
+            let value = dm.property(id, key)?;
+            value
+                .as_str()
+                .filter(|path| !path.is_empty())
+                .map(str::to_owned)
+        })
         .unwrap_or_default();
     Ok(Some(icon))
 }
