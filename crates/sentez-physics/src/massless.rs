@@ -41,24 +41,20 @@ impl PhysicsWorld {
         }
         for (id, tracked) in &mut self.parts {
             let next = weightless.contains(id);
-            if next == tracked.weightless {
+            if next == tracked.original_mass.is_some() {
                 continue;
             }
-            let wanted = if next {
-                MASSLESS_DENSITY
-            } else {
-                tracked.state.density
-            };
             if let Some(c) = self.colliders.get_mut(tracked.collider) {
-                let mut props = c.mass_properties();
-                let previous = if tracked.weightless {
-                    MASSLESS_DENSITY
+                if let Some(original) = tracked.original_mass.take() {
+                    c.set_mass_properties(*original);
                 } else {
-                    tracked.state.density
-                };
-                props.set_mass(props.mass() * (wanted / previous), true);
-                c.set_mass_properties(props);
-                tracked.weightless = next;
+                    // Reversing the density ratio loses precision in both mass and inertia.
+                    let mut props = c.mass_properties();
+                    tracked.original_mass = Some(Box::new(props));
+                    let ratio = MASSLESS_DENSITY / tracked.state.density;
+                    props.set_mass(props.mass() * ratio, true);
+                    c.set_mass_properties(props);
+                }
             }
         }
     }

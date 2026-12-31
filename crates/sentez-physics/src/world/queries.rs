@@ -37,7 +37,7 @@ impl PhysicsWorld {
         let mut total = 0.0;
         for part in std::iter::once(id).chain(self.connected_parts(id, false)) {
             let tracked = self.parts.get(&part)?;
-            if tracked.weightless {
+            if tracked.original_mass.is_some() {
                 continue;
             }
             let center = tracked.written.point_to_world(self.center_of_mass(part)?);

@@ -12,6 +12,7 @@ fn live_queries_share_filters_and_track_changes_inside_the_root() {
         local nested = Instance.new("Folder", root)
         local second = Instance.new("Part", nested)
         second.Name = "Second"
+        second.Anchored = true
         local h = cs:CreateCollection("BasePart.moving", root)
         assert(h.Root == root and h.Query == "BasePart.moving")
         assert(h:GetCount() == 1 and cs:GetCollections(first)[1] == h)
@@ -24,7 +25,8 @@ fn live_queries_share_filters_and_track_changes_inside_the_root() {
         task.wait()
         second:AddTag("moving")
         first.Transparency = 0.5
-        assert(#root:QueryDescendants("Part[Anchored=true]") == 1)
+        assert(#root:QueryDescendants("Part[Anchored=true]") == 2)
+        assert(#root:QueryDescendants("Part[Anchored=false]") == 0)
         nested.Parent = nil
         task.wait()
         print(h:GetCount(), #cs:GetCollections(second))

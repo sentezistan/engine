@@ -74,7 +74,7 @@ impl PhysicsWorld {
         self.parts.insert(
             id,
             Tracked {
-                weightless: false,
+                original_mass: None,
                 body,
                 collider,
                 written: state.cframe,
@@ -161,7 +161,7 @@ impl PhysicsWorld {
             t.written_av = av;
         }
         if t.collider != collider {
-            t.weightless = false;
+            t.original_mass = None;
         }
         t.collider = collider;
         t.written = state.cframe;

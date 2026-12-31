@@ -209,6 +209,12 @@ fn can_collide_is_honoured_and_undone() {
 #[test]
 fn massless_changes_are_seen_and_undone() {
     let mut r = rig();
+    set(
+        &mut r.dm,
+        r.b,
+        "Size",
+        Variant::Vector3(Vector3::new(2.3, 3.7, 4.1)),
+    );
     set(&mut r.dm, r.a, "Anchored", Variant::Bool(false));
     set(&mut r.dm, r.b, "Anchored", Variant::Bool(false));
     link(&mut r.dm, "WeldConstraint", r.a, r.b);

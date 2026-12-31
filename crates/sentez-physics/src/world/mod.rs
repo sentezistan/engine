@@ -35,7 +35,7 @@ pub(crate) fn can_query(data: u128) -> bool {
 }
 
 pub(crate) struct Tracked {
-    pub weightless: bool,
+    pub original_mass: Option<Box<MassProperties>>,
     pub body: RigidBodyHandle,
     pub collider: ColliderHandle,
     pub state: PartState,
