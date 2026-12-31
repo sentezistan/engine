@@ -222,7 +222,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | Weld | çalışıyor | `joints/weld.rs` | `physics/joints/weld.rs`, `luau/joints.rs` | test: `physics/tests/query_sync.rs` |
 | WeldConstraint | çalışıyor | `joints/weld_constraint.rs` | `physics/joints/weld_constraint.rs`, `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
 | Workspace | kısmi | `services/workspace.rs` | `luau/api/workspace.rs`, `luau/api/base_part.rs`, `dom/virtual_props.rs` | API 5/12; test: `dom/datamodel/tests.rs` |
-| WorldRoot | kısmi | `parts/world_root.rs` | `luau/api/world_root.rs`, `luau/api/physics_service.rs` | API 18/20; test yok; kod: `luau/api/world_root.rs` |
+| WorldRoot | kısmi | `parts/world_root.rs` | `luau/api/world_root.rs`, `luau/api/world_root/sweep_capsule.rs`, `luau/api/physics_service.rs` | Sentez SweepCapsule sorgusu ve filtreleri · `luau/tests/runtime/physics.rs`, `docs/CHARACTER.md` |
 
 - `sentez-render/src/mesh_stream.rs` loads project models for live viewports. Cache budgets and polling intervals live in `data/config/engine/mesh_cache.toml`.
 

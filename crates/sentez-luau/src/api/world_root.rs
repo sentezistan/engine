@@ -1,5 +1,7 @@
 //! `WorldRoot`: spatial queries, bulk moves and manual stepping.
 
+mod sweep_capsule;
+
 use super::arguments::*;
 use super::{ret, Registry};
 use crate::datatypes::LRaycastResult;
@@ -172,6 +174,7 @@ pub fn register(r: &mut Registry) {
         ("Raycast", raycast as super::MethodFn),
         ("Blockcast", blockcast as super::MethodFn),
         ("Spherecast", spherecast as super::MethodFn),
+        (sweep_capsule::NAME, sweep_capsule::query as super::MethodFn),
         ("Shapecast", shapecast as super::MethodFn),
         ("GetPartBoundsInBox", parts_in_box as super::MethodFn),
         ("GetPartBoundsInRadius", parts_in_radius as super::MethodFn),

@@ -2,6 +2,33 @@
 
 rustudio v0.10.4 (`play.rs`, `mech.rs`) allows manual LoadCharacter with automatic loading off, waits five seconds by default after death, and estimates the fallback spawn centre at Y=10. Sentez implements the service in `crates/sentez-luau/src/gameplay/players.rs`. Edit and server Run have no local join. Play joins after server setup; Stop restores the Edit snapshot. Respawn reads `Players.RespawnTime` from the reflected property, not a timer constant in the script. The local player joins after server script registration; an enabled matching RespawnLocation wins over the first eligible spawn. A delayed reload checks character identity before replacing it.
 
+## Capsule queries without a character
+
+Sentez exposes the same upright capsule sweep used by the starter controller to Luau.
+It needs no player, skeleton or Humanoid. The script owns movement and state.
+
+```luau
+local settings = {
+    width = 1, height = 2, clearance = 1.2, maxSlopeAngle = 45,
+    skin = 0.02, snap = 0.05, stepHeight = 0.2,
+}
+local origin = Vector3.new(0, 3, 0)
+local desired = Vector3.new(2, 0, 0)
+local travel, floor = workspace:SweepCapsule(origin, desired, settings)
+local target = origin + travel
+if floor then
+    target = Vector3.new(target.X, floor.Position.Y + settings.clearance, target.Z)
+end
+```
+
+Pass optional `RaycastParams` as the fourth argument to exclude the moving object.
+The origin is the capsule center. Width is the diameter and height includes the end caps.
+Clearance measures the center's resting height above support. The slope limit is in degrees
+from 0 to 90. Skin, snap, stepHeight and descent are optional nonnegative distances
+defaulting to zero. Descent extends the downward probe for a predicted fall.
+Travel is horizontal. Support is a center ray hit or nil. The query does not slide along
+walls, integrate gravity, test overhead space or apply the result to an object.
+
 ## Rig
 
 The reference keeps custom StarterCharacter motors and copies starter scripts at two distinct lifetimes. We clone player scripts once per join and character scripts per load. `gameplay/players/player.rs` builds an original segmented teal and amber block rig with 15 visible parts, invisible root and no remote appearance requests. The default mannequin uses the Animate script; the primitive rig is an alternative.

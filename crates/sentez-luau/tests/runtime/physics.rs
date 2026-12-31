@@ -1,6 +1,52 @@
 use super::*;
 
 #[test]
+fn capsule_sweep_reports_travel_and_support_without_moving_parts() {
+    let (runtime, _) = rt();
+    let script = r#"
+        local function block(pos, size)
+            local part = Instance.new("Part")
+            part.Anchored, part.Size, part.Position = true, size, pos
+            part.Parent = workspace
+            return part
+        end
+        local ground = block(Vector3.new(0, 0, 0), Vector3.new(30, 2, 30))
+        local wall = block(Vector3.new(4, 3, 0), Vector3.new(2, 8, 8))
+        local origin = Vector3.new(0, 3, 0)
+        local delta = Vector3.new(6, 0, 0)
+        local settings = {width=1, height=2, clearance=2, maxSlopeAngle=45, skin=0.1}
+        local move, hit = workspace:SweepCapsule(origin, delta, settings)
+        assert(math.abs(move.X - 2.4) < 0.001)
+        assert(hit.Instance == ground and wall.Position.X == 4)
+        local filter = RaycastParams.new()
+        filter.FilterType = Enum.RaycastFilterType.Exclude
+        filter.FilterDescendantsInstances = {ground, wall}
+        local free, none = workspace:SweepCapsule(origin, delta, settings, filter)
+        assert(free.X == 6 and none == nil)
+    "#;
+    runtime.run_source(script, "sweep", None).unwrap();
+}
+
+#[test]
+fn capsule_sweep_rejects_invalid_geometry_and_filters() {
+    let (runtime, _) = rt();
+    let script = r#"
+        local zero = Vector3.new(0, 0, 0)
+        local settings = {width=1, height=2, clearance=2, maxSlopeAngle=45}
+        local function sweep(delta, params)
+            return workspace:SweepCapsule(zero, delta, settings, params)
+        end
+        assert(not pcall(sweep, Vector3.new(0, 1, 0)))
+        assert(not pcall(sweep, zero, {}))
+        settings.width = 3
+        assert(not pcall(sweep, zero))
+        settings.width = 0/0
+        assert(not pcall(sweep, zero))
+    "#;
+    runtime.run_source(script, "invalid sweep", None).unwrap();
+}
+
+#[test]
 pub(super) fn physics_raycast_touched_and_gravity() {
     let out = run(r#"
         local floor = Instance.new("Part")
