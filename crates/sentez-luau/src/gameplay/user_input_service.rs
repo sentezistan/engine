@@ -1,7 +1,7 @@
 //! Input state is per VM. Dispatch snapshots bindings before calling user code:
 //! callbacks may unbind or replace an action while its event is in flight.
 mod click_detector;
-mod proximity_prompt;
+pub(crate) mod proximity_prompt;
 pub(crate) use proximity_prompt::step as step_prompts;
 
 use super::{
@@ -74,7 +74,8 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
         "Delta",
         LVector3(V::new(pos.x - prev.x, pos.y - prev.y, 0.)),
     )?;
-    if kind != "Keyboard" {
+    let gamepad = kind.starts_with("Gamepad");
+    if kind != "Keyboard" && !gamepad {
         pointer(lua, &mouse, kind, phase, pos)?
     }
     let consumed = dispatch(lua, &item)?;
@@ -89,8 +90,12 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
         }
         ("MouseMovement", _, false) => click_detector::interact(lua, &mouse, None)?,
         ("MouseMovement", _, true) => click_detector::hover(lua, None)?,
-        ("Keyboard", "Begin", false) => proximity_prompt::keyboard(lua, &code, true)?,
-        ("Keyboard", "End", _) => proximity_prompt::keyboard(lua, &code, false)?,
+        (_, "Begin", false) if kind == "Keyboard" || gamepad => {
+            proximity_prompt::key_input(lua, &code, true, gamepad)?
+        }
+        (_, "End", _) if kind == "Keyboard" || gamepad => {
+            proximity_prompt::key_input(lua, &code, false, gamepad)?
+        }
         _ => {}
     }
     Ok(())

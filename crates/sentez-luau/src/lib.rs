@@ -37,6 +37,7 @@ mod syntax;
 pub use api::coverage::{coverage_report, CoverageReport};
 pub use budget::{Abort, AbortKind, Budget};
 pub use diagnostics::Bridge;
+pub use gameplay::user_input_service::proximity_prompt::PromptView;
 pub use log::{LogContext, LogKind, LogLine, OutputLog};
 pub use report::{FailureStage, ScriptFailure, StartReport};
 pub use runtime::{LuauRuntime, RunMode};

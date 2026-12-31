@@ -8,9 +8,21 @@ use crate::shared::Shared;
 use sentez_types::{names as n, InstanceId};
 use target::Viewer;
 
+#[derive(Clone)]
+pub struct PromptView {
+    pub id: InstanceId,
+    pub point: Vector2,
+    pub label: String,
+    pub progress: f32,
+    pub custom: bool,
+    key: i32,
+}
+
 #[derive(Default)]
 pub(super) struct Prompts {
     candidates: target::Candidates,
+    visible: Vec<PromptView>,
+    gamepad: bool,
     active: BTreeMap<InstanceId, Hold>,
 }
 
@@ -21,6 +33,7 @@ struct Hold {
     prompt: U,
     key: Option<i32>,
     remaining: f64,
+    duration: f64,
 }
 
 fn viewer(lua: &Lua) -> Result<Option<(U, Viewer)>> {
@@ -62,6 +75,7 @@ fn begin(lua: &Lua, prompt: U, player: U, character: InstanceId, key: Option<i32
             character,
             prompt: prompt.clone(),
             key,
+            duration: remaining,
             remaining,
         });
     }
@@ -86,58 +100,159 @@ fn release(lua: &Lua, id: InstanceId) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn keyboard(lua: &Lua, code: &U, pressed: bool) -> Result<()> {
-    let key = code.borrow::<LEnumItem>()?.value;
-    let previous = lua
+pub(crate) fn views(lua: &Lua) -> Vec<PromptView> {
+    lua.app_data_ref::<Input>().unwrap().prompts.visible.clone()
+}
+
+fn refresh(lua: &Lua, shared: &std::rc::Rc<Shared>) -> Result<Option<(U, Viewer)>> {
+    let (ids, gamepad) = {
+        let mut input = lua.app_data_mut::<Input>().unwrap();
+        let state = &mut input.prompts;
+        let ids = state.candidates.ids(&shared.dm.borrow());
+        if ids.is_empty() && state.visible.is_empty() && state.active.is_empty() {
+            return Ok(None);
+        }
+        (ids.to_vec(), state.gamepad)
+    };
+    let current = viewer(lua)?;
+    let mut visible = current
+        .as_ref()
+        .map_or_else(Vec::new, |(_, v)| v.select(shared, &ids, gamepad));
+    let (hidden, shown) = {
+        let mut input = lua.app_data_mut::<Input>().unwrap();
+        let state = &mut input.prompts;
+        for view in &mut visible {
+            if let Some(hold) = state.active.get(&view.id) {
+                if hold.duration > 0. {
+                    view.progress = (1. - hold.remaining / hold.duration).clamp(0., 1.) as f32;
+                }
+            }
+        }
+        let removed = state
+            .visible
+            .iter()
+            .filter(|v| !visible.iter().any(|new| new.id == v.id))
+            .map(|v| v.id)
+            .collect::<Vec<_>>();
+        let added = visible
+            .iter()
+            .filter(|v| !state.visible.iter().any(|old| old.id == v.id))
+            .map(|v| v.id)
+            .collect::<Vec<_>>();
+        state.visible = visible;
+        (removed, added)
+    };
+    for id in hidden {
+        release(lua, id)?;
+        if shared.dm.borrow().exists(id) {
+            if let Value::UserData(prompt) = instance_to_lua(lua, shared, id)? {
+                fire(lua, &prompt, n::PromptHidden, ())?;
+            }
+        }
+    }
+    if !shown.is_empty() {
+        let kind = lua
+            .globals()
+            .get::<U>("Enum")?
+            .get::<U>("ProximityPromptInputType")?
+            .get::<U>(if gamepad { "Gamepad" } else { "Keyboard" })?;
+        for id in shown {
+            if let Value::UserData(prompt) = instance_to_lua(lua, shared, id)? {
+                fire(lua, &prompt, n::PromptShown, &kind)?;
+            }
+        }
+    }
+    Ok(current)
+}
+
+pub(crate) fn pointer(lua: &Lua, id: InstanceId, pressed: bool) -> Result<()> {
+    if !pressed {
+        return release(lua, id);
+    }
+    if !lua
         .app_data_ref::<Input>()
         .unwrap()
         .prompts
-        .active
+        .visible
         .iter()
-        .find_map(|(&id, hold)| (hold.key == Some(key)).then_some(id));
-    if let Some(id) = previous {
-        return if pressed { Ok(()) } else { release(lua, id) };
-    }
-    if !pressed {
+        .any(|v| v.id == id && !v.custom)
+    {
         return Ok(());
     }
-    let Some((player, viewer)) = viewer(lua)? else {
-        return Ok(());
-    };
-    let shared = player.borrow::<InstanceRef>()?.shared.clone();
-    let ids = lua
-        .app_data_mut::<Input>()
-        .unwrap()
-        .prompts
-        .candidates
-        .matching(&shared.dm.borrow(), key);
-    let nearest = ids
-        .into_iter()
-        .filter_map(|id| viewer.distance(&shared, id).map(|distance| (id, distance)))
-        .min_by(|a, b| a.1.total_cmp(&b.1));
-    if let Some((id, _)) = nearest {
+    if let Some((player, v)) = viewer(lua)? {
+        let shared = player.borrow::<InstanceRef>()?.shared.clone();
         if let Value::UserData(prompt) = instance_to_lua(lua, &shared, id)? {
-            begin(lua, prompt, player, viewer.character, Some(key))?;
+            if prompt.get::<bool>(n::ClickablePrompt)? {
+                begin(lua, prompt, player, v.character, None)?;
+            }
         }
     }
     Ok(())
 }
 
-pub(crate) fn step(lua: &Lua, shared: &Shared, dt: f64) -> Result<()> {
-    let ids: Vec<_> = {
-        let input = lua.app_data_ref::<Input>().unwrap();
-        if input.prompts.active.is_empty() {
-            return Ok(());
+pub(super) fn key_input(lua: &Lua, code: &U, pressed: bool, gamepad: bool) -> Result<()> {
+    let key = code.borrow::<LEnumItem>()?.value;
+    if !pressed {
+        let ids: Vec<_> = lua
+            .app_data_ref::<Input>()
+            .unwrap()
+            .prompts
+            .active
+            .iter()
+            .filter_map(|(&id, h)| (h.key == Some(key)).then_some(id))
+            .collect();
+        for id in ids {
+            release(lua, id)?;
         }
-        input.prompts.active.keys().copied().collect()
+        return Ok(());
+    }
+    let Some(player) = service(lua, n::Players)?.get::<Option<U>>(n::LocalPlayer)? else {
+        return Ok(());
     };
-    let current = viewer(lua)?;
+    let shared = player.borrow::<InstanceRef>()?.shared.clone();
+    lua.app_data_mut::<Input>().unwrap().prompts.gamepad = gamepad;
+    let Some((player, v)) = refresh(lua, &shared)? else {
+        return Ok(());
+    };
+    let ids: Vec<_> = lua
+        .app_data_ref::<Input>()
+        .unwrap()
+        .prompts
+        .visible
+        .iter()
+        .filter(|v| v.key == key)
+        .map(|v| v.id)
+        .collect();
+    for id in ids {
+        if let Value::UserData(prompt) = instance_to_lua(lua, &shared, id)? {
+            begin(lua, prompt, player.clone(), v.character, Some(key))?;
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn step(lua: &Lua, shared: &std::rc::Rc<Shared>, dt: f64) -> Result<()> {
+    let current = refresh(lua, shared)?;
+    let ids: Vec<_> = lua
+        .app_data_ref::<Input>()
+        .unwrap()
+        .prompts
+        .active
+        .keys()
+        .copied()
+        .collect();
     for id in ids {
         let Some((_, viewer)) = &current else {
             release(lua, id)?;
             continue;
         };
-        let valid = viewer.distance(shared, id).is_some();
+        let valid = lua
+            .app_data_ref::<Input>()
+            .unwrap()
+            .prompts
+            .visible
+            .iter()
+            .any(|v| v.id == id);
         let completed = {
             let mut input = lua.app_data_mut::<Input>().unwrap();
             let Some(hold) = input.prompts.active.get_mut(&id) else {

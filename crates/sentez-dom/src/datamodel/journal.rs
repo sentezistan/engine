@@ -83,8 +83,16 @@ impl DataModel {
         })
     }
 
+    /// Invalidates hierarchy indexes without reacting to movement or attribute writes.
+    pub fn hierarchy_revision(&self) -> u64 {
+        self.hierarchy_revision
+    }
+
     pub(super) fn record_change(&mut self, change: Change) {
         self.revision = next_revision();
+        if matches!(change, Change::Structure(_)) {
+            self.hierarchy_revision = self.revision;
+        }
         if !self.journaling {
             return;
         }

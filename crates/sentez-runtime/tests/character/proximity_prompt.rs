@@ -1,5 +1,51 @@
 use super::*;
 
+#[test]
+fn exclusivity_uses_camera_alignment_and_routes_gamepad_buttons() {
+    let g = start(&baseplate());
+    frames(&g, 60);
+    lua(
+        &g,
+        r#"
+local root = game.Players.LocalPlayer.Character.PrimaryPart
+local cam = workspace.CurrentCamera
+cam.CameraType = Enum.CameraType.Scriptable
+cam.CFrame = CFrame.new(root.Position + Vector3.new(0, 2, 10))
+local function prompt(name, x, mode)
+    local part = Instance.new("Part", workspace)
+    part.Anchored = true
+    part.CanCollide = false
+    part.Position = root.Position + Vector3.new(x, 2, 0)
+    local p = Instance.new("ProximityPrompt", part)
+    p.RequiresLineOfSight = false
+    p.Exclusivity = Enum.ProximityPromptExclusivity[mode]
+    p.GamepadKeyCode = Enum.KeyCode.ButtonX
+    p.Triggered:Connect(function() print(name) end)
+    return p
+end
+prompt("edge", 3, "OnePerButton")
+local center = prompt("center", 0, "OnePerButton")
+center.UIOffset = Vector2.new(200,0)
+center.PromptShown:Connect(function(kind) print(kind.Name) end)
+center.PromptHidden:Connect(function() print("hidden") end)
+_G.center = center
+prompt("also", 2, "AlwaysShow")
+prompt("global", 1, "OneGlobally")
+prompt("other", 4, "OneGlobally")
+"#,
+    );
+    for phase in ["Begin", "End"] {
+        g.runtime
+            .input("Gamepad1", "ButtonX", phase, 0., 0., 0.)
+            .unwrap();
+    }
+    assert_eq!(all_lines(&g), ["Gamepad", "center", "global", "also"]);
+    assert_eq!(g.runtime.visible_prompts().len(), 3);
+    lua(&g, "_G.center.Enabled = false");
+    frames(&g, 1);
+    assert_eq!(last_line(&g), "hidden");
+}
+
 fn press(g: &Game, down: bool) {
     key(g, "E", down);
 }

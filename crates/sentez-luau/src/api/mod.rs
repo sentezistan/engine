@@ -8,7 +8,7 @@ pub(crate) mod animation;
 mod arguments;
 pub(crate) mod base_part;
 mod bindable_event;
-mod camera;
+pub(crate) mod camera;
 pub(crate) mod collection_service;
 pub mod coverage;
 mod data_model;

@@ -1,6 +1,17 @@
 use super::*;
 
 impl LuauRuntime {
+    /// On-screen prompts after projection, occlusion and exclusivity.
+    pub fn visible_prompts(&self) -> Vec<crate::PromptView> {
+        crate::gameplay::user_input_service::proximity_prompt::views(&self.lua)
+    }
+
+    pub fn prompt_pointer(&self, id: InstanceId, pressed: bool) -> mlua::Result<()> {
+        self.entered_result(|| {
+            crate::gameplay::user_input_service::proximity_prompt::pointer(&self.lua, id, pressed)
+        })
+    }
+
     pub fn mode(&self) -> RunMode {
         self.shared.mode.get()
     }

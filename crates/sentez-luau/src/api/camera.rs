@@ -30,27 +30,31 @@ fn limits() -> &'static Limits {
     })
 }
 
-struct Lens {
-    cframe: CFrame,
+pub(crate) struct Lens {
+    pub cframe: CFrame,
     half: [f32; 2],
     focal: f32,
 }
 
 fn lens(this: &InstanceRef) -> Lens {
     let dm = this.shared.dm.borrow();
-    let size = match dm.property(this.id, names::ViewportSize) {
+    from_camera(&dm, this.id)
+}
+
+pub(crate) fn from_camera(dm: &sentez_dom::DataModel, id: sentez_types::InstanceId) -> Lens {
+    let size = match dm.property(id, names::ViewportSize) {
         Some(Variant::Vector2(v)) => v,
         _ => Default::default(),
     };
     let fov = dm
-        .property(this.id, names::FieldOfView)
+        .property(id, names::FieldOfView)
         .and_then(|v| v.as_f64())
         .map_or(limits().fov_max, |f| f as f32);
     let half = [size.x / 2.0, size.y / 2.0];
     let angle = fov.clamp(limits().fov_min, limits().fov_max).to_radians();
     Lens {
         cframe: dm
-            .property(this.id, names::CFrame)
+            .property(id, names::CFrame)
             .and_then(|v| v.as_cframe())
             .unwrap_or_default(),
         half,
@@ -60,14 +64,18 @@ fn lens(this: &InstanceRef) -> Lens {
 
 fn world_to_viewport(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let point = vec3(&args, 0, "WorldToViewportPoint")?;
-    let l = lens(this);
+    let (point, visible) = project(&lens(this), point);
+    (LVector3(point), visible).into_lua_multi(lua)
+}
+
+pub(crate) fn project(l: &Lens, point: Vector3) -> (Vector3, bool) {
     let p = l.cframe.point_to_object(point);
     let depth = -p.z;
     let u = l.half[0] + p.x * l.focal / depth;
     let v = l.half[1] - p.y * l.focal / depth;
     let visible =
         depth > 0.0 && (0.0..l.half[0] * 2.0).contains(&u) && (0.0..l.half[1] * 2.0).contains(&v);
-    (LVector3(Vector3::new(u, v, depth)), visible).into_lua_multi(lua)
+    (Vector3::new(u, v, depth), visible)
 }
 
 fn viewport_to_ray(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {

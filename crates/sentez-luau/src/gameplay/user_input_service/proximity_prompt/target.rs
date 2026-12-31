@@ -10,29 +10,19 @@ pub(super) struct Candidates {
 }
 
 impl Candidates {
-    pub fn matching(&mut self, dm: &DataModel, key: i32) -> Vec<InstanceId> {
-        let Some(ws) = dm.find_service(n::Workspace) else {
-            return Vec::new();
-        };
-        if !self
-            .revision
-            .is_some_and(|rev| dm.structure_preserved_since(rev, |_| false))
-        {
-            self.ids = dm.descendants(ws);
-            self.ids
-                .retain(|&id| dm.class(id) == Some(n::ProximityPrompt));
-            self.ids.shrink_to_fit();
+    pub fn ids(&mut self, dm: &DataModel) -> &[InstanceId] {
+        if self.revision != Some(dm.hierarchy_revision()) {
+            self.ids.clear();
+            if let Some(ws) = dm.find_service(n::Workspace) {
+                self.ids.extend(
+                    dm.descendants(ws)
+                        .into_iter()
+                        .filter(|&id| dm.class(id) == Some(n::ProximityPrompt)),
+                );
+            }
+            self.revision = Some(dm.hierarchy_revision());
         }
-        self.revision = Some(dm.revision());
-        self.ids
-            .iter()
-            .copied()
-            .filter(|&id| {
-                dm.property(id, n::KeyboardKeyCode)
-                    .and_then(|v| v.as_enum_value())
-                    == Some(key)
-            })
-            .collect()
+        &self.ids
     }
 }
 
@@ -60,7 +50,12 @@ pub(super) struct Viewer {
 }
 
 impl Viewer {
-    pub fn distance(&self, shared: &Shared, id: InstanceId) -> Option<f32> {
+    fn visible(
+        &self,
+        shared: &Shared,
+        id: InstanceId,
+        lens: &crate::api::camera::Lens,
+    ) -> Option<(V, f32)> {
         let mut dm = shared.dm.borrow_mut();
         let ws = dm.find_service(n::Workspace)?;
         if !dm.is_descendant_of(id, ws) || !dm.property(id, n::Enabled)?.as_bool()? {
@@ -71,13 +66,15 @@ impl Viewer {
         if distance > dm.property(id, n::MaxActivationDistance)?.as_f64()? as f32 {
             return None;
         }
-        if !dm.property(id, n::RequiresLineOfSight)?.as_bool()? {
-            return Some(distance);
-        }
-        let Variant::Ref(Some(camera)) = dm.property(ws, n::CurrentCamera)? else {
+        let (screen, visible) = crate::api::camera::project(lens, pos);
+        if !visible {
             return None;
-        };
-        let origin = dm.property(camera, n::CFrame)?.as_cframe()?.position;
+        }
+        let origin = lens.cframe.position;
+        let rank = lens.cframe.look_vector().dot((pos - origin).unit());
+        if !dm.property(id, n::RequiresLineOfSight)?.as_bool()? {
+            return Some((screen, rank));
+        }
         let mut physics = shared.physics.borrow_mut();
         let mut query = sentez_physics::default_params(&physics);
         for root in [self.character, holder] {
@@ -93,6 +90,85 @@ impl Viewer {
                 return None;
             }
         }
-        Some(distance)
+        Some((screen, rank))
     }
+
+    pub fn select(&self, shared: &Shared, ids: &[InstanceId], gamepad: bool) -> Vec<PromptView> {
+        let lens = {
+            let dm = shared.dm.borrow();
+            let camera = dm
+                .find_service(n::Workspace)
+                .and_then(|ws| dm.property(ws, n::CurrentCamera));
+            let Some(Variant::Ref(Some(camera))) = camera else {
+                return Vec::new();
+            };
+            crate::api::camera::from_camera(&dm, camera)
+        };
+        let mut ranked = Vec::new();
+        for &id in ids {
+            let Some((screen, rank)) = self.visible(shared, id, &lens) else {
+                continue;
+            };
+            let dm = shared.dm.borrow();
+            let property = if gamepad {
+                n::GamepadKeyCode
+            } else {
+                n::KeyboardKeyCode
+            };
+            let Some(Variant::Enum(key)) = dm.property(id, property) else {
+                continue;
+            };
+            let Some(label) = dm
+                .db()
+                .enum_info(&key.enum_name)
+                .and_then(|info| info.by_value(key.value))
+            else {
+                continue;
+            };
+            let mode = enum_label(&dm, id, n::Exclusivity);
+            let group = match mode {
+                Some("AlwaysShow") => None,
+                Some("OneGlobally") => Some(None),
+                _ => Some(Some(key.value)),
+            };
+            let offset = match dm.property(id, n::UIOffset) {
+                Some(Variant::Vector2(v)) => v,
+                _ => Vector2::ZERO,
+            };
+            let view = PromptView {
+                id,
+                key: key.value,
+                label: label.name.clone(),
+                point: Vector2::new(screen.x + offset.x, screen.y + offset.y),
+                custom: enum_label(&dm, id, n::Style) == Some("Custom"),
+                progress: 0.,
+            };
+            ranked.push((rank, group, view));
+        }
+        ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let mut selected = std::collections::HashSet::new();
+        ranked
+            .into_iter()
+            .filter_map(|(_, group, view)| {
+                if group.is_some_and(|key| !selected.insert(key)) {
+                    None
+                } else {
+                    Some(view)
+                }
+            })
+            .collect()
+    }
+}
+
+fn enum_label<'a>(dm: &'a DataModel, id: InstanceId, property: &str) -> Option<&'a str> {
+    let Variant::Enum(item) = dm.property(id, property)? else {
+        return None;
+    };
+    Some(
+        dm.db()
+            .enum_info(&item.enum_name)?
+            .by_value(item.value)?
+            .name
+            .as_str(),
+    )
 }

@@ -8,12 +8,15 @@ fn revision_moves_on_mutation_and_not_on_reads_or_untracked_writes() {
     let part = dm.create("Part").unwrap();
     dm.set_parent(part, Some(ws)).unwrap();
     let r1 = dm.revision();
+    let hierarchy = dm.hierarchy_revision();
+    assert_ne!(hierarchy, r0);
     assert_ne!(r1, r0);
     dm.untracked(|d| {
         d.set_property(part, "Name", sentez_types::Variant::String("x".into()))
             .unwrap()
     });
     assert_eq!(dm.revision(), r1);
+    assert_eq!(dm.hierarchy_revision(), hierarchy);
     let copy = dm.clone();
     dm.set_property(part, "Name", sentez_types::Variant::String("y".into()))
         .unwrap();

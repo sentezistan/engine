@@ -164,7 +164,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | Players | çalışıyor | `services/players.rs` | `luau/gameplay/players.rs`, `luau/gameplay/players/player.rs`, `luau/gameplay/tool.rs` | test: `physics/groups.rs` |
 | PostEffect | bağımlılık | `effects/post_effect.rs` | — | üst sınıf |
 | PrismaticConstraint | kısmi | `joints/prismatic_constraint.rs` | `physics/joints/prismatic_constraint.rs` | test: `physics/tests/constraints.rs` |
-| ProximityPrompt | kısmi | `interaction/proximity_prompt.rs` | `luau/gameplay/user_input_service/proximity_prompt.rs` | `proximity_prompt/target.rs` konum, aday önbelleği ve görüş. Testler `runtime/tests/character/proximity_prompt.rs` |
+| ProximityPrompt | kısmi | `interaction/proximity_prompt.rs` | `luau/gameplay/user_input_service/proximity_prompt.rs` | `proximity_prompt/target.rs` hiyerarşi önbelleği, görüş, kamera izdüşümü ve Exclusivity. `proximity_prompt.rs` görünür listeyi, tuşları ve basılı tutma olaylarını yönetir. Testler `runtime/tests/character/proximity_prompt.rs` |
 | ReplicatedFirst | bağımlılık | `services/replicated_first.rs` | — | varsayılan servis |
 | ReplicatedStorage | bağımlılık | `services/replicated_storage.rs` | — | test: `luau/tests/runtime/language.rs` |
 | RigidConstraint | çalışıyor | `joints/rigid_constraint.rs` | `luau/joints/rigid_constraint.rs` | test: `runtime/tests/grip.rs` |
