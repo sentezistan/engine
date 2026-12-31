@@ -57,6 +57,7 @@ Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `
 | Fizik | `physics/world/parts.rs` (sabitlenmemiş parçaların dizini), `world/stepping.rs` (simülasyon ve geri yazım), `world/queries.rs` (uyku durumu ve sorgular), `joints.rs`, `groups.rs` |
 | 3D çizim | `render/gpu/`, `render/depth/` (CPU referansı), `render/scene.rs` |
 | Animasyon | `anim/` (`animator.rs` öncelik, harmanlama ve biten kayıtların temizliği, `track.rs` geçişler, `tests.rs` eşzamanlı geçiş testleri), `luau/api/animation/` |
+| Etkileşim istemleri | `runtime/play/input/prompts.rs` ortak çizim ve isabet alanları, `data/config/player/prompts.toml` görünüm, `luau/gameplay/user_input_service/mouse.rs` fare sabitken hedef yenileme. |
 | Play GUI girdisi | `dom/datamodel/journal.rs` eşit öncelikli ekranların etkinleştirme sırasını tutar. `dom/gui/gui_object.rs` görünür alanı, `runtime/play/input/gui_button.rs` tıklama ve metin odağı için ortak hedefi belirler. |
 | Gizmo | `studio/gizmo/` (`drag` tutamaç sürükleme, `part_drag` serbest sürükleme, `apply` modele yazma ve model pivotu), `studio/viewport/transform_tool.rs` |
 | Düzenlenen GUI metni, autosave | `studio/session/gui_text.rs`, `studio/session/autosave.rs` |

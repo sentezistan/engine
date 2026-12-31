@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn pointer(lua: &Lua, mouse: &U, kind: &str, phase: &str, pos: V) -> Result<()> {
+pub(super) fn update_hit(lua: &Lua, mouse: &U, pos: V) -> Result<()> {
     let cfg = config(lua)?.get::<Table>("input")?;
     let e = engine(lua)?;
     e.call_function::<()>("set", (mouse, "X", pos.x.floor()))?;
@@ -39,6 +39,11 @@ pub(super) fn pointer(lua: &Lua, mouse: &U, kind: &str, phase: &str, pos: V) -> 
         e.call_function::<()>("set", (mouse, "Hit", LCFrame(CFrame::from_position(point))))?;
         e.call_function::<()>("set", (mouse, "Target", target))?;
     }
+    Ok(())
+}
+
+pub(super) fn pointer(lua: &Lua, mouse: &U, kind: &str, phase: &str, pos: V) -> Result<()> {
+    update_hit(lua, mouse, pos)?;
     let event = match kind {
         "MouseMovement" => "Move".into(),
         "MouseWheel" => if pos.z > 0. {
@@ -48,6 +53,7 @@ pub(super) fn pointer(lua: &Lua, mouse: &U, kind: &str, phase: &str, pos: V) -> 
         }
         .into(),
         _ => {
+            let cfg = config(lua)?.get::<Table>("input")?;
             let skip = cfg
                 .get::<usize>("mouse_button_prefix_length")?
                 .saturating_sub(1);

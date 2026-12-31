@@ -28,9 +28,55 @@ struct Input {
     actions: Vec<Action>,
     mouse: Option<U>,
     hovered: Option<(U, U)>,
+    detector_index: Option<(u64, bool)>,
     position: Vector2,
     delta: Vector2,
 }
+pub(crate) fn refresh_detector(
+    lua: &Lua,
+    dm: &std::cell::RefCell<sentez_dom::DataModel>,
+    point: Option<Vector2>,
+    recast: bool,
+) -> Result<Option<String>> {
+    use sentez_types::names as n;
+    let Some(at) = point else {
+        click_detector::hover(lua, None)?;
+        return Ok(None);
+    };
+    if recast {
+        let mouse = {
+            let mut input = lua.app_data_mut::<Input>().unwrap();
+            let dm = dm.borrow();
+            let rev = dm.hierarchy_revision();
+            if input.detector_index.map(|(r, _)| r) != Some(rev) {
+                input.detector_index =
+                    Some((rev, dm.instances().any(|i| i.class == n::ClickDetector)));
+            }
+            input
+                .mouse
+                .clone()
+                .filter(|_| input.detector_index == Some((rev, true)))
+        };
+        if let Some(mouse) = mouse {
+            update_hit(lua, &mouse, V::new(at.x, at.y, 0.))?;
+            click_detector::interact(lua, &mouse, None)?;
+        } else {
+            click_detector::hover(lua, None)?;
+        }
+    }
+    let hovered = lua.app_data_ref::<Input>().unwrap().hovered.clone();
+    let Some((detector, _)) = hovered else {
+        return Ok(None);
+    };
+    let id = detector.borrow::<crate::instance::InstanceRef>()?.id;
+    let icon = dm
+        .borrow()
+        .property(id, n::CursorIcon)
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_default();
+    Ok(Some(icon))
+}
+
 fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
     let Some(mouse) = lua.app_data_ref::<Input>().unwrap().mouse.clone() else {
         return Ok(());
@@ -43,6 +89,7 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
         let held = std::mem::take(&mut lua.app_data_mut::<Input>().unwrap().held);
         reset_delta(lua);
         click_detector::hover(lua, None)?;
+        proximity_prompt::cancel_all(lua)?;
         fire(
             lua,
             &service(lua, "UserInputService")?,

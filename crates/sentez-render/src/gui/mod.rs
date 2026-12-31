@@ -27,8 +27,8 @@ pub use text_label::{placeholder, text_style};
 pub use text_layout::{field_size, layout_gui, publish_text};
 mod image_label;
 pub use crate::image_cache::synchronous_images;
-pub use image_label::set_assets;
 use image_label::*;
+pub use image_label::{set_assets, texture as project_texture};
 mod scrolling_frame;
 use scrolling_frame::*;
 

@@ -20,6 +20,8 @@ part.Size = Vector3.new(4, 4, 1)
 part.Position = center
 local detector = Instance.new("ClickDetector", model)
 _G.detector = detector
+_G.part = part
+detector.CursorIcon = "pointer.png"
 for _, event in ipairs({"MouseHoverEnter", "MouseHoverLeave", "MouseClick", "RightMouseClick"}) do
     detector[event]:Connect(function(player)
         assert(player == p)
@@ -44,6 +46,13 @@ end
     send("MouseButton1", "End");
     lua(&g, "_G.detector.MaxActivationDistance = 32");
     send("MouseMovement", "Change");
+    let center = Some(sentez_types::Vector2::new(400., 300.));
+    assert_eq!(
+        g.runtime.detector_cursor(center, true).unwrap().as_deref(),
+        Some("pointer.png")
+    );
+    lua(&g, "_G.part.Position += Vector3.new(40,0,0)");
+    assert_eq!(g.runtime.detector_cursor(center, true).unwrap(), None);
     send("Blur", "End");
     assert_eq!(
         all_lines(&g),

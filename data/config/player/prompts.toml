@@ -1,0 +1,16 @@
+width = 214.0
+height = 62.0
+gap = 10.0
+radius = 11.0
+key_width = 44.0
+key_height = 36.0
+title_size = 16.0
+caption_size = 12.0
+line_gap = 9.0
+progress_height = 3.0
+cursor_size = 28.0
+panel = [23, 25, 33, 234]
+key = [52, 57, 73, 255]
+text = [248, 249, 253, 255]
+muted = [186, 192, 208, 255]
+accent = [93, 154, 255, 255]

@@ -89,6 +89,7 @@ impl Player {
                 if let Some(screen) = screen.filter(|_| self.ended.is_none()) {
                     self.text_box
                         .show(ui, &resp, &self.game.runtime, &screen.elements, &painter);
+                    screen.paint_interactions(&painter);
                     self.end_if_cut(ui.ctx());
                 } else {
                     self.text_box.clear();

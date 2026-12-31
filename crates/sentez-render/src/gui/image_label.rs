@@ -14,7 +14,7 @@ pub(super) fn assets_key() -> egui::Id {
     egui::Id::new("gui-assets")
 }
 
-fn texture(ctx: &egui::Context, id: &str) -> Option<egui::TextureHandle> {
+pub fn texture(ctx: &egui::Context, id: &str) -> Option<egui::TextureHandle> {
     texture_at(ctx, id, std::time::Instant::now())
 }
 

@@ -18,6 +18,21 @@ pub struct PromptView {
     key: i32,
 }
 
+pub(super) fn cancel_all(lua: &Lua) -> Result<()> {
+    let ids: Vec<_> = lua
+        .app_data_ref::<Input>()
+        .unwrap()
+        .prompts
+        .active
+        .keys()
+        .copied()
+        .collect();
+    for id in ids {
+        release(lua, id)?;
+    }
+    Ok(())
+}
+
 #[derive(Default)]
 pub(super) struct Prompts {
     candidates: target::Candidates,

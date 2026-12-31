@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::{collections::HashMap, sync::LazyLock};
 
 mod gui_button;
+mod prompts;
 pub(super) use gui_button::Targets;
 
 const PRIMARY: &str = "MouseButton1";
@@ -64,10 +65,13 @@ fn release(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>, pt:
 struct Capture {
     held: bool,
     game_down: bool,
+    prompt: Option<InstanceId>,
     target: Option<InstanceId>,
 }
 #[derive(Default)]
 pub struct Screen {
+    prompts: Vec<prompts::Panel>,
+    icon: Option<(egui::Pos2, egui::TextureHandle)>,
     pub elements: Vec<Element>,
     pub consumed: bool,
 }
@@ -92,6 +96,8 @@ pub fn update_with_tool(
     };
     let mut screen = Screen {
         elements,
+        prompts: prompts::panels(rt, rect),
+        icon: None,
         consumed: false,
     };
     let targets = Targets::new(&rt.data_model().borrow(), &screen.elements);
@@ -147,7 +153,7 @@ pub fn update_with_tool(
             )
         });
     }
-    screen.consumed = capture.held;
+    screen.consumed = capture.held || capture.prompt.is_some();
     let drag_id = resp.id.with("scroll_drag");
     let mut drag: Option<gui::Drag> = ui.data(|d| d.get_temp(drag_id));
     if tool {
@@ -165,6 +171,20 @@ pub fn update_with_tool(
                 pressed,
                 ..
             } => {
+                if !*pressed {
+                    if let Some(id) = capture.prompt.take() {
+                        let _ = rt.prompt_pointer(id, false);
+                        screen.consumed = true;
+                        return false;
+                    }
+                } else if inside() && !tool {
+                    if let Some(id) = prompts::hit(&screen.prompts, *pos) {
+                        capture.prompt = Some(id);
+                        let _ = rt.prompt_pointer(id, true);
+                        screen.consumed = true;
+                        return false;
+                    }
+                }
                 let local = *pos - rect.min;
                 let point = Vector2::new(local.x, local.y);
                 if *pressed {
@@ -296,15 +316,39 @@ pub fn update_with_tool(
             _ => {}
         }
     }
+    let over_prompt = prompts::hit(&screen.prompts, rect.min + pt).is_some();
+    let world = resp.hovered() && !screen.consumed && !over_prompt && !tool;
     if resp.hovered() && !screen.consumed {
-        if delta != egui::Vec2::ZERO {
+        if world && delta != egui::Vec2::ZERO {
             send("MouseMovement", UNKNOWN, "Change", 0.);
         }
         if wheel != 0. {
             send("MouseWheel", UNKNOWN, "Change", wheel);
         }
+    }
+    let cursor = rt.detector_cursor(
+        world.then_some(Vector2::new(pt.x, pt.y)),
+        delta == egui::Vec2::ZERO,
+    );
+    if resp.hovered() {
+        let mut icon = if over_prompt {
+            Some(egui::CursorIcon::PointingHand)
+        } else {
+            None
+        };
         if matches!(rt.cursor(), Ok((false, _))) {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::None);
+            icon = Some(egui::CursorIcon::None);
+        } else if let Ok(Some(path)) = cursor {
+            icon = Some(egui::CursorIcon::PointingHand);
+            if path.starts_with(sentez_types::asset_id::project_prefix()) {
+                if let Some(texture) = sentez_render::gui::project_texture(ui.ctx(), &path) {
+                    screen.icon = Some((rect.min + pt, texture));
+                    icon = Some(egui::CursorIcon::None);
+                }
+            }
+        }
+        if let Some(icon) = icon {
+            ui.ctx().set_cursor_icon(icon);
         }
     }
     screen

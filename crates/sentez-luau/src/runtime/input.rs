@@ -6,6 +6,22 @@ impl LuauRuntime {
         crate::gameplay::user_input_service::proximity_prompt::views(&self.lua)
     }
 
+    /// Refresh a stationary pointer without emitting a synthetic Mouse.Move.
+    pub fn detector_cursor(
+        &self,
+        point: Option<sentez_types::Vector2>,
+        recast: bool,
+    ) -> mlua::Result<Option<String>> {
+        self.entered_result(|| {
+            crate::gameplay::user_input_service::refresh_detector(
+                &self.lua,
+                &self.shared.dm,
+                point,
+                recast,
+            )
+        })
+    }
+
     pub fn prompt_pointer(&self, id: InstanceId, pressed: bool) -> mlua::Result<()> {
         self.entered_result(|| {
             crate::gameplay::user_input_service::proximity_prompt::pointer(&self.lua, id, pressed)

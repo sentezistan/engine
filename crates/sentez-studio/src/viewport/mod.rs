@@ -240,6 +240,7 @@ impl Viewport {
                     self.gui
                         .play_text
                         .show(ui, &resp, &play.runtime, &screen.elements, &painter);
+                screen.paint_interactions(&painter);
             }
         } else if !playing {
             gui.paint(&painter, rect, s);

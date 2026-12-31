@@ -61,6 +61,47 @@ fn frame(ctx: &Context, g: &Game, x: f32, press: Option<bool>, focused: bool) ->
     consumed
 }
 #[test]
+fn prompt_panel_paints_and_captures_only_the_default_style() {
+    let g = game();
+    g.runtime.viewport(800., 600., 0., 0., 0.).unwrap();
+    script(
+        &g,
+        r#"
+local root = game.Players.LocalPlayer.Character.PrimaryPart
+local cam = workspace.CurrentCamera
+cam.CameraType = Enum.CameraType.Scriptable
+cam.CFrame = CFrame.new(root.Position + Vector3.new(0, 2, 10))
+local part=Instance.new("Part",workspace)
+part.Anchored=true
+part.CanCollide=false
+part.Position=root.Position + Vector3.new(0,2,0)
+local p=Instance.new("ProximityPrompt",part)
+p.RequiresLineOfSight=false
+p.Triggered:Connect(function() print("prompt") end)
+_G.prompt=p
+"#,
+    );
+    g.tick(0.016);
+    let rect = egui::Rect::from_min_size(pos2(10., 20.), egui::vec2(800., 600.));
+    let screen = Screen {
+        prompts: prompts::panels(&g.runtime, rect),
+        ..Default::default()
+    };
+    let id = prompts::hit(&screen.prompts, rect.center()).unwrap();
+    let ctx = Context::default();
+    let output = ctx.run(RawInput::default(), |ctx| {
+        screen.paint_interactions(&ctx.debug_painter())
+    });
+    assert!(!output.shapes.is_empty());
+    g.runtime.prompt_pointer(id, true).unwrap();
+    g.runtime.prompt_pointer(id, false).unwrap();
+    assert!(logs(&g).iter().any(|s| s == "prompt"));
+    script(&g, "_G.prompt.Style=Enum.ProximityPromptStyle.Custom");
+    g.tick(0.016);
+    assert!(prompts::panels(&g.runtime, rect).is_empty());
+}
+
+#[test]
 fn scroll_threshold_crossed_on_release_cancels_click() {
     let g = game();
     script(
