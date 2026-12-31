@@ -24,7 +24,7 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 | K1 | Kamera engelleri | Kısmi | Klasik ve omuz kamerası aynı küresel taramayı kullanır. [Kenar testi](../../crates/sentez-runtime/tests/character/controls.rs) | Başlangıçta duvarla kesişen kamera hedefi |
 | K1 | Humanoid.FloorMaterial | Kısmi | Oyuncu denetleyicisi temas edilen parçanın malzemesini izler. Zıplamada ve kenardan düşüşte Air değerine döner. [Hareket testleri](../../crates/sentez-luau/tests/runtime/player.rs) | NPC ve Terrain temasları |
 | K2 | Teams | Kısmi | Katılımda en az üyeli otomatik takım seçilir. Eşitlikte servis sırası geçerlidir. Yeniden doğuşta takım ve tarafsızlık korunur. [Takım testleri](../../crates/sentez-luau/tests/runtime/teams.rs) | Aynı TeamColor için ilk takım geçerli. |
-| E1 | ProximityPrompt | Kısmi | [BasePart, tuş ve mesafe](../../crates/sentez-luau/src/gameplay/user_input_service/proximity_prompt.rs) | Görsel istem, tutma, görüş, Model ve Attachment |
+| E1 | ProximityPrompt | Kısmi | [BasePart, Model, Attachment, görüş ve en yakın klavye hedefi, InputHoldBegin/End ve süreli tetikleme](../../crates/sentez-luau/src/gameplay/user_input_service/proximity_prompt.rs) | Görsel istem, gösterim olayları, Exclusivity ve gamepad |
 | E1 | ClickDetector | Kısmi | [Parça ve üst nesnelerde sol ve sağ tık, hareket ve odak kaybında hover](../../crates/sentez-luau/src/gameplay/user_input_service/click_detector.rs) | Özel imleç, fare sabitken hareketli hedef takibi |
 | R1 | ForceField | Kısmi | TakeDamage koruması | Visible efekti |
 | R1 | BasePart.CastShadow ve MeshPart.DoubleSided | Açık | Özellikler tanımlı | Nesne bazında gölge ve arka yüz çizimi |

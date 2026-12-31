@@ -5,6 +5,7 @@ mod controls;
 mod humanoid;
 mod places;
 mod player_modules;
+mod proximity_prompt;
 mod starter_character;
 fn key(g: &Game, k: &str, pressed: bool) {
     g.runtime

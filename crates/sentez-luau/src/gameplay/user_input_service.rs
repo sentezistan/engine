@@ -2,10 +2,11 @@
 //! callbacks may unbind or replace an action while its event is in flight.
 mod click_detector;
 mod proximity_prompt;
+pub(crate) use proximity_prompt::step as step_prompts;
 
 use super::{
     humanoid::{engine, fire, service},
-    instance_calls::{children, config},
+    instance_calls::config,
     motion::vec,
 };
 use crate::datatypes::{LCFrame, LRay, LVector2, LVector3};
@@ -23,6 +24,7 @@ pub(crate) use input_object::input_item;
 #[derive(Default)]
 struct Input {
     held: BTreeMap<String, Table>,
+    prompts: proximity_prompt::Prompts,
     actions: Vec<Action>,
     mouse: Option<U>,
     hovered: Option<(U, U)>,
@@ -87,7 +89,8 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
         }
         ("MouseMovement", _, false) => click_detector::interact(lua, &mouse, None)?,
         ("MouseMovement", _, true) => click_detector::hover(lua, None)?,
-        ("Keyboard", "Begin", false) => proximity_prompt::interact(lua, &code)?,
+        ("Keyboard", "Begin", false) => proximity_prompt::keyboard(lua, &code, true)?,
+        ("Keyboard", "End", _) => proximity_prompt::keyboard(lua, &code, false)?,
         _ => {}
     }
     Ok(())
@@ -108,7 +111,9 @@ pub(crate) fn notify_input(lua: &Lua, item: Table, phase: &str, consumed: bool) 
 
 /// The local player and its root position, when a character exists.
 fn local_root(lua: &Lua) -> Result<Option<(U, V)>> {
-    let p = service(lua, "Players")?.get::<U>("LocalPlayer")?;
+    let Some(p) = service(lua, "Players")?.get::<Option<U>>("LocalPlayer")? else {
+        return Ok(None);
+    };
     let Some(c) = p.get::<Option<U>>("Character")? else {
         return Ok(None);
     };
@@ -151,6 +156,7 @@ fn viewport(lua: &Lua, (w, h, dx, dy, wheel): (f32, f32, f32, f32, f32)) -> Resu
 
 pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
     lua.set_app_data(Input::default());
+    proximity_prompt::install(lua, native)?;
     let uis = lua.create_table()?;
     let cas = lua.create_table()?;
     e.set("view", lua.create_function(viewport)?)?;

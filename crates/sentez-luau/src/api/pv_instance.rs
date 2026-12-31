@@ -16,7 +16,7 @@ fn cf_prop(dm: &DataModel, id: InstanceId, name: &str) -> CFrame {
         .unwrap_or_default()
 }
 
-fn pivot_of(dm: &DataModel, id: InstanceId) -> CFrame {
+pub(crate) fn pivot_of(dm: &DataModel, id: InstanceId) -> CFrame {
     if dm.is_a(id, sentez_types::names::BasePart) {
         return cf_prop(dm, id, sentez_types::names::CFrame).mul_cframe(cf_prop(
             dm,

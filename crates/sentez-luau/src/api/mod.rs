@@ -16,7 +16,7 @@ mod http_service;
 mod instance;
 mod model;
 mod physics_service;
-mod pv_instance;
+pub(crate) mod pv_instance;
 mod run_service;
 mod selector;
 mod service_provider;

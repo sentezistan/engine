@@ -43,6 +43,13 @@ impl LuauRuntime {
         crate::api::animation::step(&self.lua, &self.shared, dt);
         crate::joints::step(&self.shared);
         fire(names::PostSimulation, &[dt]);
+        if self.mode() == RunMode::Play {
+            if let Err(error) =
+                crate::gameplay::user_input_service::step_prompts(&self.lua, &self.shared, dt)
+            {
+                self.shared.log_error(&error);
+            }
+        }
         fire(names::Heartbeat, &[dt]);
         if self.mode() != RunMode::Server {
             crate::api::render_step::run(&self.lua, &self.shared, dt);
