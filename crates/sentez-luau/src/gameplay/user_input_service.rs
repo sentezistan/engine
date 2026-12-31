@@ -5,7 +5,7 @@ mod proximity_prompt;
 
 use super::{
     humanoid::{engine, fire, service},
-    instance_calls::{children, config, find},
+    instance_calls::{children, config},
     motion::vec,
 };
 use crate::datatypes::{LCFrame, LRay, LVector2, LVector3};
@@ -25,6 +25,7 @@ struct Input {
     held: BTreeMap<String, Table>,
     actions: Vec<Action>,
     mouse: Option<U>,
+    hovered: Option<(U, U)>,
     position: Vector2,
     delta: Vector2,
 }
@@ -39,6 +40,7 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
     if kind == names.get::<String>("blur_input")? {
         let held = std::mem::take(&mut lua.app_data_mut::<Input>().unwrap().held);
         reset_delta(lua);
+        click_detector::hover(lua, None)?;
         fire(
             lua,
             &service(lua, "UserInputService")?,
@@ -75,12 +77,18 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
     }
     let consumed = dispatch(lua, &item)?;
     notify_input(lua, item, phase, consumed)?;
-    if !consumed && phase == "Begin" {
-        match kind {
-            "MouseButton1" => click_detector::interact(lua, &mouse)?,
-            "Keyboard" => proximity_prompt::interact(lua, &code)?,
-            _ => {}
+    use sentez_types::names as n;
+    match (kind, phase, consumed) {
+        ("MouseButton1", "Begin", false) => {
+            click_detector::interact(lua, &mouse, Some(n::MouseClick))?
         }
+        ("MouseButton2", "Begin", false) => {
+            click_detector::interact(lua, &mouse, Some(n::RightMouseClick))?
+        }
+        ("MouseMovement", _, false) => click_detector::interact(lua, &mouse, None)?,
+        ("MouseMovement", _, true) => click_detector::hover(lua, None)?,
+        ("Keyboard", "Begin", false) => proximity_prompt::interact(lua, &code)?,
+        _ => {}
     }
     Ok(())
 }

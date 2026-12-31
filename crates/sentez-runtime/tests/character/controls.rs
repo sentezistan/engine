@@ -1,6 +1,64 @@
 use super::*;
 
 #[test]
+fn model_detector_tracks_hover_buttons_range_and_focus_loss() {
+    let g = start(&baseplate());
+    frames(&g, 45);
+    g.runtime.viewport(800., 600., 0., 0., 0.).unwrap();
+    lua(
+        &g,
+        r#"
+local p = game.Players.LocalPlayer
+local cam = workspace.CurrentCamera
+cam.CameraType = Enum.CameraType.Scriptable
+local center = p.Character.PrimaryPart.Position + Vector3.new(0, 4, 0)
+cam.CFrame = CFrame.lookAt(center + Vector3.new(0, 0, 10), center)
+local model = Instance.new("Model", workspace)
+local part = Instance.new("Part", model)
+part.Anchored = true
+part.Size = Vector3.new(4, 4, 1)
+part.Position = center
+local detector = Instance.new("ClickDetector", model)
+_G.detector = detector
+for _, event in ipairs({"MouseHoverEnter", "MouseHoverLeave", "MouseClick", "RightMouseClick"}) do
+    detector[event]:Connect(function(player)
+        assert(player == p)
+        print(event)
+    end)
+end
+"#,
+    );
+    let send = |kind, phase| {
+        g.runtime
+            .input(kind, "Unknown", phase, 400., 300., 0.)
+            .unwrap();
+    };
+    send("MouseMovement", "Change");
+    send("MouseMovement", "Change");
+    send("MouseButton1", "Begin");
+    send("MouseButton1", "End");
+    send("MouseButton2", "Begin");
+    send("MouseButton2", "End");
+    lua(&g, "_G.detector.MaxActivationDistance = 1");
+    send("MouseButton1", "Begin");
+    send("MouseButton1", "End");
+    lua(&g, "_G.detector.MaxActivationDistance = 32");
+    send("MouseMovement", "Change");
+    send("Blur", "End");
+    assert_eq!(
+        all_lines(&g),
+        [
+            "MouseHoverEnter",
+            "MouseClick",
+            "RightMouseClick",
+            "MouseHoverLeave",
+            "MouseHoverEnter",
+            "MouseHoverLeave"
+        ]
+    );
+}
+
+#[test]
 fn orbit_camera_clears_an_off_axis_edge_and_restores_zoom() {
     let g = start(&baseplate());
     frames(&g, 60);
