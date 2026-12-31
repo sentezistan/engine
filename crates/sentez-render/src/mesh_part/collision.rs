@@ -31,7 +31,7 @@ fn remap(
     let mut vertices = Vec::with_capacity(unique.capacity().min(limit));
     let mut indices = Vec::with_capacity(asset.indices.len().min(index_limit));
     let mut faces = HashSet::new();
-    for triangle in asset.indices.chunks_exact(FACE) {
+    for triangle in asset.indices.as_chunks::<FACE>().0 {
         let mut face = [0; FACE];
         for (slot, &index) in face.iter_mut().zip(triangle) {
             let position = asset.vertices.get(index as usize)?.position;

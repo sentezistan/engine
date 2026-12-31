@@ -6,6 +6,12 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-render/src/gui/canvas_group.rs"
+kind = "numeric literal"
+value = '3|4'
+reason = "Premultiplied RGBA contains four channels with alpha at index three."
+
+[[allow]]
 file = "crates/sentez-render/src/gui/rich_text.rs"
 value = 'Bold|Heavy|ExtraBold|SemiBold|Code|Monospace'
 reason = "RichText font weight and family tokens in user-authored markup."

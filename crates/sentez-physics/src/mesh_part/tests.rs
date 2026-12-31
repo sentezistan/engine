@@ -3,6 +3,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 #[test]
+fn precise_collision_rejects_partial_and_out_of_range_faces() {
+    let cfg = Config::load();
+    let points = [Point::origin(); 3];
+    for indices in [&[0, 1, 2, 0][..], &[0, 1, 3]] {
+        assert!(decompose(&points, indices, &cfg).is_none());
+    }
+}
+
+#[test]
 fn cache_reuses_hot_sizes_and_recomputes_evicted_geometry() {
     let calls = Arc::new(AtomicUsize::new(0));
     let count = calls.clone();

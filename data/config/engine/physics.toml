@@ -9,6 +9,10 @@ mesh_cache_entries = 256
 # Physics tuning. Material densities / friction / elasticity follow Roblox's published material table.
 step_hz = 240.0
 motor_velocity_gain = 100000.0
+link_epsilon = 0.000001
+rod_correction_gain = 0.2
+rope_contact_slop = 0.001
+winch_response_range = [5.0, 200.0]
 max_substeps_per_frame = 8
 max_collision_groups = 32
 default_group = "Default"

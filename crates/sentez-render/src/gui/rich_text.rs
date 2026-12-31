@@ -39,7 +39,7 @@ impl Style {
         if self.reduced {
             size *= sentez_dom::gui::small_caps_scale();
         }
-        let line = egui::Stroke::new(1., color);
+        let line = egui::Stroke::new(1.0_f32, color);
         egui::TextFormat {
             font_id: if self.monospace {
                 FontId::monospace(size)
@@ -81,7 +81,7 @@ fn rgb(value: &str) -> Option<Color32> {
 }
 
 fn attributes(mut attrs: &str, style: &mut Style, outline: bool) -> Option<()> {
-    let mut stroke = egui::Stroke::new(1., Color32::BLACK);
+    let mut stroke = egui::Stroke::new(1.0_f32, Color32::BLACK);
     let mut opacity = 1.;
     while !attrs.trim().is_empty() {
         let (key, rest) = attrs.split_once('=')?;

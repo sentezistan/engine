@@ -78,7 +78,7 @@ pub(super) fn append(dm: &DataModel, id: InstanceId, parts: &mut Vec<DrawPart>) 
         parts.push(DrawPart {
             id,
             cframe: CFrame {
-                position: Vector3::from_glam(last + edge * 0.5),
+                position: Vector3::from_glam(last + edge / 2.0),
                 rotation: Mat3::from_quat(Quat::from_rotation_arc(Vec3::X, direction)),
             },
             size: Vector3::new(edge.length(), width, width),

@@ -8,7 +8,11 @@ pub(super) fn params(dm: &DataModel, id: InstanceId) -> Vec<f32> {
     if !flag(dm, id, n::LimitsEnabled) {
         return vec![length];
     }
-    let angle = |key| float_prop(dm, id, key, 0.0).clamp(0.0, 180.0).to_radians();
+    let angle = |key| {
+        float_prop(dm, id, key, 0.0)
+            .to_radians()
+            .clamp(0.0, std::f32::consts::PI)
+    };
     vec![length, angle(n::LimitAngle0), angle(n::LimitAngle1)]
 }
 
@@ -16,6 +20,7 @@ pub(crate) fn correction(
     axis: Vector<Real>,
     direction: Vector<Real>,
     limit: Real,
+    epsilon: Real,
 ) -> Option<(Vector<Real>, Real)> {
     if limit >= std::f32::consts::PI {
         return None;
@@ -25,17 +30,19 @@ pub(crate) fn correction(
     if error < 0.0 {
         return None;
     }
-    let tangent = (axis - direction * dot).try_normalize(1e-6).or_else(|| {
-        if dot >= 0.0 {
-            return None;
-        }
-        let seed = if direction.y.abs() < 0.9 {
-            Vector::y()
-        } else {
-            Vector::x()
-        };
-        direction.cross(&seed).try_normalize(1e-6)
-    })?;
+    let tangent = (axis - direction * dot)
+        .try_normalize(epsilon)
+        .or_else(|| {
+            if dot >= 0.0 {
+                return None;
+            }
+            let seed = if direction.y.abs() <= direction.x.abs() {
+                Vector::y()
+            } else {
+                Vector::x()
+            };
+            direction.cross(&seed).try_normalize(epsilon)
+        })?;
     Some((tangent, error))
 }
 

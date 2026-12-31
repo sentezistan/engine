@@ -43,14 +43,14 @@ impl PhysicsWorld {
             let p = Point::from(first.translation.vector);
             let q = Point::from(second.translation.vector);
             let delta = q - p;
-            let Some(direction) = delta.try_normalize(1e-6) else {
+            let Some(direction) = delta.try_normalize(self.cfg.link_epsilon) else {
                 continue;
             };
             let gap = delta.norm();
             let params = &spec.params;
             if spec.kind == JointKind::Rope {
                 impulse(&mut self.bodies, link, [p, q], direction, |rate, mass| {
-                    -joints::rope_constraint::pull(params, gap, rate, mass, dt)
+                    -joints::rope_constraint::pull(params, gap, rate, mass, dt, &self.cfg)
                 });
                 continue;
             }
@@ -58,12 +58,15 @@ impl PhysicsWorld {
             let ends = [(first, q, 1.0, params[1]), (second, p, -1.0, params[2])];
             for (frame, tip, sign, limit) in ends {
                 let axis = frame.rotation * Vector::x();
-                let Some((tangent, error)) =
-                    joints::rod_constraint::correction(axis, direction * sign, limit)
-                else {
+                let Some((tangent, error)) = joints::rod_constraint::correction(
+                    axis,
+                    direction * sign,
+                    limit,
+                    self.cfg.link_epsilon,
+                ) else {
                     continue;
                 };
-                let speed = 0.2 * gap * error / dt;
+                let speed = self.cfg.rod_correction_gain * gap * error / dt;
                 impulse(
                     &mut self.bodies,
                     link,

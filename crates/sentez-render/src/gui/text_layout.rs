@@ -127,8 +127,10 @@ fn measure_value(
     if runs.text.is_empty() {
         return None;
     }
-    let mut job = LayoutJob::default();
-    job.halign = horizontal;
+    let mut job = LayoutJob {
+        halign: horizontal,
+        ..Default::default()
+    };
     if wrapped {
         job.wrap.max_width = bounds.x.max(0.);
     }

@@ -49,17 +49,14 @@ fn decompose(points: &[Point<f32>], indices: &[u32], cfg: &Config) -> Option<Hul
     {
         return None;
     }
-    let triangles: Vec<[u32; DIM]> = indices
-        .chunks_exact(DIM)
-        .map(|t| [t[0], t[1], t[2]])
-        .collect();
+    let (triangles, _) = indices.as_chunks::<DIM>();
     let params = VHACDParameters {
         resolution: cfg.mesh_decomposition_resolution,
         max_convex_hulls: cfg.mesh_decomposition_parts,
         ..Default::default()
     };
     std::panic::catch_unwind(|| {
-        SharedShape::convex_decomposition_with_params(points, &triangles, &params)
+        SharedShape::convex_decomposition_with_params(points, triangles, &params)
     })
     .ok()
     .and_then(Hull::new)

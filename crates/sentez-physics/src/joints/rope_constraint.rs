@@ -3,6 +3,9 @@
 use super::*;
 use sentez_types::names as n;
 
+#[cfg(test)]
+mod tests;
+
 pub(super) fn params(dm: &DataModel, id: InstanceId) -> Vec<f32> {
     let read = |key| float_prop(dm, id, key, 0.0).max(0.0);
     let length = read(n::Length);
@@ -14,7 +17,7 @@ pub(super) fn params(dm: &DataModel, id: InstanceId) -> Vec<f32> {
             read(n::WinchTarget).min(length),
             read(n::WinchSpeed),
             read(n::WinchForce),
-            read(n::WinchResponsiveness).clamp(5.0, 200.0),
+            read(n::WinchResponsiveness),
         ]
     } else if bounce > 0.0 {
         vec![length, bounce]
@@ -23,8 +26,8 @@ pub(super) fn params(dm: &DataModel, id: InstanceId) -> Vec<f32> {
     }
 }
 
-pub(crate) fn pull(p: &[f32], gap: f32, rate: f32, inv_mass: f32, dt: f32) -> f32 {
-    let impact = if gap >= p[0] - 0.001 && rate > 1.0 && p[1] > 0.0 {
+pub(crate) fn pull(p: &[f32], gap: f32, rate: f32, inv_mass: f32, dt: f32, cfg: &Config) -> f32 {
+    let impact = if gap >= p[0] - cfg.rope_contact_slop && rate > 1.0 && p[1] > 0.0 {
         (1.0 + p[1]) * rate / inv_mass
     } else {
         0.0
@@ -33,7 +36,9 @@ pub(crate) fn pull(p: &[f32], gap: f32, rate: f32, inv_mass: f32, dt: f32) -> f3
         return impact;
     };
     // Implicit damping keeps the winch stable at high responsiveness.
-    let k = 0.25 * response * response;
+    let [min, max] = cfg.winch_response_range;
+    let response = response.clamp(min, max);
+    let k = (response / 2.0).powi(2);
     let desired = (rate - dt * k * (gap - target)) / (1.0 + dt * (response + dt * k));
     let tension = (rate - desired.clamp(-speed, speed)).max(0.0) / inv_mass;
     impact.max(tension.min(force * dt))
