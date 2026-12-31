@@ -17,7 +17,27 @@ function module.Disable()
     if state.unbind then state.unbind() end
 end
 function module.GetMoveVector() return state.moveVector end
+function module:GetTarget()
+    return state.target or (state.player and state.player.Character)
+end
+function module:IsJumpHeld() return state.jumpHeld == true end
+function module:SetTarget(target)
+    assert(target==nil or typeof(target)=='Instance', Config.player.messages.invalid_control_target)
+    if state.player and target==state.player.Character then target=nil end
+    if target==state.target then return end
+    local connection
+    if target then
+        connection=target.Destroying:Connect(function()
+            if state.target==target then module:SetTarget(nil) end
+        end)
+    end
+    if state.connection then state.connection:Disconnect() end
+    if state.reset then state.reset() end
+    state.target=target
+    state.connection=connection
+end
 local function start(p,scripts)
+    state.player=p
     local settings=Config.player
     local names,input,keys=settings.names,settings.input,settings.input.keys
     if scripts:FindFirstChild(names.control_script) then return end
@@ -31,7 +51,7 @@ local function start(p,scripts)
         if tool and p.Character and tool.Parent==p.Character then tool:Deactivate() end
     end
     uis.InputBegan:Connect(function(item,used)
-        if used or not state.enabled or item.UserInputType.Name~=input.tool_input then return end
+        if used or state.target or not state.enabled or item.UserInputType.Name~=input.tool_input then return end
         local tool=p.Character and p.Character:FindFirstChildOfClass('Tool')
         if tool and tool.Enabled and not tool.ManualActivationOnly and not activating then
             activating=tool
@@ -43,8 +63,8 @@ local function start(p,scripts)
     end)
     uis.WindowFocusReleased:Connect(releaseTool)
     p.CharacterRemoving:Connect(releaseTool)
-    local function toolInput(name,state,item)
-        if state~=Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
+    local function toolInput(name,phase,item)
+        if state.target or phase~=Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
         local character=p.Character
         local humanoid=character and character:FindFirstChildOfClass('Humanoid')
         if not humanoid or humanoid.Health<=0 then return Enum.ContextActionResult.Pass end
@@ -124,25 +144,33 @@ local function start(p,scripts)
         end
         cas:BindActionAtPriority(names.movement_action,handle,false,input.action_priority,K[keys.forward],K[keys.left],K[keys.back],K[keys.right],K[keys.jump],K[keys.walk],K[keys.sprint],K[keys.crouch])
     end
-    state.unbind=function()
+    state.reset=function()
         releaseTool()
-        cas:UnbindAction(names.movement_action)
-        if names.tool_action then cas:UnbindAction(names.tool_action) end
         table.clear(held)
         active=false
+        state.jumpHeld=false
         state.moveVector=Vector3.new()
+        if state.target then return end
         local h=p.Character and p.Character:FindFirstChildOfClass('Humanoid')
         if h then gait(h,false,false,false); h:Move(state.moveVector); h.Jump=false end
     end
+    state.unbind=function()
+        cas:UnbindAction(names.movement_action)
+        if names.tool_action then cas:UnbindAction(names.tool_action) end
+        state.reset()
+    end
     if state.enabled then state.bind() end
     game:GetService('RunService').PreSimulation:Connect(function()
-        if not state.enabled or not active or not p.Character then return end
-        local h=p.Character:FindFirstChildOfClass('Humanoid')
-        if not h then return end
+        if not state.enabled or not active then return end
         local x=(held[keys.right] or 0)-(held[keys.left] or 0)
         local z=(held[keys.back] or 0)-(held[keys.forward] or 0)
         local v=Vector3.new(x,0,z)
         state.moveVector=v.Magnitude>0 and v.Unit or v
+        state.jumpHeld=held[keys.jump]==1
+        active=v.Magnitude>0 or state.jumpHeld
+        if state.target or not p.Character then return end
+        local h=p.Character:FindFirstChildOfClass('Humanoid')
+        if not h then return end
         local camera=workspace.CurrentCamera
         if camera then
             local look=camera.CFrame.LookVector
@@ -152,8 +180,7 @@ local function start(p,scripts)
         if v.Magnitude>0 then v=v.Unit end
         gait(h,held[keys.walk]==1,held[keys.sprint]==1 and v.Magnitude>0,held[keys.crouch]==1)
         h:Move(v)
-        if held[keys.jump]==1 then h.Jump=true end
-        active=v.Magnitude>0 or held[keys.jump]==1
+        if state.jumpHeld then h.Jump=true end
     end)
 end
 

@@ -49,6 +49,28 @@ Reference input probes enumerate held keys as input objects. `gameplay/user_inpu
 
 ## Controls
 
+In projects with the updated starter PlayerModule, the game can take over movement
+without replacing the character or changing the camera subject.
+
+```luau
+local player = game.Players.LocalPlayer
+local controls = require(player.PlayerScripts.PlayerModule):GetControls()
+local vehicle = workspace.Vehicle
+controls:SetTarget(vehicle)
+local step = game:GetService("RunService").PreSimulation:Connect(function(dt)
+    if controls:GetTarget() ~= vehicle then return end
+    local direction = controls:GetMoveVector()
+    -- Apply your own steering and collision rules here.
+end)
+-- On exit, disconnect step and call controls:SetTarget(nil).
+```
+
+The vector is normalized input in local axes. Jump is available through
+`controls:IsJumpHeld()`. Switching targets clears held input, so a fresh press is
+required. Destroying the target returns control to the current character, if present.
+The game owns external movement and any connections it creates. Empty projects do
+not install PlayerModule automatically.
+
 The reference starts its player modules at join. Sentez supplies its own low-priority context action from `control_module.luau`: camera-relative WASD, Space to jump and Shift for walking. Supply a `ControlScript`, `PlayerScriptsLoader` or `PlayerModule` in StarterPlayerScripts to replace the built-in mapping.
 
 ## Evidence

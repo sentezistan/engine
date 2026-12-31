@@ -138,6 +138,64 @@ pub(super) fn newest_action_can_unbind_itself_and_blur_clears_keys() {
 }
 
 #[test]
+fn custom_target_releases_character_and_clears_held_input_on_destroy() {
+    let g = start(&baseplate());
+    key(&g, "W", true);
+    frames(&g, 2);
+    lua(
+        &g,
+        r#"
+local p = game.Players.LocalPlayer
+local c = require(p.PlayerScripts.PlayerModule):GetControls()
+local h = p.Character.Humanoid
+assert(c:GetTarget() == p.Character and h.MoveDirection.Magnitude > 0)
+local old = Instance.new("Model", workspace)
+local selected = Instance.new("Part", workspace)
+selected.Anchored = true
+selected.Position = Vector3.new(40, 10, 0)
+c:SetTarget(old)
+assert(h.MoveDirection.Magnitude == 0 and c:GetMoveVector().Magnitude == 0)
+c:SetTarget(selected)
+old:Destroy()
+assert(not pcall(function() c:SetTarget(42) end))
+_G.selected = selected
+"#,
+    );
+    key(&g, "W", false);
+    key(&g, "D", true);
+    key(&g, "Space", true);
+    frames(&g, 2);
+    lua(
+        &g,
+        r#"
+local p = game.Players.LocalPlayer
+local c = require(p.PlayerScripts.PlayerModule):GetControls()
+assert(c:GetTarget() == _G.selected and c:GetMoveVector().X > 0.99)
+assert(c:IsJumpHeld() and p.Character.Humanoid.MoveDirection.Magnitude == 0)
+_G.selected.Position += c:GetMoveVector()
+assert(_G.selected.Position.X == 41)
+_G.selected:Destroy()
+"#,
+    );
+    frames(&g, 2);
+    lua(
+        &g,
+        r#"
+local p = game.Players.LocalPlayer
+local c = require(p.PlayerScripts.PlayerModule):GetControls()
+assert(c:GetTarget() == p.Character and not c:IsJumpHeld())
+assert(c:GetMoveVector().Magnitude == 0)
+"#,
+    );
+    key(&g, "D", false);
+    key(&g, "Space", false);
+    key(&g, "W", true);
+    frames(&g, 2);
+    let resumed = "assert(game.Players.LocalPlayer.Character.Humanoid.MoveDirection.Magnitude > 0)";
+    lua(&g, resumed);
+}
+
+#[test]
 pub(super) fn controls_enable_false_stops_input_and_can_rebind() {
     let g = start(&baseplate());
     key(&g, "W", true);

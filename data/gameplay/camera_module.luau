@@ -1,4 +1,8 @@
 local module = {}
+local controls
+function module:SetControls(source)
+    controls=source
+end
 local Config = require(script.Parent.Config)
 local V = Vector3.new
 local cfg=Config.camera.play
@@ -25,6 +29,7 @@ local function start(c,h)
     local side,offset,arm,ads,sprint=1,cfg.shoulder_offset,cfg.arm_length,0,0
     local aiming=false
     local function aim(value)
+        if value and controls and controls:GetTarget()~=c then return end
         aiming=value
         h:SetAttribute(Config.feel.aim_attribute,value)
     end
@@ -171,8 +176,10 @@ local function start(c,h)
         end
     end
     local function step(dt)
+        local driving=not controls or controls:GetTarget()==c
+        if not driving and aiming then aim(false) end
         update(dt)
-        face(inFirstPerson or h:GetAttribute(Config.feel.aim_attribute) or h:GetAttribute(Config.feel.strafe_attribute))
+        face(driving and (inFirstPerson or h:GetAttribute(Config.feel.aim_attribute) or h:GetAttribute(Config.feel.strafe_attribute)))
     end
     step(0)
     local conn=game:GetService('RunService').RenderStepped:Connect(step)

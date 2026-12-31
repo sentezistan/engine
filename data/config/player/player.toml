@@ -83,6 +83,7 @@ part_position = [0.0, -1.0, 0.0]
 part_degrees = [-90.0, 0.0, 0.0]
 
 [messages]
+invalid_control_target = "Control target must be an Instance or nil."
 invalid_character = "StarterPlayer.StarterCharacter must be an archivable Model with an archivable Humanoid and root part."
 
 [character]

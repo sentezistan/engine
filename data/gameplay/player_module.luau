@@ -12,6 +12,9 @@ local function available(name)
 end
 local ControlModule = available(Config.player.names.control_module) and require(script.Parent.ControlModule)
 local CameraModule = available(Config.player.names.camera_module) and require(script.Parent.CameraModule)
+if type(CameraModule)=="table" and CameraModule.SetControls and type(ControlModule)=="table" and ControlModule.GetTarget then
+    CameraModule:SetControls(ControlModule)
+end
 
 function module:GetControls() return ControlModule end
 function module:GetCameras() return CameraModule end
