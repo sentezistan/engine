@@ -13,7 +13,7 @@ impl Join {
     pub fn diagonal(self) -> f32 {
         match self {
             Self::Round => std::f32::consts::FRAC_1_SQRT_2,
-            Self::Bevel => 0.5,
+            Self::Bevel => font_face::bevel_diagonal(),
             Self::Miter => 1.,
         }
     }

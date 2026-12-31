@@ -6,7 +6,7 @@ use crate::{
 };
 use mlua::{AnyUserData as U, Function, Lua, ObjectLike, Result, Table, UserDataRef};
 use sentez_physics::QueryParams;
-use sentez_types::{CFrame, InstanceId, Vector3 as V};
+use sentez_types::{names, CFrame, InstanceId, Vector3 as V};
 const UP: V = V::Y_AXIS;
 pub(super) fn vec(o: &U, k: &str) -> Result<V> {
     Ok(o.get::<UserDataRef<LVector3>>(k)?.0)
@@ -34,6 +34,21 @@ struct Body {
     q: QueryParams,
 }
 impl Body {
+    fn publish_floor(&self, floor: Option<InstanceId>) -> Result<()> {
+        let owner = self.h.borrow::<InstanceRef>()?;
+        let mut dm = owner.shared.dm.borrow_mut();
+        let material = floor
+            .and_then(|part| dm.property(part, names::Material))
+            .or_else(|| dm.db().default_value(names::Humanoid, names::FloorMaterial));
+        if let Some(value) = material {
+            if dm.property(owner.id, names::FloorMaterial).as_ref() != Some(&value) {
+                dm.set_runtime_property(owner.id, names::FloorMaterial, value)
+                    .map_err(mlua::Error::external)?;
+            }
+        }
+        Ok(())
+    }
+
     fn advance(&self, lua: &Lua, m: &mut Motion, dt: f64) -> Result<()> {
         let Self { h, c, ws, f, q, .. } = self;
         let Some(root) = c.get::<Option<U>>("PrimaryPart")? else {
@@ -148,6 +163,9 @@ impl Body {
             };
             m.buffer = 0.;
             m.jumped = true;
+            m.grounded = false;
+            m.floor = None;
+            self.publish_floor(None)?;
             change(lua, h, "Jumping")
         };
         if let Some(floor) = floor.filter(|_| m.vertical <= 0.) {
@@ -155,6 +173,7 @@ impl Body {
             next.y = floor.position.y + height;
             m.vertical = 0.;
             m.jumped = false;
+            self.publish_floor(Some(floor.part))?;
             if m.floor != Some(floor.part) {
                 m.floor = Some(floor.part);
                 if let mlua::Value::UserData(part) = instance_to_lua(lua, shared, floor.part)? {
@@ -189,7 +208,9 @@ impl Body {
             m.air = 0.;
         } else {
             m.grounded = false;
-            m.floor = None;
+            if m.floor.take().is_some() {
+                self.publish_floor(None)?;
+            }
             m.air += dt;
             if wants && !idle && !m.jumped && m.vertical <= 0. && m.air <= n("coyote_time")? {
                 launch(m)?

@@ -14,6 +14,7 @@ struct Policy {
     directory: String,
     extensions: Vec<String>,
     max_files: usize,
+    bevel_diagonal: f32,
     max_bytes: u64,
     monospace: Vec<String>,
     bold: Vec<String>,
@@ -28,6 +29,10 @@ struct Registry {
     root: Option<PathBuf>,
     entries: Vec<(String, FontFamily)>,
     revision: u64,
+}
+
+pub(super) fn bevel_diagonal() -> f32 {
+    POLICY.bevel_diagonal
 }
 
 fn key() -> egui::Id {

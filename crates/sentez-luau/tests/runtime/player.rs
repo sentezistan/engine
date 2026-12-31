@@ -1,6 +1,51 @@
 use super::*;
 
 #[test]
+fn floor_material_tracks_surface_changes_takeoff_and_landing() {
+    let (rt, log) = rt();
+    rt.run_source(
+        r#"
+local floor = Instance.new("Part", workspace)
+floor.Name = "Platform"
+floor.Anchored = true
+floor.Size = Vector3.new(100, 2, 100)
+floor.Position = Vector3.new(0, -1, 0)
+floor.Material = Enum.Material.Wood
+"#,
+        "test",
+        None,
+    )
+    .unwrap();
+    rt.run_scripts();
+    rt.run_source(
+        r#"
+local h = game.Players.LocalPlayer.Character.Humanoid
+local function frames(n)
+    for _ = 1, n do task.wait() end
+end
+frames(45)
+print(h.FloorMaterial.Name)
+workspace.Platform.Material = Enum.Material.Concrete
+frames(2)
+print(h.FloorMaterial.Name)
+h.Jump = true
+frames(3)
+print(h.FloorMaterial.Name)
+frames(60)
+print(h.FloorMaterial.Name)
+"#,
+        "test",
+        None,
+    )
+    .unwrap();
+    for _ in 0..120 {
+        rt.step(1. / 60.);
+    }
+    let lines: Vec<_> = log.lines().into_iter().map(|line| line.text).collect();
+    assert_eq!(lines, ["Wood", "Concrete", "Air", "Concrete"]);
+}
+
+#[test]
 pub(super) fn player_lifecycle() {
     let (rt, log) = rt();
     rt.run_source(r#"

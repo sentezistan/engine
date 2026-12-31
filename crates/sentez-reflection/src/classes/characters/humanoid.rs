@@ -8,7 +8,7 @@ class!(Humanoid: Instance [] {
     prop DisplayDistanceType: Enum HumanoidDisplayDistanceType in "Data" [] (None None) [save load];
     prop DisplayName: Primitive string in "Data" [] (None None) [save load];
     prop EvaluateStateMachine: Primitive bool in "Behavior" [] (None None) [save load] = d::boolean(true);
-    prop FloorMaterial: Enum Material in "Control" [ReadOnly NotReplicated] (None None) [];
+    prop FloorMaterial: Enum Material in "Control" [ReadOnly NotReplicated] (None None) [] = d::item("Material", 1792);
     prop Health: Primitive float in "Game" [NotReplicated] (None None) [load] = d::float(100.0);
     prop HealthDisplayDistance: Primitive float in "Data" [] (None None) [save load] = d::float(100.0);
     prop HealthDisplayType: Enum HumanoidHealthDisplayType in "Data" [] (None None) [save load];
