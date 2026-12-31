@@ -108,7 +108,7 @@ pub fn project_assets(dm: &sentez_dom::DataModel) -> std::collections::BTreeSet<
                 .db()
                 .property_type(&instance.class, property)
                 .is_some_and(sentez_reflection::ValueType::is_content);
-            if content {
+            if content || property == sentez_types::names::FontFace {
                 referenced.insert(text.clone());
             }
         }
@@ -256,11 +256,23 @@ mod tests {
             )
             .unwrap();
         }
+        let label = dm.create("TextLabel").unwrap();
+        dm.set_parent(label, Some(ws)).unwrap();
+        dm.set_property(
+            label,
+            "FontFace",
+            sentez_types::Variant::String("project://fonts/missing.ttf".into()),
+        )
+        .unwrap();
         let moved = base.path().join("moved");
         fs::rename(base.path().join("out"), &moved).unwrap();
         assert_eq!(
             missing_assets(&dm, &moved.join("assets")),
-            ["project://../outside.obj", "project://models/gone.obj"]
+            [
+                "project://../outside.obj",
+                "project://fonts/missing.ttf",
+                "project://models/gone.obj"
+            ]
         );
     }
 }

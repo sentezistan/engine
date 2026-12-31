@@ -72,7 +72,9 @@ fn new_place(out: &str, template: Option<&str>) -> Result<(), String> {
 fn run(place: &str, seconds: f64) -> Result<(), String> {
     let game = Game::from_path(Path::new(place))?;
     game.warnings.iter().for_each(|w| eprintln!("warning: {w}"));
-    let mut gui = sentez_runtime::headless_gui::HeadlessGui::default();
+    let mut gui = sentez_runtime::headless_gui::HeadlessGui::with_assets(
+        sentez_project::pack::assets_beside(Path::new(place)),
+    );
     gui.update(&mut game.dm.borrow_mut());
     let report = game.start();
     for (_, line) in game.runtime.report_lines(&report) {

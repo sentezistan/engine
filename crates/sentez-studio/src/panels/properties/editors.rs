@@ -145,8 +145,18 @@ pub fn value(
     if row.ty.name == sentez_types::names::Font {
         if let Variant::String(current) = row.first() {
             let fonts = &config::property_editors().font;
-            let items: Vec<String> = fonts.iter().map(|font| font.name.clone()).collect();
-            let selected = fonts.iter().position(|font| font.value == *current);
+            let project = sentez_render::gui::project_fonts(ui.ctx());
+            let items: Vec<String> = fonts
+                .iter()
+                .map(|font| font.name.clone())
+                .chain(project.iter().cloned())
+                .collect();
+            let values: Vec<_> = fonts
+                .iter()
+                .map(|font| &font.value)
+                .chain(project.iter())
+                .collect();
+            let selected = values.iter().position(|value| *value == current);
             let shown = if mixed { "" } else { current.as_str() };
             return dropdown(
                 ui,
@@ -157,7 +167,7 @@ pub fn value(
                 selected.filter(|_| !mixed),
                 enabled,
             )
-            .map(|index| Edit::Whole(Variant::String(fonts[index].value.clone())));
+            .map(|index| Edit::Whole(Variant::String(values[index].clone())));
         }
     }
     if let Some(spec) = config::properties_layout().slider(&row.name) {

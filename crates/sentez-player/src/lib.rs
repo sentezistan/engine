@@ -59,6 +59,7 @@ impl Player {
             .show(ctx, |ui| {
                 let (resp, painter) =
                     ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+                sentez_render::gui::set_assets(painter.ctx(), self.assets.as_deref());
                 let mut screen = None;
                 if self.ended.is_some() {
                     self.cursor.release(ctx);
@@ -85,7 +86,6 @@ impl Player {
                 } else {
                     sentez_render::egui_paint::paint(&painter, resp.rect, &scene, &self.camera);
                 }
-                sentez_render::gui::set_assets(painter.ctx(), self.assets.as_deref());
                 if let Some(screen) = screen.filter(|_| self.ended.is_none()) {
                     self.text_box
                         .show(ui, &resp, &self.game.runtime, &screen.elements, &painter);

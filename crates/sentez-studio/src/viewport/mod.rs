@@ -96,6 +96,7 @@ impl Viewport {
                 Sense::click_and_drag(),
             )
         });
+        sentez_render::gui::set_assets(ui.ctx(), self.scene_cache.assets());
         let motion = self.controls.pointer(ui, &resp, s, client.is_some());
         let mut screen = client.filter(|p| !p.paused).map(|play| {
             sentez_runtime::play::input::update_with_tool(
@@ -129,7 +130,6 @@ impl Viewport {
             camera: &camera,
             rect,
         };
-        sentez_render::gui::set_assets(ui.ctx(), self.scene_cache.assets());
         let over_cube = !playing
             && !self.hide_selector
             && ui.input(|i| {

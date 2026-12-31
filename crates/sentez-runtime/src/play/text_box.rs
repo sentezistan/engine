@@ -46,7 +46,8 @@ impl Field {
         } else {
             TextEdit::singleline(&mut self.text)
         };
-        let edit = edit.font(egui::FontId::proportional(size));
+        let family = sentez_render::gui::field_family(ui.ctx(), dm, self.id);
+        let edit = edit.font(egui::FontId::new(size, family));
         let (tint, horizontal, vertical) = sentez_render::gui::text_style(dm, self.id);
         let edit = edit
             .frame(false)

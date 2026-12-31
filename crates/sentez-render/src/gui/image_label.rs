@@ -5,6 +5,7 @@ use super::*;
 /// Where `Image` paths are looked up; the host sets it before painting.
 pub fn set_assets(ctx: &egui::Context, assets: Option<&std::path::Path>) {
     crate::image_cache::begin_frame(ctx);
+    font_face::set_root(ctx, assets);
     let assets = assets.map(std::path::Path::to_path_buf);
     ctx.data_mut(|d| d.insert_temp(assets_key(), assets));
 }

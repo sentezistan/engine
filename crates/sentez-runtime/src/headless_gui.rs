@@ -4,9 +4,16 @@ use sentez_dom::{gui, DataModel};
 #[derive(Default)]
 pub struct HeadlessGui {
     context: Option<egui::Context>,
+    assets: Option<std::path::PathBuf>,
 }
 
 impl HeadlessGui {
+    pub fn with_assets(assets: std::path::PathBuf) -> Self {
+        Self {
+            context: None,
+            assets: Some(assets),
+        }
+    }
     /// Measure StarterGui until the game has created its local PlayerGui.
     pub fn update(&mut self, dm: &mut DataModel) {
         let mut roots = gui::screens(dm, true);
@@ -27,9 +34,17 @@ impl HeadlessGui {
                 ..Default::default()
             },
             |ctx| {
+                sentez_render::gui::set_assets(ctx, self.assets.as_deref());
                 sentez_render::gui::layout_gui(ctx, dm, &roots, size);
             },
         );
+        if matches!(sentez_render::gui::font_revision(ctx), (_, false))
+            && !sentez_render::gui::project_fonts(ctx).is_empty()
+        {
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                sentez_render::gui::layout_gui(ctx, dm, &roots, size);
+            });
+        }
     }
 }
 

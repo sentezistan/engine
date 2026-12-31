@@ -1,0 +1,7 @@
+directory = "fonts"
+extensions = ["ttf", "otf"]
+max_files = 16
+max_bytes = 16777216
+monospace = ["Code", "RobotoMono", "Monospace"]
+bold = ["ArialBold", "SourceSansBold", "SourceSansSemibold", "GothamSSmBold", "GothamBold", "GothamBlack"]
+italic = ["SourceSansItalic"]

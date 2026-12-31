@@ -10,6 +10,7 @@ pub(super) struct LayoutCache {
     epoch: u64,
     size: Vector2,
     pixels_per_point: Option<f32>,
+    font_revision: Option<(u64, bool)>,
     roots: Vec<InstanceId>,
     base: Rc<[Element]>,
     preview: Option<(Vec<Placement>, Rc<[Element]>)>,
@@ -28,6 +29,7 @@ impl LayoutCache {
         ctx: Option<&egui::Context>,
     ) -> Rc<[Element]> {
         let pixels_per_point = ctx.map(|ctx| ctx.pixels_per_point());
+        let font_revision = ctx.map(sentez_render::gui::font_revision);
         let model = Rc::downgrade(&s.dm);
         let mut dm = s.dm.borrow_mut();
         if !self.model.ptr_eq(&model)
@@ -35,6 +37,7 @@ impl LayoutCache {
             || self.epoch != s.documents.epoch
             || self.size != size
             || self.pixels_per_point != pixels_per_point
+            || self.font_revision != font_revision
         {
             self.roots = gui::screens(&dm, false);
             self.base = match ctx {
@@ -43,6 +46,7 @@ impl LayoutCache {
             }
             .into();
             self.pixels_per_point = pixels_per_point;
+            self.font_revision = font_revision;
             self.model = model;
             self.revision = dm.revision();
             self.epoch = s.documents.epoch;

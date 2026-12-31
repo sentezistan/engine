@@ -1,5 +1,11 @@
 # Asset Manager
 
+## Project fonts
+
+Put local TTF or OTF files directly in `assets/fonts` before opening the project. Select a project entry under **Properties → FontFace** on a text object, or set `label.FontFace = "project://fonts/Title.ttf"` in Luau. The editor, player and CLI share the same family lookup. Restart Studio to rescan files added to an open project.
+
+The loader considers the first 16 matching files in filename order with a combined 16 MiB budget. It skips invalid files and symbolic links. Missing faces use the host's proportional fallback. Configure these limits and built-in style aliases in `data/config/engine/fonts.toml`.
+
 ## Browsing in Studio
 
 The top bar provides folder history, breadcrumbs, search, a type filter, sort

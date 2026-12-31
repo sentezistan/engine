@@ -48,6 +48,7 @@ Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `
 | GUI metin ölçümü | `render/gui/rich_text.rs` biçimlendirme, `text_layout.rs` boyut seçimi ve salt okunur ölçümler, `text_label.rs` çizim. Studio yerleşim önbelleği ve Play girdisi aynı ölçümü çağırır. Testler `render/gui/text_layout/tests.rs`. |
 | Otomatik boyut ve kısıtlar | `dom/gui/automatic_size.rs` içerik ölçümü ve TextMetrics, `dom/gui/ui_constraint.rs` boyut, oran ve yazı sınırları. Sınıflar `reflection/classes/gui/ui_*constraint.rs`. Testler `dom/gui/tests.rs`. |
 | Penceresiz GUI | `runtime/headless_gui.rs` CLI için font bağlamını tutar. Mantıksal ekran boyutu `data/config/player/player.toml` içindeki `gui.headless_size` alanından gelir. |
+| FontFace | `render/gui/font_face.rs` proje fontlarını kaydeder ve aileyi seçer. `data/config/engine/fonts.toml` sınırları ve yazı stillerini belirler. Testler `render/gui/font_face/tests.rs`. |
 | Luau sınıf üyeleri | `luau/api/` (sınıf adlı dosya; ortak `arguments.rs`) |
 | Oyuncu, karakter, girdi | `luau/gameplay/` (`players/`, `humanoid`, `motion`, `tool`, `backpack`, `starter_player`, `base_script`, `user_input_service/`; ortak `instance_calls.rs`) |
 | Script çalıştırma ve kare sırası | `luau/runtime/`, `luau/runtime/frame.rs` |

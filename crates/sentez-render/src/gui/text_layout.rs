@@ -111,6 +111,7 @@ fn measure_value(
     let wrapped = scaled || flag(names::TextWrapped);
     let (floor, cap) = sentez_dom::gui::text_size_bounds(dm, id);
     let rich = editing.is_none() && !placeholder && flag(names::RichText);
+    let face = font_face::resolve(ctx, dm, id);
     let key = scaled.then(|| {
         egui::Id::new((
             &value,
@@ -121,6 +122,7 @@ fn measure_value(
             bounds.y.to_bits(),
             ctx.pixels_per_point().to_bits(),
             horizontal,
+            &face.family,
         ))
     });
     let runs = Runs::new(value, rich);
@@ -138,7 +140,7 @@ fn measure_value(
     let mut ink = Vec::new();
     for (byte_range, style) in &runs.spans {
         ink.push(Ink {
-            bold: style.bold,
+            bold: style.bold || face.bold,
             stroke: style.outline(color, group),
         });
         job.sections.push(egui::text::LayoutSection {
@@ -150,7 +152,12 @@ fn measure_value(
 
     let set_size = |job: &mut LayoutJob, size: f32| {
         for (section, (_, style)) in job.sections.iter_mut().zip(&runs.spans) {
-            section.format = style.format(size, color, group);
+            let mut format = style.format(size, color, group);
+            if format.font_id.family == egui::FontFamily::Proportional {
+                format.font_id.family = face.family.clone();
+            }
+            format.italics |= face.italic;
+            section.format = format;
         }
     };
     let size = if let Some(key) = key {

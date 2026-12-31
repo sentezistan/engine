@@ -3291,6 +3291,7 @@ dependencies = [
 name = "sentez-render"
 version = "0.1.0"
 dependencies = [
+ "ab_glyph",
  "bytemuck",
  "egui",
  "flate2",
