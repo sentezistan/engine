@@ -85,7 +85,7 @@ pub(super) fn set_root(ctx: &egui::Context, root: Option<&Path>) {
     };
     let loaded = root.map(files).unwrap_or_default();
     if !loaded.is_empty() || !previous.entries.is_empty() {
-        let mut defs = ctx.fonts(|f| f.definitions().clone());
+        let mut defs = ctx.fonts(|f| f.lock().fonts.definitions().clone());
         for (_, family) in &previous.entries {
             defs.families.remove(family);
             if let FontFamily::Name(name) = family {
@@ -130,8 +130,12 @@ pub fn font_revision(ctx: &egui::Context) -> (u64, bool) {
     let ready = registry
         .entries
         .first()
-        .is_some_and(|(_, family)| ctx.fonts(|f| f.definitions().families.contains_key(family)));
+        .is_some_and(|(_, family)| registered(ctx, family));
     (registry.revision, ready)
+}
+
+fn registered(ctx: &egui::Context, family: &FontFamily) -> bool {
+    ctx.fonts(|f| f.lock().fonts.definitions().families.contains_key(family))
 }
 
 pub(super) struct Face {
@@ -158,9 +162,7 @@ pub(super) fn resolve(ctx: &egui::Context, dm: &DataModel, id: InstanceId) -> Fa
         let candidate = registry
             .as_ref()
             .and_then(|r| r.entries.iter().find(|(id, _)| id == &name));
-        if let Some((_, registered)) = candidate
-            .filter(|(_, f)| ctx.fonts(|fonts| fonts.definitions().families.contains_key(f)))
-        {
+        if let Some((_, registered)) = candidate.filter(|(_, f)| registered(ctx, f)) {
             family = registered.clone();
         }
     }
