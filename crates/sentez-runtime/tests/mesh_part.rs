@@ -32,7 +32,9 @@ fn over_budget_precise_mesh_keeps_separate_shells_and_valid_triangles() {
     .unwrap();
     assert_eq!(mesh.vertices.len(), 8);
     assert_eq!(mesh.indices.len(), 24);
-    for face in mesh.indices.chunks_exact(3) {
+    let (faces, remainder) = mesh.indices.as_chunks::<3>();
+    assert!(remainder.is_empty());
+    for face in faces {
         let left = mesh.vertices[face[0] as usize].x < 0.;
         assert!(face
             .iter()
