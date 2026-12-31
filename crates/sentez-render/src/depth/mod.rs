@@ -144,7 +144,9 @@ fn draw_triangle(
                 if depth <= t.inv_depth[slot] {
                     continue;
                 }
-                t.inv_depth[slot] = depth;
+                if tri.opacity >= 1. {
+                    t.inv_depth[slot] = depth;
+                }
                 let w = [
                     b[0] * inv_z[0] / depth,
                     b[1] * inv_z[1] / depth,
@@ -155,8 +157,9 @@ fn draw_triangle(
                     .normalize_or_zero();
                 let visibility = shadow.map_or(1.0, |m| m.visibility(world, normal));
                 let to_eye = (camera.eye - world).normalize_or_zero();
-                t.color[slot] =
+                let shaded =
                     shade::shade(albedo, normal, to_eye, to_sun, scene.daylight, visibility);
+                t.color[slot] = t.color[slot].lerp(shaded, tri.opacity);
             }
         }
     }
@@ -203,10 +206,21 @@ pub fn render(
         color: background(camera, scene, w, h),
         inv_depth: vec![0.0; w * h],
     };
+    let mut translucent = Vec::new();
+    let forward = camera.forward();
     for tri in &tris {
-        draw_triangle(&mut target, camera, scene, shadow.as_ref(), tri);
+        if tri.opacity >= 1. {
+            draw_triangle(&mut target, camera, scene, shadow.as_ref(), tri);
+        } else if tri.opacity > 0. {
+            let depth = (tri.p[0] + tri.p[1] + tri.p[2]).dot(forward);
+            translucent.push((depth, tri));
+        }
     }
     surfaces::draw(&mut target, camera, scene, shadow.as_ref());
+    translucent.sort_by(|a, b| b.0.total_cmp(&a.0));
+    for (_, tri) in translucent {
+        draw_triangle(&mut target, camera, scene, shadow.as_ref(), tri);
+    }
     resolve(&target, ssaa)
 }
 

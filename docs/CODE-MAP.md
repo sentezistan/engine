@@ -57,6 +57,7 @@ Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `
 | Fizik | `physics/world/parts.rs` (sabitlenmemiş parçaların dizini), `world/stepping.rs` (simülasyon ve geri yazım), `world/queries.rs` (uyku durumu ve sorgular), `joints.rs`, `groups.rs` |
 | 3D çizim | `render/gpu/`, `render/depth/` (CPU referansı), `render/scene.rs` |
 | Animasyon | `anim/` (`animator.rs` öncelik, harmanlama ve biten kayıtların temizliği, `track.rs` geçişler, `tests.rs` eşzamanlı geçiş testleri), `luau/api/animation/` |
+| ForceField | `render/scene/force_field.rs` görünür kalkanı üretir. Renk ve ölçüler `data/config/engine/force_field.toml` içinde. `render/depth/mod.rs` saydam üçgenleri arkadan öne çizer. |
 | Nesne gölgeleri | `render/scene.rs` ve `mesh_part.rs` CastShadow okur. `gpu/instances.rs` ve `gpu/skin.rs` gölge aralıklarını hazırlar. CPU yolu `depth/shadow.rs`. MeshPart.DoubleSided için `gpu/pipelines.rs` yüz elemesini, `gpu/skin.rs` gruplamayı yönetir. |
 | Etkileşim istemleri | `runtime/play/input/prompts.rs` ortak çizim ve isabet alanları, `data/config/player/prompts.toml` görünüm, `luau/gameplay/user_input_service/mouse.rs` fare sabitken hedef yenileme. |
 | Play GUI girdisi | `dom/datamodel/journal.rs` eşit öncelikli ekranların etkinleştirme sırasını tutar. `dom/gui/gui_object.rs` görünür alanı, `runtime/play/input/gui_button.rs` tıklama ve metin odağı için ortak hedefi belirler. |

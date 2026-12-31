@@ -88,6 +88,7 @@ pub(super) fn append(dm: &DataModel, id: InstanceId, parts: &mut Vec<DrawPart>) 
             material: String::new(),
             reflectance: 0.0,
             cast_shadow: true,
+            pickable: true,
         });
         last = point;
     };

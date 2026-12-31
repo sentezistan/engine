@@ -26,7 +26,7 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 | K2 | Teams | Kısmi | Katılımda en az üyeli otomatik takım seçilir. Eşitlikte servis sırası geçerlidir. Yeniden doğuşta takım ve tarafsızlık korunur. [Takım testleri](../../crates/sentez-luau/tests/runtime/teams.rs) | Aynı TeamColor için ilk takım geçerli. |
 | E1 | ProximityPrompt | Kısmi | [BasePart, Model, Attachment, görüş ve en yakın klavye hedefi, InputHoldBegin/End ve süreli tetikleme](../../crates/sentez-luau/src/gameplay/user_input_service/proximity_prompt.rs) | Varsayılan panel, tıklama, ilerleme, GamepadKeyCode, Exclusivity, PromptShown ve PromptHidden desteklenir. Fiziksel kontrolcü bağlantısı açık. |
 | E1 | ClickDetector | Kısmi | [Parça ve üst nesnelerde sol ve sağ tık, hareket ve odak kaybında hover](../../crates/sentez-luau/src/gameplay/user_input_service/click_detector.rs) | Yerel CursorIcon ve sabit fare altında hedef takibi var. CursorIconContent açık. |
-| R1 | ForceField | Kısmi | TakeDamage koruması | Visible efekti |
+| R1 | ForceField | Kısmi | TakeDamage koruması ve Visible ile yönetilen yarı saydam küre. Model ve BasePart hareketini izler. | Parıltı animasyonu ve büyük karakter boyutları |
 | R1 | BasePart.CastShadow | Kısmi | CPU üçgenleri, GPU parçaları ve mesh gölge geçişleri nesne ayarını izler. | CPU mesh gölgeleri yaklaşık geometri kullanır. |
 | R1 | MeshPart.DoubleSided | Kısmi | GPU renk, gölge ve seçim geçişlerinde tek veya çift yüz seçimi. [Piksel testi](../../crates/sentez-render/tests/gpu_skinned.rs) | CPU yaklaşık geometri kullanır. |
 | R2 | Lighting | Kısmi | [ClockTime ve GlobalShadows](../../crates/sentez-render/src/lighting.rs) | Brightness, OutdoorAmbient, ExposureCompensation, FogStart ve FogEnd |

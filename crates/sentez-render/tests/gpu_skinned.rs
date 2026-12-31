@@ -51,6 +51,7 @@ fn scene(draws: Vec<SkinnedDraw>, ground_y: Option<f32>) -> Scene {
             material: "Plastic".into(),
             reflectance: 0.0,
             cast_shadow: true,
+            pickable: true,
         })
         .into_iter()
         .collect();

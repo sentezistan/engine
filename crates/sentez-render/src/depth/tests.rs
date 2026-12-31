@@ -2,6 +2,26 @@ use super::*;
 use crate::scene::{DrawPart, Shape};
 use sentez_types::{CFrame, Color3, InstanceId, Vector3};
 
+#[test]
+fn translucent_shell_keeps_the_object_behind_it_visible() {
+    let mut shell = block(1, [0., 0., -8.], [4., 4., 4.], [0., 0., 1.]);
+    shell.transparency = 0.7;
+    shell.cast_shadow = false;
+    let wall = block(2, [0., 0., -18.], [12., 12., 1.], [1., 0., 0.]);
+    let camera = Camera {
+        eye: Vec3::ZERO,
+        yaw: 0.,
+        pitch: 0.,
+        ..Camera::default()
+    };
+    let draw = |parts| render(&scene(parts, -Vec3::Z), &camera, 96, 96, draft());
+    let a = draw(vec![shell.clone(), wall.clone()]);
+    let b = draw(vec![wall, shell]);
+    let sample = pixel(&a, 47, 48);
+    assert_eq!(sample, pixel(&b, 47, 48));
+    assert!(sample[0] > 0 && sample[2] > 0);
+}
+
 fn block(id: u64, pos: [f32; 3], size: [f32; 3], color: [f32; 3]) -> DrawPart {
     DrawPart {
         id: InstanceId(id),
@@ -13,6 +33,7 @@ fn block(id: u64, pos: [f32; 3], size: [f32; 3], color: [f32; 3]) -> DrawPart {
         material: "Plastic".to_string(),
         reflectance: 0.0,
         cast_shadow: true,
+        pickable: true,
     }
 }
 

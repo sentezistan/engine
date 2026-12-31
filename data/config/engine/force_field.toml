@@ -1,0 +1,7 @@
+padding = 0.85
+character_radius = 4.2
+part_radius = 2.2
+model_radius = 2.5
+transparency = 0.54
+color = [97, 178, 255]
+anchors = ["Torso", "UpperTorso", "HumanoidRootPart"]

@@ -198,6 +198,7 @@ mod tests {
             material: material.to_string(),
             reflectance: 0.0,
             cast_shadow: true,
+            pickable: true,
         }
     }
 

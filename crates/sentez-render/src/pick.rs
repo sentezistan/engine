@@ -9,6 +9,9 @@ pub(crate) use tree::Tree;
 pub fn pick(scene: &Scene, ray: Ray) -> Option<(InstanceId, f32)> {
     let mut best: Option<(InstanceId, f32)> = None;
     for p in &scene.parts {
+        if !p.pickable {
+            continue;
+        }
         if let Some(t) = hit(&p.cframe, p.size, ray) {
             if best.is_none_or(|(_, bt)| t < bt) {
                 best = Some((p.id, t));

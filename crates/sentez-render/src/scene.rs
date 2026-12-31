@@ -1,4 +1,5 @@
 mod constraint;
+mod force_field;
 
 use sentez_dom::DataModel;
 use sentez_types::glam::Vec3;
@@ -24,6 +25,7 @@ pub struct DrawPart {
     pub material: String,
     pub reflectance: f32,
     pub cast_shadow: bool,
+    pub pickable: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -123,6 +125,7 @@ fn draw_part(dm: &DataModel, id: InstanceId) -> Option<DrawPart> {
         material,
         reflectance,
         cast_shadow: cast_shadow(dm, id),
+        pickable: true,
     })
 }
 
@@ -138,6 +141,10 @@ pub fn extract_with(dm: &DataModel, assets: Option<&Path>) -> Scene {
     let mut surfaces = Vec::new();
     if let Some(ws) = dm.find_service(sentez_types::names::Workspace) {
         for id in dm.descendants(ws) {
+            if dm.class(id) == Some(sentez_types::names::ForceField) {
+                parts.extend(force_field::shell(dm, id));
+                continue;
+            }
             if constraint::supported(dm, id) {
                 if constraint::visible(dm, id) {
                     constraint::append(dm, id, &mut parts);
@@ -167,6 +174,7 @@ pub fn extract_with(dm: &DataModel, assets: Option<&Path>) -> Scene {
 }
 
 enum Slot {
+    Shield,
     Constraint,
     Skip,
     Part(DrawPart),
@@ -194,7 +202,7 @@ pub struct Extractor {
 impl Extractor {
     /// A link can emit several segments with the same owner and distinct transforms.
     pub fn is_link(&self, id: InstanceId) -> bool {
-        self.has_links && matches!(self.slots.get(&id), Some(Slot::Constraint))
+        self.has_links && matches!(self.slots.get(&id), Some(Slot::Constraint | Slot::Shield))
     }
 
     /// Instances whose record was recomputed by the last [`Self::extract`] (skinned meshes always
@@ -288,7 +296,9 @@ impl Extractor {
         let mut surfaces = Vec::new();
         for &id in &self.order {
             let slot = self.slots.entry(id).or_insert_with(|| {
-                if constraint::supported(dm, id) {
+                if dm.class(id) == Some(sentez_types::names::ForceField) {
+                    Slot::Shield
+                } else if constraint::supported(dm, id) {
                     Slot::Constraint
                 } else if dm.is_a(id, sentez_types::names::Decal) {
                     Slot::Surface
@@ -304,6 +314,12 @@ impl Extractor {
             });
             match slot {
                 Slot::Part(part) => parts.push(part.clone()),
+                Slot::Shield => {
+                    if let Some(shield) = force_field::shell(dm, id) {
+                        self.has_links = true;
+                        parts.push(shield);
+                    }
+                }
                 Slot::Constraint => {
                     // Coincident endpoints can separate on the next part-only update.
                     if constraint::visible(dm, id) {
@@ -387,6 +403,32 @@ fn finish(
 mod tests {
     use super::*;
     use sentez_types::Variant;
+
+    #[test]
+    fn shield_follows_parent_and_hides_without_removing_protection() {
+        use sentez_types::names as n;
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let ws = dm.find_service(n::Workspace).unwrap();
+        let part = dm.create(n::Part).unwrap();
+        dm.set_parent(part, Some(ws)).unwrap();
+        let shield = dm.create(n::ForceField).unwrap();
+        dm.set_parent(shield, Some(part)).unwrap();
+        let mut cache = Extractor::default();
+        let mut scene = cache.extract(&dm);
+        let at = Vector3::new(7., 1., 2.);
+        dm.set_property(part, n::CFrame, Variant::CFrame(CFrame::from_position(at)))
+            .unwrap();
+        cache.refresh(&dm, &mut scene);
+        let bubble = scene.parts.iter().find(|p| p.id == shield).unwrap();
+        assert_eq!(bubble.cframe.position, at);
+        assert!(!bubble.pickable && !bubble.cast_shadow);
+        assert!(bubble.transparency > 0. && bubble.transparency < 1.);
+        dm.set_property(shield, n::Visible, Variant::Bool(false))
+            .unwrap();
+        cache.refresh(&dm, &mut scene);
+        assert!(scene.parts.iter().all(|p| p.id != shield));
+        assert!(dm.exists(shield));
+    }
 
     fn same(extractor: &mut Extractor, dm: &DataModel) -> bool {
         let fresh = extract(dm);

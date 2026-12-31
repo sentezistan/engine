@@ -31,6 +31,7 @@ pub(crate) fn part_hash(p: &DrawPart) -> u64 {
     }
     (p.shape as u8).hash(&mut h);
     p.material.hash(&mut h);
+    p.cast_shadow.hash(&mut h);
     h.finish()
 }
 
@@ -44,6 +45,11 @@ pub(crate) fn scene_key_with(scene: &Scene, mut part: impl FnMut(&DrawPart) -> u
     for d in &scene.skinned {
         d.id.0.hash(&mut h);
         d.asset.key.hash(&mut h);
+        d.cast_shadow.hash(&mut h);
+        d.double_sided.hash(&mut h);
+        d.tint.to_array().map(f32::to_bits).hash(&mut h);
+        d.color_map.hash(&mut h);
+        d.pbr_maps.hash(&mut h);
         d.opacity.to_bits().hash(&mut h);
         for m in d.palette.iter() {
             m.to_cols_array().map(f32::to_bits).hash(&mut h);
@@ -165,6 +171,13 @@ mod key_tests {
         assert_ne!(before, posed);
         dm.set_property(mesh, n::Transparency, Variant::Float(0.5))
             .unwrap();
-        assert_ne!(posed, scene_key(&sentez_render::extract(&dm)));
+        let mut scene = sentez_render::extract(&dm);
+        assert_ne!(posed, scene_key(&scene));
+        let before = scene_key(&scene);
+        scene.skinned[0].cast_shadow = !scene.skinned[0].cast_shadow;
+        let shadow = scene_key(&scene);
+        assert_ne!(before, shadow);
+        scene.skinned[0].double_sided = !scene.skinned[0].double_sided;
+        assert_ne!(shadow, scene_key(&scene));
     }
 }

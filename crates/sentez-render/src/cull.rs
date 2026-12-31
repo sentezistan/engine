@@ -164,6 +164,7 @@ mod tests {
             material: "Plastic".into(),
             reflectance: 0.0,
             cast_shadow: true,
+            pickable: true,
         }
     }
 
