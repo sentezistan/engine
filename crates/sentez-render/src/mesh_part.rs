@@ -263,6 +263,7 @@ pub(crate) fn draw_model(
     Some(SkinnedDraw {
         pbr_maps,
         color_map,
+        cast_shadow: crate::scene::cast_shadow(dm, id),
         opacity: opacity.clamp(0., 1.),
         id,
         palette,

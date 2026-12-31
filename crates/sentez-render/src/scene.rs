@@ -23,6 +23,7 @@ pub struct DrawPart {
     pub shape: Shape,
     pub material: String,
     pub reflectance: f32,
+    pub cast_shadow: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -70,6 +71,12 @@ impl Scene {
     }
 }
 
+pub(crate) fn cast_shadow(dm: &DataModel, id: InstanceId) -> bool {
+    dm.property(id, sentez_types::names::CastShadow)
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true)
+}
+
 fn draw_part(dm: &DataModel, id: InstanceId) -> Option<DrawPart> {
     let number = |name| {
         dm.property(id, name)
@@ -115,6 +122,7 @@ fn draw_part(dm: &DataModel, id: InstanceId) -> Option<DrawPart> {
         shape: shape_of(dm, id),
         material,
         reflectance,
+        cast_shadow: cast_shadow(dm, id),
     })
 }
 

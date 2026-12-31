@@ -31,9 +31,13 @@ fn bind_geometry<'a>(pass: &mut RenderPass<'a>, res: &'a Resources) {
     pass.set_index_buffer(res.geometry.indices.slice(..), IndexFormat::Uint32);
 }
 
-fn draw_opaque(pass: &mut RenderPass<'_>, plan: &FramePlan) {
-    for i in 0..SHAPES.len() {
-        let instances = plan.batches.opaque[i].clone();
+fn draw_opaque(
+    pass: &mut RenderPass<'_>,
+    plan: &FramePlan,
+    ranges: &[std::ops::Range<u32>; SHAPES.len()],
+) {
+    for (i, range) in ranges.iter().enumerate() {
+        let instances = range.clone();
         if !instances.is_empty() {
             pass.draw_indexed(plan.res.geometry.ranges[i].clone(), 0, instances);
         }
@@ -58,7 +62,7 @@ fn shadow_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
     pass.set_pipeline(&plan.quality.pipelines.shadow);
     pass.set_bind_group(0, &plan.quality.shadow_bind, &[]);
     bind_geometry(&mut pass, plan.res);
-    draw_opaque(&mut pass, plan);
+    draw_opaque(&mut pass, plan, &plan.batches.shadow);
     for &i in &plan.batches.transparent_casters {
         let (instance, shape) = plan.batches.transparent[i];
         pass.draw_indexed(
@@ -71,7 +75,8 @@ fn shadow_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
         pass.set_pipeline(&plan.quality.pipelines.skin_shadow);
         pass.set_bind_group(0, &plan.quality.shadow_bind, &[]);
         pass.set_bind_group(1, &plan.skin.bind, &[]);
-        plan.skin.draw(&mut pass, plan.skin_frame, plan.surfaces);
+        plan.skin
+            .draw_shadows(&mut pass, plan.skin_frame, plan.surfaces);
     }
 }
 
@@ -113,7 +118,7 @@ fn scene_pass(enc: &mut CommandEncoder, plan: &FramePlan) {
     pass.set_bind_group(0, &plan.quality.scene_bind, &[]);
     pass.set_pipeline(&plan.quality.pipelines.opaque);
     bind_geometry(&mut pass, plan.res);
-    draw_opaque(&mut pass, plan);
+    draw_opaque(&mut pass, plan, &plan.batches.opaque);
     if !plan.skin_frame.is_empty() {
         pass.set_pipeline(&plan.quality.pipelines.skin);
         pass.set_bind_group(1, &plan.skin.bind, &[]);
@@ -229,13 +234,12 @@ pub fn tally(plan: &FramePlan) -> (u32, u64) {
     for (i, opaque) in b.opaque.iter().enumerate() {
         let n = opaque.len() as u64;
         if n > 0 {
-            let passes = if plan.shadows && plan.draw_shadows {
-                2
-            } else {
-                1
-            };
-            draws += passes;
-            triangles += tris(i, n) * passes as u64;
+            draws += 1;
+            triangles += tris(i, n);
+            if plan.shadows && plan.draw_shadows && !b.shadow[i].is_empty() {
+                draws += 1;
+                triangles += tris(i, b.shadow[i].len() as u64);
+            }
         }
     }
     for &(_, shape) in &b.transparent {
@@ -249,12 +253,12 @@ pub fn tally(plan: &FramePlan) -> (u32, u64) {
         }
     }
     let (skin_draws, skin_tris) = plan.skin_frame.tally();
-    let skin_passes = if plan.shadows && plan.draw_shadows {
-        2
-    } else {
-        1
-    };
-    draws += skin_draws * skin_passes + plan.skin_frame.selected.len() as u32;
-    triangles += skin_tris * skin_passes as u64;
+    draws += skin_draws + plan.skin_frame.selected.len() as u32;
+    triangles += skin_tris;
+    if plan.shadows && plan.draw_shadows {
+        let (calls, faces) = plan.skin_frame.shadow_tally();
+        draws += calls;
+        triangles += faces;
+    }
     (draws, triangles)
 }

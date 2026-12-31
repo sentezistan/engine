@@ -410,6 +410,7 @@ fn box_and_click_follow_the_pose() {
         color_map: None,
         tint: sentez_types::glam::Vec3::ONE,
         opacity: 1.,
+        cast_shadow: false,
         id,
         palette: sentez_render::skinned::DrawTransform::Joints(vec![
             Mat4::from_translation(shift);

@@ -31,7 +31,9 @@ impl ShadowMap {
             scale: r.shadow_map as f32 / (2.0 * r.shadow_range),
         };
         for t in tris {
-            map.splat(t);
+            if t.cast_shadow {
+                map.splat(t);
+            }
         }
         map
     }

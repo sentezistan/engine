@@ -163,6 +163,7 @@ mod tests {
             shape: Shape::Block,
             material: "Plastic".into(),
             reflectance: 0.0,
+            cast_shadow: true,
         }
     }
 

@@ -87,6 +87,7 @@ pub(super) fn append(dm: &DataModel, id: InstanceId, parts: &mut Vec<DrawPart>) 
             shape: Shape::Cylinder,
             material: String::new(),
             reflectance: 0.0,
+            cast_shadow: true,
         });
         last = point;
     };

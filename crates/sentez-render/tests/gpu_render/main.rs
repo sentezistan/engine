@@ -48,6 +48,7 @@ impl Builder {
             shape,
             material: material.to_string(),
             reflectance: 0.0,
+            cast_shadow: true,
         });
         self
     }

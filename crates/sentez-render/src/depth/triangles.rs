@@ -6,6 +6,7 @@ pub struct Tri {
     pub p: [Vec3; 3],
     pub n: [Vec3; 3],
     pub color: Vec3,
+    pub cast_shadow: bool,
 }
 
 /// World-space triangles with outward normals; balls get smooth per-vertex normals.
@@ -38,7 +39,12 @@ pub fn build(scene: &Scene) -> Vec<Tri> {
                 } else {
                     [flat; 3]
                 };
-                out.push(Tri { p, n, color });
+                out.push(Tri {
+                    p,
+                    n,
+                    color,
+                    cast_shadow: part.cast_shadow,
+                });
             }
         }
     }

@@ -12,6 +12,7 @@ fn block(id: u64, pos: [f32; 3], size: [f32; 3], color: [f32; 3]) -> DrawPart {
         shape: Shape::Block,
         material: "Plastic".to_string(),
         reflectance: 0.0,
+        cast_shadow: true,
     }
 }
 
@@ -89,7 +90,10 @@ fn a_block_casts_a_shadow_on_the_ground() {
     };
     let (w, h) = (320, 200);
     let img = render(
-        &scene(vec![ground, occluder], Vec3::new(0.0, -1.0, 0.0)),
+        &scene(
+            vec![ground.clone(), occluder.clone()],
+            Vec3::new(0.0, -1.0, 0.0),
+        ),
         &camera,
         w,
         h,
@@ -103,6 +107,17 @@ fn a_block_casts_a_shadow_on_the_ground() {
         pixel(&img, s.x as usize, s.y as usize)
     };
     let shadowed = luma(at(Vec3::ZERO));
+    let mut disabled = occluder;
+    disabled.cast_shadow = false;
+    let without = render(
+        &scene(vec![ground, disabled], -Vec3::Y),
+        &camera,
+        w,
+        h,
+        draft(),
+    );
+    let center = camera.world_to_screen(Vec3::ZERO, size).unwrap();
+    assert!(luma(pixel(&without, center.x as usize, center.y as usize)) > shadowed);
     let lit = luma(at(Vec3::new(14.0, 0.0, 6.0)));
     assert!(
         shadowed < lit * 0.7,

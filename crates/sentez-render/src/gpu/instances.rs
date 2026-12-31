@@ -25,6 +25,7 @@ pub const INSTANCE_STRIDE: u64 = std::mem::size_of::<Instance>() as u64;
 pub struct Batches {
     pub instances: Vec<Instance>,
     pub opaque: [Range<u32>; 4],
+    pub shadow: [Range<u32>; SHAPES.len()],
     /// Instance index and shape index, far to near.
     pub transparent: Vec<(u32, usize)>,
     /// Indices into `transparent` that still cast a shadow.
@@ -81,11 +82,16 @@ pub fn build_selected(
 ) -> Batches {
     let t = table();
     let mut opaque: [Vec<Instance>; 4] = Default::default();
+    let mut unshadowed: [Vec<Instance>; SHAPES.len()] = Default::default();
     let mut transparent: Vec<(f32, Instance, usize, bool, bool)> = Vec::new();
     let count = visible.map_or(scene.parts.len(), <[usize]>::len);
     let mut bounds = Vec::with_capacity(count);
-    let selected_ids = (selection.len() > 1)
-        .then(|| selection.iter().copied().collect::<std::collections::HashSet<_>>());
+    let selected_ids = (selection.len() > 1).then(|| {
+        selection
+            .iter()
+            .copied()
+            .collect::<std::collections::HashSet<_>>()
+    });
     let mut selected = Vec::new();
     for index in 0..count {
         let part = &scene.parts[visible.map_or(index, |keep| keep[index])];
@@ -103,7 +109,7 @@ pub fn build_selected(
         let alpha = 1.0 - part.transparency;
         let see_through = alpha < 0.999 || entry.kind == Kind::Forcefield;
         if see_through {
-            let casts = alpha > 0.5 && entry.casts_shadow;
+            let casts = part.cast_shadow && alpha > 0.5 && entry.casts_shadow;
             transparent.push((
                 (center - eye).length_squared(),
                 inst,
@@ -112,23 +118,39 @@ pub fn build_selected(
                 is_selected,
             ));
         } else {
+            let casts = part.cast_shadow && entry.casts_shadow;
+            let group = if casts {
+                &mut opaque[shape]
+            } else {
+                &mut unshadowed[shape]
+            };
             if is_selected {
-                selected.push((opaque[shape].len(), shape));
+                selected.push((group.len(), shape, casts));
             }
-            opaque[shape].push(inst);
+            group.push(inst);
         }
     }
     transparent.sort_by(|a, b| b.0.total_cmp(&a.0));
     let mut instances = Vec::with_capacity(count);
     let mut ranges = Vec::new();
-    for group in &opaque {
+    let mut shadow: [Range<u32>; SHAPES.len()] = Default::default();
+    for (shape, group) in opaque.iter().enumerate() {
         let start = instances.len() as u32;
         instances.extend_from_slice(group);
+        shadow[shape] = start..instances.len() as u32;
+        instances.extend_from_slice(&unshadowed[shape]);
         ranges.push(start..instances.len() as u32);
     }
     let mut outline: Vec<_> = selected
         .into_iter()
-        .map(|(local, shape)| (ranges[shape].start + local as u32, shape))
+        .map(|(local, shape, casts)| {
+            let start = if casts {
+                shadow[shape].start
+            } else {
+                shadow[shape].end
+            };
+            (start + local as u32, shape)
+        })
         .collect();
     let mut list = Vec::with_capacity(transparent.len());
     let mut casters = Vec::new();
@@ -146,6 +168,7 @@ pub fn build_selected(
     Batches {
         instances,
         opaque: ranges.try_into().unwrap(),
+        shadow,
         transparent: list,
         transparent_casters: casters,
         selected: outline,
@@ -174,6 +197,7 @@ mod tests {
             shape,
             material: material.to_string(),
             reflectance: 0.0,
+            cast_shadow: true,
         }
     }
 
@@ -201,9 +225,33 @@ mod tests {
         let ids = [InstanceId(1), InstanceId(2), InstanceId(3), InstanceId(1)];
         let b = build_selected(&s, Vec3::ZERO, Some(&[0, 2]), &ids);
         assert_eq!(b.bounds.len(), 2);
-        assert_eq!(b.selected, [(0, shape_index(Shape::Ball)), (1, shape_index(Shape::Ball))]);
+        assert_eq!(
+            b.selected,
+            [(0, shape_index(Shape::Ball)), (1, shape_index(Shape::Ball))]
+        );
         let one = build_selected(&s, Vec3::ZERO, Some(&[0, 2]), &ids[..1]);
         assert_eq!(one.selected, [(1, shape_index(Shape::Ball))]);
+    }
+
+    #[test]
+    fn shadow_opt_out_keeps_visible_and_selected_instances() {
+        let mut off = part(1, 0., Shape::Block, "Plastic", 0.);
+        off.cast_shadow = false;
+        let mut glass = part(2, 1., Shape::Block, "Plastic", 0.2);
+        glass.cast_shadow = false;
+        let on = part(3, 2., Shape::Block, "Plastic", 0.);
+        let b = build_selected(
+            &scene(vec![off, glass, on]),
+            Vec3::ZERO,
+            None,
+            &[InstanceId(1)],
+        );
+        let shape = shape_index(Shape::Block);
+        assert_eq!(b.opaque[shape], 0..2);
+        assert_eq!(b.shadow[shape], 0..1);
+        assert_eq!(b.selected, [(1, shape)]);
+        assert!(b.transparent_casters.is_empty());
+        assert_eq!(b.transparent.len(), 1);
     }
 
     #[test]

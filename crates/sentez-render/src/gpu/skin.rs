@@ -108,6 +108,7 @@ pub struct SkinBatch {
     pub(super) color_map: Option<String>,
     pub key: u64,
     pub instances: Range<u32>,
+    shadow_end: u32,
     pub triangles: u32,
     draws: u32,
 }
@@ -151,6 +152,7 @@ impl SkinFrame {
                 .cmp(&b.asset.key)
                 .then_with(|| a.color_map.cmp(&b.color_map))
                 .then_with(|| a.pbr_maps.cmp(&b.pbr_maps))
+                .then_with(|| b.cast_shadow.cmp(&a.cast_shadow))
         });
         let selected: std::collections::HashSet<_> = selection.iter().copied().collect();
         let mut frame = SkinFrame {
@@ -173,6 +175,7 @@ impl SkinFrame {
                     color_map: d.color_map.clone(),
                     key: d.asset.key,
                     instances: index..index,
+                    shadow_end: index,
                     triangles: d.asset.triangle_count(),
                     draws: d.asset.surfaces.len() as u32,
                 });
@@ -184,6 +187,9 @@ impl SkinFrame {
             }
             if let Some(b) = frame.batches.last_mut() {
                 b.instances.end = index + 1;
+                if d.cast_shadow {
+                    b.shadow_end = index + 1;
+                }
             }
             frame.instances.push(SkinInstance {
                 base,
@@ -194,6 +200,7 @@ impl SkinFrame {
             });
             d.tint.to_array().map(f32::to_bits).hash(&mut hasher);
             d.opacity.to_bits().hash(&mut hasher);
+            d.cast_shadow.hash(&mut hasher);
             d.asset.key.hash(&mut hasher);
             for m in d.palette.iter() {
                 frame.palettes.extend_from_slice(&m.to_cols_array());
@@ -213,6 +220,19 @@ impl SkinFrame {
     }
 
     /// Draw calls and triangles for one pass over every instance.
+    pub fn shadow_tally(&self) -> (u32, u64) {
+        let mut draws = 0;
+        let mut triangles = 0;
+        for b in &self.batches {
+            let count = b.shadow_end - b.instances.start;
+            if count > 0 {
+                draws += b.draws;
+                triangles += u64::from(count) * u64::from(b.triangles);
+            }
+        }
+        (draws, triangles)
+    }
+
     pub fn tally(&self) -> (u32, u64) {
         let draws = self.batches.iter().map(|b| b.draws).sum();
         let tris = self
@@ -403,6 +423,19 @@ impl SkinStore {
         }
     }
 
+    pub fn draw_shadows<'a>(
+        &'a self,
+        pass: &mut RenderPass<'a>,
+        frame: &SkinFrame,
+        surfaces: &'a super::surface::SurfaceStore,
+    ) {
+        for b in &frame.batches {
+            if b.instances.start < b.shadow_end {
+                self.draw_range(pass, b, b.instances.start..b.shadow_end, surfaces);
+            }
+        }
+    }
+
     pub fn draw_selected<'a>(
         &'a self,
         pass: &mut RenderPass<'a>,
@@ -459,6 +492,7 @@ mod tests {
             color_map: Some(map.to_owned()),
             tint: Vec3::ONE,
             opacity: 1.,
+            cast_shadow: true,
             palette: crate::skinned::DrawTransform::Rigid(Mat4::IDENTITY),
             asset: asset.clone(),
         };
@@ -473,6 +507,12 @@ mod tests {
         assert_eq!(frame.selected, [(1, 2)]);
         assert_eq!(frame.tally(), (2, 3));
         let mut split = draws;
+        split[0].cast_shadow = false;
+        let shadow = SkinFrame::build(&split, &Frustum::from_view_proj(Mat4::IDENTITY), &[]);
+        assert_eq!(shadow.tally(), frame.tally());
+        assert_eq!(shadow.shadow_tally(), (2, 2));
+        assert_ne!(shadow.signature, frame.signature);
+        split[0].cast_shadow = true;
         split[0].pbr_maps.normal = Some("different.png".to_owned());
         let mapped = SkinFrame::build(&split, &Frustum::from_view_proj(Mat4::IDENTITY), &[]);
         assert_eq!(mapped.assets.len(), 1);

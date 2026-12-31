@@ -73,6 +73,7 @@ fn shadow_signature(
             .map(f32::to_bits)
             .hash(&mut h);
         (p.shape as u8).hash(&mut h);
+        p.cast_shadow.hash(&mut h);
         p.material.hash(&mut h);
     }
     for v in to_sun.to_array() {

@@ -25,6 +25,7 @@ fn part(parts: &mut Vec<DrawPart>, shape: Shape, p: [f32; 3], s: [f32; 3], c: [u
         shape,
         material: m.to_string(),
         reflectance: 0.0,
+        cast_shadow: true,
     });
 }
 

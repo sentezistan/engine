@@ -3,6 +3,9 @@ use super::*;
 use egui::{vec2, Align2, Color32, FontId, Painter, Pos2, Rect};
 use sentez_luau::PromptView;
 
+#[derive(Clone, Copy, Deserialize)]
+struct Rgba(u8, u8, u8, u8);
+
 #[derive(Deserialize)]
 struct Style {
     width: f32,
@@ -16,11 +19,11 @@ struct Style {
     line_gap: f32,
     progress_height: f32,
     cursor_size: f32,
-    panel: [u8; 4],
-    key: [u8; 4],
-    text: [u8; 4],
-    muted: [u8; 4],
-    accent: [u8; 4],
+    panel: Rgba,
+    key: Rgba,
+    text: Rgba,
+    muted: Rgba,
+    accent: Rgba,
 }
 
 static STYLE: LazyLock<Style> = LazyLock::new(|| {
@@ -30,7 +33,7 @@ static STYLE: LazyLock<Style> = LazyLock::new(|| {
     .expect("prompt style")
 });
 
-fn color([r, g, b, a]: [u8; 4]) -> Color32 {
+fn color(Rgba(r, g, b, a): Rgba) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 

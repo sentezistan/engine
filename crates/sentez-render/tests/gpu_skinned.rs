@@ -50,6 +50,7 @@ fn scene(draws: Vec<SkinnedDraw>, ground_y: Option<f32>) -> Scene {
             shape: Shape::Block,
             material: "Plastic".into(),
             reflectance: 0.0,
+            cast_shadow: true,
         })
         .into_iter()
         .collect();
@@ -75,6 +76,7 @@ fn draw(asset: &Arc<SkinnedAsset>, id: u64, root: Mat4, arm: f32) -> SkinnedDraw
         color_map: None,
         tint: sentez_types::glam::Vec3::ONE,
         opacity: 1.,
+        cast_shadow: true,
         id: InstanceId(id),
         asset: asset.clone(),
         palette: sentez_render::skinned::DrawTransform::Joints(asset.palette(root, &locals)),
