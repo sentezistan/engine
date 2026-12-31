@@ -1,6 +1,46 @@
 use super::*;
 
 #[test]
+fn orbit_camera_clears_an_off_axis_edge_and_restores_zoom() {
+    let g = start(&baseplate());
+    frames(&g, 60);
+    lua(
+        &g,
+        r#"
+local cam = workspace.CurrentCamera
+local arm = cam.CFrame.Position - cam.Focus.Position
+_G.fullZoom = arm.Magnitude
+local edge = Instance.new("Part", workspace)
+edge.Name = "CameraEdge"
+edge.Anchored = true
+edge.Size = Vector3.new(0.2, 12, 0.5)
+edge.Position = cam.Focus.Position + arm * 0.5 + Vector3.new(0.3, 0, 0)
+"#,
+    );
+    frames(&g, 3);
+    lua(
+        &g,
+        r#"
+local cam = workspace.CurrentCamera
+assert((cam.CFrame.Position - cam.Focus.Position).Magnitude < _G.fullZoom * 0.6)
+workspace.CameraEdge.CanCollide = false
+print("controls ready")
+"#,
+    );
+    assert_eq!(last_line(&g), "controls ready");
+    frames(&g, 3);
+    lua(
+        &g,
+        r#"
+local cam = workspace.CurrentCamera
+assert(math.abs((cam.CFrame.Position - cam.Focus.Position).Magnitude - _G.fullZoom) < 0.01)
+print("controls verified")
+"#,
+    );
+    assert_eq!(last_line(&g), "controls verified");
+}
+
+#[test]
 pub(super) fn newest_action_can_unbind_itself_and_blur_clears_keys() {
     let g = start(&baseplate());
     lua(

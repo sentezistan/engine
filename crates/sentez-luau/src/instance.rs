@@ -167,7 +167,11 @@ fn new_index(lua: &Lua, this: &InstanceRef, key: &str, value: Value) -> mlua::Re
             return Err(locked_error(&dm, this.id));
         }
     }
-    let health = if class == sentez_types::names::Humanoid && matches!(key, "Health" | "MaxHealth")
+    let health = if class == sentez_types::names::Humanoid
+        && matches!(
+            key,
+            "Health" | "MaxHealth" | sentez_types::names::EvaluateStateMachine
+        )
     {
         let h = instance_to_lua(lua, shared, this.id)?;
         if let Value::UserData(h) = h {

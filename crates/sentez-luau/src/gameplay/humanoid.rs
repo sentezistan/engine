@@ -1,6 +1,6 @@
 //! Native Humanoid commands. Never hold a record borrow across signal delivery.
 use crate::{
-    datatypes::{LCFrame, LVector3},
+    datatypes::{LCFrame, LEnumItem, LVector3},
     instance::InstanceRef,
     signals,
 };
@@ -19,6 +19,7 @@ pub(super) struct Goal {
 }
 pub(super) struct Record {
     pub state: String,
+    manual: Option<String>,
     pub disabled: HashSet<String>,
     pub goal: Option<Goal>,
     hp: f64,
@@ -32,6 +33,7 @@ pub(super) fn record(lua: &Lua, h: &U) -> Result<Handle> {
     }
     let r = Rc::new(RefCell::new(Record {
         state: "Running".into(),
+        manual: None,
         disabled: HashSet::new(),
         goal: None,
         hp: h.get("Health")?,
@@ -55,56 +57,76 @@ pub(super) fn service(lua: &Lua, name: &str) -> Result<U> {
 pub(super) fn engine(lua: &Lua) -> Result<Table> {
     lua.named_registry_value("gameplay")
 }
+const STATE_TYPE: &str = "HumanoidStateType";
+
+fn state_name(item: &U) -> Result<String> {
+    let value = item.borrow::<LEnumItem>()?;
+    if value.enum_name != STATE_TYPE {
+        return Err(mlua::Error::runtime("Expected Enum.HumanoidStateType"));
+    }
+    Ok(value.name.clone())
+}
+
 fn state(lua: &Lua, name: &str) -> Result<U> {
     lua.globals()
         .get::<U>("Enum")?
-        .get::<U>("HumanoidStateType")?
+        .get::<U>(STATE_TYPE)?
         .get(name)
 }
 pub(super) fn change(lua: &Lua, h: &U, next: &str) -> Result<()> {
     let r = record(lua, h)?;
+    let automatic = h.get::<bool>(sentez_types::names::EvaluateStateMachine)?;
     let old = {
         let mut d = r.borrow_mut();
-        if d.state == next || d.state == "Dead" || d.disabled.contains(next) {
+        if d.state == "Dead" || d.disabled.contains(next) || next == "None" {
             return Ok(());
         }
-        std::mem::replace(&mut d.state, next.into())
+        let current = if automatic {
+            &mut d.state
+        } else {
+            d.manual.get_or_insert_with(|| "Running".into())
+        };
+        if current == next {
+            return Ok(());
+        }
+        std::mem::replace(current, next.into())
     };
+    state_event(lua, h, &old, false)?;
+    state_event(lua, h, next, true)?;
     fire(
         lua,
         h,
         "StateChanged",
         (state(lua, &old)?, state(lua, next)?),
     )?;
-    for (kind, event) in [
-        (
-            sentez_types::names::FallingDown,
-            sentez_types::names::FallingDown,
-        ),
-        (sentez_types::names::Ragdoll, sentez_types::names::Ragdoll),
-        ("Jumping", "Jumping"),
-        ("Freefall", "FreeFalling"),
-        ("GettingUp", "GettingUp"),
-        ("PlatformStanding", "PlatformStanding"),
-    ] {
-        if old == kind || next == kind {
-            fire(lua, h, event, next == kind)?
-        }
-    }
-    if old == "Seated" || next == "Seated" {
-        fire(
-            lua,
-            h,
-            "Seated",
-            (next == "Seated", h.get::<Option<U>>("SeatPart")?),
-        )?
-    }
-    if next == "Dead" {
+    if next == "Dead" && automatic {
         h.set("Health", 0)?;
         fire(lua, h, "Died", ())?
     }
     Ok(())
 }
+
+fn state_event(lua: &Lua, h: &U, kind: &str, active: bool) -> Result<()> {
+    use sentez_types::names;
+    match kind {
+        names::Running | names::Swimming | names::Climbing => fire(lua, h, kind, 0.0),
+        names::Seated => {
+            let seat = if active {
+                h.get::<Option<U>>(names::SeatPart)?
+            } else {
+                None
+            };
+            fire(lua, h, kind, (active, seat))
+        }
+        names::FallingDown | names::Ragdoll | names::Jumping | names::GettingUp
+        | names::PlatformStanding => fire(lua, h, kind, active),
+        "Freefall" => fire(lua, h, names::FreeFalling, active),
+        "Physics" => fire(lua, h, names::Ragdoll, active),
+        "RunningNoPhysics" => fire(lua, h, names::Running, 0.0),
+        _ => Ok(()),
+    }
+}
+
 pub(super) fn flat(v: V) -> V {
     V::new(v.x, 0., v.z)
 }
@@ -126,7 +148,7 @@ pub(crate) fn health(lua: &Lua, h: &U) -> Result<()> {
         r.borrow_mut().hp = hp;
         fire(lua, h, "HealthChanged", hp)?
     }
-    if hp <= 0. {
+    if hp <= 0. && h.get::<bool>(sentez_types::names::EvaluateStateMachine)? {
         change(lua, h, "Dead")?
     }
     Ok(())
@@ -158,11 +180,21 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
     let api = lua.create_table()?;
     api.set(
         "GetState",
-        lua.create_function(|lua, h: U| state(lua, &record(lua, &h)?.borrow().state))?,
+        lua.create_function(|lua, h: U| {
+            let r = record(lua, &h)?;
+            let automatic = h.get::<bool>(sentez_types::names::EvaluateStateMachine)?;
+            let data = r.borrow();
+            let name = if automatic {
+                data.state.as_str()
+            } else {
+                data.manual.as_deref().unwrap_or(sentez_types::names::FallingDown)
+            };
+            state(lua, name)
+        })?,
     )?;
     api.set(
         "ChangeState",
-        lua.create_function(|lua, (h, s): (U, U)| change(lua, &h, &s.get::<String>("Name")?))?,
+        lua.create_function(|lua, (h, s): (U, U)| change(lua, &h, &state_name(&s)?))?,
     )?;
     api.set(
         "GetStateEnabled",
@@ -170,14 +202,14 @@ pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
             Ok(!record(lua, &h)?
                 .borrow()
                 .disabled
-                .contains(&s.get::<String>("Name")?))
+                .contains(&state_name(&s)?))
         })?,
     )?;
     api.set(
         "SetStateEnabled",
         lua.create_function(|lua, (h, s, on): (U, U, bool)| {
             let r = record(lua, &h)?;
-            let name = s.get::<String>("Name")?;
+            let name = state_name(&s)?;
             let changed = if on {
                 r.borrow_mut().disabled.remove(&name)
             } else {

@@ -79,6 +79,11 @@ local function start(c,h)
             fadeCharacter(nil,0)
         end
     end
+    local function clearDistance(vector)
+        local hit=workspace:Spherecast(focus,cfg.probe_radius,vector,params)
+        if not hit then return vector.Magnitude,false end
+        return math.max(cfg.collision_min_arm,hit.Distance-cfg.collision_margin),true
+    end
     local function spring(current,part,dt)
         local goal=part.Position+V(0,cfg.pivot_height-(h:GetAttribute(Config.animate.crouch_attribute) and cfg.crouch_drop or 0),0)
         if not focus or (goal-focus).Magnitude>cfg.arm_length then focus=goal end
@@ -93,10 +98,9 @@ local function start(c,h)
         local back=V(math.sin(yaw)*math.cos(pitch),math.sin(pitch),math.cos(yaw)*math.cos(pitch))
         local right=V(math.cos(yaw),0,-math.sin(yaw))
         local vector=back*mix(cfg.arm_length,cfg.ads_length,t)+right*offset
-        local hit=workspace:Spherecast(focus,cfg.probe_radius,vector,params)
-        local length=hit and math.max(cfg.collision_min_arm,hit.Distance-cfg.collision_margin) or vector.Magnitude
+        local length,blocked=clearDistance(vector)
         arm=mix(arm,length,rate(length<arm and cfg.retract_rate or cfg.extend_rate,dt))
-        if hit then arm=math.min(arm,math.max(cfg.collision_min_arm,hit.Distance)) end
+        if blocked then arm=math.min(arm,length) end
         local eye=focus+vector.Unit*arm
         local target=eye-back*arm
         current.Focus=CFrame.new(target)
@@ -145,8 +149,8 @@ local function start(c,h)
         end
         local angle=kind=='Orbital' and math.clamp(pitch,cfg.orbital_pitch_min,cfg.orbital_pitch_max) or pitch
         local arm=V(math.sin(yaw)*math.cos(angle),math.sin(angle),math.cos(yaw)*math.cos(angle))*zoom
-        local hit=workspace:Raycast(focus,arm,params)
-        if hit then arm=arm.Unit*math.max(cfg.collision_min_arm,hit.Distance-cfg.collision_margin) end
+        local distance,blocked=clearDistance(arm)
+        if blocked then arm=arm.Unit*distance end
         current.Focus=CFrame.new(focus)
         current.CFrame=CFrame.lookAt(focus+arm,focus)
     end

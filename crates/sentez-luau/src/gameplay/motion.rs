@@ -54,7 +54,10 @@ impl Body {
         let Some(root) = c.get::<Option<U>>("PrimaryPart")? else {
             return Ok(());
         };
-        if h.get::<f64>("Health")? <= 0. || root.get::<bool>(sentez_types::names::Anchored)? {
+        if !h.get::<bool>(names::EvaluateStateMachine)?
+            || h.get::<f64>("Health")? <= 0.
+            || root.get::<bool>(names::Anchored)?
+        {
             return Ok(());
         }
         let owner = c.borrow::<InstanceRef>()?;

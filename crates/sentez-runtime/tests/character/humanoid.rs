@@ -1,6 +1,48 @@
 use super::*;
 
 #[test]
+fn manual_state_survives_simulation_and_rejects_unrelated_enums() {
+    let g = start(&baseplate());
+    frames(&g, 60);
+    lua(
+        &g,
+        r#"
+local h = game.Players.LocalPlayer.Character.Humanoid
+local states = Enum.HumanoidStateType
+h.EvaluateStateMachine = false
+assert(h:GetState() == states.FallingDown)
+assert(not pcall(function() h:ChangeState(Enum.Material.Wood) end))
+assert(not pcall(function() h:SetStateEnabled(Enum.Material.Wood, false) end))
+local events = {}
+h.Swimming:Connect(function(speed) table.insert(events, tostring(speed)) end)
+h.StateChanged:Connect(function(_, to) table.insert(events, to.Name) end)
+h:ChangeState(states.Swimming)
+h:ChangeState(states.Swimming)
+h:ChangeState(states.Physics)
+assert(table.concat(events, ",") == "0,Swimming,0,Physics")
+h:ChangeState(states.Flying)
+_G.before = h.RootPart.Position
+h:Move(Vector3.new(1, 0, 0))
+print("humanoid ready")
+"#,
+    );
+    assert_eq!(last_line(&g), "humanoid ready");
+    frames(&g, 10);
+    lua(
+        &g,
+        r#"
+local h = game.Players.LocalPlayer.Character.Humanoid
+assert(h:GetState() == Enum.HumanoidStateType.Flying)
+assert((h.RootPart.Position - _G.before).Magnitude < 0.01)
+h.EvaluateStateMachine = true
+assert(h:GetState() == Enum.HumanoidStateType.Running)
+print("humanoid verified")
+"#,
+    );
+    assert_eq!(last_line(&g), "humanoid verified");
+}
+
+#[test]
 pub(super) fn native_humanoid_damage_and_terminal_state() {
     let g = start(&baseplate());
     lua(
