@@ -27,6 +27,10 @@ fn replace_preserves_kept_objects_and_releases_previous_scene() {
         local broken = Instance.new("Scene", storage)
         assert(not pcall(function() scenes:LoadScene(broken) end))
         assert(scenes:GetActiveScene() == first)
+        local invalid = Instance.new("Script", Instance.new("Folder", broken))
+        invalid.Source = "if true then"
+        assert(not pcall(function() scenes:LoadScene(broken) end))
+        assert(scenes:GetActiveScene() == first and first.Parent == workspace)
         local second = scenes:LoadScene(template)
         assert(second ~= first and second.Parent == workspace)
         scenes:UnloadScene()
