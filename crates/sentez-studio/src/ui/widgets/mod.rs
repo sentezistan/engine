@@ -1,6 +1,7 @@
 //! Shared editor controls. Panels and chrome compose these instead of painting controls.
 
 pub(crate) mod asset;
+pub(crate) mod assistant;
 mod bitset;
 mod brick_color;
 mod cell;

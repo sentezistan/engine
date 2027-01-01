@@ -67,7 +67,10 @@ pub(super) fn remember(base: &str, key: &str) -> bool {
     target(base).is_some_and(|mut name| save(&mut name, key))
 }
 
-#[cfg(test)]
+pub(super) fn delete(base: &str) -> bool {
+    target(base).is_some_and(|name| forget(&name))
+}
+
 fn forget(name: &[u16]) -> bool {
     // target() supplies a terminated UTF-16 string.
     unsafe { CredDeleteW(name.as_ptr(), CRED_TYPE_GENERIC, 0) != 0 }

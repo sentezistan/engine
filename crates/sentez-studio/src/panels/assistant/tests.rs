@@ -286,3 +286,36 @@ fn render_composer_and_provider_page_in_a_narrow_dock() {
         );
     }
 }
+
+#[test]
+fn switching_providers_isolates_history_and_drafts() {
+    let mut chat = Assistant::default();
+    chat.change_endpoint("https://a.example/v1".into());
+    chat.prompt = "work in progress".into();
+    chat.provider.key = "local-key".into();
+    chat.history.push(("hello".into(), "answer".into()));
+    chat.change_endpoint("https://b.example/v1".into());
+    assert!(chat.history.is_empty() && chat.provider.key.is_empty() && chat.prompt.is_empty());
+    chat.change_endpoint("a.example/v1/chat/completions".into());
+    assert_eq!(chat.history[0].1, "answer");
+    assert_eq!(chat.prompt, "work in progress");
+}
+
+#[test]
+fn another_prompt_cannot_overwrite_an_unreviewed_edit() {
+    let mut chat = Assistant::default();
+    let s = EditorSession::new();
+    chat.proposal = Some((Snapshot::new(&s, true), Plan::default()));
+    assert!(chat.send(&egui::Context::default(), &s).is_err());
+    assert!(chat.proposal.is_some());
+}
+
+#[test]
+fn starter_actions_have_matching_icons_and_prompts() {
+    let t = &config::ui_text().assistant;
+    assert_eq!(t.examples.len(), t.prompts.len());
+    assert_eq!(t.examples.len(), config::assistant().chip_icons.len());
+    for icon in &config::assistant().chip_icons {
+        assert!(crate::ui::icons::has(icon))
+    }
+}

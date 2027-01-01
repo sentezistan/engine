@@ -1,13 +1,13 @@
 //! Provider profiles contain routing preferences only. Keys stay in memory or the OS vault.
 use super::{
     provider::{self, Provider, Request},
-    Assistant,
+    Assistant, Conversation,
 };
 use crate::{
     config,
     settings::{load_file, save_file, RenderSettings},
 };
-use egui::{ComboBox, ScrollArea, TextEdit, Ui};
+use egui::{ScrollArea, TextEdit, Ui};
 use serde::{Deserialize, Serialize};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
@@ -19,7 +19,7 @@ struct Profile {
     disable_stream: bool,
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, Clone, Serialize, Deserialize)]
 struct Profiles {
     active: usize,
     items: Vec<Profile>,
@@ -39,6 +39,7 @@ pub(super) struct Settings {
     status: Option<Result<String, String>>,
     visible: bool,
     filter: String,
+    confirm: Option<usize>,
 }
 
 impl Assistant {
@@ -55,14 +56,12 @@ impl Assistant {
     }
 
     fn select_provider(&mut self, profile: Profile) {
-        self.reset_endpoint();
+        self.change_endpoint(profile.base);
         self.settings.name = profile.name;
-        self.provider = Provider {
-            base: profile.base,
-            model: profile.model,
-            disable_stream: profile.disable_stream,
-            ..Default::default()
-        };
+        self.provider.model = profile.model;
+        self.provider.disable_stream = profile.disable_stream;
+        self.settings.visible = false;
+        self.settings.confirm = None;
         self.recall_key();
     }
 
@@ -76,7 +75,36 @@ impl Assistant {
         }
     }
 
-    fn reset_endpoint(&mut self) {
+    pub(super) fn change_endpoint(&mut self, base: String) {
+        let old = provider::endpoint(&self.provider.base);
+        let next = provider::endpoint(&base);
+        self.provider.base = base;
+        if old == next {
+            return;
+        }
+        self.stop();
+        if let Some(origin) = old {
+            if !self.history.is_empty() || !self.chats.is_empty() || !self.prompt.is_empty() {
+                self.conversations.insert(
+                    origin,
+                    Conversation {
+                        history: std::mem::take(&mut self.history),
+                        chats: std::mem::take(&mut self.chats),
+                        draft: std::mem::take(&mut self.prompt),
+                    },
+                );
+            }
+        }
+        if let Some(saved) = next.and_then(|origin| self.conversations.remove(&origin)) {
+            self.history = saved.history;
+            self.chats = saved.chats;
+            if self.prompt.is_empty() {
+                self.prompt = saved.draft;
+            }
+        }
+        self.proposal = None;
+        self.diffs.clear();
+        self.error = None;
         self.provider.key.clear();
         self.settings.visible = false;
         self.settings.fetch = None;
@@ -97,7 +125,7 @@ impl Assistant {
         } else {
             self.settings.name.trim().to_string()
         };
-        let profiles = self.settings.profiles.get_or_insert_with(Default::default);
+        let mut profiles = self.settings.profiles.clone().unwrap_or_default();
         let index = profiles
             .items
             .iter()
@@ -115,8 +143,10 @@ impl Assistant {
             profiles.items[index] = item
         }
         profiles.active = index;
-        save_file(path(), profiles).map_err(|_| t.unsaved.clone())?;
+        save_file(path(), &profiles).map_err(|_| t.unsaved.clone())?;
+        self.settings.profiles = Some(profiles);
         self.settings.name = name;
+        self.settings.confirm = None;
         #[cfg(windows)]
         if !self.provider.key.trim().is_empty()
             && !super::vault::remember(&self.provider.base, self.provider.key.trim())
@@ -128,6 +158,7 @@ impl Assistant {
 
     fn fetch_models(&mut self, ctx: egui::Context) {
         let (tx, rx) = mpsc::channel();
+        self.recall_key();
         let provider = self.provider.clone();
         self.settings.status = None;
         self.settings.fetch = Some(rx);
@@ -155,6 +186,95 @@ impl Assistant {
         }));
     }
 
+    fn profile_list(&mut self, ui: &mut Ui) {
+        let t = &config::ui_text().assistant;
+        let m = config::assistant();
+        ui.horizontal_wrapped(|ui| {
+            ui.strong(&t.compatible);
+            if ui.button(&t.blank).clicked() {
+                self.select_provider(Profile::default());
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            for [name, base] in &m.presets {
+                if ui
+                    .selectable_label(self.settings.name == *name, name)
+                    .clicked()
+                {
+                    let saved = self
+                        .settings
+                        .profiles
+                        .as_ref()
+                        .and_then(|p| p.items.iter().find(|p| p.name == *name))
+                        .cloned();
+                    self.select_provider(saved.unwrap_or_else(|| Profile {
+                        name: name.clone(),
+                        base: base.clone(),
+                        ..Default::default()
+                    }));
+                }
+            }
+        });
+        let mut selected = None;
+        let mut remove = None;
+        if let Some(profiles) = &self.settings.profiles {
+            for (index, p) in profiles.items.iter().enumerate() {
+                ui.push_id(index, |ui| {
+                    ui.horizontal(|ui| {
+                        if self.settings.confirm == Some(index) {
+                            if ui.small_button(&t.confirm).clicked() {
+                                remove = Some(index);
+                            }
+                            if ui.small_button("×").clicked() {
+                                self.settings.confirm = None;
+                            }
+                        } else if crate::ui::widgets::icon_button(
+                            ui,
+                            "trash",
+                            m.tool_size,
+                            &t.remove_provider,
+                        )
+                        .clicked()
+                        {
+                            self.settings.confirm = Some(index);
+                        }
+                        if ui
+                            .add(
+                                egui::Button::new(&p.name)
+                                    .selected(self.settings.name == p.name)
+                                    .truncate(),
+                            )
+                            .on_hover_text(&p.base)
+                            .clicked()
+                        {
+                            selected = Some(p.clone());
+                        }
+                    });
+                });
+            }
+        }
+        if let Some(index) = remove {
+            let mut profiles = self.settings.profiles.clone().unwrap_or_default();
+            let deleted = profiles.items.remove(index);
+            profiles.active = profiles
+                .active
+                .saturating_sub(usize::from(index < profiles.active))
+                .min(profiles.items.len().saturating_sub(1));
+            if save_file(path(), &profiles).is_ok() {
+                if self.settings.name == deleted.name {
+                    selected = Some(Profile::default());
+                }
+                self.settings.profiles = Some(profiles);
+            } else {
+                self.settings.status = Some(Err(t.unsaved.clone()));
+            }
+            self.settings.confirm = None;
+        }
+        if let Some(profile) = selected {
+            self.select_provider(profile);
+        }
+    }
+
     pub(super) fn provider_page(&mut self, ui: &mut Ui) {
         let t = &config::ui_text().assistant;
         ui.horizontal_wrapped(|ui| {
@@ -163,48 +283,22 @@ impl Assistant {
                 self.settings.visible = false;
             }
             ui.strong(&t.providers);
+            if crate::ui::widgets::icon_button(
+                ui,
+                "refresh",
+                config::assistant().tool_size,
+                &t.discover,
+            )
+            .clicked()
+            {
+                self.fetch_models(ui.ctx().clone());
+            }
         });
         ui.separator();
         ScrollArea::vertical().id_salt("providers").show(ui, |ui| {
             ui.small(&t.settings_hint);
             ui.add_space(config::assistant().inset);
-            let mut selected = None;
-            let label = if self.settings.name.is_empty() {
-                &t.custom
-            } else {
-                &self.settings.name
-            };
-            ComboBox::from_id_salt("profiles")
-                .width(ui.available_width())
-                .selected_text(label)
-                .show_ui(ui, |ui| {
-                    if let Some(profiles) = &self.settings.profiles {
-                        for p in &profiles.items {
-                            if ui
-                                .selectable_label(p.name == self.settings.name, &p.name)
-                                .clicked()
-                            {
-                                selected = Some(p.clone())
-                            }
-                        }
-                    }
-                    ui.separator();
-                    for [name, base] in &config::assistant().presets {
-                        if ui.selectable_label(false, name).clicked() {
-                            selected = Some(Profile {
-                                name: name.clone(),
-                                base: base.clone(),
-                                ..Default::default()
-                            });
-                        }
-                    }
-                    if ui.button(&t.blank).clicked() {
-                        selected = Some(Profile::default())
-                    }
-                });
-            if let Some(profile) = selected {
-                self.select_provider(profile);
-            }
+            self.profile_list(ui);
             super::card(ui, |ui| {
                 ui.weak(&t.profile_name);
                 ui.add(
@@ -213,15 +307,16 @@ impl Assistant {
                         .desired_width(f32::INFINITY),
                 );
                 ui.weak(&t.address);
+                let mut address = self.provider.base.clone();
                 if ui
                     .add(
-                        TextEdit::singleline(&mut self.provider.base)
+                        TextEdit::singleline(&mut address)
                             .hint_text(&t.base)
                             .desired_width(f32::INFINITY),
                     )
                     .changed()
                 {
-                    self.reset_endpoint();
+                    self.change_endpoint(address);
                 }
                 ui.horizontal(|ui| {
                     ui.weak(&t.key_title);
@@ -246,9 +341,21 @@ impl Assistant {
                     .changed()
                 {
                     self.settings.status = None;
+                    self.settings.fetch = None;
+                    self.settings.models.clear();
                 }
                 #[cfg(windows)]
-                ui.small(&t.vault);
+                {
+                    ui.small(&t.vault);
+                    if ui.small_button(&t.forget).clicked() {
+                        self.settings.status = Some(if super::vault::delete(&self.provider.base) {
+                            self.provider.key.clear();
+                            Ok(t.forgotten.clone())
+                        } else {
+                            Err(t.vault_error.clone())
+                        });
+                    }
+                }
             });
             super::card(ui, |ui| {
                 ui.weak(&t.model_title);
@@ -288,10 +395,24 @@ impl Assistant {
         } else {
             &self.provider.model
         };
-        let caption = label
-            .chars()
-            .take(config::assistant().selection_limit)
-            .collect::<String>();
+        let m = config::assistant();
+        let font = egui::TextStyle::Button.resolve(ui.style());
+        let available = (ui.available_width() - m.tool_size).max(m.tool_size);
+        let mut caption = String::new();
+        for ch in label.chars().take(m.selection_limit) {
+            caption.push(ch);
+            if ui
+                .painter()
+                .layout_no_wrap(caption.clone(), font.clone(), ui.visuals().text_color())
+                .size()
+                .x
+                > available
+            {
+                caption.pop();
+                caption.push('…');
+                break;
+            }
+        }
         ui.menu_button(format!("{caption} ▾"), |ui| {
             ui.set_width(config::assistant().popup_width);
             ui.add(
@@ -300,9 +421,21 @@ impl Assistant {
                     .desired_width(f32::INFINITY),
             );
             let query = self.settings.filter.to_lowercase();
-            if ui.button(&t.providers).clicked() {
+            if !self.settings.open && ui.button(&t.providers).clicked() {
                 self.settings.open = true;
                 ui.close_menu();
+            }
+            if !self.provider.base.is_empty()
+                && self.settings.fetch.is_none()
+                && ui.button(&t.discover).clicked()
+            {
+                self.fetch_models(ui.ctx().clone());
+            }
+            if self.settings.fetch.is_some() {
+                ui.spinner();
+            }
+            if let Some(Err(error)) = &self.settings.status {
+                ui.colored_label(ui.visuals().error_fg_color, error);
             }
             ScrollArea::vertical()
                 .max_height(config::assistant().preview_height)

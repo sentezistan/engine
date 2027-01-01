@@ -1,0 +1,98 @@
+use super::Assistant;
+use crate::config;
+use egui::Ui;
+
+impl Assistant {
+    pub(super) fn header(&mut self, ui: &mut Ui) {
+        let t = &config::ui_text().assistant;
+        let m = config::assistant();
+        let side = m.tool_size;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = m.gap;
+            ui.set_height(m.header_height);
+            ui.add_space(m.header_inset);
+            ui.spacing_mut().button_padding.x = m.inset;
+            let title = self
+                .history
+                .first()
+                .map(|(user, _)| {
+                    user.chars()
+                        .take(config::assistant().selection_limit / 2)
+                        .collect::<String>()
+                })
+                .unwrap_or_else(|| t.clear.clone());
+            ui.menu_button(format!("{title} ▾"), |ui| {
+                ui.set_width(m.popup_width);
+                ui.weak(&t.history);
+                if ui.button(&t.clear).clicked() {
+                    self.new_chat();
+                    ui.close_menu();
+                }
+                let mut change = None;
+                for (i, chat) in self.chats.iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        if ui.small_button("×").on_hover_text(&t.remove).clicked() {
+                            change = Some((i, false));
+                        }
+                        if ui
+                            .selectable_label(
+                                false,
+                                chat[0]
+                                    .0
+                                    .chars()
+                                    .take(config::assistant().selection_limit)
+                                    .collect::<String>(),
+                            )
+                            .clicked()
+                        {
+                            change = Some((i, true));
+                        }
+                    });
+                }
+                if let Some((i, open)) = change {
+                    let chat = self.chats.remove(i);
+                    if open {
+                        self.new_chat();
+                        self.history = chat;
+                    }
+                    ui.close_menu();
+                }
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add_space(m.header_inset);
+                ui.menu_button("•••", |ui| {
+                    ui.set_width(m.popup_width);
+                    ui.weak(&t.provider_options);
+                    if !self.provider.model.is_empty() {
+                        ui.label(&self.provider.model);
+                    }
+                    ui.separator();
+                    if ui.button(&t.providers).clicked() {
+                        self.settings.open = true;
+                        ui.close_menu();
+                    }
+                })
+                .response
+                .on_hover_text(&t.provider_options);
+                if crate::ui::widgets::icon_button(ui, "plus", side, &t.clear).clicked() {
+                    self.new_chat();
+                }
+                if self.pending.is_some() {
+                    ui.spinner();
+                } else {
+                    let c = &config::theme().colors;
+                    ui.colored_label(
+                        crate::ui::rgb(if self.provider.model.is_empty() {
+                            c.faint
+                        } else {
+                            c.accent
+                        }),
+                        "●",
+                    )
+                    .on_hover_text(&self.provider.model);
+                }
+            });
+        });
+        ui.separator();
+    }
+}

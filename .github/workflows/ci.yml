@@ -78,6 +78,18 @@ jobs:
           path: target/home-*.png
           if-no-files-found: error
           retention-days: 3
+      - name: Capture Assistant
+        shell: bash
+        run: |
+          for size in 300x460 420x760; do
+            cargo run --locked -p sentez-studio -- --assistant --size "$size" --screenshot "target/assistant-$size.png"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-assistant
+          path: target/assistant-*.png
+          if-no-files-found: error
+          retention-days: 3
       - name: Capture Asset Manager
         run: cargo run --locked -p sentez-studio -- --assets --size 1400x800 --click 240,100 --screenshot target/asset-manager.png
       - uses: actions/upload-artifact@v4

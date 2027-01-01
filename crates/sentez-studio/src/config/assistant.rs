@@ -1,5 +1,17 @@
 #[derive(serde::Deserialize)]
 pub struct AssistantSettings {
+    pub chip_icons: Vec<String>,
+    pub max_input_height: f32,
+    pub compact_width: f32,
+    pub action_height: f32,
+    pub chip_width: f32,
+    pub chip_height: f32,
+    pub chip_radius: f32,
+    pub chip_font: f32,
+    pub greeting_font: f32,
+    pub icon_size: f32,
+    pub gap: f32,
+    pub content_margin: f32,
     pub header_height: f32,
     pub header_inset: f32,
     pub bubble_fraction: f32,

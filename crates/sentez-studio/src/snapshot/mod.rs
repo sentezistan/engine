@@ -77,7 +77,10 @@ fn render_with(args: &Args, setup: impl FnOnce(&mut StudioApp)) -> Canvas {
                 events,
             ),
             |ctx| {
-                if args.assets {
+                if args.assistant {
+                    egui::CentralPanel::default()
+                        .show(ctx, |ui| app.panels.show("assistant", ui, &mut app.session));
+                } else if args.assets {
                     egui::CentralPanel::default()
                         .show(ctx, |ui| app.panels.show("assets", ui, &mut app.session));
                 } else {

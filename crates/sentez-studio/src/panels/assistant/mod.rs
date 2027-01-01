@@ -1,8 +1,11 @@
 //! Docked assistant. Only the editor thread can accept an edit.
+mod composer;
 mod context;
 mod diff;
+mod header;
 mod messages;
 mod preview;
+mod review;
 mod settings;
 mod stream;
 mod task;
@@ -15,10 +18,19 @@ mod provider;
 mod tests;
 
 use crate::{config, session::EditorSession};
-use egui::{ScrollArea, TextEdit, Ui};
+use egui::{ScrollArea, Ui};
 use plan::{Operation, Plan, Snapshot};
 use provider::Provider;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
+
+type History = Vec<(String, String)>;
+
+#[derive(Default)]
+struct Conversation {
+    history: History,
+    chats: Vec<History>,
+    draft: String,
+}
 
 struct Pending {
     reply: Receiver<Event>,
@@ -32,7 +44,8 @@ struct Pending {
 pub(super) struct Assistant {
     provider: Provider,
     settings: settings::Settings,
-    chats: Vec<Vec<(String, String)>>,
+    chats: Vec<History>,
+    conversations: std::collections::BTreeMap<String, Conversation>,
     diffs: std::collections::BTreeMap<usize, String>,
     epoch: u64,
     agent: bool,
@@ -54,8 +67,10 @@ impl Assistant {
     }
 
     fn send(&mut self, ctx: &egui::Context, s: &EditorSession) -> Result<(), String> {
+        if self.proposal.is_some() || self.pending.is_some() {
+            return Err(config::ui_text().assistant.review_pending.clone());
+        }
         self.recall_key();
-        self.proposal = None;
         self.diffs.clear();
         let snapshot = Snapshot::new(s, true);
         let prompt = self.prompt.trim().to_owned();
@@ -131,80 +146,6 @@ impl Assistant {
         }
     }
 
-    fn review(&mut self, ui: &mut Ui, s: &mut EditorSession) {
-        let t = &config::ui_text().assistant;
-        let Some((snapshot, plan)) = &self.proposal else {
-            return;
-        };
-        ui.separator();
-        ui.strong(format!("{} ({})", t.review, plan.operations.len()));
-        ScrollArea::vertical()
-            .id_salt("proposal")
-            .max_height(config::assistant().preview_height)
-            .show(ui, |ui| {
-                for (index, operation) in plan.operations.iter().enumerate() {
-                    let (title, props) = match operation {
-                        Operation::Create {
-                            id,
-                            class,
-                            parent,
-                            properties,
-                        } => (format!("+ {} · {} → {}", class, id, parent), properties),
-                        Operation::Set { target, properties } => {
-                            let name = snapshot
-                                .selection
-                                .get(*target)
-                                .map(|id| s.dm.borrow().full_name(*id))
-                                .unwrap_or_default();
-                            (format!("@{} · {}", target, name), properties)
-                        }
-                    };
-                    egui::CollapsingHeader::new(title)
-                        .id_salt(index)
-                        .default_open(props.contains_key(sentez_types::names::Source))
-                        .show(ui, |ui| {
-                            for (key, value) in props {
-                                ui.weak(key);
-                                let diff = self
-                                    .diffs
-                                    .get(&index)
-                                    .filter(|_| key == sentez_types::names::Source);
-                                let text = diff.cloned().unwrap_or_else(|| {
-                                    value
-                                        .as_str()
-                                        .map(str::to_owned)
-                                        .unwrap_or_else(|| value.to_string())
-                                });
-                                ui.add(
-                                    egui::Label::new(egui::RichText::new(text).monospace()).wrap(),
-                                );
-                            }
-                        });
-                }
-            });
-        let mut close = false;
-        ui.horizontal_wrapped(|ui| {
-            if ui.button(&t.apply).clicked() {
-                match snapshot.apply(s, plan) {
-                    Ok(()) => {
-                        close = true;
-                        if let Some((_, message)) = self.history.last_mut() {
-                            message.push('\n');
-                            message.push_str(&t.done);
-                        }
-                    }
-                    Err(error) => self.error = Some(error),
-                }
-            }
-            close |= ui.button(&t.discard).clicked();
-        });
-        if close {
-            self.diffs.clear();
-            self.proposal = None;
-            self.error = None;
-        }
-    }
-
     /// Drops the pending reply and gives the prompt back for editing.
     fn stop(&mut self) {
         if let Some(pending) = self.pending.take() {
@@ -222,176 +163,11 @@ impl Assistant {
         self.clear();
     }
 
-    fn header(&mut self, ui: &mut Ui) {
-        let t = &config::ui_text().assistant;
-        let m = config::assistant();
-        let side = m.tool_size;
-        ui.horizontal(|ui| {
-            ui.set_height(m.header_height);
-            ui.add_space(m.header_inset);
-            ui.spacing_mut().button_padding.x = m.inset;
-            let title = self
-                .history
-                .first()
-                .map(|(user, _)| {
-                    user.chars()
-                        .take(config::assistant().selection_limit / 2)
-                        .collect::<String>()
-                })
-                .unwrap_or_else(|| t.clear.clone());
-            ui.menu_button(format!("{title} ▾"), |ui| {
-                ui.set_width(m.popup_width);
-                ui.weak(&t.history);
-                if ui.button(&t.clear).clicked() {
-                    self.new_chat();
-                    ui.close_menu();
-                }
-                let mut change = None;
-                for (i, chat) in self.chats.iter().enumerate() {
-                    ui.horizontal(|ui| {
-                        if ui.small_button("×").on_hover_text(&t.remove).clicked() {
-                            change = Some((i, false));
-                        }
-                        if ui
-                            .selectable_label(
-                                false,
-                                chat[0]
-                                    .0
-                                    .chars()
-                                    .take(config::assistant().selection_limit)
-                                    .collect::<String>(),
-                            )
-                            .clicked()
-                        {
-                            change = Some((i, true));
-                        }
-                    });
-                }
-                if let Some((i, open)) = change {
-                    let chat = self.chats.remove(i);
-                    if open {
-                        self.new_chat();
-                        self.history = chat;
-                    }
-                    ui.close_menu();
-                }
-            });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.add_space(m.header_inset);
-                ui.menu_button("•••", |ui| {
-                    ui.set_width(m.popup_width);
-                    ui.weak(&t.provider_options);
-                    if !self.provider.model.is_empty() {
-                        ui.label(&self.provider.model);
-                    }
-                    ui.separator();
-                    if ui.button(&t.providers).clicked() {
-                        self.settings.open = true;
-                        ui.close_menu();
-                    }
-                })
-                .response
-                .on_hover_text(&t.provider_options);
-                if crate::ui::widgets::icon_button(ui, "plus", side, &t.clear).clicked() {
-                    self.new_chat();
-                }
-                if self.pending.is_some() {
-                    ui.spinner();
-                } else {
-                    let c = &config::theme().colors;
-                    ui.colored_label(
-                        crate::ui::rgb(if self.provider.model.is_empty() {
-                            c.faint
-                        } else {
-                            c.accent
-                        }),
-                        "●",
-                    )
-                    .on_hover_text(&self.provider.model);
-                }
-            });
-        });
-        ui.separator();
-    }
-
-    fn composer(&mut self, ui: &mut Ui, s: &EditorSession) {
-        let t = &config::ui_text().assistant;
-        let focus = ui.make_persistent_id("composer");
-        let m = config::assistant();
-        let c = &config::theme().colors;
-        let border = if ui.memory(|mem| mem.has_focus(focus)) {
-            c.accent
-        } else {
-            c.divider
-        };
-        egui::Frame::none()
-            .fill(crate::ui::rgb(c.panel_dark))
-            .stroke(egui::Stroke::new(1_f32, crate::ui::rgb(border)))
-            .rounding(m.corner)
-            .inner_margin(m.inset)
-            .show(ui, |ui| {
-                let input = TextEdit::multiline(&mut self.prompt)
-                    .id(focus)
-                    .desired_width(f32::INFINITY)
-                    .desired_rows(config::assistant().prompt_rows)
-                    .char_limit(config::assistant().prompt_limit)
-                    .frame(false)
-                    .hint_text(&t.hint);
-                let submit = ui
-                    .add(input.return_key(egui::KeyboardShortcut::new(
-                        egui::Modifiers::SHIFT,
-                        egui::Key::Enter,
-                    )))
-                    .has_focus()
-                    && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-                ui.separator();
-                ui.horizontal_wrapped(|ui| {
-                    ui.menu_button(if self.agent { &t.agent } else { &t.plan }, |ui| {
-                        let plan = ui
-                            .selectable_value(&mut self.agent, false, &t.plan)
-                            .clicked();
-                        let agent = ui
-                            .selectable_value(&mut self.agent, true, &t.agent)
-                            .clicked();
-                        if plan || agent {
-                            ui.close_menu();
-                        }
-                    })
-                    .response
-                    .on_hover_text(&t.empty);
-                    self.model_menu(ui);
-                    let busy = self.pending.is_some();
-                    let label = if busy { "■" } else { "↑" };
-                    let button = egui::Button::new(
-                        egui::RichText::new(label)
-                            .strong()
-                            .color(crate::ui::rgb(config::theme().colors.selection_text)),
-                    )
-                    .fill(crate::ui::rgb(config::theme().colors.accent))
-                    .min_size(egui::Vec2::splat(config::assistant().tool_size));
-                    let click = ui
-                        .add_enabled(busy || !self.prompt.trim().is_empty(), button)
-                        .on_hover_text(if busy { &t.cancel } else { &t.send })
-                        .clicked();
-                    if busy {
-                        if click {
-                            self.stop();
-                        }
-                    } else if (click || submit) && !self.prompt.trim().is_empty() {
-                        if self.provider.base.is_empty() || self.provider.model.is_empty() {
-                            self.settings.open = true;
-                        } else {
-                            self.error = self.send(ui.ctx(), s).err();
-                        }
-                    }
-                });
-            });
-    }
-
     pub fn show(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         if self.epoch != s.documents.epoch {
             self.clear();
             self.chats.clear();
+            self.conversations.clear();
             self.epoch = s.documents.epoch;
         }
         let t = &config::ui_text().assistant;
@@ -406,58 +182,66 @@ impl Assistant {
         }
         ui.set_max_width(ui.available_width());
         if self.settings.open {
-            self.provider_page(ui);
+            let m = config::assistant();
+            egui::Frame::none()
+                .inner_margin(egui::Margin::symmetric(m.icon_size, m.header_inset))
+                .show(ui, |ui| self.provider_page(ui));
             return;
         }
         self.header(ui);
-        let height = (ui.available_height() - config::assistant().compose_height)
-            .max(config::assistant().tool_size);
-        ScrollArea::vertical()
-            .id_salt("chat")
-            .max_height(height)
-            .auto_shrink([false, false])
-            .stick_to_bottom(true)
-            .show(ui, |ui| {
-                if self.history.is_empty() && self.pending.is_none() {
-                    ui.add_space(config::assistant().inset);
-                    ui.heading(&t.greeting);
-                    ui.weak(&t.intro);
-                    ui.add_space(config::assistant().inset);
-                    if self.provider.base.is_empty() && ui.button(&t.providers).clicked() {
-                        self.settings.open = true;
-                    }
-                    for example in &t.examples {
-                        if ui.add(egui::Button::new(example).wrap()).clicked() {
-                            self.prompt = example.clone();
-                        }
-                    }
-                }
-                for (user, reply) in &self.history {
-                    messages::user(ui, user);
-                    messages::reply(ui, reply);
-                    ui.add_space(config::assistant().inset);
-                }
-                self.review(ui, s);
-                if let Some(error) = &self.error {
-                    ui.colored_label(ui.visuals().error_fg_color, error);
-                    if ui.button(&t.providers).clicked() {
-                        self.settings.open = true;
-                    }
-                }
-                if let Some(p) = &self.pending {
-                    messages::user(ui, &p.prompt);
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        if p.step > 1 {
-                            ui.weak(format!("{} {}", t.step, p.step));
-                        } else {
-                            ui.weak(&t.busy);
-                        }
-                    });
-                    ui.add(egui::Label::new(preview::visible(&p.partial)).wrap());
-                }
-            });
-        self.composer(ui, s);
+        let m = config::assistant();
+        let input = self.input_height(ui);
+        let compact = ui.available_width() - 2. * (m.header_inset + m.inset) < m.compact_width;
+        let extra = if compact { m.action_height } else { 0. };
+        let height = (ui.available_height() - m.compose_height - input - extra).max(0.);
+        if height > 0. {
+            ScrollArea::vertical()
+                .id_salt("chat")
+                .min_scrolled_height(height)
+                .max_height(height)
+                .auto_shrink([false, false])
+                .stick_to_bottom(!self.history.is_empty() || self.pending.is_some())
+                .show(ui, |ui| {
+                    egui::Frame::none()
+                        .inner_margin(egui::Margin {
+                            left: m.content_margin,
+                            right: m.content_margin,
+                            top: m.header_inset,
+                            bottom: m.gap,
+                        })
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            if self.history.is_empty() && self.pending.is_none() {
+                                self.welcome(ui, s);
+                            }
+                            for (user, reply) in &self.history {
+                                messages::user(ui, user);
+                                messages::reply(ui, reply);
+                                ui.add_space(config::assistant().inset);
+                            }
+                            self.review(ui, s);
+                            if let Some(error) = &self.error {
+                                ui.colored_label(ui.visuals().error_fg_color, error);
+                                if ui.button(&t.providers).clicked() {
+                                    self.settings.open = true;
+                                }
+                            }
+                            if let Some(p) = &self.pending {
+                                messages::user(ui, &p.prompt);
+                                ui.horizontal(|ui| {
+                                    ui.spinner();
+                                    if p.step > 1 {
+                                        ui.weak(format!("{} {}", t.step, p.step));
+                                    } else {
+                                        ui.weak(&t.busy);
+                                    }
+                                });
+                                ui.add(egui::Label::new(preview::visible(&p.partial)).wrap());
+                            }
+                        });
+                });
+        }
+        self.composer(ui, s, input);
     }
 }
 
