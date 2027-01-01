@@ -24,15 +24,29 @@ pub(super) enum Operation {
     },
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Plan {
     pub message: String,
+    #[serde(default)]
+    pub more: bool,
     #[serde(default)]
     pub operations: Vec<Operation>,
 }
 
 impl Plan {
+    pub fn append(&mut self, part: Self) -> Result<(), String> {
+        if self.operations.len() + part.operations.len() > config::assistant().operation_limit {
+            return Err(config::ui_text().assistant.invalid.clone());
+        }
+        if !self.message.is_empty() {
+            self.message.push('\n');
+        }
+        self.message.push_str(&part.message);
+        self.operations.extend(part.operations);
+        Ok(())
+    }
+
     pub fn parse(text: &str) -> Result<Self, String> {
         let text = text.trim();
         let body = text

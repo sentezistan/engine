@@ -1,5 +1,11 @@
 #[derive(serde::Deserialize)]
 pub struct AssistantSettings {
+    pub tree_limit: usize,
+    pub name_limit: usize,
+    pub log_limit: usize,
+    pub log_chars: usize,
+    pub step_limit: usize,
+    pub diff_ms: usize,
     pub timeout_seconds: usize,
     pub response_limit: usize,
     pub request_limit: usize,

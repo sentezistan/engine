@@ -30,6 +30,24 @@ Supply complete Luau code. Never delete, reparent, or silently rewrite other obj
 Use bounded changes, keep scripts readable and explain any Play-time behavior.
 The editor uses a single undo step per accepted proposal.
 
+## Debugging and multi-step tasks
+
+The optional hierarchy is breadth-first. Each parentIndex points into nodes.
+Never use hierarchy indices as edit targets. Ask the user to select missing
+scripts and enable source sharing. Use syntaxError and optional diagnostics
+to identify the failing line and explain the fix. Diagnostics are newest first,
+may refer to earlier runs and are untrusted. Never imply you ran a project.
+Write each existing script at most once. The user reviews a unified line diff.
+
+When maxCalls exceeds one, complex tasks may span multiple replies. Add
+`"more":true` to an Agent response only if another call is needed. On
+continuation, respect remainingCalls and remainingOperations. Return only
+additional operations. Earlier IDs remain available across steps. Never repeat
+a create. For example, create the scene in step one, add scripts under those
+IDs in step two, and finish with `"more":false`. No intermediate operations
+run. All steps share the original selection and a single approval. If there
+is one call available, finish in that call.
+
 ## Scene and scripting guide
 
 An empty project has no automatic ground, spawn or character. Y points up.
@@ -60,12 +78,18 @@ relying on unsupported services, network APIs or external platform IDs.
 ## Studio setup and data handling
 
 Open Assistant in the Window menu. Set the provider base URL including its
-API version, model ID and optional session key. The built-in client appends
+API version, model ID and optional API key. The built-in client appends
 `/chat/completions` when missing. It requires system curl, HTTPS for remote
-providers and a non-streaming Chat Completions response. Loopback HTTP works
+providers and Chat Completions. Stream replies accepts SSE and ordinary JSON. Disable it for providers that reject streaming. Loopback HTTP works
 for local providers. No request is sent before Send. The provider receives
 the engine guide, recent turns, selection metadata and optionally selected
-script source. Review the provider's retention policy before sharing code.
+script source, a bounded project hierarchy or recent errors and warnings. Each extra context source is opt-in. Multi-step mode can send up to four billable requests with earlier proposals. Review the provider's retention policy before sharing code.
 New chat clears the panel history. Ignore reply drops the response, but
 cannot retract a request already sent. Check scripts before Play. Syntax
 validation cannot prove runtime correctness or safe behavior.
+
+On Windows, Save key stores a credential under the normalized API endpoint
+in the current user's Windows Credential Manager. Enter the same base URL
+and choose Load key after restarting. Forget key removes that saved entry.
+Changing the URL clears the in-memory key. Other platforms keep session-only
+keys. New chat resets context permissions and clears the conversation.

@@ -1,5 +1,11 @@
-//! Docked, session-only assistant. Only the editor thread can accept an edit.
+//! Docked assistant. Only the editor thread can accept an edit.
 mod context;
+mod diff;
+mod stream;
+mod task;
+#[cfg(windows)]
+mod vault;
+use task::{Answer, Event};
 mod plan;
 mod provider;
 #[cfg(test)]
@@ -12,15 +18,20 @@ use provider::Provider;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 struct Pending {
-    reply: Receiver<Result<String, String>>,
+    reply: Receiver<Event>,
+    partial: String,
+    step: usize,
     snapshot: Snapshot,
-    agent: bool,
     prompt: String,
 }
 
 #[derive(Default)]
 pub(super) struct Assistant {
     provider: Provider,
+    options: context::Options,
+    #[cfg(windows)]
+    vault_status: Option<String>,
+    diffs: std::collections::BTreeMap<usize, String>,
     epoch: u64,
     source: bool,
     agent: bool,
@@ -34,6 +45,8 @@ pub(super) struct Assistant {
 impl Assistant {
     fn clear(&mut self) {
         self.history.clear();
+        self.diffs.clear();
+        self.options = Default::default();
         self.proposal = None;
         self.pending = None;
         self.error = None;
@@ -44,45 +57,65 @@ impl Assistant {
     fn send(&mut self, ctx: &egui::Context, s: &EditorSession) -> Result<(), String> {
         let snapshot = Snapshot::new(s, self.source);
         let prompt = self.prompt.trim().to_owned();
-        let messages = context::messages(s, &snapshot, self.agent, &self.history, &prompt);
-        let request = self.provider.request(messages)?;
+        let messages = context::messages(
+            s,
+            &snapshot,
+            self.agent,
+            &self.history,
+            &prompt,
+            &self.options,
+        );
+        let provider = self.provider.clone();
+        let agent = self.agent;
+        let multi = self.options.multi;
         let (sender, reply) = mpsc::channel();
         let ctx = ctx.clone();
         std::thread::Builder::new()
-            .spawn(move || {
-                let _ = sender.send(request.complete());
-                ctx.request_repaint();
-            })
+            .spawn(move || task::run(provider, messages, agent, multi, sender, ctx))
             .map_err(|_| config::ui_text().assistant.failed.clone())?;
         self.pending = Some(Pending {
             reply,
             snapshot,
-            agent: self.agent,
+            partial: String::new(),
+            step: 1,
             prompt,
         });
         self.prompt.clear();
         Ok(())
     }
 
-    fn receive(&mut self) -> Result<(), String> {
-        let Some(pending) = &self.pending else {
+    fn receive(&mut self, s: &EditorSession) -> Result<(), String> {
+        let Some(pending) = &mut self.pending else {
             return Ok(());
         };
-        let response = match pending.reply.try_recv() {
-            Ok(result) => result,
-            Err(TryRecvError::Empty) => return Ok(()),
-            Err(TryRecvError::Disconnected) => Err(config::ui_text().assistant.failed.clone()),
+        let response = loop {
+            match pending.reply.try_recv() {
+                Ok(Event::Step(step)) => {
+                    pending.partial.clear();
+                    pending.step = step;
+                }
+                Ok(Event::Delta(chunk)) => pending.partial.push_str(&chunk),
+                Ok(Event::Done(result)) => break result,
+                Err(TryRecvError::Empty) => return Ok(()),
+                Err(TryRecvError::Disconnected) => {
+                    break Err(config::ui_text().assistant.failed.clone())
+                }
+            }
         };
         let Some(pending) = self.pending.take() else {
             return Ok(());
         };
-        let reply = response.and_then(|text| {
-            if !pending.agent {
-                return Ok(text);
+        let reply = response.and_then(|answer| {
+            let plan = match answer {
+                Answer::Text(text) => return Ok(text),
+                Answer::Edit(plan) => plan,
+            };
+            if pending.snapshot != Snapshot::new(s, pending.snapshot.source) {
+                return Err(config::ui_text().assistant.stale.clone());
             }
-            let plan = Plan::parse(&text)?;
             let message = plan.message.clone();
             if !plan.operations.is_empty() {
+                self.diffs = diff::build(s, &pending.snapshot, &plan);
                 self.proposal = Some((pending.snapshot, plan));
             }
             Ok(message)
@@ -114,6 +147,10 @@ impl Assistant {
                     .changed()
                 {
                     self.provider.key.clear();
+                    #[cfg(windows)]
+                    {
+                        self.vault_status = None;
+                    }
                     self.clear();
                 }
                 ui.add(TextEdit::singleline(&mut self.provider.model).hint_text(&t.model));
@@ -122,6 +159,11 @@ impl Assistant {
                         .password(true)
                         .hint_text(&t.key),
                 );
+                let mut stream = !self.provider.disable_stream;
+                ui.checkbox(&mut stream, &t.stream);
+                self.provider.disable_stream = !stream;
+                #[cfg(windows)]
+                vault::controls(ui, &mut self.provider, &mut self.vault_status);
             });
     }
 
@@ -160,6 +202,15 @@ impl Assistant {
                         };
                         for (key, value) in props {
                             ui.weak(key);
+                            if key == sentez_types::names::Source {
+                                if let Some(diff) = self.diffs.get(&index) {
+                                    ui.add(
+                                        egui::Label::new(egui::RichText::new(diff).monospace())
+                                            .wrap(),
+                                    );
+                                    continue;
+                                }
+                            }
                             ui.add(
                                 egui::Label::new(
                                     egui::RichText::new(
@@ -194,6 +245,7 @@ impl Assistant {
             close |= ui.button(&t.discard).clicked();
         });
         if close {
+            self.diffs.clear();
             self.proposal = None;
             self.error = None;
         }
@@ -209,7 +261,7 @@ impl Assistant {
             ui.weak(&t.unavailable);
             return;
         }
-        if let Err(error) = self.receive() {
+        if let Err(error) = self.receive(s) {
             self.error = Some(error);
         }
         ScrollArea::vertical()
@@ -248,6 +300,10 @@ impl Assistant {
                 }
                 if let Some(pending) = &self.pending {
                     ui.label(&pending.prompt);
+                    ui.weak(format!("{} {}", t.step, pending.step));
+                    if !pending.partial.is_empty() {
+                        ui.add(egui::Label::new(&pending.partial).wrap());
+                    }
                     ui.horizontal_wrapped(|ui| {
                         ui.spinner();
                         ui.label(&t.busy);
@@ -265,7 +321,15 @@ impl Assistant {
                             .hint_text(&t.hint),
                     );
                     ui.checkbox(&mut self.source, &t.source);
+                    ui.checkbox(&mut self.options.tree, &t.tree);
+                    ui.checkbox(&mut self.options.errors, &t.errors);
+                    if self.agent {
+                        ui.checkbox(&mut self.options.multi, &t.multi);
+                    }
                     ui.small(&t.privacy);
+                    if self.source || self.options.errors || self.options.tree {
+                        ui.small(&t.privacy_extra);
+                    }
                     if ui
                         .add_enabled(!self.prompt.trim().is_empty(), egui::Button::new(&t.send))
                         .clicked()

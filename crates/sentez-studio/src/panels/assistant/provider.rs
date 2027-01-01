@@ -1,15 +1,16 @@
 //! OpenAI-compatible Chat Completions. Keep credentials and prompts off the command line.
 use crate::config;
 use serde_json::{json, Value};
-use std::io::{Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::process::{Command, Stdio};
 use url::{Host, Url};
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Provider {
     pub base: String,
     pub model: String,
     pub key: String,
+    pub disable_stream: bool,
 }
 
 pub(super) struct Request {
@@ -17,7 +18,7 @@ pub(super) struct Request {
     input: String,
 }
 
-fn endpoint(base: &str) -> Option<String> {
+pub(super) fn endpoint(base: &str) -> Option<String> {
     let mut url = Url::parse(base.trim()).ok()?;
     let local = match url.host()? {
         Host::Domain(name) => name == "localhost",
@@ -44,14 +45,16 @@ fn endpoint(base: &str) -> Option<String> {
 }
 
 impl Provider {
-    pub fn request(&self, messages: Vec<Value>) -> Result<Request, String> {
+    pub fn request(&self, messages: &[Value]) -> Result<Request, String> {
         let t = &config::ui_text().assistant;
         let endpoint = endpoint(&self.base).ok_or_else(|| t.bad_provider.clone())?;
         let key = self.key.trim();
         if self.model.trim().is_empty() || !key.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(t.bad_provider.clone());
         }
-        let body = json!({"model":self.model.trim(),"messages":messages}).to_string();
+        let body =
+            json!({"model":self.model.trim(),"messages":messages,"stream":!self.disable_stream})
+                .to_string();
         if body.len() > config::assistant().request_limit {
             return Err(t.too_large.clone());
         }
@@ -84,12 +87,13 @@ fn curl() -> Option<Command> {
 }
 
 impl Request {
-    fn post(self) -> Option<Vec<u8>> {
+    fn post(self, emit: impl FnMut(String)) -> Option<String> {
         let limits = config::assistant();
         let mut child = curl()?
             .args([
                 "--disable",
                 "--silent",
+                "--no-buffer",
                 "--fail",
                 "--globoff",
                 "--noproxy",
@@ -105,29 +109,32 @@ impl Request {
             .stderr(Stdio::null())
             .spawn()
             .ok()?;
-        let mut bytes = Vec::new();
+
         let written = child
             .stdin
             .take()
             .is_some_and(|mut pipe| pipe.write_all(self.input.as_bytes()).is_ok());
-        let success = written
-            && child.stdout.take().is_some_and(|pipe| {
-                pipe.take(limits.response_limit as u64 + 1)
-                    .read_to_end(&mut bytes)
-                    .is_ok()
-            })
-            && bytes.len() <= limits.response_limit;
-        if !success {
+        let reply = child.stdout.take().and_then(|pipe| {
+            let mut bounded = pipe.take(limits.response_limit as u64 + 1);
+            let result = super::stream::read(BufReader::new(&mut bounded), emit);
+            if bounded.limit() == 0 {
+                None
+            } else {
+                result
+            }
+        });
+        if !written {
             let _ = child.kill();
         }
         let status = child.wait().ok()?;
-        (success && status.success()).then_some(bytes)
+        (written && status.success()).then_some(reply)
     }
 
-    pub fn complete(self) -> Result<String, String> {
+    pub fn complete(self, emit: impl FnMut(String)) -> Result<String, String> {
         let t = &config::ui_text().assistant;
-        let bytes = self.post().ok_or_else(|| t.failed.clone())?;
-        decode(&bytes).ok_or_else(|| t.wrong_format.clone())
+        self.post(emit)
+            .ok_or_else(|| t.failed.clone())?
+            .ok_or_else(|| t.wrong_format.clone())
     }
 }
 

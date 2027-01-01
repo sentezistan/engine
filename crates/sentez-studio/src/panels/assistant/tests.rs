@@ -55,7 +55,7 @@ fn selection_edits_require_current_target_and_source_consent() {
     let id = s.primary().unwrap();
     let p = plan(json!([{"op":"set","target":0,"properties":{"Source":"print(42)"}}]));
     let before = Snapshot::new(&s, false);
-    let messages = context::messages(&s, &before, true, &[], "go");
+    let messages = context::messages(&s, &before, true, &[], "go", &Default::default());
     let data: serde_json::Value =
         serde_json::from_str(messages.last().unwrap()["content"].as_str().unwrap()).unwrap();
     assert!(data["selection"][0].get("Source").is_none());
@@ -97,7 +97,7 @@ fn provider_uses_https_or_loopback_and_rejects_header_injection() {
         "https://example.org/v1/chat/completions",
     ] {
         provider.base = base.into();
-        assert!(provider.request(vec![]).is_ok());
+        assert!(provider.request(&[]).is_ok());
     }
     for base in [
         "http://example.org",
@@ -106,11 +106,11 @@ fn provider_uses_https_or_loopback_and_rejects_header_injection() {
         "https://example.org/?key=1",
     ] {
         provider.base = base.into();
-        assert!(provider.request(vec![]).is_err());
+        assert!(provider.request(&[]).is_err());
     }
     provider.base = "https://example.org/v1".into();
     provider.key = "key\r\nInjected: true".into();
-    assert!(provider.request(vec![]).is_err());
+    assert!(provider.request(&[]).is_err());
 }
 
 #[test]
@@ -123,10 +123,11 @@ fn local_chat_completions_round_trip() {
         base: format!("http://{}/v1", listener.local_addr().unwrap()),
         model: "demo".into(),
         key: "fake-key".into(),
+        ..Default::default()
     };
     let prompt = json!({"role":"user","content":"Bir kapı\nprint(\"test\")"});
-    let request = provider.request(vec![prompt.clone()]).unwrap();
-    let client = std::thread::spawn(move || request.complete());
+    let request = provider.request(std::slice::from_ref(&prompt)).unwrap();
+    let client = std::thread::spawn(move || request.complete(|_| {}));
     listener.set_nonblocking(true).unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
     let mut connection = loop {
@@ -174,4 +175,71 @@ fn local_chat_completions_round_trip() {
     )
     .unwrap();
     assert_eq!(client.join().unwrap().unwrap(), "hello");
+}
+
+#[test]
+fn partial_streams_are_visible_but_not_committable() {
+    let input = "data: {\"choices\":[{\"delta\":{\"content\":\"ışık\"}}]}\r\n\r\n";
+    let mut parts = Vec::new();
+    assert!(stream::read(input.as_bytes(), |part| parts.push(part)).is_none());
+    assert_eq!(parts, ["ışık"]);
+    let complete = format!("{input}data: [DONE]\n\n");
+    assert_eq!(
+        stream::read(complete.as_bytes(), |_| {}).as_deref(),
+        Some("ışık")
+    );
+    let limited = format!(
+        "{input}data: {{\"choices\":[{{\"finish_reason\":\"length\"}}]}}\n\ndata: [DONE]\n"
+    );
+    assert!(stream::read(limited.as_bytes(), |_| {}).is_none());
+}
+
+#[test]
+fn tree_and_errors_need_separate_permission() {
+    let mut s = EditorSession::new();
+    s.insert(n::Script);
+    s.log.push(sentez_luau::LogKind::Error, "line 12", 0.);
+    let snapshot = Snapshot::new(&s, false);
+    let payload = |options: &context::Options| {
+        let messages = context::messages(&s, &snapshot, true, &[], "debug", options);
+        serde_json::from_str::<serde_json::Value>(
+            messages.last().unwrap()["content"].as_str().unwrap(),
+        )
+        .unwrap()
+    };
+    let private = payload(&Default::default());
+    assert!(private.get("hierarchy").is_none() && private.get("diagnostics").is_none());
+    let shared = payload(&context::Options {
+        tree: true,
+        errors: true,
+        multi: false,
+    });
+    assert_eq!(shared["diagnostics"][0]["text"], "line 12");
+    assert!(shared["hierarchy"]["nodes"].as_array().unwrap().len() > 1);
+    assert!(shared["selection"][0].get(n::Source).is_none());
+}
+
+#[test]
+fn follow_up_can_reference_first_stage_and_undo_together() {
+    let mut s = EditorSession::new();
+    let mut total = Plan::default();
+    let first=Plan::parse(r#"{"message":"group","more":true,"operations":[{"op":"create","id":"group","class":"Model","parent":"Workspace"}]}"#).unwrap();
+    assert!(first.more);
+    total.append(first).unwrap();
+    total
+        .append(plan(
+            json!([{"op":"create","id":"piece","class":"Part","parent":"group"}]),
+        ))
+        .unwrap();
+    Snapshot::new(&s, false).apply(&mut s, &total).unwrap();
+    let model = s.selection[0];
+    assert_eq!(s.dm.borrow().parent(s.selection[1]), Some(model));
+    s.undo();
+    assert!(!s.dm.borrow().is_in_game(model));
+}
+
+#[test]
+fn script_review_marks_removals_and_insertions() {
+    let patch = diff::compare("print(1)\n", "print(2)\n");
+    assert!(patch.contains("-print(1)") && patch.contains("+print(2)"));
 }

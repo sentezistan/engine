@@ -165,6 +165,21 @@ fn embedded_action_labels_and_match_count_are_usable() {
 
 #[derive(serde::Deserialize)]
 pub struct AssistantText {
+    pub stream: String,
+    pub tree: String,
+    pub errors: String,
+    pub save_key: String,
+    pub load_key: String,
+    pub delete_key: String,
+    pub vault: String,
+    pub vault_error: String,
+    pub saved: String,
+    pub loaded: String,
+    pub deleted: String,
+    pub step: String,
+    pub multi: String,
+    pub limit: String,
+    pub privacy_extra: String,
     pub settings: String,
     pub base: String,
     pub model: String,

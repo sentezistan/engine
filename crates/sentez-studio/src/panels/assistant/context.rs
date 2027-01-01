@@ -1,4 +1,4 @@
-//! The static guide is engine data. Only a bounded, explicit selection crosses the project boundary.
+//! Bound each optional context source independently.
 use super::plan::Snapshot;
 use crate::{config, session::EditorSession};
 use sentez_reflection::{ClassDb, MemberKind};
@@ -43,12 +43,42 @@ static GUIDE: LazyLock<String> = LazyLock::new(|| {
     )
 });
 
+#[derive(Default)]
+pub(super) struct Options {
+    pub tree: bool,
+    pub errors: bool,
+    pub multi: bool,
+}
+
+fn hierarchy(dm: &sentez_dom::DataModel) -> Value {
+    let limits = config::assistant();
+    let mut queue = std::collections::VecDeque::from([(dm.root(), None::<usize>)]);
+    let mut rows = Vec::new();
+    let mut truncated = false;
+    while let Some((object, parent)) = queue.pop_front() {
+        let index = rows.len();
+        let name: String = dm.name(object).chars().take(limits.name_limit).collect();
+        rows.push(json!({"name":name,"class":dm.class(object),"parentIndex":parent}));
+        let children = dm.children(object);
+        let available = limits.tree_limit.saturating_sub(rows.len() + queue.len());
+        truncated |= children.len() > available;
+        queue.extend(
+            children
+                .iter()
+                .take(available)
+                .map(|&child| (child, Some(index))),
+        );
+    }
+    json!({"nodes":rows,"truncated":truncated})
+}
+
 pub(super) fn messages(
     s: &EditorSession,
     snapshot: &Snapshot,
     agent: bool,
     history: &[(String, String)],
     prompt: &str,
+    options: &Options,
 ) -> Vec<Value> {
     let dm = s.dm.borrow();
     let mut schema = BTreeMap::new();
@@ -71,6 +101,10 @@ pub(super) fn messages(
                 if let Some(Variant::String(code)) = dm.property(id, n::Source) {
                     let limit = config::assistant().source_limit;
                     if code.len() <= limit {
+                        if let Some(issue) = sentez_luau::check_syntax(&code) {
+                            item["syntaxError"] =
+                                json!({"line":issue.line,"message":issue.message});
+                        }
                         item[n::Source] = json!(code);
                     } else {
                         item["sourceOmitted"] = json!(true);
@@ -86,7 +120,21 @@ pub(super) fn messages(
         messages.push(json!({"role":"user","content":user}));
         messages.push(json!({"role":"assistant","content":reply}));
     }
-    let data = json!({"mode":mode,"selection":selection,"properties":schema,"request":prompt});
+    let mut data = json!({"mode":mode,"selection":selection,"properties":schema,"request":prompt});
+    let limits = config::assistant();
+    data["maxCalls"] = json!(if agent && options.multi {
+        limits.step_limit
+    } else {
+        1
+    });
+    if options.tree {
+        data["hierarchy"] = hierarchy(&dm);
+    }
+    if options.errors {
+        data["diagnostics"]=s.log.with_lines(|lines|Value::Array(lines.iter().rev()
+            .filter(|l|matches!(l.kind,sentez_luau::LogKind::Error|sentez_luau::LogKind::Warning))
+            .take(limits.log_limit).map(|l|json!({"kind":format!("{:?}",l.kind),"text":l.text.chars().take(limits.log_chars).collect::<String>()})).collect()));
+    }
     messages.push(json!({"role":"user","content":data.to_string()}));
     messages
 }
