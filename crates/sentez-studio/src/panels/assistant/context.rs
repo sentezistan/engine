@@ -1,4 +1,4 @@
-//! Bound each optional context source independently.
+//! What every request tells the model about the place, with a limit on each part.
 use super::plan::Snapshot;
 use crate::{config, session::EditorSession};
 use sentez_reflection::{ClassDb, MemberKind};
@@ -43,13 +43,6 @@ static GUIDE: LazyLock<String> = LazyLock::new(|| {
     )
 });
 
-#[derive(Default)]
-pub(super) struct Options {
-    pub tree: bool,
-    pub errors: bool,
-    pub multi: bool,
-}
-
 fn hierarchy(dm: &sentez_dom::DataModel) -> Value {
     let limits = config::assistant();
     let mut queue = std::collections::VecDeque::from([(dm.root(), None::<usize>)]);
@@ -78,7 +71,6 @@ pub(super) fn messages(
     agent: bool,
     history: &[(String, String)],
     prompt: &str,
-    options: &Options,
 ) -> Vec<Value> {
     let dm = s.dm.borrow();
     let mut schema = BTreeMap::new();
@@ -122,34 +114,26 @@ pub(super) fn messages(
     }
     let mut data = json!({"mode":mode,"selection":selection,"properties":schema,"request":prompt});
     let limits = config::assistant();
-    data["maxCalls"] = json!(if agent && options.multi {
-        limits.step_limit
-    } else {
-        1
+    data["maxCalls"] = json!(if agent { limits.step_limit } else { 1 });
+    data["hierarchy"] = hierarchy(&dm);
+    data["diagnostics"] = s.log.with_lines(|lines| {
+        let recent = lines
+            .iter()
+            .rev()
+            .filter(|line| {
+                matches!(
+                    line.kind,
+                    sentez_luau::LogKind::Error | sentez_luau::LogKind::Warning
+                )
+            })
+            .take(limits.log_limit)
+            .map(|line| {
+                let text: String = line.text.chars().take(limits.log_chars).collect();
+                json!({"kind":format!("{:?}",line.kind),"text":text})
+            })
+            .collect();
+        Value::Array(recent)
     });
-    if options.tree {
-        data["hierarchy"] = hierarchy(&dm);
-    }
-    if options.errors {
-        data["diagnostics"] = s.log.with_lines(|lines| {
-            let recent = lines
-                .iter()
-                .rev()
-                .filter(|line| {
-                    matches!(
-                        line.kind,
-                        sentez_luau::LogKind::Error | sentez_luau::LogKind::Warning
-                    )
-                })
-                .take(limits.log_limit)
-                .map(|line| {
-                    let text: String = line.text.chars().take(limits.log_chars).collect();
-                    json!({"kind":format!("{:?}",line.kind),"text":text})
-                })
-                .collect();
-            Value::Array(recent)
-        });
-    }
     messages.push(json!({"role":"user","content":data.to_string()}));
     messages
 }

@@ -22,7 +22,6 @@ pub struct AssistantSettings {
     pub failed_codes: Vec<i32>,
     pub tls_codes: Vec<i32>,
     pub timeout_code: i32,
-    pub not_found: i32,
     pub tree_limit: usize,
     pub name_limit: usize,
     pub log_limit: usize,

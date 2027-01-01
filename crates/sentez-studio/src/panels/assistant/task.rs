@@ -19,7 +19,6 @@ pub(super) fn run(
     mut provider: Provider,
     mut messages: Vec<Value>,
     agent: bool,
-    multi: bool,
     tx: Sender<Event>,
     ctx: egui::Context,
 ) {
@@ -32,7 +31,7 @@ pub(super) fn run(
         let t = &config::ui_text().assistant;
         let limits = config::assistant();
         let mut combined = Plan::default();
-        let steps = if agent && multi { limits.step_limit } else { 1 };
+        let steps = if agent { limits.step_limit } else { 1 };
         for step in 1..=steps {
             if !notify(Event::Step(step)) {
                 return Err(t.failed.clone());

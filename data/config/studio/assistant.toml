@@ -34,7 +34,6 @@ server_code = 500
 failed_codes = [6,7]
 tls_codes = [35,60]
 timeout_code = 28
-not_found = 1168
 header_height = 40.0
 bubble_fraction = 0.84
 message_size = 13.0

@@ -33,10 +33,8 @@ pub(super) struct Assistant {
     provider: Provider,
     settings: settings::Settings,
     chats: Vec<Vec<(String, String)>>,
-    options: context::Options,
     diffs: std::collections::BTreeMap<usize, String>,
     epoch: u64,
-    source: bool,
     agent: bool,
     prompt: String,
     history: Vec<(String, String)>,
@@ -49,32 +47,25 @@ impl Assistant {
     fn clear(&mut self) {
         self.history.clear();
         self.diffs.clear();
-        self.options = Default::default();
         self.proposal = None;
         self.pending = None;
         self.error = None;
-        self.source = false;
         self.prompt.clear();
     }
 
     fn send(&mut self, ctx: &egui::Context, s: &EditorSession) -> Result<(), String> {
-        let snapshot = Snapshot::new(s, self.source);
+        self.recall_key();
+        self.proposal = None;
+        self.diffs.clear();
+        let snapshot = Snapshot::new(s, true);
         let prompt = self.prompt.trim().to_owned();
-        let messages = context::messages(
-            s,
-            &snapshot,
-            self.agent,
-            &self.history,
-            &prompt,
-            &self.options,
-        );
+        let messages = context::messages(s, &snapshot, self.agent, &self.history, &prompt);
         let provider = self.provider.clone();
         let agent = self.agent;
-        let multi = self.options.multi;
         let (sender, reply) = mpsc::channel();
         let ctx = ctx.clone();
         std::thread::Builder::new()
-            .spawn(move || task::run(provider, messages, agent, multi, sender, ctx))
+            .spawn(move || task::run(provider, messages, agent, sender, ctx))
             .map_err(|_| config::ui_text().assistant.failed.clone())?;
         self.pending = Some(Pending {
             reply,
@@ -152,53 +143,43 @@ impl Assistant {
             .max_height(config::assistant().preview_height)
             .show(ui, |ui| {
                 for (index, operation) in plan.operations.iter().enumerate() {
-                    ui.push_id(index, |ui| {
-                        let props = match operation {
-                            Operation::Create {
-                                id,
-                                class,
-                                parent,
-                                properties,
-                            } => {
-                                ui.strong(format!("+ {} · {} → {}", class, id, parent));
-                                properties
-                            }
-                            Operation::Set { target, properties } => {
-                                let name = snapshot
-                                    .selection
-                                    .get(*target)
-                                    .map(|id| s.dm.borrow().full_name(*id))
-                                    .unwrap_or_default();
-                                ui.strong(format!("@{} · {}", target, name));
-                                properties
-                            }
-                        };
-                        for (key, value) in props {
-                            ui.weak(key);
-                            if key == sentez_types::names::Source {
-                                if let Some(diff) = self.diffs.get(&index) {
-                                    ui.add(
-                                        egui::Label::new(egui::RichText::new(diff).monospace())
-                                            .wrap(),
-                                    );
-                                    continue;
-                                }
-                            }
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(
-                                        value
-                                            .as_str()
-                                            .map(str::to_owned)
-                                            .unwrap_or_else(|| value.to_string()),
-                                    )
-                                    .monospace(),
-                                )
-                                .wrap(),
-                            );
+                    let (title, props) = match operation {
+                        Operation::Create {
+                            id,
+                            class,
+                            parent,
+                            properties,
+                        } => (format!("+ {} · {} → {}", class, id, parent), properties),
+                        Operation::Set { target, properties } => {
+                            let name = snapshot
+                                .selection
+                                .get(*target)
+                                .map(|id| s.dm.borrow().full_name(*id))
+                                .unwrap_or_default();
+                            (format!("@{} · {}", target, name), properties)
                         }
-                        ui.separator();
-                    });
+                    };
+                    egui::CollapsingHeader::new(title)
+                        .id_salt(index)
+                        .default_open(props.contains_key(sentez_types::names::Source))
+                        .show(ui, |ui| {
+                            for (key, value) in props {
+                                ui.weak(key);
+                                let diff = self
+                                    .diffs
+                                    .get(&index)
+                                    .filter(|_| key == sentez_types::names::Source);
+                                let text = diff.cloned().unwrap_or_else(|| {
+                                    value
+                                        .as_str()
+                                        .map(str::to_owned)
+                                        .unwrap_or_else(|| value.to_string())
+                                });
+                                ui.add(
+                                    egui::Label::new(egui::RichText::new(text).monospace()).wrap(),
+                                );
+                            }
+                        });
                 }
             });
         let mut close = false;
@@ -221,6 +202,15 @@ impl Assistant {
             self.diffs.clear();
             self.proposal = None;
             self.error = None;
+        }
+    }
+
+    /// Drops the pending reply and gives the prompt back for editing.
+    fn stop(&mut self) {
+        if let Some(pending) = self.pending.take() {
+            if self.prompt.is_empty() {
+                self.prompt = pending.prompt;
+            }
         }
     }
 
@@ -356,20 +346,6 @@ impl Assistant {
                     && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
                 ui.separator();
                 ui.horizontal_wrapped(|ui| {
-                    ui.menu_button("+", |ui| {
-                        ui.set_max_width(config::assistant().preview_height);
-                        ui.strong(&t.context);
-                        ui.checkbox(&mut self.source, &t.source);
-                        ui.checkbox(&mut self.options.tree, &t.tree);
-                        ui.checkbox(&mut self.options.errors, &t.errors);
-                        if self.agent {
-                            ui.checkbox(&mut self.options.multi, &t.multi);
-                        }
-                        ui.small(&t.privacy);
-                        ui.small(&t.privacy_extra);
-                    })
-                    .response
-                    .on_hover_text(&t.options);
                     ui.menu_button(if self.agent { &t.agent } else { &t.plan }, |ui| {
                         let plan = ui
                             .selectable_value(&mut self.agent, false, &t.plan)
@@ -399,7 +375,7 @@ impl Assistant {
                         .clicked();
                     if busy {
                         if click {
-                            self.pending = None;
+                            self.stop();
                         }
                     } else if (click || submit) && !self.prompt.trim().is_empty() {
                         if self.provider.base.is_empty() || self.provider.model.is_empty() {
@@ -409,30 +385,6 @@ impl Assistant {
                         }
                     }
                 });
-                if self.source
-                    || self.options.tree
-                    || self.options.errors
-                    || self.agent && self.options.multi
-                {
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(
-                                [
-                                    self.source.then_some(t.source.as_str()),
-                                    self.options.tree.then_some(t.tree.as_str()),
-                                    self.options.errors.then_some(t.errors.as_str()),
-                                    (self.agent && self.options.multi).then_some(t.multi.as_str()),
-                                ]
-                                .into_iter()
-                                .flatten()
-                                .collect::<Vec<_>>()
-                                .join(" · "),
-                            )
-                            .small(),
-                        )
-                        .truncate(),
-                    );
-                }
             });
     }
 
@@ -458,12 +410,8 @@ impl Assistant {
             return;
         }
         self.header(ui);
-        let reserve = if self.proposal.is_none() {
-            config::assistant().compose_height
-        } else {
-            0.
-        };
-        let height = (ui.available_height() - reserve).max(config::assistant().tool_size);
+        let height = (ui.available_height() - config::assistant().compose_height)
+            .max(config::assistant().tool_size);
         ScrollArea::vertical()
             .id_salt("chat")
             .max_height(height)
@@ -483,7 +431,6 @@ impl Assistant {
                             self.prompt = example.clone();
                         }
                     }
-                    ui.small(&t.privacy);
                 }
                 for (user, reply) in &self.history {
                     messages::user(ui, user);
@@ -499,13 +446,18 @@ impl Assistant {
                 }
                 if let Some(p) = &self.pending {
                     messages::user(ui, &p.prompt);
-                    ui.weak(format!("{} {} · {}", t.step, p.step, t.busy));
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        if p.step > 1 {
+                            ui.weak(format!("{} {}", t.step, p.step));
+                        } else {
+                            ui.weak(&t.busy);
+                        }
+                    });
                     ui.add(egui::Label::new(preview::visible(&p.partial)).wrap());
                 }
             });
-        if self.proposal.is_none() {
-            self.composer(ui, s);
-        }
+        self.composer(ui, s);
     }
 }
 

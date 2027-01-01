@@ -55,7 +55,7 @@ fn selection_edits_require_current_target_and_source_consent() {
     let id = s.primary().unwrap();
     let p = plan(json!([{"op":"set","target":0,"properties":{"Source":"print(42)"}}]));
     let before = Snapshot::new(&s, false);
-    let messages = context::messages(&s, &before, true, &[], "go", &Default::default());
+    let messages = context::messages(&s, &before, true, &[], "go");
     let data: serde_json::Value =
         serde_json::from_str(messages.last().unwrap()["content"].as_str().unwrap()).unwrap();
     assert!(data["selection"][0].get("Source").is_none());
@@ -195,28 +195,17 @@ fn partial_streams_are_visible_but_not_committable() {
 }
 
 #[test]
-fn tree_and_errors_need_separate_permission() {
+fn requests_carry_the_tree_and_recent_errors() {
     let mut s = EditorSession::new();
     s.insert(n::Script);
     s.log.push(sentez_luau::LogKind::Error, "line 12", 0.);
     let snapshot = Snapshot::new(&s, false);
-    let payload = |options: &context::Options| {
-        let messages = context::messages(&s, &snapshot, true, &[], "debug", options);
-        serde_json::from_str::<serde_json::Value>(
-            messages.last().unwrap()["content"].as_str().unwrap(),
-        )
-        .unwrap()
-    };
-    let private = payload(&Default::default());
-    assert!(private.get("hierarchy").is_none() && private.get("diagnostics").is_none());
-    let shared = payload(&context::Options {
-        tree: true,
-        errors: true,
-        multi: false,
-    });
-    assert_eq!(shared["diagnostics"][0]["text"], "line 12");
-    assert!(shared["hierarchy"]["nodes"].as_array().unwrap().len() > 1);
-    assert!(shared["selection"][0].get(n::Source).is_none());
+    let messages = context::messages(&s, &snapshot, true, &[], "debug");
+    let data: serde_json::Value =
+        serde_json::from_str(messages.last().unwrap()["content"].as_str().unwrap()).unwrap();
+    assert_eq!(data["diagnostics"][0]["text"], "line 12");
+    assert!(data["hierarchy"]["nodes"].as_array().unwrap().len() > 1);
+    assert!(data["selection"][0].get(n::Source).is_none());
 }
 
 #[test]
