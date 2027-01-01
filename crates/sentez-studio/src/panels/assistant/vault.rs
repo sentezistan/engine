@@ -1,6 +1,5 @@
 //! Each normalized provider endpoint owns a Windows generic credential.
-use super::provider::{endpoint, Provider};
-use crate::config;
+use super::provider::endpoint;
 use windows_sys::Win32::Security::Credentials::*;
 
 fn target(base: &str) -> Option<Vec<u16>> {
@@ -60,55 +59,18 @@ fn load(name: &[u16]) -> Option<String> {
     }
 }
 
+pub(super) fn recall(base: &str) -> Option<String> {
+    load(&target(base)?)
+}
+
+pub(super) fn remember(base: &str, key: &str) -> bool {
+    target(base).is_some_and(|mut name| save(&mut name, key))
+}
+
+#[cfg(test)]
 fn forget(name: &[u16]) -> bool {
     // target() supplies a terminated UTF-16 string.
     unsafe { CredDeleteW(name.as_ptr(), CRED_TYPE_GENERIC, 0) != 0 }
-}
-
-pub(super) fn controls(ui: &mut egui::Ui, provider: &mut Provider, status: &mut Option<String>) {
-    let t = &config::ui_text().assistant;
-    ui.small(&t.vault);
-    ui.horizontal_wrapped(|ui| {
-        let save_click = ui.small_button(&t.save_key).clicked();
-        let load_click = ui.small_button(&t.load_key).clicked();
-        let forget_click = ui.small_button(&t.delete_key).clicked();
-        if !save_click && !load_click && !forget_click {
-            return;
-        }
-        let Some(mut name) = target(&provider.base) else {
-            *status = Some(t.bad_provider.clone());
-            return;
-        };
-        let success = if save_click {
-            if provider.key.trim().is_empty() {
-                *status = Some(t.missing_key.clone());
-                return;
-            }
-            save(&mut name, provider.key.trim()).then_some(&t.saved)
-        } else if load_click {
-            load(&name).map(|key| {
-                provider.key = key;
-                &t.loaded
-            })
-        } else {
-            provider.key.clear();
-            forget(&name).then_some(&t.deleted)
-        };
-        *status = Some(match success {
-            Some(label) => label.clone(),
-            None => {
-                let error = std::io::Error::last_os_error();
-                if error.raw_os_error() == Some(config::assistant().not_found) {
-                    t.missing_entry.clone()
-                } else {
-                    format!("{} · {}", t.vault_error, error)
-                }
-            }
-        });
-    });
-    if let Some(message) = status.as_deref() {
-        ui.small(message);
-    }
 }
 
 #[test]

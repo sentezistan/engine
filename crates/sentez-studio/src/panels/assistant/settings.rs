@@ -63,6 +63,17 @@ impl Assistant {
             disable_stream: profile.disable_stream,
             ..Default::default()
         };
+        self.recall_key();
+    }
+
+    /// Fills an empty key from the credential saved for this address.
+    pub(super) fn recall_key(&mut self) {
+        #[cfg(windows)]
+        if self.provider.key.is_empty() {
+            if let Some(key) = super::vault::recall(&self.provider.base) {
+                self.provider.key = key;
+            }
+        }
     }
 
     fn reset_endpoint(&mut self) {
@@ -72,19 +83,15 @@ impl Assistant {
         self.settings.status = None;
         self.settings.models.clear();
         self.settings.filter.clear();
-        #[cfg(windows)]
-        {
-            self.vault_status = None;
-        }
-        self.clear();
-        self.chats.clear();
     }
 
     fn save_profile(&mut self) -> Result<String, String> {
         let t = &config::ui_text().assistant;
-        let endpoint =
-            provider::endpoint(&self.provider.base).ok_or_else(|| t.bad_provider.clone())?;
-        let base = endpoint.trim_end_matches("/chat/completions").to_string();
+        if provider::endpoint(&self.provider.base).is_none() {
+            return Err(t.bad_provider.clone());
+        }
+        // Keep the address as typed; the request route is derived when sending.
+        let base = self.provider.base.trim().to_string();
         let name = if self.settings.name.trim().is_empty() {
             base.clone()
         } else {
@@ -110,6 +117,12 @@ impl Assistant {
         profiles.active = index;
         save_file(path(), profiles).map_err(|_| t.unsaved.clone())?;
         self.settings.name = name;
+        #[cfg(windows)]
+        if !self.provider.key.trim().is_empty()
+            && !super::vault::remember(&self.provider.base, self.provider.key.trim())
+        {
+            return Err(t.vault_error.clone());
+        }
         Ok(t.saved_settings.clone())
     }
 
@@ -210,9 +223,6 @@ impl Assistant {
                 {
                     self.reset_endpoint();
                 }
-                if let Some(url) = provider::endpoint(&self.provider.base) {
-                    ui.small(url);
-                }
                 ui.horizontal(|ui| {
                     ui.weak(&t.key_title);
                     if ui
@@ -236,13 +246,9 @@ impl Assistant {
                     .changed()
                 {
                     self.settings.status = None;
-                    #[cfg(windows)]
-                    {
-                        self.vault_status = None;
-                    }
                 }
                 #[cfg(windows)]
-                super::vault::controls(ui, &mut self.provider, &mut self.vault_status);
+                ui.small(&t.vault);
             });
             super::card(ui, |ui| {
                 ui.weak(&t.model_title);
@@ -259,9 +265,6 @@ impl Assistant {
                 } else if ui.button(&t.discover).clicked() {
                     self.fetch_models(ui.ctx().clone());
                 }
-                let mut stream = !self.provider.disable_stream;
-                ui.checkbox(&mut stream, &t.stream);
-                self.provider.disable_stream = !stream;
             });
             if ui.button(&t.apply_settings).clicked() {
                 self.settings.status = Some(self.save_profile());

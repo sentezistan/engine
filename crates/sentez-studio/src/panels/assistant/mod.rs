@@ -34,8 +34,6 @@ pub(super) struct Assistant {
     settings: settings::Settings,
     chats: Vec<Vec<(String, String)>>,
     options: context::Options,
-    #[cfg(windows)]
-    vault_status: Option<String>,
     diffs: std::collections::BTreeMap<usize, String>,
     epoch: u64,
     source: bool,

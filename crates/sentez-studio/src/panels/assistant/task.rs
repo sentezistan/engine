@@ -16,7 +16,7 @@ pub(super) enum Answer {
 }
 
 pub(super) fn run(
-    provider: Provider,
+    mut provider: Provider,
     mut messages: Vec<Value>,
     agent: bool,
     multi: bool,
@@ -37,9 +37,19 @@ pub(super) fn run(
             if !notify(Event::Step(step)) {
                 return Err(t.failed.clone());
             }
-            let reply = provider.request(&messages)?.complete(|chunk| {
-                notify(Event::Delta(chunk));
-            })?;
+            let send = |provider: &Provider| {
+                provider.request(&messages)?.complete(|chunk| {
+                    notify(Event::Delta(chunk));
+                })
+            };
+            let reply = match send(&provider) {
+                // Some compatible servers reject streaming with a plain bad request.
+                Err(error) if !provider.disable_stream && error.starts_with(&t.bad_request) => {
+                    provider.disable_stream = true;
+                    send(&provider)?
+                }
+                result => result?,
+            };
             if !agent {
                 return Ok(Answer::Text(reply));
             }
