@@ -79,6 +79,7 @@ pub(super) fn reply(ui: &mut Ui, text: &str) {
 #[test]
 fn wrapped_conversation_with_multiple_code_blocks() {
     let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
     let _ = ctx.run(Default::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.set_width(250.);

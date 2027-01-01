@@ -277,6 +277,7 @@ fn normalize_compatible_provider_routes_and_report_http_errors() {
 #[test]
 fn render_composer_and_provider_page_in_a_narrow_dock() {
     let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
     let mut panel = Assistant::default();
     let mut s = EditorSession::new();
     panel.restore_provider();
