@@ -38,6 +38,7 @@ pub(super) struct Settings {
     fetch: Option<Receiver<Result<Vec<String>, String>>>,
     status: Option<Result<String, String>>,
     visible: bool,
+    filter: String,
 }
 
 impl Assistant {
@@ -70,6 +71,7 @@ impl Assistant {
         self.settings.fetch = None;
         self.settings.status = None;
         self.settings.models.clear();
+        self.settings.filter.clear();
         #[cfg(windows)]
         {
             self.vault_status = None;
@@ -287,7 +289,14 @@ impl Assistant {
             .chars()
             .take(config::assistant().selection_limit)
             .collect::<String>();
-        ui.menu_button(caption, |ui| {
+        ui.menu_button(format!("{caption} ▾"), |ui| {
+            ui.set_width(config::assistant().popup_width);
+            ui.add(
+                TextEdit::singleline(&mut self.settings.filter)
+                    .hint_text(&t.filter_models)
+                    .desired_width(f32::INFINITY),
+            );
+            let query = self.settings.filter.to_lowercase();
             if ui.button(&t.providers).clicked() {
                 self.settings.open = true;
                 ui.close_menu();
@@ -296,6 +305,9 @@ impl Assistant {
                 .max_height(config::assistant().preview_height)
                 .show(ui, |ui| {
                     for model in &self.settings.models {
+                        if !model.to_lowercase().contains(&query) {
+                            continue;
+                        }
                         if ui
                             .selectable_label(*model == self.provider.model, model)
                             .clicked()

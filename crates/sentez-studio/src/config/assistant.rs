@@ -1,5 +1,10 @@
 #[derive(serde::Deserialize)]
 pub struct AssistantSettings {
+    pub header_height: f32,
+    pub header_inset: f32,
+    pub bubble_fraction: f32,
+    pub message_size: f32,
+    pub popup_width: f32,
     pub profiles_file: String,
     pub https_prefix: String,
     pub presets: Vec<[String; 2]>,
