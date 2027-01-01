@@ -1,5 +1,11 @@
 # Asset Manager
 
+## Stable project references
+
+In a folder project, assigning an image, audio file or model through the Content picker, drag and drop, mesh tools or Copy ID creates a `project://id:` reference. The project stores the mapping in `assets/.sentez-resources.toml`. Keep this file with the project in version control. The sibling lock file carries no resource data. Browsing alone creates neither file.
+
+Rename through Asset Manager to keep the ID. The project can be copied or exported with its assets. A scene saved before the rename still resolves the new location. Manual moves outside Studio require updating the mapping. Existing path references remain valid, and Studio retains the old file when needed for path-based undo or saved references. Embedded model dependencies and paths typed in scripts still use filenames. Delete through Studio to retire an ID before reusing the filename.
+
 ## Project fonts
 
 Put local TTF or OTF files directly in `assets/fonts` before opening the project. Select a project entry under **Properties → FontFace** on a text object, or set `label.FontFace = "project://fonts/Title.ttf"` in Luau. The editor, player and CLI share the same family lookup. Restart Studio to rescan files added to an open project.

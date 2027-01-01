@@ -160,7 +160,9 @@ pub(super) fn controls(
     {
         let Some(dir) = root(s) else { return };
         let ctx = ui.ctx().clone();
-        let id = id.to_owned();
+        let Some(id) = super::reference(s, id) else {
+            return;
+        };
         let (tx, size) = mpsc::channel();
         *pending = Some(Assignment {
             meters,

@@ -1,6 +1,6 @@
 use crate::session::EditorSession;
 pub(super) use sentez_types::asset_id::project_file as path;
-use sentez_types::asset_id::valid_name;
+use sentez_types::asset_id::{index, valid_name};
 use sentez_types::{InstanceId, Variant};
 use std::{
     fs,
@@ -77,6 +77,9 @@ pub(super) fn scan(
             let entry = entry?;
             let kind = entry.file_type()?;
             let path = entry.path();
+            if dir == root && entry.file_name().to_str().is_some_and(index::reserved) {
+                continue;
+            }
             if !entry.file_name().to_str().is_some_and(valid_name) {
                 continue;
             }
@@ -155,7 +158,8 @@ pub(super) fn rename_asset(
 ) -> io::Result<()> {
     let dir = source.parent().ok_or(io::ErrorKind::InvalidInput)?;
     let prefix = id.rsplit_once('/').ok_or(io::ErrorKind::InvalidInput)?.0;
-    let refs = uses(s, id);
+    let mut edit = super::identity::Edit::begin(&root(s).ok_or(io::ErrorKind::NotFound)?)?;
+    let refs = matching_uses(s, id, None);
     let retain = !refs.is_empty() || s.protects_asset(id);
     import(dir, new, &fs::read(source)?)?;
     let target = format!("{prefix}/{new}");
@@ -167,11 +171,17 @@ pub(super) fn rename_asset(
                     dm.set_property(obj, &key, Variant::Content(target.clone()))
                         .map_err(io::Error::other)?;
                 }
-                Ok(())
+                edit.rename(id, &target)
             },
         )
     } else {
-        fs::remove_file(source)
+        edit.rename(id, &target).and_then(|()| {
+            if let Err(error) = fs::remove_file(source) {
+                edit.rename(&target, id)?;
+                return Err(error);
+            }
+            Ok(())
+        })
     };
     if result.is_err() {
         let _ = fs::remove_file(dir.join(new));
@@ -182,29 +192,31 @@ pub(super) fn rename_asset(
 }
 
 pub fn uses(s: &EditorSession, id: &str) -> Vec<(InstanceId, String)> {
+    let key = root(s).and_then(|dir| super::identity::existing(&dir, id).ok().flatten());
+    matching_uses(s, id, key.as_deref())
+}
+
+fn matching_uses(s: &EditorSession, id: &str, key: Option<&str>) -> Vec<(InstanceId, String)> {
     let dm = s.dm.borrow();
     let mut found = vec![];
-    let mut properties = std::collections::HashMap::new();
     for obj in dm.descendants(dm.root()) {
-        let Some(class) = dm.class(obj) else {
+        let Some(instance) = dm.instance(obj) else {
             continue;
         };
-        let names = properties.entry(class).or_insert_with(|| {
-            dm.db()
-                .properties(class)
-                .into_iter()
-                .filter_map(|member| {
-                    let sentez_reflection::MemberKind::Property { ty, .. } = &member.kind else {
-                        return None;
-                    };
-                    ty.is_content().then_some(member.name.as_str())
-                })
-                .collect::<Vec<_>>()
-        });
-        for &name in names.iter() {
-            if matches!(dm.property(obj, name), Some(Variant::Content(x) | Variant::String(x)) if x == id)
+        for (name, value) in &instance.props {
+            let (Variant::Content(text) | Variant::String(text)) = value else {
+                continue;
+            };
+            if text != id && Some(text.as_str()) != key {
+                continue;
+            }
+            if name == sentez_types::names::FontFace
+                || dm
+                    .db()
+                    .property_type(&instance.class, name)
+                    .is_some_and(sentez_reflection::ValueType::is_content)
             {
-                found.push((obj, name.to_owned()));
+                found.push((obj, name.clone()));
             }
         }
     }

@@ -19,7 +19,7 @@ Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni 
 
 1. **Proje ayarları.** File → Project Settings üzerinden fizik, aydınlatma ve oyuncu ayarlarını düzenle. Properties ve proje ayarları aynı servis değerlerini paylaşır. Studio tercihleri bilgisayara özeldir.
 2. **[Yerel dosya sistemi](FILESYSTEM.md).** FileSystemService metin ve klasör işlemlerini sağlar. `res://` salt okunur proje kaynaklarını gösterir. `user://`, `cache://` ve `temp://` her oyuna ayrı alan sağlar. Studio Play ve Player verileri ayrı tutulur.
-3. **Kaynak yönetimi.** Mesh önbelleği artık içe aktarıcının istediği harici dosyaların eklenmesini, silinmesini, boyut ve değişiklik zamanı farklarını izler. Sırada taşımaya dayanıklı kaynak kimlikleri, diğer varlık türlerini kapsayan bağımlılık takibi ve ortak önbellek var.
+3. **Kaynak yönetimi.** Mesh önbelleği harici dosya değişikliklerini izler. [Kalıcı kaynak kimlikleri](ASSETS.md) Asset Manager üzerinden yeniden adlandırma ve proje kopyalama sırasında korunur. Sırada dizinler arası taşıma, model bağımlılıklarının taşınması ve diğer varlık türleri için ortak önbellek var.
 4. **Girdi eylemleri.** Proje ayarlarında bağlam, eylem ve tuş eşleştirmelerini sakla. Bağlam kapanırken etkin eylemleri bırak.
 5. **Bileşenler.** Instance hiyerarşisinde yeniden kullanılabilir Luau davranışları ve bağlantı temizliği sağla.
 6. **Özel kaynaklar.** Şeması tanımlanmış verileri Properties üzerinden düzenle ve nesneler arasında paylaş.

@@ -238,7 +238,11 @@ impl Assets {
             match i {
                 0 => self.focus_rename = true,
                 1 => self.confirm = true,
-                2 => ui.ctx().copy_text(id.to_owned()),
+                2 => {
+                    if let Some(key) = reference(s, id) {
+                        ui.ctx().copy_text(key);
+                    }
+                }
                 _ => self.find(s),
             }
         }

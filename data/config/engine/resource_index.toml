@@ -1,0 +1,4 @@
+prefix = "project://id:"
+file = ".sentez-resources.toml"
+lock = ".sentez-resources.lock"
+max_bytes = 8388608

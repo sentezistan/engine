@@ -253,7 +253,8 @@ pub fn value(
                     .interact(rect, id.with("asset_drop"), Sense::hover())
                     .dnd_release_payload::<crate::panels::assets::AssetPath>()
                 {
-                    return Some(Edit::Whole(Variant::Content(path.0.clone())));
+                    return crate::panels::assets::reference(session, &path.0)
+                        .map(|key| Edit::Whole(Variant::Content(key)));
                 }
                 let mut button = rect;
                 button.min.x = button.max.x - crate::config::panel_metrics().picker_button_width;

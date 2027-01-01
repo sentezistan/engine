@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
+pub mod index;
+
 pub fn project_prefix() -> &'static str {
     crate::text::get("render_sky_images.project")
 }
@@ -13,6 +15,14 @@ pub fn valid_name(name: &str) -> bool {
 
 /// Resolve an existing project file without following symbolic links.
 pub fn project_file(root: &Path, id: &str) -> Option<PathBuf> {
+    if id.starts_with(index::prefix()) {
+        let table = index::load(root).ok()?;
+        return resolve(root, table.get(id)?);
+    }
+    resolve(root, id)
+}
+
+fn resolve(root: &Path, id: &str) -> Option<PathBuf> {
     let relative = id.strip_prefix(project_prefix())?;
     if root.is_symlink() {
         return None;

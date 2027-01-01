@@ -3340,6 +3340,7 @@ dependencies = [
  "egui",
  "egui-wgpu",
  "egui_dock",
+ "fastrand",
  "image",
  "png 0.17.16",
  "regex",

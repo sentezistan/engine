@@ -6,6 +6,8 @@ use browser::L;
 use catalog::Catalog;
 pub(super) struct AssetPath(pub String);
 mod files;
+mod identity;
+pub(crate) use identity::reference;
 mod mesh;
 mod thumbnails;
 use crate::session::EditorSession;
@@ -129,7 +131,9 @@ impl Assets {
             .button(sentez_types::text::get("studio_assets.copy_id"))
             .clicked()
         {
-            ui.ctx().copy_text(id.clone());
+            if let Some(key) = reference(s, &id) {
+                ui.ctx().copy_text(key);
+            }
         }
         if ui
             .button(sentez_types::text::get("studio_assets.find_uses"))
@@ -185,12 +189,21 @@ impl Assets {
                 self.status =
                     sentez_types::text::get("studio_assets.remove_references_before_deleting")
                         .into();
-            } else if s.protects_asset(&id) {
-                self.status = sentez_types::text::get("studio_assets.history").into();
-            } else if self.confirm {
-                self.apply(fs::remove_file(p));
             } else {
-                self.confirm = true;
+                match identity::existing(&dir, &id) {
+                    Err(e) => self.status = e.to_string(),
+                    Ok(key) if s.protects_asset(&id)
+                        || key.as_deref().is_some_and(|k| s.protects_asset(k)) =>
+                    {
+                        self.status = sentez_types::text::get("studio_assets.history").into();
+                    }
+                    Ok(_) if self.confirm => {
+                        let result = identity::Edit::begin(&dir)
+                            .and_then(|mut edit| edit.delete(&id, &p));
+                        self.apply(result);
+                    }
+                    Ok(_) => self.confirm = true,
+                }
             }
         }
     }
@@ -211,7 +224,7 @@ pub fn picker(ui: &mut egui::Ui, rect: egui::Rect, s: &EditorSession) -> Option<
                 .show(ui, |ui| {
                     for id in ids.iter() {
                         if ui.button(id).clicked() {
-                            selected = Some(id.clone());
+                            selected = reference(s, id);
                             ui.close_menu();
                         }
                     }
