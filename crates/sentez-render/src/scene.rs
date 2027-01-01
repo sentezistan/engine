@@ -30,6 +30,7 @@ pub struct DrawPart {
 
 #[derive(Clone, Debug, Default)]
 pub struct Scene {
+    pub environment: Environment,
     pub global_shadows: bool,
     pub parts: Vec<DrawPart>,
     /// Boxes standing in for skinned meshes on backends that cannot skin (CPU raster).
@@ -43,6 +44,30 @@ pub struct Scene {
     pub daylight: f32,
     pub sky: Option<Vector3>,
     pub sky_settings: crate::sky::Settings,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Environment {
+    pub diffuse: f32,
+    pub specular: f32,
+    pub exposure_ev: f32,
+}
+
+impl Environment {
+    pub(crate) fn exposure(self) -> f32 {
+        let limit = crate::style::style().render.exposure_limit_ev;
+        self.exposure_ev.clamp(-limit, limit).exp2()
+    }
+}
+
+impl Default for Environment {
+    fn default() -> Self {
+        Self {
+            diffuse: 1.0,
+            specular: 1.0,
+            exposure_ev: 0.0,
+        }
+    }
 }
 
 pub(crate) fn shape_of(dm: &DataModel, id: InstanceId) -> Shape {
@@ -383,12 +408,14 @@ fn finish(
 ) -> Scene {
     surfaces.sort_by_key(|s| s.zindex);
     let crate::lighting::Sun {
+        environment,
         to_sun,
         daylight,
         global_shadows,
     } = crate::lighting::read(dm);
     let (sky, sky_settings) = crate::sky::read(dm);
     Scene {
+        environment,
         global_shadows,
         parts,
         proxies,
@@ -405,6 +432,27 @@ fn finish(
 mod tests {
     use super::*;
     use sentez_types::Variant;
+
+    #[test]
+    fn lighting_changes_refresh_both_backends() {
+        use sentez_types::names as n;
+        let mut dm = DataModel::new(sentez_reflection::embedded());
+        let lighting = dm.get_service(n::Lighting).unwrap();
+        let mut cache = Extractor::default();
+        let mut scene = cache.extract(&dm);
+        assert_eq!(scene.environment.specular, 1.);
+        for (key, value) in [
+            (n::EnvironmentSpecularScale, 0.),
+            (n::EnvironmentDiffuseScale, 0.5),
+            (n::ExposureCompensation, -1.),
+        ] {
+            dm.set_property(lighting, key, Variant::Float(value)).unwrap();
+        }
+        cache.refresh(&dm, &mut scene);
+        assert_eq!(scene.environment.specular, 0.);
+        assert_eq!(scene.environment.diffuse, 0.5);
+        assert_eq!(scene.environment.exposure(), 0.5);
+    }
 
     #[test]
     fn shield_follows_parent_and_hides_without_removing_protection() {

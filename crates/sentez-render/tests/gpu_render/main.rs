@@ -73,6 +73,7 @@ impl Builder {
             daylight: 1.0,
             sky: None,
             surfaces: Vec::new(),
+            environment: Default::default(),
             sky_settings: Default::default(),
         }
     }

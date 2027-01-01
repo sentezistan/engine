@@ -106,6 +106,7 @@ pub fn build(f: &FrameInputs) -> Globals {
     let to_sun = (-f.scene.light_dir).normalize();
     let sky = sky_colors(to_sun);
     let day = f.scene.daylight;
+    let env = f.scene.environment;
     let ambient_level =
         st.lighting.night_ambient + (st.lighting.ambient - st.lighting.night_ambient) * day;
     let sun = Vec3::from(st.render.sun_color) * (atm.sun_intensity * day);
@@ -151,7 +152,7 @@ pub fn build(f: &FrameInputs) -> Globals {
             sh.max_plane_slope,
         ],
         post: [
-            atm.exposure,
+            atm.exposure * env.exposure(),
             atm.bloom_strength,
             atm.bloom_radius * h,
             if f.level.bloom { 1.0 } else { 0.0 },
@@ -169,7 +170,12 @@ pub fn build(f: &FrameInputs) -> Globals {
             atm.haze_inscatter,
             atm.horizon_exponent,
         ],
-        tone: [atm.tonemap_start, atm.tonemap_desaturation, 0.0, 0.0],
+        tone: [
+            atm.tonemap_start,
+            atm.tonemap_desaturation,
+            env.diffuse,
+            env.specular,
+        ],
         ao: [
             f.level.ao_samples as f32,
             occlusion.radius_studs,

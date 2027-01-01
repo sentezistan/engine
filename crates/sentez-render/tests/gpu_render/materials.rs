@@ -24,6 +24,7 @@ pub(super) fn brick_normal_relief_faces_top_light() {
         daylight: 1.0,
         sky: None,
         surfaces: Vec::new(),
+        environment: Default::default(),
         sky_settings: Default::default(),
     };
     let cam = Camera {
@@ -96,6 +97,7 @@ pub(super) fn all_materials_color_grid_renders_clean_tints() {
         daylight: 1.0,
         sky: None,
         surfaces: Vec::new(),
+        environment: Default::default(),
         sky_settings: Default::default(),
     };
     let cam = Camera {

@@ -75,3 +75,51 @@ fn env_brdf(f0: vec3<f32>, rough: f32, n_dot_v: f32) -> vec3<f32> {
     let ab = vec2<f32>(-1.04, 1.04) * a004 + r.zw;
     return f0 * ab.x + vec3<f32>(ab.y);
 }
+
+// Integrate subpixel changes in the shading normal into the GGX lobe.
+fn filtered_roughness(n: vec3<f32>, rough: f32) -> f32 {
+    let dx = dpdx(n);
+    let dy = dpdy(n);
+    let variance = 0.5 * (dot(dx, dx) + dot(dy, dy));
+    return sqrt(min(1.0, rough * rough + min(variance, 0.18)));
+}
+
+struct SurfaceLight {
+    color: vec3<f32>,
+    sun_specular: vec3<f32>,
+    environment: vec3<f32>,
+    n_dot_v: f32,
+}
+
+fn shade_surface(world: vec3<f32>, normal: vec3<f32>, geom: vec3<f32>, base: vec3<f32>,
+                 rough: f32, metal: f32, dielectric: f32) -> SurfaceLight {
+    let v = normalize(g.eye.xyz - world);
+    let nv = clamp(dot(normal, v), 1e-3, 1.0);
+    let l = g.to_sun.xyz;
+    let nl = max(dot(normal, l), 0.0);
+    let f0 = mix(vec3<f32>(dielectric), base, metal);
+    let diffuse = base * (1.0 - metal);
+    var direct = vec3<f32>(0.0);
+    var highlight = vec3<f32>(0.0);
+    if nl > 0.0 {
+        let sum = l + v;
+        let h = sum * inverseSqrt(max(dot(sum, sum), 1e-8));
+        let nh = clamp(dot(normal, h), 0.0, 1.0);
+        let f = fresnel(f0, dot(v, h));
+        var sun = g.sun_color.xyz * nl;
+        if g.sun_color.w > 0.5 {
+            sun *= sun_visibility(world, geom, nl);
+        }
+        let a = rough * rough;
+        highlight = sun * f * (ggx_d(nh, a) * smith_vis(nv, nl, a));
+        direct = sun * diffuse * (vec3<f32>(1.0) - f) / PI + highlight;
+    }
+    let r = reflect(-v, normal);
+    let horizon = clamp(r.y * 4.0 + 1.0, 0.0, 1.0);
+    let a = rough * rough;
+    let direction = normalize(mix(r, normal, a * a));
+    let env = sky_blur(direction, rough) * mix(0.35, 1.0, horizon);
+    let weight = clamp(env_brdf(f0, rough, nv), vec3<f32>(0.0), vec3<f32>(1.0));
+    let indirect = diffuse * ambient_light(normal) * (vec3<f32>(1.0) - weight) + env * weight;
+    return SurfaceLight(direct + indirect, highlight, env, nv);
+}

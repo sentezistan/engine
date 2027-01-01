@@ -119,3 +119,11 @@ Studio and Player share this GPU path; all tunables are in `data/config/engine/r
 
 `cargo test -p sentez-render --features gpu --test gpu_compare` with `SENTEZ_SHOTS_DIR` set renders the fixed
 comparison views (`shots/gfx-*`).
+
+## Material response and exposure
+
+Parts and imported meshes use the same energy split between diffuse and specular lighting. The analytic sun disc and halo appear only in the visible sky. Direct GGX already accounts for the sun on surfaces. Screen-space normal derivatives broaden subpixel highlights. Plastic is matte by default. SmoothPlastic, explicit Reflectance, metal, glass and authored roughness maps retain separate responses.
+
+Lighting.EnvironmentDiffuseScale controls ambient fill and ground bounce. EnvironmentSpecularScale controls sky reflections on the GPU, independently of direct sun and the visible sky. Both scales are clamped to 0–1. ExposureCompensation is in stops and is applied before display conversion on both backends. The CPU preview uses simplified direct highlights and has no reflected sky. The GPU regression compares the same ground under two sky rotations and checks that disabling environment reflections removes their effect.
+
+Design references are [Godot 4.4 roughness limiting](https://github.com/godotengine/godot/blob/4.4-stable/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl) and [Bevy 0.16.1 material lighting](https://github.com/bevyengine/bevy/blob/v0.16.1/crates/bevy_pbr/src/render/pbr_functions.wgsl).

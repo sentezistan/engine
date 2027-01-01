@@ -7,13 +7,16 @@ pub fn shade(
     normal: Vec3,
     to_eye: Vec3,
     to_sun: Vec3,
-    daylight: f32,
+    scene: &crate::scene::Scene,
     visibility: f32,
 ) -> Vec3 {
     let st = style();
+    let daylight = scene.daylight;
     let (l, r) = (&st.lighting, &st.render);
     let hemi = Vec3::from(r.ground_ambient).lerp(Vec3::from(r.sky_ambient), normal.y * 0.5 + 0.5);
-    let ambient = hemi * (l.night_ambient + (l.ambient - l.night_ambient) * daylight);
+    let ambient = hemi
+        * (l.night_ambient + (l.ambient - l.night_ambient) * daylight)
+        * scene.environment.diffuse;
     let n_dot_l = normal.dot(to_sun).max(0.0);
     let sun = Vec3::from(r.sun_color) * (n_dot_l * l.diffuse * daylight * visibility * 1.6);
     let half = (to_sun + to_eye).normalize_or_zero();

@@ -157,15 +157,14 @@ fn draw_triangle(
                     .normalize_or_zero();
                 let visibility = shadow.map_or(1.0, |m| m.visibility(world, normal));
                 let to_eye = (camera.eye - world).normalize_or_zero();
-                let shaded =
-                    shade::shade(albedo, normal, to_eye, to_sun, scene.daylight, visibility);
+                let shaded = shade::shade(albedo, normal, to_eye, to_sun, scene, visibility);
                 t.color[slot] = t.color[slot].lerp(shaded, tri.opacity);
             }
         }
     }
 }
 
-fn resolve(t: &Target, ssaa: usize) -> Image {
+fn resolve(t: &Target, ssaa: usize, exposure: f32) -> Image {
     let (w, h) = (t.w / ssaa, t.h / ssaa);
     let mut rgba = Vec::with_capacity(w * h * 4);
     for y in 0..h {
@@ -176,7 +175,7 @@ fn resolve(t: &Target, ssaa: usize) -> Image {
                     sum += t.color[(y * ssaa + sy) * t.w + x * ssaa + sx];
                 }
             }
-            let [r, g, b] = color::linear_to_srgb8(sum / (ssaa * ssaa) as f32);
+            let [r, g, b] = color::linear_to_srgb8(sum * exposure / (ssaa * ssaa) as f32);
             rgba.extend([r, g, b, 255]);
         }
     }
@@ -221,7 +220,7 @@ pub fn render(
     for (_, tri) in translucent {
         draw_triangle(&mut target, camera, scene, shadow.as_ref(), tri);
     }
-    resolve(&target, ssaa)
+    resolve(&target, ssaa, scene.environment.exposure())
 }
 
 #[cfg(test)]

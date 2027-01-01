@@ -100,4 +100,25 @@ pub(super) fn polished_surface_reflects_the_rotated_sky() {
         .filter(|&(x, y)| (luma(px(&before, x, y)) - luma(px(&after, x, y))).abs() > 2.)
         .count();
     assert!(changes > 1000, "changed floor pixels: {changes}");
+    scene.environment.specular = 0.;
+    let muted = gpu.render_image(&scene, &cam, W, H);
+    scene.sky = Some(Vector3::ZERO);
+    let rotated = gpu.render_image(&scene, &cam, W, H);
+    for y in 220..280 {
+        for x in 40..440 {
+            assert_eq!(px(&muted, x, y), px(&rotated, x, y));
+        }
+    }
+    scene.environment.specular = 1.;
+    scene.parts[0].material = "Plastic".into();
+    scene.parts[0].reflectance = 0.;
+    let matte = gpu.render_image(&scene, &cam, W, H);
+    scene.sky = Some(Vector3::new(0., 90., 0.));
+    let turned = gpu.render_image(&scene, &cam, W, H);
+    let matte_changes = (200..290)
+        .flat_map(|y| (10..470).map(move |x| (x, y)))
+        .filter(|&(x, y)| (luma(px(&matte, x, y)) - luma(px(&turned, x, y))).abs() > 2.)
+        .count();
+    assert!(matte_changes * 10 < changes, "{matte_changes} vs {changes}");
+    save("matte", &matte, None);
 }

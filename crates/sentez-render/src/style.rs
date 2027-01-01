@@ -59,6 +59,7 @@ pub struct RenderStyle {
     pub night_sky: [f32; 3],
     pub shininess: f32,
     pub specular: f32,
+    pub exposure_limit_ev: f32,
     pub sun_glow: f32,
 }
 

@@ -64,6 +64,7 @@ fn scene(draws: Vec<SkinnedDraw>, ground_y: Option<f32>) -> Scene {
         daylight: 1.0,
         sky: None,
         surfaces: Vec::new(),
+        environment: Default::default(),
         sky_settings: Default::default(),
     }
 }

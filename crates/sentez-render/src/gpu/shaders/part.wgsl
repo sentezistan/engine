@@ -115,28 +115,10 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
     let metal = clamp(p0.y + part_refl * 0.6, 0.0, 1.0);
     let f0_dielectric = 0.16 * p2.w * p2.w;
 
-    let v = normalize(g.eye.xyz - in.world);
-    let n_dot_v = max(dot(n, v), 1e-3);
-    let f0 = mix(vec3<f32>(f0_dielectric), base, metal);
-    let diffuse = base * (1.0 - metal);
-    let l = g.to_sun.xyz;
-    let h = normalize(l + v);
-    let n_dot_l = clamp(dot(n, l), 0.0, 1.0);
-    let n_dot_h = clamp(dot(n, h), 0.0, 1.0);
-    let v_dot_h = clamp(dot(v, h), 0.0, 1.0);
-    var shadow = 1.0;
-    if g.sun_color.w > 0.5 && n_dot_l > 0.0 {
-        shadow = sun_visibility(in.world, normalize(in.n_world), n_dot_l);
-    }
-    let a = rough * rough;
-    let spec_sun = ggx_d(n_dot_h, a) * smith_vis(n_dot_v, n_dot_l, a) * fresnel(f0, v_dot_h);
-    let sun = g.sun_color.xyz * n_dot_l * shadow;
-    let direct = (diffuse / PI + spec_sun) * sun;
-    let r = reflect(-v, n);
-    let horizon_fade = clamp(r.y * 4.0 + 1.0, 0.0, 1.0);
-    let ambient = diffuse * ambient_light(n) + sky_blur(r, rough) * env_brdf(f0, rough, n_dot_v) * mix(0.35, 1.0, horizon_fade);
-
-    var rgb = direct + ambient;
+    rough = filtered_roughness(n, rough);
+    let lit = shade_surface(in.world, n, normalize(in.n_world), base, rough, metal, f0_dielectric);
+    let n_dot_v = lit.n_dot_v;
+    var rgb = lit.color;
     if kind == 0u && p1.y > 0.0 && has_tex {
         let lum = dot(tex.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
         rgb += base * p1.y * smoothstep(0.45, 0.85, lum);
@@ -149,8 +131,8 @@ fn fs_part(in: VOut) -> @location(0) vec4<f32> {
     } else if kind == 2u {
         let fres = fresnel(vec3<f32>(0.04 + 0.1 * p2.w), n_dot_v).x;
         let body = base * ambient_at(n.y) * 0.35;
-        let mirror = sky_blur(r, rough) * fres;
-        premult = body * alpha + mirror + spec_sun * sun;
+        let mirror = lit.environment * fres;
+        premult = body * alpha + mirror + lit.sun_specular;
         out_alpha = clamp(alpha + fres, 0.0, 1.0);
     } else if kind == 3u {
         let rim = 0.35 + 0.65 * pow(1.0 - n_dot_v, 2.0);
@@ -233,27 +215,9 @@ fn fs_skin(in: SOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
             n = normalize(tangent * sample_n.x + b * handedness * sample_n.y + n * sample_n.z);
         }
     }
-    let v = normalize(g.eye.xyz - in.world);
-    let n_dot_v = max(dot(n, v), 1e-3);
-    let f0 = mix(vec3<f32>(0.04), base, metal);
-    let diffuse = base * (1.0 - metal);
-    let l = g.to_sun.xyz;
-    let h = normalize(l + v);
-    let n_dot_l = clamp(dot(n, l), 0.0, 1.0);
-    let n_dot_h = clamp(dot(n, h), 0.0, 1.0);
-    let v_dot_h = clamp(dot(v, h), 0.0, 1.0);
-    var shadow = 1.0;
-    if g.sun_color.w > 0.5 && n_dot_l > 0.0 {
-        shadow = sun_visibility(in.world, n, n_dot_l);
-    }
-    let a = rough * rough;
-    let spec_sun = ggx_d(n_dot_h, a) * smith_vis(n_dot_v, n_dot_l, a) * fresnel(f0, v_dot_h);
-    let sun = g.sun_color.xyz * n_dot_l * shadow;
-    let direct = (diffuse / PI + spec_sun) * sun;
-    let r = reflect(-v, n);
-    let horizon_fade = clamp(r.y * 4.0 + 1.0, 0.0, 1.0);
-    let ambient = diffuse * ambient_light(n) + sky_blur(r, rough) * env_brdf(f0, rough, n_dot_v) * mix(0.35, 1.0, horizon_fade);
-    var premult = direct + ambient;
+    rough = filtered_roughness(n, rough);
+    let lit = shade_surface(in.world, n, n, base, rough, metal, 0.04);
+    var premult = lit.color;
     let to_eye = in.world - g.eye.xyz;
     let dist = length(to_eye);
     let fog = haze_amount(in.world);

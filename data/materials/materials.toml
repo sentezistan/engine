@@ -23,16 +23,16 @@ casts_shadow = true
 bevel_studs = 0.05
 
 [material.Plastic]
-roughness = 0.36
+roughness = 0.68
 tile_studs = 0.0
-reflectance = 0.55
-bevel_studs = 0.11
+reflectance = 0.4
+bevel_studs = 0.045
 
 [material.SmoothPlastic]
-roughness = 0.2
+roughness = 0.44
 tile_studs = 0.0
-reflectance = 0.6
-bevel_studs = 0.09
+reflectance = 0.5
+bevel_studs = 0.045
 
 [material.Neon]
 bevel_studs = 0.0

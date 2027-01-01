@@ -7,8 +7,8 @@ fn face(d:vec3<f32>, lod:f32)->vec4<f32>{
  else if d.z<0.0{i=2;uv.x=-uv.x;}
  return textureSampleLevel(images,tex_samp,clamp(uv*0.5+0.5,vec2<f32>(0.001),vec2<f32>(0.999)),i,lod);
 }
-fn environment(dir: vec3<f32>, blur: f32) -> vec3<f32> {
-    var c = sky_radiance(dir);
+fn environment(dir: vec3<f32>, blur: f32, visible_sky: bool) -> vec3<f32> {
+    var c = sky_radiance(dir, visible_sky);
     if g.sky_zenith.w > 0.0 {
         let d = (g.sky_rotation * vec4<f32>(dir, 0.0)).xyz;
         let uv = vec2<f32>(0.5 + atan2(d.z, d.x) / 6.2831853, clamp(acos(clamp(d.y,-1.0,1.0)) / 3.14159265, 0.0005, 0.9995));
@@ -40,7 +40,7 @@ fn vs_sky(@builtin(vertex_index) i: u32) -> SkyOut {
 fn fs_sky(in: SkyOut) -> @location(0) vec4<f32> {
     let p = g.inv_view_proj * vec4<f32>(in.ndc, 1.0, 1.0);
     let dir = normalize(p.xyz / p.w - g.eye.xyz);
-    var c = environment(dir, 0.0);
+    var c = environment(dir, 0.0, true);
     if g.sky_zenith.w > 0.0 {
         let d = (g.sky_rotation * vec4<f32>(dir, 0.0)).xyz;
         if g.celestial.x>0.0 {

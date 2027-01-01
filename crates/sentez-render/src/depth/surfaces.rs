@@ -105,7 +105,7 @@ pub(super) fn draw(t: &mut Target, camera: &Camera, scene: &Scene, shadow: Optio
                             surface.normal,
                             (camera.eye - world).normalize_or_zero(),
                             to_sun,
-                            scene.daylight,
+                            scene,
                             visibility,
                         );
                         t.color[slot] = t.color[slot].lerp(lit, alpha);

@@ -2,26 +2,38 @@
 
 use sentez_dom::DataModel;
 use sentez_types::glam::Vec3;
+use sentez_types::names as n;
+
+use crate::scene::Environment;
 
 pub(crate) struct Sun {
+    pub environment: Environment,
     pub to_sun: Vec3,
     pub daylight: f32,
     pub global_shadows: bool,
 }
 
 pub(crate) fn read(dm: &DataModel) -> Sun {
-    let clock = dm
-        .find_service(sentez_types::names::Lighting)
-        .and_then(|l| dm.property(l, sentez_types::names::ClockTime))
-        .and_then(|v| v.as_f64())
-        .unwrap_or(14.0) as f32;
+    let lighting = dm.find_service(n::Lighting);
+    let number = |key: &str| {
+        lighting
+            .and_then(|id| dm.property(id, key))
+            .and_then(|v| v.as_f64())
+            .map(|v| v as f32)
+            .filter(|v| v.is_finite())
+    };
+    let clock = number(n::ClockTime).unwrap_or(14.0);
     let angle = (clock - 6.0) / 12.0 * std::f32::consts::PI; // sunrise 6h, noon 12h, sunset 18h
     let to_sun = Vec3::new(angle.cos() * 0.8, angle.sin(), 0.35).normalize();
     Sun {
+        environment: Environment {
+            diffuse: number(n::EnvironmentDiffuseScale).unwrap_or(1.0).clamp(0.0, 1.0),
+            specular: number(n::EnvironmentSpecularScale).unwrap_or(1.0).clamp(0.0, 1.0),
+            exposure_ev: number(n::ExposureCompensation).unwrap_or_default(),
+        },
         to_sun,
         daylight: angle.sin().clamp(0.0, 1.0),
-        global_shadows: dm
-            .find_service(sentez_types::names::Lighting)
+        global_shadows: lighting
             .and_then(|id| dm.property(id, sentez_types::names::GlobalShadows))
             .and_then(|v| v.as_bool())
             .unwrap_or_default(),

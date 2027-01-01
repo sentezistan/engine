@@ -4,9 +4,9 @@ class!(Lighting: Instance [NotCreatable Service] {
     prop ClockTime: Primitive float in "Data" [NotReplicated] (None None) [load];
     prop ColorShift_Bottom: DataType Color3 in "Appearance" [] (None None) [save load];
     prop ColorShift_Top: DataType Color3 in "Appearance" [] (None None) [save load];
-    prop EnvironmentDiffuseScale: Primitive float in "Appearance" [] (None None) [save load];
-    prop EnvironmentSpecularScale: Primitive float in "Appearance" [] (None None) [save load];
-    prop ExposureCompensation: Primitive float in "Exposure" [] (None None) [save load];
+    prop EnvironmentDiffuseScale: Primitive float in "Appearance" [] (None None) [save load] = d::float(1.0);
+    prop EnvironmentSpecularScale: Primitive float in "Appearance" [] (None None) [save load] = d::float(1.0);
+    prop ExposureCompensation: Primitive float in "Exposure" [] (None None) [save load] = d::float(0.0);
     prop ExtendLightRangeTo120: Enum RolloutState in "Appearance" [NotScriptable] (None None) [save load];
     prop FogColor: DataType Color3 in "Fog" [] (None None) [save load] = d::color(0.75, 0.75, 0.75);
     prop FogEnd: Primitive float in "Fog" [] (None None) [save load] = d::float(100000.0);

@@ -5,7 +5,8 @@
 // ao = (samples, radius studs, intensity, pixels per stud at unit distance),
 // ao2 = (bias, max radius px, blur depth tolerance, bright limit), ambient_ground.w = ground bounce,
 // grade = (bloom threshold, saturation, contrast, dither),
-// haze = (start studs, height falloff, sun inscatter, horizon exponent), tone = (start, desaturation).
+// haze = (start studs, height falloff, sun inscatter, horizon exponent).
+// tone = (start, desaturation, environment diffuse scale, environment specular scale).
 struct Globals {
     view_proj: mat4x4<f32>,
     light_view_proj: mat4x4<f32>,
