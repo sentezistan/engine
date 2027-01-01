@@ -1,7 +1,8 @@
 //! `Variant` <-> Luau value conversion. The single place that knows both worlds' types.
 
 use crate::datatypes::{
-    LCFrame, LColor3, LEnumItem, LPhysicalProperties, LUDim, LUDim2, LVector2, LVector3,
+    LBrickColor, LCFrame, LColor3, LEnumItem, LPhysicalProperties, LUDim, LUDim2, LVector2,
+    LVector3,
 };
 use crate::instance::{instance_to_lua, InstanceRef};
 use crate::shared::Shared;
@@ -9,6 +10,21 @@ use mlua::{Lua, Value};
 use sentez_reflection::{ValueCategory, ValueType};
 use sentez_types::{EnumValue, Variant};
 use std::rc::Rc;
+
+/// Only reflected palette properties wrap integers as BrickColor values.
+pub(crate) fn property_to_lua(
+    lua: &Lua,
+    shared: &Rc<Shared>,
+    ty: &ValueType,
+    v: &Variant,
+) -> mlua::Result<Value> {
+    if let Variant::Int(number) = v {
+        if ty.name == sentez_types::names::BrickColor {
+            return Ok(Value::UserData(lua.create_userdata(LBrickColor(*number))?));
+        }
+    }
+    variant_to_lua(lua, shared, v)
+}
 
 pub fn variant_to_lua(lua: &Lua, shared: &Rc<Shared>, v: &Variant) -> mlua::Result<Value> {
     Ok(match v {
@@ -75,6 +91,10 @@ pub fn lua_to_variant(v: &Value, expected: Option<&ValueType>) -> mlua::Result<V
                 Variant::CFrame(x.0)
             } else if let Ok(x) = u.borrow::<LColor3>() {
                 Variant::Color3(x.0)
+            } else if u.is::<LBrickColor>()
+                && expected.is_some_and(|t| t.name == sentez_types::names::BrickColor)
+            {
+                Variant::Int(u.borrow::<LBrickColor>()?.0)
             } else if let Ok(x) = u.borrow::<LUDim2>() {
                 Variant::UDim2(x.0)
             } else if let Ok(x) = u.borrow::<LUDim>() {

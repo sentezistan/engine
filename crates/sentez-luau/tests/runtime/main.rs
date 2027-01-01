@@ -4,6 +4,7 @@ use sentez_dom::DataModel;
 use sentez_luau::{LogKind, LuauRuntime, OutputLog, RunMode};
 use std::cell::RefCell;
 use std::rc::Rc;
+mod brick_color;
 mod camera_input;
 mod class_contract;
 mod collection_service;

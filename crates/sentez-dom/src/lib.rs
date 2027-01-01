@@ -7,7 +7,7 @@
 pub mod attachment;
 pub mod attributes;
 pub mod block_character;
-mod brick_color;
+pub mod brick_color;
 pub mod character;
 mod coerce;
 pub mod custom_resource;

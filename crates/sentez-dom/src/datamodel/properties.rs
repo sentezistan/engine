@@ -105,13 +105,32 @@ impl DataModel {
         self.write_value(id, name, value, false)
     }
 
+    fn palette_before(&self, id: InstanceId, name: &str) -> Option<Variant> {
+        use sentez_types::names as n;
+        if name == n::Color && self.is_a(id, n::BasePart) {
+            self.property(id, n::BrickColor)
+        } else {
+            None
+        }
+    }
+
+    fn notify_palette(&mut self, id: InstanceId, before: Option<Variant>) {
+        let key = sentez_types::names::BrickColor;
+        if before.is_some() && before != self.property(id, key) {
+            // Color already recorded the change in the revision journal.
+            self.events.push(DomEvent::PropertyChanged { id, name: key.into() });
+        }
+    }
+
     pub(crate) fn clear_property_raw(&mut self, id: InstanceId, name: &str) -> Result<()> {
+        let palette = self.palette_before(id, name);
         let inst = self.instances.get_mut(&id).ok_or(DomError::Missing(id))?;
         if inst.props.remove(name).is_some() {
             self.push_event(DomEvent::PropertyChanged {
                 id,
                 name: name.to_owned(),
             });
+            self.notify_palette(id, palette);
         }
         Ok(())
     }
@@ -163,6 +182,7 @@ impl DataModel {
         internal: bool,
     ) -> Result<()> {
         let value = self.checked_value(id, name, value, internal)?;
+        let palette = self.palette_before(id, name);
         let membership = matches!(
             name,
             sentez_types::names::TeamColor | sentez_types::names::Neutral
@@ -180,6 +200,7 @@ impl DataModel {
             id,
             name: name.to_owned(),
         });
+        self.notify_palette(id, palette);
         Ok(())
     }
 

@@ -75,6 +75,7 @@ Kopyalama sırasında dosya anahtarları ve desteklenmeyen alt ağaçlar için `
 | Oyuncu, karakter, girdi | `luau/gameplay/` (`players/`, `humanoid`, `motion`, `tool`, `backpack`, `starter_player`, `base_script`, `user_input_service/`; ortak `instance_calls.rs`) |
 | Script çalıştırma ve kare sırası | `luau/runtime/`, `luau/runtime/frame.rs` |
 | Bağlantılar, olay zamanlaması ve DOM aktarımı | `luau/signals.rs`, `luau/signals/timing.rs`, `luau/signals/dom.rs`, `luau/scheduler.rs` |
+| BrickColor | `data/config/engine/brick_colors.toml` paleti, `dom/brick_color.rs` dizinleri ve en yakın rengi tanımlar. `luau/datatypes/brick_color.rs`, `luau/convert.rs`, `studio/ui/widgets/brick_color.rs` ve `render/scene/constraint.rs` aynı veriyi kullanır. |
 | Veri türleri | `luau/datatypes/`, `types/` |
 | Fizik | `physics/world/parts.rs` (sabitlenmemiş parçaların dizini), `world/stepping.rs` (simülasyon ve geri yazım), `world/queries.rs` (uyku durumu ve sorgular), `joints.rs`, `groups.rs` |
 | 3D çizim | `render/gpu/`, `render/depth/` (CPU referansı), `render/scene.rs` |

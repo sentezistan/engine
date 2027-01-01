@@ -2,6 +2,7 @@ use super::dropdown;
 use crate::config;
 use crate::ui::rgb;
 use egui::{Id, Rect, Stroke, Ui, Vec2};
+use std::sync::LazyLock;
 
 pub fn brick_color_editor(
     ui: &mut Ui,
@@ -12,15 +13,21 @@ pub fn brick_color_editor(
     enabled: bool,
 ) -> Option<i64> {
     let palette = sentez_dom::brick_palette();
-    let selected = palette.iter().position(|c| c.number == current);
-    let names: Vec<String> = palette
-        .iter()
-        .map(|c| format!("{} — {}", c.number, c.name))
-        .collect();
+    static LABELS: LazyLock<Vec<String>> = LazyLock::new(|| {
+        sentez_dom::brick_palette()
+            .iter()
+            .map(|c| format!("{} — {}", c.number, c.name))
+            .collect()
+    });
+    let selected = sentez_dom::brick_color::index_of(current);
+    let fallback;
     let shown = if mixed {
-        String::new()
+        ""
+    } else if let Some(index) = selected {
+        &LABELS[index]
     } else {
-        selected.map_or_else(|| current.to_string(), |i| names[i].clone())
+        fallback = current.to_string();
+        &fallback
     };
     let side = rect
         .height()
@@ -50,8 +57,8 @@ pub fn brick_color_editor(
         ui,
         id,
         field,
-        &shown,
-        &names,
+        shown,
+        &LABELS,
         selected.filter(|_| !mixed),
         enabled,
     )

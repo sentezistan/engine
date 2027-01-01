@@ -114,7 +114,7 @@ fn grip_of(dm: &DataModel, id: InstanceId) -> CFrame {
 
 /// `BrickColor` is only a palette view of a part's `Color`.
 fn is_brick_color(dm: &DataModel, id: InstanceId, name: &str) -> bool {
-    name == sentez_types::names::BrickColor && dm.is_a(id, sentez_types::names::BasePart)
+    matches!(name, n::BrickColor | "brickColor") && dm.is_a(id, n::BasePart)
 }
 
 /// `BaseScript.Enabled` is the inverse of the saved `Disabled`, so older files read as enabled.
@@ -173,7 +173,7 @@ pub fn get(dm: &DataModel, id: InstanceId, name: &str) -> Option<Variant> {
     }
     if is_brick_color(dm, id, name) {
         let color = dm.property(id, sentez_types::names::Color)?.as_color3()?;
-        return crate::brick_color::nearest(color).map(Variant::Int);
+        return Some(Variant::Int(crate::brick_color::nearest(color)));
     }
     if let Some((axis, sign)) = grip_axis(name) {
         if !dm.is_a(id, sentez_types::names::Tool) {
@@ -223,9 +223,10 @@ pub fn translate_set(
     if is_brick_color(dm, id, name) {
         let number = match value {
             Variant::Int(n) => *n,
+            Variant::Float(n) => *n as i64,
             _ => return None,
         };
-        let color = crate::brick_color::color(number)?;
+        let color = crate::brick_color::resolve(number).color();
         return Some((sentez_types::names::Color, Variant::Color3(color)));
     }
     if let Some((axis, sign)) = grip_axis(name) {

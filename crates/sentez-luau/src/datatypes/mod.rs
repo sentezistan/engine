@@ -2,6 +2,7 @@
 //! To add a datatype: new file, `impl UserData`, add `install` here, add a `Variant` arm in
 //! `convert.rs`.
 
+mod brick_color;
 mod cframe;
 mod color3;
 mod enums;
@@ -11,6 +12,7 @@ pub use ray::LRay;
 mod udim;
 mod vector;
 
+pub(crate) use brick_color::LBrickColor;
 pub use cframe::LCFrame;
 pub use color3::LColor3;
 pub use enums::LEnumItem;
@@ -29,6 +31,7 @@ pub fn install(lua: &Lua, db: &Arc<ClassDb>) -> mlua::Result<()> {
     ray::install(lua)?;
     cframe::install(lua)?;
     color3::install(lua)?;
+    brick_color::install(lua)?;
     udim::install(lua)?;
     enums::install(lua, db)?;
     Ok(())

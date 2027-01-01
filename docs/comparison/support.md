@@ -36,6 +36,7 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 | R2 | Atmosphere | Kısmi | [Son Atmosphere nesnesinin altı ayarı ve kaldırıldığında FogStart, FogEnd, FogColor](../../crates/sentez-render/src/atmosphere.rs) | GPU üzerinde yaklaşık saçılma |
 | R2 | BloomEffect ve DepthOfFieldEffect | Kısmi | [Lighting altındaki etkin efektler, Medium ve üstü GPU](../../crates/sentez-render/src/post_effect.rs) | Kamera altındaki efektler ve saydam yüzey derinliği |
 | R2 | SunRaysEffect | Kısmi | [Medium ve üzeri GPU, görünür gökyüzü, Intensity ve Spread](../../crates/sentez-render/tests/gpu_render/atmosphere.rs) | Ekran dışındaki güneş ve saydam yüzeyler |
+| L1 | BrickColor | Kısmi | [Luau renk nesnesi, palet, isim, RGB, sinyaller ve varsayılana dönüş](../../crates/sentez-luau/tests/runtime/brick_color.rs) | Sentez paletinde 72 renk var. `palette(0)` ilk yerel rengi döndürür. Sayısal atama ve dosya biçimi korunur, Luau sayısal okumaları için `.Number` kullanılır. |
 | L1 | CollectionService | Doğrulanacak | Canlı takip ve sorgu filtreleri | Silme ve yeniden bağlanma |
 
 ## F1 görsel regresyon senaryosu

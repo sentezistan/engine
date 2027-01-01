@@ -21,6 +21,8 @@
 "luau_component.setup" = "Component.bind expects a setup function"
 "luau_component.cleanup" = "Component cleanup must be a function"
 "luau_component.closed" = "Cannot connect a closed component scope"
+"luau_brick_color.expected" = "Expected a palette number, name or Color3"
+"luau_brick_color.index" = "Palette index out of bounds"
 "luau_collection.dead" = "Collection does not exist"
 "luau_collection.bad_query" = "Invalid or unsupported collection selector"
 "luau_collection.empty" = "Expected at least one combinator or a filter"

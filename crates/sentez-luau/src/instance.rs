@@ -2,7 +2,7 @@
 //! native API → Luau API → reflected members → child by name.
 
 use crate::api::registry;
-use crate::convert::{lua_to_variant, variant_to_lua};
+use crate::convert::{lua_to_variant, property_to_lua};
 use crate::shared::Shared;
 use crate::signals::LSignal;
 use mlua::{
@@ -91,11 +91,11 @@ fn index(lua: &Lua, this: &InstanceRef, key: &str) -> mlua::Result<Value> {
     if let Some((_, member)) = db.find_member(&class, key) {
         if member.is_scriptable() {
             return match &member.kind {
-                MemberKind::Property { .. } => {
+                MemberKind::Property { ty, .. } => {
                     let v = crate::api::base_part::mass_property(this, key)
                         .or_else(|| shared.dm.borrow().property(this.id, key));
                     match v {
-                        Some(v) => variant_to_lua(lua, shared, &v),
+                        Some(v) => property_to_lua(lua, shared, ty, &v),
                         None => Ok(Value::Nil),
                     }
                 }

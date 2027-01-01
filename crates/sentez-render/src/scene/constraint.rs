@@ -1,4 +1,4 @@
-use super::{CFrame, Color3, DataModel, DrawPart, InstanceId, Shape, Vec3, Vector3};
+use super::{CFrame, DataModel, DrawPart, InstanceId, Shape, Vec3, Vector3};
 use sentez_types::glam::{Mat3, Quat};
 use sentez_types::{names as n, Variant};
 use std::sync::LazyLock;
@@ -63,10 +63,8 @@ pub(super) fn append(dm: &DataModel, id: InstanceId, parts: &mut Vec<DrawPart>) 
         return;
     }
     let code = number(n::Color) as i64;
-    let color = sentez_dom::brick_palette()
-        .iter()
-        .find(|c| c.number == code)
-        .map(|c| Color3::from_rgb(c.rgb.0, c.rgb.1, c.rgb.2))
+    let color = sentez_dom::brick_color::by_number(code)
+        .map(|c| c.color())
         .or_else(|| dm.property(id, n::Color)?.as_color3())
         .unwrap_or_default();
     let mut last = a;

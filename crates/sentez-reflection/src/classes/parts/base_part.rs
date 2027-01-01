@@ -14,7 +14,7 @@ class!(BasePart: PVInstance [NotCreatable NotBrowsable] {
     prop BottomParamB: Primitive float in "Surface Inputs" [Hidden Deprecated] (None None) [save load] = d::float(0.5);
     prop BottomSurface: Enum SurfaceType in "Surface" [] (None None) [save load] = d::item("SurfaceType", 4);
     prop BottomSurfaceInput: Enum InputType in "Surface Inputs" [Hidden Deprecated] (None None) [save load];
-    prop BrickColor: DataType BrickColor in "Appearance" [NotReplicated] (None None) [load];
+    prop BrickColor: DataType BrickColor in "Appearance" [NotReplicated] (None None) [load] = d::int(194);
     prop CFrame: DataType CFrame in "Transform" [] (None None) [save load];
     prop CanCollide: Primitive bool in "Collision" [] (None None) [save load] = d::boolean(true);
     prop CanQuery: Primitive bool in "Collision" [] (None None) [save load] = d::boolean(true);
@@ -67,7 +67,7 @@ class!(BasePart: PVInstance [NotCreatable NotBrowsable] {
     prop TopSurfaceInput: Enum InputType in "Surface Inputs" [Hidden Deprecated] (None None) [save load];
     prop Transparency: Primitive float in "Appearance" [] (None None) [save load];
     prop Velocity: DataType Vector3 in "Data" [Hidden Deprecated] (None None) [save load];
-    prop brickColor: DataType BrickColor in "Appearance" [NotReplicated Deprecated] (None None) [load];
+    prop brickColor: DataType BrickColor in "Appearance" [NotReplicated Deprecated] (None None) [load] = d::int(194);
     fn AngularAccelerationToTorque(angAcceleration: DataType Vector3, angVelocity: DataType Vector3 = "0, 0, 0") -> DataType Vector3 [] (None);
     fn ApplyAngularImpulse(impulse: DataType Vector3) -> Primitive null [] (None);
     fn ApplyImpulse(impulse: DataType Vector3) -> Primitive null [] (None);

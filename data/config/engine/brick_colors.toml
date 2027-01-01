@@ -1,4 +1,7 @@
 # The BrickColor palette: number, name and colour. Read by `BasePart.BrickColor` and the Properties picker.
+fallback = 194
+constructors = { White = 1, Gray = 194, DarkGray = 199, Black = 26, Red = 21, Yellow = 24, Green = 28, Blue = 23 }
+
 [[brick_color]]
 name = "White"
 number = 1

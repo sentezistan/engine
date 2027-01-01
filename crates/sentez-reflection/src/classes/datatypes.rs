@@ -10,6 +10,7 @@ macro_rules! datatype {
 pub static DATATYPES: &[(&str, &[&str])] = &[
     datatype!(CFrame: LookVector RightVector UpVector ToWorldSpace ToObjectSpace PointToWorldSpace PointToObjectSpace VectorToWorldSpace VectorToObjectSpace Lerp Angles ToOrientation ToEulerAnglesXYZ ToEulerAnglesYXZ fromOrientation fromEulerAnglesXYZ fromEulerAnglesYXZ),
     datatype!(CollectionHandle: Query Root GetCount OnAdded OnRemoved OnChanged),
+    datatype!(BrickColor: Number Name Color r g b number name palette New Random random),
     datatype!(Color3: Lerp ToHex),
     datatype!(Vector3: Magnitude Cross Lerp Abs Min FuzzyEq),
     datatype!(Ray: Direction),

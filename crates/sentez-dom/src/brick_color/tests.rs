@@ -25,3 +25,13 @@ fn part_brick_color_follows_color_both_ways() {
     .unwrap();
     assert_eq!(dm.property(part, names::BrickColor), Some(Variant::Int(23)));
 }
+
+#[test]
+fn palette_indexes_match_the_configured_choices() {
+    for (i, choice) in palette().iter().enumerate() {
+        assert_eq!(index_of(choice.number), Some(i));
+        assert_eq!(by_name(&choice.name).unwrap().number, choice.number);
+        assert_eq!(resolve(nearest(choice.color())).rgb, choice.rgb);
+    }
+    assert_eq!(resolve(-1).number, fallback());
+}
