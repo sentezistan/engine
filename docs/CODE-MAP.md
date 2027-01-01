@@ -10,6 +10,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 |---|---|
 | Başlangıç ekranı, proje kitaplığı ve şablonlar | `studio/template_picker/{home,sidebar,preview}.rs`, `studio/ui/widgets/{sidebar_item,project_card}.rs`, `project/templates.rs`, `data/theme/home.toml` |
 | File → Project Settings | `studio/project_settings.rs`, `studio/config/project_settings.rs`, `data/config/studio/project_settings.toml`, `studio/project_settings/tests.rs`. Değerler servis özelliklerinde saklanır. |
+| [Yerel dosyalar](FILESYSTEM.md) | `runtime/lib.rs` (mount_project), `luau/api/file_system_service.rs`, `luau/files/{mod,resources,volume}.rs`, `data/config/engine/filesystem.toml`, `luau/tests/runtime/file_system_service.rs` |
 | Yeni proje varsayılanı ve isteğe bağlı karakter içeriği | `data/templates/*.toml` (default_project, starter_content, CharacterAutoLoads), `project/templates.rs` (visible, instantiate), `dom/starters.rs` (mark, ensure), `runtime/tests/starters.rs` |
 | Karakter paketi seçimi | `studio/template_picker/home.rs`, `project/templates.rs` (instantiate_with_character, requires_character), `dom/starters.rs` (install_package), `data/config/player/player.toml` (paket adları) |
 | Hareket ve yaşam kuralları | `data/gameplay/movement_rules.luau`, `data/gameplay/life_rules.luau`, `luau/gameplay/character_rules.rs` (yükleme), `luau/gameplay/motion.rs` (fizik adımı), `luau/gameplay/humanoid.rs` (durum ve olaylar), `runtime/tests/character/character_package.rs` |

@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+crc32fast = "1"
 sentez-types.workspace = true
 sentez-reflection.workspace = true
 sentez-dom.workspace = true
@@ -13,6 +14,7 @@ sentez-physics.workspace = true
 sentez-anim = { path = "../sentez-anim" }
 mlua.workspace = true
 serde_json.workspace = true
+tempfile = "3"
 thiserror.workspace = true
 toml.workspace = true
 serde.workspace = true

@@ -43,12 +43,7 @@ impl EditorSession {
         match built {
             Ok(runtime) => {
                 runtime.set_studio(true);
-                sentez_runtime::install_mesh_assets(
-                    &runtime,
-                    self.path
-                        .as_deref()
-                        .map(sentez_project::pack::assets_beside),
-                );
+                sentez_runtime::mount_project(&runtime, self.path.as_deref());
                 for (kind, line) in runtime.defaults_lines(&absent) {
                     self.log.push(kind, line, 0.0);
                 }

@@ -12,6 +12,7 @@ pub(crate) mod camera;
 pub(crate) mod collection_service;
 pub mod coverage;
 mod data_model;
+mod file_system_service;
 mod http_service;
 mod instance;
 mod model;
@@ -64,6 +65,7 @@ pub fn registry() -> &'static Registry {
         service_provider::register(&mut r);
         teams::register(&mut r);
         data_model::register(&mut r);
+        file_system_service::register(&mut r);
         run_service::register(&mut r);
         collection_service::register(&mut r);
         bindable_event::register(&mut r);

@@ -18,7 +18,7 @@ Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni 
 ## Genel oyun geliştirme sırası
 
 1. **Proje ayarları.** File → Project Settings üzerinden fizik, aydınlatma ve oyuncu ayarlarını düzenle. Properties ve proje ayarları aynı servis değerlerini paylaşır. Studio tercihleri bilgisayara özeldir.
-2. **Yerel dosya sistemi.** `res://` salt okunur proje kaynaklarını gösterir. `user://`, `cache://` ve `temp://` her oyuna ayrı alan sağlar. Mutlak yollar, üst dizine çıkış ve bağlantılar üzerinden alan dışına erişim reddedilir. Play ve yayınlanmış oyun verileri ayrı tutulur.
+2. **[Yerel dosya sistemi](FILESYSTEM.md).** FileSystemService metin ve klasör işlemlerini sağlar. `res://` salt okunur proje kaynaklarını gösterir. `user://`, `cache://` ve `temp://` her oyuna ayrı alan sağlar. Studio Play ve Player verileri ayrı tutulur.
 3. **Kaynak yönetimi.** Kalıcı kaynak kimlikleri, bağımlılık takibi ve ortak önbelleği mevcut mesh sistemiyle bütünleştir.
 4. **Girdi eylemleri.** Proje ayarlarında bağlam, eylem ve tuş eşleştirmelerini sakla. Bağlam kapanırken etkin eylemleri bırak.
 5. **Bileşenler.** Instance hiyerarşisinde yeniden kullanılabilir Luau davranışları ve bağlantı temizliği sağla.

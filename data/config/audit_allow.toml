@@ -6,6 +6,12 @@
 values = [0, 1, 2]
 
 [[allow]]
+file = "crates/sentez-luau/src/files/resources.rs"
+kind = "numeric literal"
+value = '0x400'
+reason = "Win32 FILE_ATTRIBUTE_REPARSE_POINT bit includes junctions as well as symlinks."
+
+[[allow]]
 file = "crates/sentez-render/src/gui/canvas_group.rs"
 kind = "numeric literal"
 value = '3|4'

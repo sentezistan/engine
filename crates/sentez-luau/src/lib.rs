@@ -20,6 +20,7 @@ mod datatypes;
 mod diagnostics;
 mod error_text;
 mod feel;
+mod files;
 mod gameplay;
 mod globals;
 mod instance;

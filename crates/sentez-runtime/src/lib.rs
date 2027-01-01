@@ -11,6 +11,16 @@ use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
 
+/// Use one project root for script resources, collision meshes and bone poses.
+pub fn mount_project(runtime: &LuauRuntime, source: Option<&Path>) {
+    let assets = source.map(|path| {
+        let root = sentez_project::pack::assets_beside(path);
+        runtime.mount_files(path, root.clone());
+        root
+    });
+    install_mesh_assets(runtime, assets);
+}
+
 /// Resolve rigid collision shapes and bone poses through the same local asset cache.
 pub fn install_mesh_assets(runtime: &LuauRuntime, assets: Option<std::path::PathBuf>) {
     if let Some(root) = assets.clone() {
@@ -42,7 +52,7 @@ impl Game {
         let log = OutputLog::default();
         let runtime =
             LuauRuntime::new(dm.clone(), log.clone(), RunMode::Play).map_err(|e| e.to_string())?;
-        install_mesh_assets(&runtime, source.map(sentez_project::pack::assets_beside));
+        mount_project(&runtime, source);
         Ok(Self {
             dm,
             runtime,

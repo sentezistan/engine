@@ -63,6 +63,12 @@ pub struct LuauRuntime {
 }
 
 impl LuauRuntime {
+    /// Mount project assets and select the host-owned storage namespace before Play.
+    pub fn mount_files(&self, source: &std::path::Path, assets: std::path::PathBuf) {
+        let files = crate::files::Files::mount(source, assets, self.shared.studio.get());
+        self.lua.set_app_data(files);
+    }
+
     pub fn new(dm: Rc<RefCell<DataModel>>, log: OutputLog, mode: RunMode) -> mlua::Result<Self> {
         let budget = Budget::configured().map_err(mlua::Error::runtime)?;
         Self::with_budget(dm, log, mode, budget)
@@ -75,6 +81,7 @@ impl LuauRuntime {
         budget: Budget,
     ) -> mlua::Result<Self> {
         let lua = Lua::new();
+        lua.set_app_data(crate::files::Files::default());
         let diagnostics = Config::configured().map_err(mlua::Error::runtime)?;
         let shared = Shared::new(dm, log, mode, budget, diagnostics);
         shared.meter.install(&lua)?;
