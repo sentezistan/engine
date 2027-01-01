@@ -22,8 +22,8 @@ fn parse_hex(text: &str) -> Option<Color3> {
     {
         return None;
     }
-    let [_, r, g, b] = u32::from_str_radix(raw, 16).ok()?.to_be_bytes();
-    Some(Color3::from_rgb(r, g, b))
+    let color = Color32::from_hex(&format!("#{raw}")).ok()?;
+    Some(Color3::from_rgb(color.r(), color.g(), color.b()))
 }
 
 fn paint(c: Color3) -> Color32 {
@@ -132,12 +132,15 @@ impl Picker {
             self.hsv.s = ((field.bottom() - p.y) / field.height()).clamp(0., 1.);
         }
         let mark = field.lerp_inside(egui::vec2(1. - self.hsv.h, 1. - self.hsv.s));
-        ui.painter()
-            .circle_stroke(mark, m.color_side / 2., Stroke::new(2., Color32::WHITE));
+        ui.painter().circle_stroke(
+            mark,
+            m.color_side / 2.,
+            Stroke::new(2.0_f32, Color32::WHITE),
+        );
         ui.painter().circle_stroke(
             mark,
             m.color_side / 2. - 1.,
-            Stroke::new(1., Color32::BLACK),
+            Stroke::new(1.0_f32, Color32::BLACK),
         );
         let (strip, drag) =
             ui.allocate_exact_size(egui::vec2(m.color_side, size.y), Sense::click_and_drag());
@@ -166,7 +169,7 @@ impl Picker {
         }
         let at = strip.bottom() - strip.height() * self.hsv.v;
         ui.painter()
-            .hline(strip.x_range(), at, Stroke::new(2., Color32::WHITE));
+            .hline(strip.x_range(), at, Stroke::new(2.0_f32, Color32::WHITE));
     }
 
     fn fields(&mut self, ui: &mut Ui) {

@@ -1,7 +1,7 @@
 use super::property_text;
 use crate::config;
 use crate::ui::rgb;
-use egui::{Id, Rect, Stroke, Ui, Vec2};
+use egui::{Color32, Id, Rect, Stroke, Ui, Vec2};
 use std::sync::LazyLock;
 
 pub fn brick_color_editor(
