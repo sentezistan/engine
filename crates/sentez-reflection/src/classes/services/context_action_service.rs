@@ -6,7 +6,6 @@ class!(ContextActionService: Instance [NotCreatable Service] {
     fn RemoveInputBinding(context: Primitive string, input: Primitive string) -> Primitive null [] (None);
     fn GetActionInputs(context: Primitive string, action: Primitive string) -> Group Array [] (None);
     fn IsActionDown(action: Primitive string) -> Primitive bool [] (None);
-    event ActionChanged(action: Primitive string, pressed: Primitive bool, context: Primitive string) [] (None);
     fn BindAction(actionName: Primitive string, functionToBind: DataType Function, createTouchButton: Primitive bool, inputTypes: Group Tuple) -> Primitive null [] (None);
     fn BindActionAtPriority(actionName: Primitive string, functionToBind: DataType Function, createTouchButton: Primitive bool, priorityLevel: Primitive int, inputTypes: Group Tuple) -> Primitive null [] (None);
     fn BindActionToInputTypes(actionName: Primitive string, functionToBind: DataType Function, createTouchButton: Primitive bool, inputTypes: Group Tuple) -> Primitive null [Deprecated] (None);
@@ -22,6 +21,7 @@ class!(ContextActionService: Instance [NotCreatable Service] {
     fn UnbindActivate(userInputTypeForActivation: Enum UserInputType, keyCodeForActivation: Enum KeyCode = "None") -> Primitive null [] (None);
     fn UnbindAllActions() -> Primitive null [] (None);
     fn GetButton(actionName: Primitive string) -> Class Instance [Yields] (None);
+    event ActionChanged(action: Primitive string, pressed: Primitive bool, context: Primitive string) [] (None);
     event LocalToolEquipped(toolEquipped: Class Instance) [] (None);
     event LocalToolUnequipped(toolUnequipped: Class Instance) [] (None);
 })

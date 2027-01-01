@@ -41,6 +41,37 @@ impl<K: Clone + Eq + Hash> KeyGate<K> {
         self.effective.drain().map(|key| (key, false)).collect()
     }
 
+    /// Preserve taps between frames, then reconcile keys whose events were consumed by the UI.
+    pub(super) fn ordered(
+        &mut self,
+        events: impl Iterator<Item = (K, bool)>,
+        down: &HashSet<K>,
+        modifiers: &HashSet<K>,
+        blocked: bool,
+    ) -> Vec<(K, bool)> {
+        let mut transitions = Vec::new();
+        for (key, pressed) in events {
+            if pressed {
+                if !self.previous.insert(key.clone()) {
+                    continue;
+                }
+                if blocked {
+                    self.tainted.insert(key);
+                } else if self.effective.insert(key.clone()) {
+                    transitions.push((key, true));
+                }
+            } else {
+                self.previous.remove(&key);
+                self.tainted.remove(&key);
+                if self.effective.remove(&key) {
+                    transitions.push((key, false));
+                }
+            }
+        }
+        transitions.extend(self.step(down, modifiers, blocked));
+        transitions
+    }
+
     /// `down`: keys physically held; `pressed`: keys whose press event reached the viewport this frame.
     /// Returns the transitions of the effective set.
     pub fn step(

@@ -259,46 +259,37 @@ pub fn update_with_tool(
     }
     let _ = rt.viewport(rect.width(), rect.height(), look.x, look.y, 0.);
     let phase = |down| if down { "Begin" } else { END };
-    let (down, pressed, blocked) = ui.input(|i| {
+    let (down, modifiers, blocked) = ui.input(|i| {
         let mut down: HashSet<String> = i.keys_down.iter().map(|k| key_code(*k)).collect();
+        let mut modifiers = HashSet::new();
         if i.modifiers.shift {
-            down.insert(SHIFT_KEY.to_owned());
+            modifiers.insert(SHIFT_KEY.to_owned());
         }
         if i.modifiers.ctrl {
-            down.insert(sentez_dom::input_actions::DEVICES.control.clone());
+            modifiers.insert(sentez_dom::input_actions::DEVICES.control.clone());
         }
-        let pressed: HashSet<String> = i
-            .events
-            .iter()
-            .filter_map(|e| match e {
-                Event::Key {
-                    key,
-                    pressed: true,
-                    repeat: false,
-                    ..
-                } => Some(key_code(*key)),
-                _ => None,
-            })
-            .collect();
+        down.extend(modifiers.iter().cloned());
         (
             down,
-            pressed,
+            modifiers,
             super::key_gate::blocks_play_input(&i.modifiers),
         )
     });
-    let mut pressed = pressed;
-    if down.contains(SHIFT_KEY) {
-        pressed.insert(SHIFT_KEY.to_owned());
-    }
-    let control = &sentez_dom::input_actions::DEVICES.control;
-    if down.contains(control) {
-        pressed.insert(control.clone());
-    }
+    let keys = events.iter().filter_map(|event| match event {
+        Event::Key {
+            key,
+            pressed,
+            repeat: false,
+            ..
+        } => Some((key_code(*key), *pressed)),
+        _ => None,
+    });
     let gate_id = resp.id.with("key_gate");
     let transitions = ui.data_mut(|d| {
-        d.get_temp_mut_or_default::<KeyGate<String>>(gate_id).step(
+        d.get_temp_mut_or_default::<KeyGate<String>>(gate_id).ordered(
+            keys,
             &down,
-            &pressed,
+            &modifiers,
             blocked || typing,
         )
     });

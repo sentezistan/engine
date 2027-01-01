@@ -408,6 +408,28 @@ fn field_frame(ctx: &Context, g: &Game, typing: bool, focused: bool, keys: &[(eg
 }
 
 #[test]
+fn a_tap_between_frames_reaches_actions_once_unless_typing() {
+    let g = game();
+    g.runtime.run_source(
+        r#"
+        local a = game:GetService("ContextActionService")
+        a:SetInputBinding("Menu", "E", "Accept")
+        a:SetInputContext("Menu")
+        a.ActionChanged:Connect(function(name, down) print(name .. tostring(down)) end)
+        "#,
+        "actions",
+        None,
+    ).unwrap();
+    let ctx = Context::default();
+    let tap = [(egui::Key::E, true), (egui::Key::E, false)];
+    field_frame(&ctx, &g, false, true, &tap);
+    field_frame(&ctx, &g, true, true, &tap);
+    field_frame(&ctx, &g, false, true, &[]);
+    let actions: Vec<_> = logs(&g).into_iter().filter(|s| s.starts_with("Accept")).collect();
+    assert_eq!(actions, ["Accepttrue", "Acceptfalse"]);
+}
+
+#[test]
 fn typing_holds_keys_back_without_releasing_window_focus() {
     let g = game();
     g.runtime
