@@ -76,6 +76,67 @@ fn constrained_grid_items_are_centred_without_shrinking_the_cell() {
 }
 
 #[test]
+fn left_scrollbar_shifts_children_and_both_thumbs_follow_their_tracks() {
+    let mut dm = model();
+    let root = gui(&mut dm);
+    let window = add(&mut dm, names::ScrollingFrame, root);
+    let px = |x, y| UDim2::new(0., x, 0., y);
+    set(&mut dm, window, names::Size, Variant::UDim2(px(110, 110)));
+    set(
+        &mut dm,
+        window,
+        names::CanvasSize,
+        Variant::UDim2(px(200, 200)),
+    );
+    set(&mut dm, window, names::ScrollBarThickness, Variant::Int(10));
+    set(&mut dm, window, names::BorderSizePixel, Variant::Int(0));
+    let side = names::VerticalScrollBarPosition;
+    let left = dm
+        .db()
+        .enum_info(side)
+        .unwrap()
+        .by_name("Left")
+        .unwrap()
+        .value;
+    set(
+        &mut dm,
+        window,
+        side,
+        Variant::Enum(sentez_types::EnumValue::new(side, left)),
+    );
+    frame(&mut dm, window, px(0, 0), px(20, 20));
+    let items = shown(&dm, 800., 600.);
+    assert_eq!(items[1].rect, rect(10., 0., 30., 20.));
+    let size = Vector2::new(110., 110.);
+    let thumbs = items[0].scroll.unwrap().thumbs(size);
+    assert_eq!(thumbs[0], Some(rect(10., 100., 60., 110.)));
+    assert_eq!(thumbs[1], Some(rect(0., 0., 10., 50.)));
+    let mut drag = drag_start(&dm, &items, Vector2::new(5., 10.)).unwrap();
+    assert!(drag.update(&mut dm, Vector2::new(30., 60.)));
+    assert_eq!(
+        property(&dm, window, names::CanvasPosition),
+        Vector2::new(0., 100.)
+    );
+    let items = shown(&dm, 800., 600.);
+    assert_eq!(
+        items[0].scroll.unwrap().thumbs(size)[1],
+        Some(rect(0., 50., 10., 100.))
+    );
+    for point in [Vector2::new(105., 60.), Vector2::new(5., 10.)] {
+        let mut content = drag_start(&dm, &items, point).unwrap();
+        assert!(!content.update(&mut dm, point));
+    }
+    set(
+        &mut dm,
+        window,
+        names::ScrollBarImageTransparency,
+        Variant::Float(1.),
+    );
+    let items = shown(&dm, 800., 600.);
+    assert_eq!(items[0].scroll.unwrap().thumbs(size), [None, None]);
+}
+
+#[test]
 fn nested_auto_lists_measure_visible_children_and_reanchor_after_resize() {
     let mut dm = model();
     let root = gui(&mut dm);

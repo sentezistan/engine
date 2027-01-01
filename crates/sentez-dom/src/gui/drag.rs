@@ -1,6 +1,6 @@
 //! Scrolling a frame by dragging its bar thumb or its content.
 
-use super::{scrolling_frame::scroll_path, settings, Element, Scroll};
+use super::{contains, extent, scrolling_frame::scroll_path, settings, Element, Scroll};
 use crate::DataModel;
 use sentez_types::{names, InstanceId, Variant, Vector2};
 
@@ -22,15 +22,11 @@ pub fn drag_start(dm: &DataModel, elements: &[Element], point: Vector2) -> Optio
         if !(room.0 || room.1) {
             return None;
         }
-        let thickness = dm
-            .property(e.id, names::ScrollBarThickness)
-            .and_then(|v| v.as_f64())
-            .unwrap_or_default() as f32;
-        let vertical = room.1 && point.x >= e.rect.max.x - thickness;
-        let bar = (
-            !vertical && room.0 && point.y >= e.rect.max.y - thickness,
-            vertical,
-        );
+        let local = Vector2::new(point.x - e.rect.min.x, point.y - e.rect.min.y);
+        let [horizontal, vertical] = scroll
+            .thumbs(extent(e.rect))
+            .map(|thumb| thumb.is_some_and(|rect| contains(rect, local)));
+        let bar = (horizontal, vertical);
         Some(Drag {
             id: e.id,
             start: point,

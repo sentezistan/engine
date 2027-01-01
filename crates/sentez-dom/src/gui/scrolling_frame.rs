@@ -8,8 +8,43 @@ pub struct Scroll {
     pub window: Vector2,
     pub room: Vector2,
     pub(super) basis: Vector2,
+    pub(super) left_gutter: f32,
+    thickness: f32,
     /// The effective offset is clamped without rewriting the requested property.
     pub position: Vector2,
+}
+
+impl Scroll {
+    /// Horizontal and vertical thumbs relative to the frame's top-left corner.
+    pub fn thumbs(&self, size: Vector2) -> [Option<Rect>; 2] {
+        let t = self.thickness;
+        if t <= 0.0 {
+            return [None, None];
+        }
+        let horizontal = (self.room.x > 0. && self.window.x > 0.).then(|| {
+            let ratio = self.window.x / self.canvas.x;
+            let start = self.left_gutter.min((size.x - self.window.x).max(0.));
+            let x = start + self.position.x * ratio;
+            Rect::new(
+                Vector2::new(x, (size.y - t).max(0.)),
+                Vector2::new(x + self.window.x * ratio, size.y),
+            )
+        });
+        let vertical = (self.room.y > 0. && self.window.y > 0.).then(|| {
+            let ratio = self.window.y / self.canvas.y;
+            let y = self.position.y * ratio;
+            let x = if self.left_gutter > 0. {
+                0.
+            } else {
+                (size.x - t).max(0.)
+            };
+            Rect::new(
+                Vector2::new(x, y),
+                Vector2::new((x + t).min(size.x), y + self.window.y * ratio),
+            )
+        });
+        [horizontal, vertical]
+    }
 }
 
 fn inset(dm: &DataModel, id: InstanceId, key: &str, shown: bool, gutter: f32) -> f32 {
@@ -95,8 +130,19 @@ impl Walk<'_> {
                 size.y
             },
         );
+        let reserved = inset(dm, id, names::VerticalScrollBarInset, vertical, gutter);
+        let side = names::VerticalScrollBarPosition;
+        let left_gutter = if enum_name(dm, id, side, side) == Some("Left") {
+            if vertical {
+                gutter
+            } else {
+                reserved
+            }
+        } else {
+            0.
+        };
         let available = Vector2::new(
-            (size.x - inset(dm, id, names::VerticalScrollBarInset, vertical, gutter)).max(0.),
+            (size.x - reserved).max(0.),
             (size.y - inset(dm, id, names::HorizontalScrollBarInset, horizontal, gutter)).max(0.),
         );
         if (auto_x || auto_y) && available != size {
@@ -119,7 +165,13 @@ impl Walk<'_> {
             Some(Variant::Vector2(v)) => v,
             _ => Vector2::ZERO,
         };
+        let hidden = dm
+            .property(id, names::ScrollBarImageTransparency)
+            .and_then(|value| value.as_f64())
+            .is_some_and(|alpha| alpha >= 1.);
         Scroll {
+            left_gutter: left_gutter.min(size.x),
+            thickness: if hidden { 0. } else { thickness },
             canvas,
             window,
             room,

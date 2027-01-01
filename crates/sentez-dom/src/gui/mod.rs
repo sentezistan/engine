@@ -171,7 +171,10 @@ impl Walk<'_> {
                     clip
                 };
             let content = scroll.map_or(rect, |s| {
-                let min = Vector2::new(rect.min.x - s.position.x, rect.min.y - s.position.y);
+                let min = Vector2::new(
+                    rect.min.x + s.left_gutter - s.position.x,
+                    rect.min.y - s.position.y,
+                );
                 Rect::new(min, Vector2::new(min.x + s.basis.x, min.y + s.basis.y))
             });
             let outer = self.masks.clone();
