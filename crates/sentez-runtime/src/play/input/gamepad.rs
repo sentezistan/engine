@@ -35,10 +35,14 @@ fn poll() -> Option<u32> {
     if unsafe { XInputGetState(0, &mut state) } != 0 {
         return None;
     }
-    let pad = state.Gamepad;
-    let left = u32::from(pad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD);
-    let right = u32::from(pad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD);
-    Some(u32::from(pad.wButtons) | (left << u16::BITS) | (right << (u16::BITS + 1)))
+    Some(buttons(state.Gamepad))
+}
+
+fn buttons(pad: windows_sys::Win32::UI::Input::XboxController::XINPUT_GAMEPAD) -> u32 {
+    let pressed = |value: u8| u32::from(u16::from(value) > XINPUT_GAMEPAD_TRIGGER_THRESHOLD);
+    u32::from(pad.wButtons)
+        | (pressed(pad.bLeftTrigger) << u16::BITS)
+        | (pressed(pad.bRightTrigger) << (u16::BITS + 1))
 }
 
 fn send(rt: &LuauRuntime, bits: u32, phase: &str) {
