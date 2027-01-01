@@ -10,6 +10,7 @@ mod mesh_part;
 mod reference;
 #[cfg(test)]
 mod reflected_tests;
+mod tags;
 
 pub(crate) use reference::Candidate;
 
@@ -31,8 +32,10 @@ struct Collected {
     revision: u64,
     selection: Vec<InstanceId>,
     groups: Vec<(String, Vec<Row>)>,
+    tags: tags::Counts,
 }
 pub struct Properties {
+    tags: tags::Editor,
     collected: Collected,
     pub(super) focus_search: bool,
     filter: String,
@@ -50,6 +53,7 @@ impl Default for Properties {
     fn default() -> Self {
         Self {
             collected: Default::default(),
+            tags: Default::default(),
             focus_search: false,
             filter: String::new(),
             closed: HashSet::new(),
@@ -208,6 +212,9 @@ impl Properties {
         }
         let needle = self.filter.trim().to_lowercase();
         let revision = s.dm.borrow().revision();
+        if self.collected.epoch != s.documents.epoch || self.collected.selection != ids {
+            self.tags.clear_draft();
+        }
         if self.collected.epoch != s.documents.epoch
             || self.collected.revision != revision
             || self.collected.selection != ids
@@ -217,6 +224,7 @@ impl Properties {
                 revision,
                 selection: ids.clone(),
                 groups: collect::display(s, &ids),
+                tags: tags::collect(s, &ids),
             };
         }
         let groups = std::mem::take(&mut self.collected.groups);
@@ -248,6 +256,7 @@ impl Properties {
                         self.row(ui, row, &mut edits, s);
                     }
                 }
+                self.tags.show(ui, s, &self.collected.tags, &needle);
             });
         self.collected.groups = groups;
         if let Some(target) = self.reference.as_mut() {

@@ -89,5 +89,27 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>, prelude: &Table) -> mlua::Result<
     for name in ["task", "wait", "spawn", "delay", "pcall", "xpcall"] {
         g.set(name, prelude.get::<Value>(name)?)?;
     }
-    Ok(())
+    install_component(lua, shared)
+}
+
+fn install_component(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
+    use sentez_types::text::get;
+
+    let s = shared.clone();
+    let owner = lua.create_function(move |lua, ()| match s.running.get() {
+        Some(id) => instance_to_lua(lua, &s, id),
+        None => Ok(Value::Nil),
+    })?;
+    let library = lua
+        .load(include_str!("luau/component.luau"))
+        .set_name("=component")
+        .call::<Table>((
+            owner,
+            sentez_types::names::CollectionService,
+            get("luau_component.tag"),
+            get("luau_component.setup"),
+            get("luau_component.cleanup"),
+            get("luau_component.closed"),
+        ))?;
+    lua.globals().set(get("luau_component.global"), library)
 }

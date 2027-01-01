@@ -21,7 +21,7 @@ Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni 
 2. **[Yerel dosya sistemi](FILESYSTEM.md).** FileSystemService metin ve klasör işlemlerini sağlar. `res://` salt okunur proje kaynaklarını gösterir. `user://`, `cache://` ve `temp://` her oyuna ayrı alan sağlar. Studio Play ve Player verileri ayrı tutulur.
 3. **Kaynak yönetimi.** [Kalıcı kaynak kimlikleri](ASSETS.md) Asset Manager üzerinden taşıma ve proje kopyalama sırasında korunur. Model taşınırken harici dosyaları da kopyalanır. Asset Manager model bağımlılıklarını arka planda tarar. Modeller ve görüntüler aynı dosya sürümü kurallarını kullanır. Önizleme, UI ve sahne aynı görüntünün çözülmüş piksellerini paylaşır. Betik içindeki yollar ve Studio dışındaki taşıma işlemleri otomatik izlenmez.
 4. **[Girdi eylemleri](INPUT-ACTIONS.md).** Project Settings klavye, fare ve gamepad düğmelerini eşler. Bağlam değişince etkin eylemler bırakılır. Analog eksenler ve Windows dışındaki gamepad sürücüleri sonraki kapsamda.
-5. **Bileşenler.** Instance hiyerarşisinde yeniden kullanılabilir Luau davranışları ve bağlantı temizliği sağla.
+5. **[Bileşenler](COMPONENTS.md).** Properties → Tags toplu etiket düzenler. Luau `Component.bind` mevcut ve yeni üyelere davranış bağlar. Üyelik bittiğinde kayıtlı bağlantılar ve temizlik işlevleri serbest bırakılır.
 6. **Özel kaynaklar.** Şeması tanımlanmış verileri Properties üzerinden düzenle ve nesneler arasında paylaş.
 7. **Prefab.** Kaynağa bağlı örnekler, yerel değişiklikler, geri alma ve güvenli güncelleme sağla.
 8. **Sahne yönetimi.** Sahne yükleme ve boşaltma sırasında bağlantıları, fizik nesnelerini ve kaynakları temizle.

@@ -382,6 +382,18 @@ value = '4'
 reason = "A rectangle has four corners; size of the per-corner radius arrays."
 
 [[allow]]
+file = "crates/sentez-luau/src/globals.rs"
+kind = "path/asset name"
+value = 'luau/component\.luau'
+reason = "Build-time include_str! path for the Luau component library."
+
+[[allow]]
+file = "crates/sentez-luau/src/luau/component.luau"
+kind = "name/key string"
+value = 'function|string'
+reason = "Luau type() results for validating callbacks and tags."
+
+[[allow]]
 file = "crates/sentez-luau/src/runtime/mod.rs"
 kind = "path/asset name"
 value = '\.\./luau/debris\.luau'

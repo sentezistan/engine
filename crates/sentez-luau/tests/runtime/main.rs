@@ -7,6 +7,7 @@ use std::rc::Rc;
 mod camera_input;
 mod class_contract;
 mod collection_service;
+mod component;
 mod file_system_service;
 mod input_actions;
 mod language;

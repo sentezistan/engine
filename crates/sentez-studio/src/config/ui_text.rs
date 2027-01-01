@@ -81,7 +81,19 @@ pub struct AssetText {
 }
 
 #[derive(Deserialize)]
+pub struct TagText {
+    pub title: String,
+    pub hint: String,
+    pub add: String,
+    pub add_all: String,
+    pub remove: String,
+    pub add_edit: String,
+    pub remove_edit: String,
+}
+
+#[derive(Deserialize)]
 pub struct UiText {
+    pub tags: TagText,
     pub assets: AssetText,
     pub actions: ActionText,
     pub autosave: AutosaveText,

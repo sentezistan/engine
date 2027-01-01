@@ -1,5 +1,14 @@
 # Every user-visible Studio string that Rust draws. One section per surface.
 
+[tags]
+title = "Tags"
+hint = "New tag"
+add = "Add"
+add_all = "Add to all"
+remove = "Remove"
+add_edit = "Add tag"
+remove_edit = "Remove tag"
+
 [assets]
 tools = ["Toggle sidebar", "Back", "Forward", "Filter assets", "Sort", "Grid view", "List view", "Asset details", "Refresh", "Import", "Search assets", "Close", "Folder", "Library"]
 sort = ["Name A–Z", "Name Z–A", "Type", "Folder"]
