@@ -48,9 +48,27 @@ pub struct Scene {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Environment {
+    pub sunlight: f32,
     pub diffuse: f32,
     pub specular: f32,
     pub exposure_ev: f32,
+    pub bloom: Option<Bloom>,
+    pub focus: Option<Focus>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Bloom {
+    pub intensity: f32,
+    pub size: f32,
+    pub threshold: f32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Focus {
+    pub distance: f32,
+    pub radius: f32,
+    pub near: f32,
+    pub far: f32,
 }
 
 impl Environment {
@@ -63,9 +81,12 @@ impl Environment {
 impl Default for Environment {
     fn default() -> Self {
         Self {
+            sunlight: 1.0,
             diffuse: 1.0,
             specular: 1.0,
             exposure_ev: 0.0,
+            bloom: None,
+            focus: None,
         }
     }
 }

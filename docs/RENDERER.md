@@ -29,7 +29,7 @@ Two backends consume the same contract (`sentez_render::Scene` + `sentez_render:
    `casts_shadow`. Skipped when the sun is below the horizon.
 2. **Scene** (MSAA x4 where supported, reversed-Z `Depth32Float`, `Rgba16Float` HDR): opaque parts -> sky at the far plane
    (depth-tested, so it only fills uncovered pixels) -> transparent parts (premultiplied alpha, no depth write, far to near).
-3. **Post**: 24-tap bloom over the HDR excess, exposure, Khronos PBR-Neutral tonemap, sRGB encode into an `Rgba8Unorm` texture.
+3. **Post** applies optional depth of field and soft-threshold bloom, exposure, Khronos PBR-Neutral tonemapping and sRGB encoding into an `Rgba8Unorm` texture.
 4. egui shows that texture (`egui_wgpu::Renderer::register_native_texture`).
 
 Bind group 0 (single group): globals, material table, shadow depth + comparison sampler, albedo array, normal array, material sampler.
@@ -46,7 +46,7 @@ Bind group 0 (single group): globals, material table, shadow depth + comparison 
   512×512 texture arrays with linear-space mipmaps.
 * Texture coordinates are projected upright per face in object space, one tile per `tile_studs` studs, so a texel keeps its size
   when a part is scaled. Tinting is controlled per material via `tint = "multiply" | "none" | "mix"` in `materials.toml`.
-* Neon: unlit `colour * emissive` (HDR, so it blooms). Glass: tinted body, Fresnel sky reflection, sun highlight not attenuated by
+* Neon: unlit `colour * emissive` (HDR, can trigger bloom). Glass: tinted body, Fresnel sky reflection, sun highlight not attenuated by
   alpha. ForceField: rim-weighted additive-looking glow. Transparency is `1 - alpha` for every kind.
 
 ## Quality levels
@@ -127,3 +127,19 @@ Parts and imported meshes use the same energy split between diffuse and specular
 Lighting.EnvironmentDiffuseScale controls ambient fill and ground bounce. EnvironmentSpecularScale controls sky reflections on the GPU, independently of direct sun and the visible sky. Both scales are clamped to 0–1. ExposureCompensation is in stops and is applied before display conversion on both backends. The CPU preview uses simplified direct highlights and has no reflected sky. The GPU regression compares the same ground under two sky rotations and checks that disabling environment reflections removes their effect.
 
 Design references are [Godot 4.4 roughness limiting](https://github.com/godotengine/godot/blob/4.4-stable/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl) and [Bevy 0.16.1 material lighting](https://github.com/bevyengine/bevy/blob/v0.16.1/crates/bevy_pbr/src/render/pbr_functions.wgsl).
+
+## Lighting effects
+
+Brightness scales the direct sun on both backends relative to the reference brightness in the viewport theme. Exposure changes the entire image. To reduce glare on a single surface, check its roughness, metalness and Reflectance before changing scene lighting.
+
+On Medium and higher the GPU uses the first enabled BloomEffect and DepthOfFieldEffect directly under Lighting. A missing or disabled effect skips its sampling loop. Low and the CPU preview skip both. HDR bloom uses Size in pixels at the configured reference height, Intensity as a multiplier and Threshold in linear HDR before exposure. The soft threshold preserves emitter hue.
+
+Depth of field uses the linear distance already written by the ambient occlusion pass. FocusDistance and InFocusRadius define the sharp band. NearIntensity and FarIntensity control blur on either side. A depth test reduces foreground bleed into the background. Transparent surfaces inherit the opaque depth behind them. No additional depth pass or history buffer is allocated.
+
+## Further rendering work
+
+1. Compare the same moving camera on hardware and software adapters. Record frame time and memory for each quality level. Capture sky, plastic, painted metal, normal-mapped meshes and dark interiors.
+2. Add spatially culled local lights and local reflection probes. Use measured GPU time and memory to bound probe resolution and updates.
+3. Add motion vectors and history rejection before temporal antialiasing. Test camera cuts, animated meshes and disocclusion.
+4. Evaluate screen-space reflections with environment fallback, indirect illumination and volumetric lighting against the same scene budgets. Keep separate switches for low-end hardware.
+5. Profile texture residency, LOD transitions and dynamic resolution with a moving camera in a streamed scene.

@@ -1,7 +1,9 @@
 // Per-frame block. Mirrors `gpu/globals.rs`.
 // eye.w = fog density, to_sun.w = daylight, sun_color.w = shadows on, sky_horizon.w = cos(sun disc),
 // sky_ground.w = sun glow, shadow = (1/res, filter half width, normal bias texels, texel world size),
-// shadow2 = (depth bias, penumbra radius texels, edge fade start, max receiver slope), post = (exposure, bloom strength, bloom radius px, bloom on).
+// shadow2 = (depth bias, penumbra radius texels, edge fade start, max receiver slope).
+// post = (exposure, bloom strength, bloom radius px, maximum defocus radius px).
+// focus = (focus distance, in-focus radius, near intensity, far intensity).
 // ao = (samples, radius studs, intensity, pixels per stud at unit distance),
 // ao2 = (bias, max radius px, blur depth tolerance, bright limit), ambient_ground.w = ground bounce,
 // grade = (bloom threshold, saturation, contrast, dither),
@@ -29,6 +31,7 @@ struct Globals {
     grade: vec4<f32>,
     haze: vec4<f32>,
     tone: vec4<f32>,
+    focus: vec4<f32>,
     celestial: vec4<f32>,
     sel_color: vec4<f32>,
 };

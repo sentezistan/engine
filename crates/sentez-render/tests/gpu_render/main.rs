@@ -10,6 +10,7 @@ use sentez_types::glam::Vec3;
 use sentez_types::{CFrame, Color3, InstanceId, Vector3};
 mod lighting;
 mod materials;
+mod post_effect;
 mod sky_selection;
 
 const W: u32 = 480;

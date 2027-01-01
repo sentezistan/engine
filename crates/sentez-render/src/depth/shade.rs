@@ -18,8 +18,9 @@ pub fn shade(
         * (l.night_ambient + (l.ambient - l.night_ambient) * daylight)
         * scene.environment.diffuse;
     let n_dot_l = normal.dot(to_sun).max(0.0);
-    let sun = Vec3::from(r.sun_color) * (n_dot_l * l.diffuse * daylight * visibility * 1.6);
+    let light = daylight * visibility * scene.environment.sunlight;
+    let sun = Vec3::from(r.sun_color) * (n_dot_l * l.diffuse * light * 1.6);
     let half = (to_sun + to_eye).normalize_or_zero();
-    let spec = normal.dot(half).max(0.0).powf(r.shininess) * r.specular * daylight * visibility;
+    let spec = normal.dot(half).max(0.0).powf(r.shininess) * r.specular * light;
     albedo * (ambient + sun) + Vec3::splat(spec) * n_dot_l.min(1.0).signum().max(0.0)
 }

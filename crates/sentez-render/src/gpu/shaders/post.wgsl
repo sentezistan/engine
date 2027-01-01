@@ -60,26 +60,68 @@ fn occlusion(p: vec2<i32>) -> f32 {
     return sum / total;
 }
 
+// The AO target already contains linear camera distance. Reject foreground
+// samples when blurring the background so silhouettes stay in focus.
+fn defocus(center: vec3<f32>, uv: vec2<f32>, p: vec2<i32>) -> vec3<f32> {
+    let depth = textureLoad(occlusion_tex, p, 0).g;
+    let delta = depth - g.focus.x;
+    let strength = select(g.focus.z, g.focus.w, delta > 0.0);
+    let error = max(abs(delta) - g.focus.y, 0.0);
+    let radius = g.post.w * strength * min(error / max(depth, 0.001), 1.0);
+    if radius < 0.5 { return center; }
+
+    let limit = vec2<i32>(textureDimensions(occlusion_tex)) - vec2<i32>(1);
+    var sum = center;
+    var weight = 1.0;
+    for (var i = 0; i < 16; i++) {
+        let t = (f32(i) + 0.5) / 16.0;
+        let a = f32(i) * 2.399963;
+        let offset = vec2<f32>(cos(a), sin(a)) * sqrt(t) * radius;
+        let q = clamp(p + vec2<i32>(round(offset)), vec2<i32>(0), limit);
+        let sample_depth = textureLoad(occlusion_tex, q, 0).g;
+        let edge = smoothstep(0.85, 1.0, sample_depth / max(depth, 0.001));
+        let w = edge * (1.0 - 0.5 * t);
+        sum += textureSampleLevel(hdr, hdr_samp, uv + offset * g.viewport.zw, 0.0).rgb * w;
+        weight += w;
+    }
+    return sum / weight;
+}
+
+// A soft threshold on the brightest channel preserves the hue of HDR emitters.
+fn bloom(uv: vec2<f32>) -> vec3<f32> {
+    let threshold = g.grade.x;
+    let knee = max(0.25 * threshold, 1e-4);
+    var glow = vec3<f32>(0.0);
+    var weight = 0.0;
+    for (var i = 0; i < 16; i++) {
+        let t = (f32(i) + 0.5) / 16.0;
+        let a = f32(i) * 2.399963;
+        let offset = vec2<f32>(cos(a), sin(a)) * t * g.post.z * g.viewport.zw;
+        let c = textureSampleLevel(hdr, hdr_samp, uv + offset, 0.0).rgb;
+        let peak = max(c.r, max(c.g, c.b));
+        let excess = peak - threshold;
+        let soft = clamp(excess + knee, 0.0, 2.0 * knee);
+        let gain = max(excess, soft * soft / (4.0 * knee)) / max(peak, 1e-4);
+        let w = 1.0 - t * t;
+        glow += c * (w * gain);
+        weight += w;
+    }
+    return glow * (g.post.y / weight);
+}
+
 @fragment
 fn fs_post(in: PostOut) -> @location(0) vec4<f32> {
     var color = textureSampleLevel(hdr, hdr_samp, in.uv, 0.0).rgb;
+    if g.post.w > 0.0 {
+        color = defocus(color, in.uv, vec2<i32>(in.pos.xy));
+    }
     if g.ao.x > 0.5 {
         let lum = dot(color, vec3<f32>(0.2126, 0.7152, 0.0722));
         let keep = smoothstep(g.ao2.w * 0.6, g.ao2.w, lum);
         color *= mix(occlusion(vec2<i32>(in.pos.xy)), 1.0, keep);
     }
-    if g.post.w > 0.5 {
-        var glow = vec3<f32>(0.0);
-        let radius = g.post.z;
-        for (var i = 0; i < 24; i++) {
-            let fi = f32(i) + 0.5;
-            let r = sqrt(fi / 24.0) * radius;
-            let ang = fi * 2.399963;
-            let o = vec2<f32>(cos(ang), sin(ang)) * r * g.viewport.zw;
-            let s = textureSampleLevel(hdr, hdr_samp, in.uv + o, 0.0).rgb;
-            glow += max(s - vec3<f32>(g.grade.x), vec3<f32>(0.0));
-        }
-        color += glow / 24.0 * g.post.y;
+    if g.post.y > 0.0 {
+        color += bloom(in.uv);
     }
     let mapped = tonemap(max(color * g.post.x, vec3<f32>(0.0)));
     // Grade in display space: contrast pivots on mid grey, then saturation around luma.

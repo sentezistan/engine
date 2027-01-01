@@ -35,6 +35,7 @@ mod image_store;
 pub use image_store::shared_image;
 mod resource;
 mod lighting;
+mod post_effect;
 pub mod mesh;
 mod mesh_part;
 mod mesh_pose;

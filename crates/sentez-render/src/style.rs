@@ -8,6 +8,7 @@ pub struct Sky {
 }
 #[derive(Deserialize, Clone)]
 pub struct LightingStyle {
+    pub reference_brightness: f32,
     pub ambient: f32,
     pub diffuse: f32,
     pub night_ambient: f32,

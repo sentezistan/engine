@@ -31,8 +31,9 @@ pub struct Globals {
     pub grade: [f32; 4],
     pub haze: [f32; 4],
     pub tone: [f32; 4],
-    /// Selection outline colour (linear rgb, alpha = strength).
+    pub focus: [f32; 4],
     pub celestial: [f32; 4],
+    /// Selection outline colour (linear rgb, alpha = strength).
     pub sel_color: [f32; 4],
 }
 
@@ -109,7 +110,9 @@ pub fn build(f: &FrameInputs) -> Globals {
     let env = f.scene.environment;
     let ambient_level =
         st.lighting.night_ambient + (st.lighting.ambient - st.lighting.night_ambient) * day;
-    let sun = Vec3::from(st.render.sun_color) * (atm.sun_intensity * day);
+    let sun = Vec3::from(st.render.sun_color) * (atm.sun_intensity * day * env.sunlight);
+    let bloom = env.bloom.filter(|b| f.level.bloom && b.intensity > 0.0 && b.size > 0.0);
+    let focus = env.focus.filter(|_| f.level.ao_samples > 0);
     let v4 = |v: Vec3, w: f32| Vec4::new(v.x, v.y, v.z, w).to_array();
     Globals {
         view_proj: vp.to_cols_array_2d(),
@@ -153,13 +156,13 @@ pub fn build(f: &FrameInputs) -> Globals {
         ],
         post: [
             atm.exposure * env.exposure(),
-            atm.bloom_strength,
-            atm.bloom_radius * h,
-            if f.level.bloom { 1.0 } else { 0.0 },
+            bloom.map_or(0., |b| b.intensity.min(atm.bloom_max_intensity) * atm.bloom_strength),
+            bloom.map_or(0., |b| (b.size / atm.bloom_reference_height).min(atm.bloom_max_radius) * h),
+            focus.map_or(0., |_| atm.focus_max_radius * h),
         ],
         viewport: [w, h, 1.0 / w, 1.0 / h],
         grade: [
-            atm.bloom_threshold,
+            bloom.map_or(0., |b| b.threshold),
             atm.saturation,
             atm.contrast,
             atm.dither,
@@ -188,6 +191,7 @@ pub fn build(f: &FrameInputs) -> Globals {
             occlusion.depth_tolerance,
             occlusion.bright_limit,
         ],
+        focus: focus.map_or([0.; 4], |v| [v.distance, v.radius, v.near, v.far]),
         celestial: f.scene.sky_settings.celestial,
         sel_color: match f.outline {
             Some(c) => {

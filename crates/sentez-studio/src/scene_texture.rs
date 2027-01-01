@@ -86,6 +86,17 @@ pub(crate) fn scene_key_with(scene: &Scene, mut part: impl FnMut(&DrawPart) -> u
     scene.environment.diffuse.to_bits().hash(&mut h);
     scene.environment.specular.to_bits().hash(&mut h);
     scene.environment.exposure_ev.to_bits().hash(&mut h);
+    scene.environment.sunlight.to_bits().hash(&mut h);
+    scene
+        .environment
+        .bloom
+        .map(|b| [b.intensity, b.size, b.threshold].map(f32::to_bits))
+        .hash(&mut h);
+    scene
+        .environment
+        .focus
+        .map(|v| [v.distance, v.radius, v.near, v.far].map(f32::to_bits))
+        .hash(&mut h);
     h.finish()
 }
 
