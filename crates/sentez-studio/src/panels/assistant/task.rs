@@ -43,7 +43,14 @@ pub(super) fn run(
             if !agent {
                 return Ok(Answer::Text(reply));
             }
-            let part = Plan::parse(&reply)?;
+            let part = match Plan::parse(&reply) {
+                Ok(part) => part,
+                // A prose answer to a question is not a broken proposal.
+                Err(_) if combined.operations.is_empty() && !reply.contains('{') => {
+                    return Ok(Answer::Text(reply));
+                }
+                Err(error) => return Err(error),
+            };
             let more = part.more;
             combined.append(part)?;
             if !more {

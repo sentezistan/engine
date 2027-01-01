@@ -9,6 +9,8 @@ prompt_limit = 16000
 prompt_rows = 3
 preview_height = 280
 windows_no_window = 134217728
+# Longest cut off JSON escape (a surrogate pair) trimmed from a streaming reply.
+escape_limit = 12
 tree_limit = 400
 name_limit = 128
 log_limit = 12

@@ -2,6 +2,7 @@
 mod context;
 mod diff;
 mod messages;
+mod preview;
 mod settings;
 mod stream;
 mod task;
@@ -501,7 +502,7 @@ impl Assistant {
                 if let Some(p) = &self.pending {
                     messages::user(ui, &p.prompt);
                     ui.weak(format!("{} {} · {}", t.step, p.step, t.busy));
-                    ui.add(egui::Label::new(&p.partial).wrap());
+                    ui.add(egui::Label::new(preview::visible(&p.partial)).wrap());
                 }
             });
         if self.proposal.is_none() {

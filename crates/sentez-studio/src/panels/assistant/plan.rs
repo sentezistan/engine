@@ -48,11 +48,12 @@ impl Plan {
     }
 
     pub fn parse(text: &str) -> Result<Self, String> {
+        // Models often wrap the object in a fence or a sentence.
         let text = text.trim();
         let body = text
-            .strip_prefix("```json")
-            .or_else(|| text.strip_prefix("```"))
-            .and_then(|s| s.strip_suffix("```"))
+            .find('{')
+            .zip(text.rfind('}'))
+            .and_then(|(start, end)| text.get(start..=end))
             .unwrap_or(text);
         serde_json::from_str::<Self>(body)
             .ok()

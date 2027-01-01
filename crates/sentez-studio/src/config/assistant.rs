@@ -40,6 +40,7 @@ pub struct AssistantSettings {
     pub prompt_rows: usize,
     pub preview_height: f32,
     pub windows_no_window: u32,
+    pub escape_limit: usize,
 }
 
 embedded_toml!(
