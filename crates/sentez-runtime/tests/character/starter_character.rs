@@ -3,7 +3,16 @@ use super::*;
 #[test]
 pub(super) fn starter_character_is_editable_saved_and_cloned_on_every_spawn() {
     for t in templates::builtin() {
-        let mut dm = templates::instantiate(sentez_reflection::embedded(), &t).unwrap();
+        let db = sentez_reflection::embedded();
+        let plain = templates::instantiate_with_character(db.clone(), &t, false).unwrap();
+        let starter = plain.find_service("StarterPlayer").unwrap();
+        let model = plain.find_first_child(starter, "StarterCharacter", false);
+        assert!(model.is_none(), "unexpected character in {}", t.name);
+        let plain_game = start(&plain);
+        let probe = "assert(game.Players.LocalPlayer.Character == nil)";
+        lua(&plain_game, probe);
+
+        let mut dm = templates::instantiate_with_character(db, &t, true).unwrap();
         let sp = dm.find_service("StarterPlayer").unwrap();
         let model = dm
             .find_first_child(sp, "StarterCharacter", false)
