@@ -52,8 +52,16 @@ pub fn opt_number(args: &MultiValue, i: usize, func: &str, default: f32) -> mlua
 }
 
 pub fn string(args: &MultiValue, i: usize, func: &str) -> mlua::Result<String> {
+    Ok(string_ref(args, i, func)?.to_str()?.to_string())
+}
+
+pub fn string_ref<'a>(
+    args: &'a MultiValue,
+    i: usize,
+    func: &str,
+) -> mlua::Result<&'a mlua::String> {
     match args.get(i) {
-        Some(Value::String(s)) => Ok(s.to_str()?.to_string()),
+        Some(Value::String(s)) => Ok(s),
         other => Err(bad(i, func, "string", other)),
     }
 }

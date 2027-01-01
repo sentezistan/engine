@@ -61,6 +61,10 @@ pub(crate) enum Reply {
 }
 
 impl Files {
+    pub fn unavailable() -> &'static str {
+        &POLICY.unavailable
+    }
+
     pub fn mount(source: &Path, assets: PathBuf, studio: bool) -> Self {
         let host = if studio {
             &POLICY.studio
