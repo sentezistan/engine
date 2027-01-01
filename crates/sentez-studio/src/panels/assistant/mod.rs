@@ -4,6 +4,7 @@ mod context;
 mod diff;
 mod header;
 mod messages;
+mod models;
 mod preview;
 mod review;
 mod settings;

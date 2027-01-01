@@ -35,10 +35,10 @@ pub(super) struct Settings {
     pub open: bool,
     name: String,
     pub models: Vec<String>,
-    fetch: Option<Receiver<Result<Vec<String>, String>>>,
-    status: Option<Result<String, String>>,
+    pub(super) fetch: Option<Receiver<Result<Vec<String>, String>>>,
+    pub(super) status: Option<Result<String, String>>,
     visible: bool,
-    filter: String,
+    pub(super) filter: String,
     confirm: Option<usize>,
 }
 
@@ -156,16 +156,25 @@ impl Assistant {
         Ok(t.saved_settings.clone())
     }
 
-    fn fetch_models(&mut self, ctx: egui::Context) {
+    pub(super) fn fetch_models(&mut self, ctx: egui::Context) {
+        if self.settings.fetch.is_some() {
+            return;
+        }
         let (tx, rx) = mpsc::channel();
         self.recall_key();
         let provider = self.provider.clone();
         self.settings.status = None;
         self.settings.fetch = Some(rx);
-        let _ = std::thread::Builder::new().spawn(move || {
-            let _ = tx.send(Request::models(&provider));
-            ctx.request_repaint();
-        });
+        if std::thread::Builder::new()
+            .spawn(move || {
+                let _ = tx.send(Request::models(&provider));
+                ctx.request_repaint();
+            })
+            .is_err()
+        {
+            self.settings.fetch = None;
+            self.settings.status = Some(Err(config::ui_text().assistant.failed.clone()));
+        }
     }
 
     pub(super) fn poll_models(&mut self) {
@@ -181,6 +190,9 @@ impl Assistant {
         self.settings.fetch = None;
         self.settings.status = Some(result.map(|models| {
             let count = models.len();
+            if self.provider.model.trim().is_empty() && models.len() == 1 {
+                self.provider.model.clone_from(&models[0]);
+            }
             self.settings.models = models;
             format!("{} · {count}", t.ready)
         }));
@@ -388,72 +400,28 @@ impl Assistant {
         });
     }
 
-    pub(super) fn model_menu(&mut self, ui: &mut Ui) {
-        let t = &config::ui_text().assistant;
-        let label = if self.provider.model.is_empty() {
-            &t.choose
-        } else {
-            &self.provider.model
-        };
-        let m = config::assistant();
-        let font = egui::TextStyle::Button.resolve(ui.style());
-        let available = (ui.available_width() - m.tool_size).max(m.tool_size);
-        let mut caption = String::new();
-        for ch in label.chars().take(m.selection_limit) {
-            caption.push(ch);
-            if ui
-                .painter()
-                .layout_no_wrap(caption.clone(), font.clone(), ui.visuals().text_color())
-                .size()
-                .x
-                > available
-            {
-                caption.pop();
-                caption.push('…');
-                break;
-            }
+    pub(super) fn select_model(&mut self, model: String) {
+        self.provider.model.clone_from(&model);
+        if self.settings.open {
+            return;
         }
-        ui.menu_button(format!("{caption} ▾"), |ui| {
-            ui.set_width(config::assistant().popup_width);
-            ui.add(
-                TextEdit::singleline(&mut self.settings.filter)
-                    .hint_text(&t.filter_models)
-                    .desired_width(f32::INFINITY),
-            );
-            let query = self.settings.filter.to_lowercase();
-            if !self.settings.open && ui.button(&t.providers).clicked() {
-                self.settings.open = true;
-                ui.close_menu();
-            }
-            if !self.provider.base.is_empty()
-                && self.settings.fetch.is_none()
-                && ui.button(&t.discover).clicked()
-            {
-                self.fetch_models(ui.ctx().clone());
-            }
-            if self.settings.fetch.is_some() {
-                ui.spinner();
-            }
-            if let Some(Err(error)) = &self.settings.status {
-                ui.colored_label(ui.visuals().error_fg_color, error);
-            }
-            ScrollArea::vertical()
-                .max_height(config::assistant().preview_height)
-                .show(ui, |ui| {
-                    for model in &self.settings.models {
-                        if !model.to_lowercase().contains(&query) {
-                            continue;
-                        }
-                        if ui
-                            .selectable_label(*model == self.provider.model, model)
-                            .clicked()
-                        {
-                            self.provider.model = model.clone();
-                            ui.close_menu();
-                        }
-                    }
-                });
-        });
+        let Some(profiles) = &self.settings.profiles else {
+            return;
+        };
+        let mut updated = profiles.clone();
+        let Some(index) = updated.items.iter().position(|p| {
+            p.name == self.settings.name
+                && provider::endpoint(&p.base) == provider::endpoint(&self.provider.base)
+        }) else {
+            return;
+        };
+        updated.items[index].model = model;
+        updated.active = index;
+        if save_file(path(), &updated).is_ok() {
+            self.settings.profiles = Some(updated)
+        } else {
+            self.error = Some(config::ui_text().assistant.unsaved.clone());
+        }
     }
 }
 

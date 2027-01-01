@@ -319,3 +319,16 @@ fn starter_actions_have_matching_icons_and_prompts() {
         assert!(crate::ui::icons::has(icon))
     }
 }
+
+#[test]
+fn model_refresh_handles_a_single_choice_and_preserves_explicit_model() {
+    let mut panel = Assistant::default();
+    for model in ["first", "second"] {
+        let (sender, receiver) = mpsc::channel();
+        panel.settings.fetch = Some(receiver);
+        sender.send(Ok(vec![model.into()])).unwrap();
+        panel.poll_models();
+        assert_eq!(panel.provider.model, "first");
+        assert_eq!(panel.settings.models, [model]);
+    }
+}

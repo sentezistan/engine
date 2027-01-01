@@ -17,6 +17,7 @@ pub struct AssistantSettings {
     pub bubble_fraction: f32,
     pub message_size: f32,
     pub popup_width: f32,
+    pub model_width: f32,
     pub profiles_file: String,
     pub https_prefix: String,
     pub presets: Vec<[String; 2]>,
