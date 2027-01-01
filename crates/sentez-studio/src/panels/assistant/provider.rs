@@ -87,9 +87,12 @@ fn curl() -> Option<Command> {
 }
 
 impl Request {
-    fn post(self, emit: impl FnMut(String)) -> Option<String> {
+    pub fn complete(self, emit: impl FnMut(String)) -> Result<String, String> {
+        let t = &config::ui_text().assistant;
+        let failed = || t.failed.clone();
         let limits = config::assistant();
-        let mut child = curl()?
+        let mut child = curl()
+            .ok_or_else(failed)?
             .args([
                 "--disable",
                 "--silent",
@@ -108,7 +111,7 @@ impl Request {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .ok()?;
+            .map_err(|_| failed())?;
 
         let written = child
             .stdin
@@ -123,18 +126,14 @@ impl Request {
                 result
             }
         });
-        if !written {
+        if !written || reply.is_none() {
             let _ = child.kill();
         }
-        let status = child.wait().ok()?;
-        (written && status.success()).then_some(reply)
-    }
-
-    pub fn complete(self, emit: impl FnMut(String)) -> Result<String, String> {
-        let t = &config::ui_text().assistant;
-        self.post(emit)
-            .ok_or_else(|| t.failed.clone())?
-            .ok_or_else(|| t.wrong_format.clone())
+        let status = child.wait().map_err(|_| failed())?;
+        if !written || !status.success() {
+            return Err(failed());
+        }
+        reply.ok_or_else(|| t.wrong_format.clone())
     }
 }
 

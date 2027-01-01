@@ -243,3 +243,16 @@ fn script_review_marks_removals_and_insertions() {
     let patch = diff::compare("print(1)\n", "print(2)\n");
     assert!(patch.contains("-print(1)") && patch.contains("+print(2)"));
 }
+
+#[test]
+fn repeated_replacements_cannot_hide_an_earlier_script_change() {
+    let mut s = EditorSession::new();
+    s.insert(n::Script);
+    let snapshot = Snapshot::new(&s, true);
+    let p = plan(json!([
+        {"op":"set","target":0,"properties":{"Source":"print(1)"}},
+        {"op":"set","target":0,"properties":{"Source":"print(2)"}}
+    ]));
+    assert!(snapshot.apply(&mut s, &p).is_err());
+    assert!(snapshot == Snapshot::new(&s, true));
+}

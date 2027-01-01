@@ -131,9 +131,24 @@ pub(super) fn messages(
         data["hierarchy"] = hierarchy(&dm);
     }
     if options.errors {
-        data["diagnostics"]=s.log.with_lines(|lines|Value::Array(lines.iter().rev()
-            .filter(|l|matches!(l.kind,sentez_luau::LogKind::Error|sentez_luau::LogKind::Warning))
-            .take(limits.log_limit).map(|l|json!({"kind":format!("{:?}",l.kind),"text":l.text.chars().take(limits.log_chars).collect::<String>()})).collect()));
+        data["diagnostics"] = s.log.with_lines(|lines| {
+            let recent = lines
+                .iter()
+                .rev()
+                .filter(|line| {
+                    matches!(
+                        line.kind,
+                        sentez_luau::LogKind::Error | sentez_luau::LogKind::Warning
+                    )
+                })
+                .take(limits.log_limit)
+                .map(|line| {
+                    let text: String = line.text.chars().take(limits.log_chars).collect();
+                    json!({"kind":format!("{:?}",line.kind),"text":text})
+                })
+                .collect();
+            Value::Array(recent)
+        });
     }
     messages.push(json!({"role":"user","content":data.to_string()}));
     messages

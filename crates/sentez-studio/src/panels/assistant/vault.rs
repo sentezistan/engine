@@ -4,9 +4,15 @@ use crate::config;
 use windows_sys::Win32::Security::Credentials::*;
 
 fn target(base: &str) -> Option<Vec<u16>> {
+    // Credential names are case-insensitive, while provider URL paths need not be.
     let url = endpoint(base)?;
+    let mut scope = String::new();
+    for byte in url.bytes() {
+        use std::fmt::Write;
+        write!(&mut scope, "{byte:02x}").ok()?;
+    }
     Some(
-        format!("sentez:assistant:{url}")
+        format!("sentez:assistant:{scope}")
             .encode_utf16()
             .chain([0])
             .collect(),
@@ -63,20 +69,20 @@ pub(super) fn controls(ui: &mut egui::Ui, provider: &mut Provider, status: &mut 
     let t = &config::ui_text().assistant;
     ui.small(&t.vault);
     ui.horizontal_wrapped(|ui| {
-        let mut target = target(&provider.base);
+        let target = || target(&provider.base);
         let result = if ui.small_button(&t.save_key).clicked() {
-            target
+            target()
                 .as_deref_mut()
                 .filter(|_| !provider.key.is_empty())
                 .and_then(|name| save(name, provider.key.trim()).then_some(&t.saved))
         } else if ui.small_button(&t.load_key).clicked() {
-            target.as_deref().and_then(load).map(|key| {
+            target().as_deref().and_then(load).map(|key| {
                 provider.key = key;
                 &t.loaded
             })
         } else if ui.small_button(&t.delete_key).clicked() {
             provider.key.clear();
-            target
+            target()
                 .as_deref()
                 .and_then(|name| forget(name).then_some(&t.deleted))
         } else {
@@ -100,6 +106,10 @@ fn credential_names_are_bound_to_the_full_endpoint() {
         target("https://example.org/v1/chat/completions/")
     );
     assert!(target("http://example.org").is_none());
+    assert_ne!(
+        target("https://example.org/A"),
+        target("https://example.org/a")
+    );
 }
 
 #[test]

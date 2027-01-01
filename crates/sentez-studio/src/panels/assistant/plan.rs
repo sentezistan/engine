@@ -109,6 +109,7 @@ impl Snapshot {
             }
             refs.insert(format!("@{index}"), *id);
         }
+        let mut scripts = std::collections::HashSet::new();
         let mut script = None;
         let mut objects = Vec::new();
         for operation in &plan.operations {
@@ -128,7 +129,9 @@ impl Snapshot {
                         .selection
                         .get(*target)
                         .ok_or_else(|| t.blocked.clone())?;
-                    if properties.contains_key(n::Source) && !self.can_edit_source(dm, object) {
+                    if properties.contains_key(n::Source)
+                        && (!scripts.insert(object) || !self.can_edit_source(dm, object))
+                    {
                         return Err(t.no_source.clone());
                     }
                     (object, properties)
