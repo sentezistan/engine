@@ -7,11 +7,11 @@ use crate::session::EditorSession;
 use crate::ui::rgb;
 use crate::ui::widgets::{
     bitset_editor, brick_color_editor, cell, checkbox, color_sequence_editor, dropdown,
-    number_sequence_editor, number_slider, property_text, swatch_picker, CellEvent, CheckState,
+    number_sequence_editor, number_slider, property_text, swatch_button, CellEvent, CheckState,
 };
 use egui::{Color32, Id, Rect, Sense, Ui, Vec2};
 use sentez_reflection::ValueCategory;
-use sentez_types::{Color3, EnumValue, Variant};
+use sentez_types::{EnumValue, Variant};
 
 /// What the user changed. Component edits are applied per instance so multi-selections keep
 /// the components they did not touch.
@@ -132,13 +132,14 @@ pub fn value(
     row: &Row,
     session: &EditorSession,
     reference_request: &mut bool,
+    color_request: &mut bool,
 ) -> Option<Edit> {
     let id = ui.id().with(("prop", &row.name));
     let mixed = row.mixed();
     let enabled = !row.read_only;
     if row.ty.name == sentez_types::names::BrickColor {
         if let Variant::Int(color) = row.first() {
-            return brick_color_editor(ui, id, rect, *color, mixed, enabled)
+            return brick_color_editor(ui, id, rect, *color, mixed, enabled, color_request)
                 .map(|value| Edit::Whole(Variant::Int(value)));
         }
     }
@@ -275,19 +276,19 @@ pub fn value(
             }
         }
         (Variant::Color3(c), _) => {
-            let picked = swatch_picker(
+            let (button, _) = swatch_button(
                 ui,
                 id.with("swatch"),
                 rect,
                 (!mixed).then_some([c.r, c.g, c.b]),
                 enabled,
-            )
-            .map(|v| Edit::Whole(Variant::Color3(Color3::new(v[0], v[1], v[2]))));
+            );
+            *color_request = enabled && button.clicked();
             let text_rect = Rect::from_min_max(
                 rect.min + Vec2::new(crate::config::panel_metrics().component_text_x, 0.0),
                 rect.max,
             );
-            picked.or_else(|| compound_cell(ui, id, rect, row, text_rect))
+            compound_cell(ui, id, rect, row, text_rect)
         }
         (Variant::Enum(e), ValueCategory::Enum) => enum_dropdown(ui, id, rect, row, e),
         (Variant::NumberSequence(sequence), _) => {

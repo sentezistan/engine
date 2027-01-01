@@ -3,14 +3,13 @@ use crate::ui::rgb;
 use egui::color_picker::{color_picker_color32, Alpha};
 use egui::{Color32, Id, PopupCloseBehavior, Rect, Sense, Stroke, Ui, Vec2};
 
-/// A colour square in `rect` that opens a picker; returns the new colour while it changes.
-pub fn swatch_picker(
+pub(crate) fn swatch_button(
     ui: &mut Ui,
     id: Id,
     rect: Rect,
     value: Option<[f32; 3]>,
     enabled: bool,
-) -> Option<[f32; 3]> {
+) -> (egui::Response, Color32) {
     let c = &config::theme().colors;
     let side = rect
         .height()
@@ -43,6 +42,17 @@ pub fn swatch_picker(
     };
     ui.painter()
         .rect_stroke(sq, 1.0, Stroke::new(1.0_f32, rgb(border)));
+    (resp, fill)
+}
+
+pub fn swatch_picker(
+    ui: &mut Ui,
+    id: Id,
+    rect: Rect,
+    value: Option<[f32; 3]>,
+    enabled: bool,
+) -> Option<[f32; 3]> {
+    let (resp, fill) = swatch_button(ui, id, rect, value, enabled);
     let popup = id.with("picker");
     if resp.clicked() {
         ui.memory_mut(|m| m.toggle_popup(popup));

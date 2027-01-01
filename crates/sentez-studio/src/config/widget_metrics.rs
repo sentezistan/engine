@@ -1,5 +1,16 @@
 #[derive(serde::Deserialize)]
 pub struct WidgetMetrics {
+    pub picker_rows: Vec<usize>,
+    pub picker_neutrals: Vec<i64>,
+    pub picker_pitch: f32,
+    pub picker_rings: [super::Rgb; 2],
+    pub picker_field: [f32; 2],
+    pub picker_chip: [f32; 2],
+    pub picker_tile_columns: usize,
+    pub picker_custom_slots: usize,
+    pub picker_hue_max: u16,
+    pub picker_basic_steps: Vec<u8>,
+    pub picker_value: f32,
     pub bitset_min_width: f32,
     pub color_side: f32,
     pub color_inset: f32,

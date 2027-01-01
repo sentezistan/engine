@@ -240,7 +240,7 @@ impl StudioApp {
             .replace(frame_started)
             .map(|t| frame_started.duration_since(t).as_secs_f32());
         self.advance_session(ctx);
-        let modal = self.handle_modal_escape(ctx);
+        let modal = self.panels.properties.picking_color() || self.handle_modal_escape(ctx);
         dock::documents::navigate(ctx, &mut self.dock, &mut self.session, !modal);
         // Idle costs nothing: Play, the Stats overlay and live pointers ask for repaints; a still
         // frame renders once and then waits for input.
@@ -407,6 +407,7 @@ impl StudioApp {
         if std::mem::take(&mut self.session.request_save_model) {
             self.dialog = Some(Dialog::save_model());
         }
+        self.panels.properties.show_color(ctx, &mut self.session);
         self.dialogs(ctx);
         self.settings_dialog(ctx);
         self.project_settings_dialog(ctx);

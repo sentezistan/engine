@@ -113,7 +113,23 @@ pub struct PrefabText {
 }
 
 #[derive(Deserialize)]
+pub struct ColorPickerText {
+    pub title: String,
+    pub basic: String,
+    pub custom: String,
+    pub add: String,
+    pub more: String,
+    pub sample: String,
+    pub hsv: Vec<String>,
+    pub rgb: Vec<String>,
+    pub hex: String,
+    pub ok: String,
+    pub cancel: String,
+}
+
+#[derive(Deserialize)]
 pub struct UiText {
+    pub color_picker: ColorPickerText,
     pub prefab: PrefabText,
     pub resource: ResourceText,
     pub tags: TagText,

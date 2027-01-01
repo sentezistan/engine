@@ -80,3 +80,16 @@ close = "Close (Esc)"
 replace_hint = "Replace with"
 replace_all = "Replace All"
 accept_completion = "Accept completion"
+
+[color_picker]
+title = "Select Color"
+basic = "Basic colors"
+custom = "Custom colors"
+add = "Add to Custom Colors"
+more = "More Colors…"
+sample = "Pick Studio Color"
+hsv = ["Hue", "Sat", "Val"]
+rgb = ["Red", "Green", "Blue"]
+hex = "Hex"
+ok = "OK"
+cancel = "Cancel"

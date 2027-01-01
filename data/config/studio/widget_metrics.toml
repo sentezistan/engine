@@ -1,3 +1,14 @@
+picker_rows = [6, 7, 8, 9, 10, 9, 8, 7]
+picker_neutrals = [1001, 1, 2, 194, 199, 27, 26, 1003]
+picker_pitch = 31.0
+picker_rings = [[240, 56, 60], [255, 222, 52]]
+picker_field = [220.0, 198.0]
+picker_chip = [21.0, 19.0]
+picker_tile_columns = 8
+picker_custom_slots = 16
+picker_hue_max = 359
+picker_basic_steps = [4, 4, 3]
+picker_value = 0.78
 bitset_min_width = 170.0
 color_side = 14.0
 color_inset = 4.0

@@ -3,6 +3,7 @@
 pub(crate) mod asset;
 mod bitset;
 mod brick_color;
+pub(crate) mod color_dialog;
 mod cell;
 pub(crate) use cell::select_all_text;
 mod checkbox;
@@ -64,7 +65,8 @@ pub use slider::number_slider;
 pub use snap::{snap_widget, RibbonControls};
 pub use splitter::column_splitter;
 pub use status_bar::{status_bar, StatusBarState};
-pub use swatch::swatch_picker;
+pub(crate) use swatch::swatch_button;
+use swatch::swatch_picker;
 pub use tabs::ribbon_tabs;
 pub use tree_drag::{drag_label, drop_marker, zone, Zone};
 pub use tree_row::{tree_row, TreeRowSpec};

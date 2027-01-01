@@ -36,7 +36,21 @@ struct Collected {
     groups: Vec<(String, Vec<Row>)>,
     tags: tags::Counts,
 }
+use crate::ui::widgets::color_dialog;
+use sentez_types::Color3;
+
+struct ColorEdit {
+    picker: color_dialog::Picker,
+    ids: Vec<InstanceId>,
+    name: String,
+    epoch: u64,
+    palette: bool,
+    previewed: bool,
+}
+
 pub struct Properties {
+    color: Option<ColorEdit>,
+    custom_colors: Vec<Color3>,
     resource: resource::Editor,
     tags: tags::Editor,
     collected: Collected,
@@ -55,6 +69,11 @@ pub struct Properties {
 impl Default for Properties {
     fn default() -> Self {
         Self {
+            color: None,
+            custom_colors: vec![
+                Color3::new(1., 1., 1.);
+                config::widget_metrics().picker_custom_slots
+            ],
             collected: Default::default(),
             resource: Default::default(),
             tags: Default::default(),
@@ -119,6 +138,42 @@ fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
 }
 
 impl Properties {
+    pub(crate) fn picking_color(&self) -> bool {
+        self.color.is_some()
+    }
+
+    pub(crate) fn show_color(&mut self, ctx: &egui::Context, s: &mut EditorSession) {
+        use color_dialog::Result;
+        let Some(edit) = &mut self.color else { return };
+        if s.documents.epoch != edit.epoch || s.selection != edit.ids {
+            if s.documents.epoch == edit.epoch && edit.previewed {
+                s.cancel_gesture();
+            }
+            self.color = None;
+            return;
+        }
+        let Some(event) = edit.picker.show(ctx, &mut self.custom_colors) else {
+            return;
+        };
+        match event {
+            Result::Cancel if edit.previewed => s.cancel_gesture(),
+            Result::Cancel => {}
+            Result::Accept => s.end_gesture(),
+            Result::Preview(color) => {
+                let value = if edit.palette {
+                    Variant::Int(sentez_dom::brick_color::nearest(color))
+                } else {
+                    Variant::Color3(color)
+                };
+                s.begin_gesture(&edit_key(&edit_targets(&edit.ids), &edit.name));
+                apply(s, &edit.ids, &edit.name, Edit::Whole(value));
+                edit.previewed = true;
+                return;
+            }
+        }
+        self.color = None;
+    }
+
     pub(crate) fn joint_picker(&self, s: &EditorSession) -> Option<String> {
         let target = self.reference.as_ref()?;
         (target.owners == s.selection
@@ -315,7 +370,7 @@ impl Properties {
                 apply(s, &ids, &name, edit);
             }
         }
-        if !held {
+        if !held && self.color.is_none() {
             s.end_gesture();
         }
     }
@@ -343,8 +398,31 @@ impl Properties {
                 edits.push((row.name.clone(), Edit::Reset));
             }
             let mut reference_request = false;
-            if let Some(e) = editors::value(ui, value_rect, row, session, &mut reference_request) {
+            let mut color_request = false;
+            if let Some(e) = editors::value(
+                ui,
+                value_rect,
+                row,
+                session,
+                &mut reference_request,
+                &mut color_request,
+            ) {
                 edits.push((row.name.clone(), e));
+            }
+            if color_request {
+                let (color, palette) = match row.first() {
+                    Variant::Int(id) => (sentez_dom::brick_color::resolve(*id).color(), true),
+                    Variant::Color3(color) => (*color, false),
+                    _ => return,
+                };
+                self.color = Some(ColorEdit {
+                    picker: color_dialog::Picker::new(color),
+                    ids: session.selection.clone(),
+                    name: row.name.clone(),
+                    epoch: session.documents.epoch,
+                    palette,
+                    previewed: false,
+                });
             }
             if reference_request {
                 self.reference = Some(ReferenceTarget::new(session, &row.name, &row.ty.name));
@@ -477,15 +555,25 @@ mod batch_tests {
             s.primary().unwrap()
         });
         let custom = Variant::Color3(sentez_types::Color3::from_rgb(18, 92, 131));
-        s.dm.borrow_mut().set_property(a, "Color", custom.clone()).unwrap();
+        s.dm.borrow_mut()
+            .set_property(a, "Color", custom.clone())
+            .unwrap();
         let original = s.dm.borrow().property(b, "Color");
-        apply(&mut s, &[b, a, a], "BrickColor", Edit::Whole(Variant::Int(21)));
+        apply(
+            &mut s,
+            &[b, a, a],
+            "BrickColor",
+            Edit::Whole(Variant::Int(21)),
+        );
         s.undo();
         assert_eq!(s.dm.borrow().property(a, "Color"), Some(custom));
         assert_eq!(s.dm.borrow().property(b, "Color"), original);
         s.redo();
         for id in [a, b] {
-            assert_eq!(s.dm.borrow().property(id, "BrickColor"), Some(Variant::Int(21)));
+            assert_eq!(
+                s.dm.borrow().property(id, "BrickColor"),
+                Some(Variant::Int(21))
+            );
         }
         apply(&mut s, &[a, b], "BrickColor", Edit::Reset);
         assert_eq!(s.dm.borrow().property(a, "Color"), original);
