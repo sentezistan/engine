@@ -92,6 +92,8 @@ impl Request {
                 "--silent",
                 "--fail",
                 "--globoff",
+                "--noproxy",
+                "localhost,127.0.0.1,::1",
                 "--proto",
                 "=http,https",
                 "--max-time",

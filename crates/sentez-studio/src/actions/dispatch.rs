@@ -56,12 +56,8 @@ impl StudioApp {
             | "model.align_x" | "model.align_y" | "model.align_z" => super::model::apply(s, id),
             "view.in" => self.viewport.camera.dolly(1.),
             "view.out" => self.viewport.camera.dolly(-1.),
-            "search.explorer" | "search.properties" => {
-                let panel = if id == "search.explorer" {
-                    "explorer"
-                } else {
-                    "properties"
-                };
+            "search.explorer" | "search.properties" | "focus.assistant" => {
+                let panel = id.split_once('.').unwrap().1;
                 if !self.popped.contains_key(panel) {
                     if !dock::panel_open(&self.dock, panel) {
                         dock::toggle_panel(&mut self.dock, panel);
@@ -203,14 +199,18 @@ mod tests {
         }
     }
     #[test]
-    fn search_actions_reopen_panels_and_keep_them_open() {
+    fn focus_actions_reopen_panels_and_keep_them_open() {
         let mut app = StudioApp::new(None);
-        for panel in ["explorer", "properties"] {
+        for (panel, action) in [
+            ("explorer", "search.explorer"),
+            ("properties", "search.properties"),
+            ("assistant", "focus.assistant"),
+        ] {
             if dock::panel_open(&app.dock, panel) {
                 dock::toggle_panel(&mut app.dock, panel);
             }
             for _ in 0..2 {
-                app.run_action(&format!("search.{panel}"));
+                app.run_action(action);
                 assert!(dock::panel_open(&app.dock, panel));
             }
         }

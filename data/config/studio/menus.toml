@@ -352,8 +352,7 @@ action = "window.assets"
 
 [[menu.item]]
 label = "Assistant"
-action = "window.assistant"
-toggle = "assistant"
+action = "focus.assistant"
 
 [[menu.item]]
 label = "Insert Object"

@@ -112,3 +112,66 @@ fn provider_uses_https_or_loopback_and_rejects_header_injection() {
     provider.key = "key\r\nInjected: true".into();
     assert!(provider.request(vec![]).is_err());
 }
+
+#[test]
+fn local_chat_completions_round_trip() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::TcpListener;
+    use std::time::{Duration, Instant};
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let provider = Provider {
+        base: format!("http://{}/v1", listener.local_addr().unwrap()),
+        model: "demo".into(),
+        key: "fake-key".into(),
+    };
+    let prompt = json!({"role":"user","content":"Bir kapı\nprint(\"test\")"});
+    let request = provider.request(vec![prompt.clone()]).unwrap();
+    let client = std::thread::spawn(move || request.complete());
+    listener.set_nonblocking(true).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut connection = loop {
+        match listener.accept() {
+            Ok((socket, _)) => break socket,
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(
+                    !client.is_finished() && Instant::now() < deadline,
+                    "No request from system curl"
+                );
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(e) => panic!("{e}"),
+        }
+    };
+    connection.set_nonblocking(false).unwrap();
+    connection
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let mut input = BufReader::new(&connection);
+    let mut length = None;
+    let mut authorized = false;
+    let mut lines = input.by_ref().lines().map(Result::unwrap);
+    assert_eq!(lines.next().unwrap(), "POST /v1/chat/completions HTTP/1.1");
+    for line in lines {
+        if line.is_empty() {
+            break;
+        }
+        authorized |= line == "Authorization: Bearer fake-key";
+        if let Some(size) = line.to_ascii_lowercase().strip_prefix("content-length: ") {
+            length = Some(size.parse::<usize>().unwrap());
+        }
+    }
+    assert!(authorized);
+    let mut bytes = vec![0; length.unwrap()];
+    input.read_exact(&mut bytes).unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["model"], "demo");
+    assert_eq!(body["messages"][0], prompt);
+    let reply = r#"{"choices":[{"message":{"content":"hello"}}]}"#;
+    write!(
+        connection,
+        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+        reply.len()
+    )
+    .unwrap();
+    assert_eq!(client.join().unwrap().unwrap(), "hello");
+}
