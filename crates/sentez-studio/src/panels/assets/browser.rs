@@ -62,7 +62,10 @@ pub(super) struct Results {
 impl Assets {
     pub(super) fn select(&mut self, s: &EditorSession, id: &str) {
         self.selected = id.into();
-        self.rename = id.rsplit('/').next().unwrap_or_default().into();
+        self.rename = id
+            .strip_prefix(sentez_types::asset_id::project_prefix())
+            .unwrap_or(id)
+            .into();
         self.confirm = false;
         self.size = asset_size(s, id);
         self.usages = uses(s, id);
@@ -238,11 +241,7 @@ impl Assets {
             match i {
                 0 => self.focus_rename = true,
                 1 => self.confirm = true,
-                2 => {
-                    if let Some(key) = reference(s, id) {
-                        ui.ctx().copy_text(key);
-                    }
-                }
+                2 => ui.ctx().copy_text(id.to_owned()),
                 _ => self.find(s),
             }
         }

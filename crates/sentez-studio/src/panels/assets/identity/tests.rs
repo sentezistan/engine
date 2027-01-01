@@ -14,7 +14,7 @@ fn rename_preserves_saved_reference_and_export() {
     s.open(place.clone());
     let dir = root(&s).unwrap();
     let old = "project://tri.obj";
-    let new = "project://moved.obj";
+    let new = "project://models/moved.obj";
     files::import(&dir, "tri.obj", TRI).unwrap();
     assert!(!dir.join(index::filename()).exists());
     let key = reference(&s, old).unwrap();
@@ -29,7 +29,8 @@ fn rename_preserves_saved_reference_and_export() {
     };
     s.set_property(object, "MeshId", Variant::Content(key.clone()));
     s.save_to(place.clone()).unwrap();
-    files::rename_asset(&mut s, &dir.join("tri.obj"), old, "moved.obj").unwrap();
+    fs::create_dir(dir.join("models")).unwrap();
+    files::rename_asset(&mut s, &dir.join("tri.obj"), old, "models/moved.obj").unwrap();
     assert!(!dir.join("tri.obj").exists());
     assert_eq!(reference(&s, new).unwrap(), key);
     s.open(place.clone());

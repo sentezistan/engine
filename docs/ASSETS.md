@@ -6,6 +6,10 @@ In a folder project, assigning an image, audio file or model through the Content
 
 Rename through Asset Manager to keep the ID. The project can be copied or exported with its assets. A scene saved before the rename still resolves the new location. Manual moves outside Studio require updating the mapping. Existing path references remain valid, and Studio retains the old file when needed for path-based undo or saved references. Embedded model dependencies and paths typed in scripts still use filenames. Delete through Studio to retire an ID before reusing the filename.
 
+Use **Rename or Move** with a path relative to the assets folder, for example `models/ship.gltf`. The destination folders must already exist. Keep the file extension unchanged. Moving a model copies external files requested by the importer, leaving originals available for other models. A conflicting file stops the move. Identical dependencies can be shared. Moving a texture on its own does not rewrite filenames inside model files.
+
+**Copy Path** copies the visible path. **Copy ID** provides a stable reference for supported project assets.
+
 ## Project fonts
 
 Put local TTF or OTF files directly in `assets/fonts` before opening the project. Select a project entry under **Properties → FontFace** on a text object, or set `label.FontFace = "project://fonts/Title.ttf"` in Luau. The editor, player and CLI share the same family lookup. Restart Studio to rescan files added to an open project.

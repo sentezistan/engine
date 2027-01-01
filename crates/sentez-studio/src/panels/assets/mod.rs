@@ -9,6 +9,7 @@ mod files;
 mod identity;
 pub(crate) use identity::reference;
 mod mesh;
+mod relocate;
 mod thumbnails;
 use crate::session::EditorSession;
 use files::*;
@@ -163,7 +164,9 @@ impl Assets {
             ui.label(sentez_types::text::get("studio_assets.file_missing"));
             return;
         };
-        let response = ui.text_edit_singleline(&mut self.rename);
+        let response = ui
+            .text_edit_singleline(&mut self.rename)
+            .on_hover_text(sentez_types::text::get("studio_assets.relative_path"));
         if std::mem::take(&mut self.focus_rename) {
             response.request_focus();
             response.scroll_to_me(None);

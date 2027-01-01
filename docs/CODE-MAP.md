@@ -33,6 +33,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Metre dönüşümü | `studio/units.rs`, `data/config/engine/units.toml`. Dosya ve Luau koordinatları korunur. Yeni modelde bir kaynak birimi bir metredir. |
 | Proje varlık yolu kuralları | `types/asset_id.rs`, dışa aktarma doğrulaması `project/pack.rs` |
 | Kalıcı varlık kimlikleri | `types/asset_id/index.rs` (okuma ve doğrulama), `studio/panels/assets/identity.rs` (atama, kilit ve atomik güncelleme), `data/config/engine/resource_index.toml` |
+| Asset Manager içinde taşıma | `studio/panels/assets/relocate.rs` (hedef ve model bağımlılıkları), `studio/panels/assets/files.rs` (sahne ve kaynak dizini güncellemesi) |
 | Eski projelerde başlangıç içeriği, blok karakter ve geri alma | `studio/session/starters.rs`, `studio/session/tests/history.rs` |
 | Varlık önizlemeleri | `studio/panels/assets/thumbnails.rs`, kuyruk boyutu `data/theme/assets.toml` |
 | Varlık listesi ve Content seçici | `studio/panels/assets/catalog.rs` arka plan taramasını, `files.rs` disk erişimini, `browser.rs` görünümü yönetir. |

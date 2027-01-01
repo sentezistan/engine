@@ -70,17 +70,18 @@ pub(super) fn scan(
         if cancelled() {
             return Ok(());
         }
-        for entry in fs::read_dir(dir)? {
+        for entry in fs::read_dir(&dir)? {
             if cancelled() {
                 return Ok(());
             }
             let entry = entry?;
             let kind = entry.file_type()?;
             let path = entry.path();
-            if dir == root && entry.file_name().to_str().is_some_and(index::reserved) {
+            let filename = entry.file_name();
+            let Some(name) = filename.to_str() else {
                 continue;
-            }
-            if !entry.file_name().to_str().is_some_and(valid_name) {
+            };
+            if !valid_name(name) || (dir == root && index::reserved(name)) {
                 continue;
             }
             if kind.is_dir() {
@@ -156,14 +157,13 @@ pub(super) fn rename_asset(
     id: &str,
     new: &str,
 ) -> io::Result<()> {
-    let dir = source.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    let prefix = id.rsplit_once('/').ok_or(io::ErrorKind::InvalidInput)?.0;
-    let mut edit = super::identity::Edit::begin(&root(s).ok_or(io::ErrorKind::NotFound)?)?;
+    let dir = root(s).ok_or(io::ErrorKind::NotFound)?;
+    let mut edit = super::identity::Edit::begin(&dir)?;
+    let staged = super::relocate::Staged::prepare(&dir, source, new)?;
     let refs = matching_uses(s, id, None);
     let retain = !refs.is_empty() || s.protects_asset(id);
-    import(dir, new, &fs::read(source)?)?;
-    let target = format!("{prefix}/{new}");
-    let result = if retain {
+    let target = format!("{}{new}", sentez_types::asset_id::project_prefix());
+    if retain {
         s.try_edit(
             sentez_types::text::get("studio_assets.rename_asset"),
             |dm| {
@@ -173,22 +173,21 @@ pub(super) fn rename_asset(
                 }
                 edit.rename(id, &target)
             },
-        )
-    } else {
-        edit.rename(id, &target).and_then(|()| {
-            if let Err(error) = fs::remove_file(source) {
-                edit.rename(&target, id)?;
-                return Err(error);
-            }
-            Ok(())
-        })
-    };
-    if result.is_err() {
-        let _ = fs::remove_file(dir.join(new));
-    } else if retain {
+        )?;
         s.info(sentez_types::text::get("studio_assets.kept"));
+    } else {
+        edit.rename(id, &target)?;
+        if let Err(error) = fs::remove_file(source) {
+            if let Err(rollback) = edit.rename(&target, id) {
+                // The on-disk index still points at the destination.
+                staged.commit();
+                return Err(rollback);
+            }
+            return Err(error);
+        }
     }
-    result
+    staged.commit();
+    Ok(())
 }
 
 pub fn uses(s: &EditorSession, id: &str) -> Vec<(InstanceId, String)> {

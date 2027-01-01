@@ -78,6 +78,14 @@ pub fn prepare_project_import(dir: &Path, name: &str, bytes: &[u8]) -> Result<Pr
 }
 
 impl PreparedMesh {
+    /// Relative external files requested by this model, including missing dependencies.
+    pub fn dependencies(&self) -> impl Iterator<Item = &str> {
+        self.dependencies
+            .0
+            .keys()
+            .filter_map(|id| id.strip_prefix(project_prefix()))
+    }
+
     pub fn cache(self, path: &Path) {
         if let Some(key) = stamp(path) {
             remember(key, Ok(self.asset), self.dependencies);
