@@ -3,6 +3,7 @@ use wgpu::*;
 const SIDE: u32 = 512;
 const CHANNELS: usize = 4;
 pub struct Images {
+    versions: super::image_versions::Versions,
     texture: Texture,
     pub view: TextureView,
     last: Option<Settings>,
@@ -28,18 +29,24 @@ impl Images {
             texture,
             view,
             last: None,
+            versions: Default::default(),
         }
     }
     pub fn sync(&mut self, queue: &Queue, s: &Settings) {
-        if self
-            .last
-            .as_ref()
-            .is_some_and(|l| l.images == s.images && l.assets == s.assets)
+        let mut changed = false;
+        self.versions
+            .refresh(s.assets.as_deref(), |_| changed = true);
+        if !changed
+            && self
+                .last
+                .as_ref()
+                .is_some_and(|l| l.images == s.images && l.assets == s.assets)
         {
             return;
         }
+        self.versions = Default::default();
         for (i, id) in s.images.iter().enumerate() {
-            let loaded = load(s, id);
+            let loaded = load(&mut self.versions, s, id);
             let uniform = loaded.is_none();
             let mut bytes = loaded.unwrap_or_else(|| {
                 let pixel = match id.as_str() {
@@ -84,16 +91,13 @@ impl Images {
         self.last = Some(s.clone());
     }
 }
-fn load(s: &Settings, id: &str) -> Option<Vec<u8>> {
+fn load(versions: &mut super::image_versions::Versions, s: &Settings, id: &str) -> Option<Vec<u8>> {
     let text = sentez_types::text::get;
     let builtin = id.starts_with(text("render_sky_images.builtin_materials"));
     if !builtin && !id.starts_with(text("render_sky_images.project")) {
         return None;
     }
-    Some(
-        crate::decal::load_image(id, s.assets.as_deref())?
-            .resize_exact(SIDE, SIDE, image::imageops::FilterType::Triangle)
-            .into_rgba8()
-            .into_raw(),
-    )
+    let image = versions.load(s.assets.as_deref(), id)?;
+    let filter = image::imageops::FilterType::Triangle;
+    Some(image::imageops::resize(image.as_ref(), SIDE, SIDE, filter).into_raw())
 }

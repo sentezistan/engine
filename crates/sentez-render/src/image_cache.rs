@@ -1,13 +1,13 @@
 //! Context-local GUI and decal textures. Local file reads and decoding run off the UI thread.
+use crate::resource::{version, Stamp};
 use egui::{Context, TextureHandle, TextureOptions};
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
     sync::{mpsc, Arc, Mutex, Weak},
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, Instant},
 };
 
-type Stamp = (SystemTime, u64);
 #[derive(Default)]
 struct Entry {
     stamp: Option<Stamp>,
@@ -30,12 +30,7 @@ impl Request {
         let Some(slot) = self.entry.upgrade() else {
             return;
         };
-        let stamp = self
-            .root
-            .as_deref()
-            .and_then(|root| sentez_types::asset_id::project_file(root, &self.id))
-            .and_then(|p| p.metadata().ok())
-            .and_then(|m| Some((m.modified().ok()?, m.len())));
+        let stamp = version(self.root.as_deref(), &self.id);
         {
             let mut entry = slot.lock().unwrap();
             if stamp.is_some() && stamp == entry.stamp && entry.texture.is_some() {
@@ -44,8 +39,7 @@ impl Request {
                 return;
             }
         }
-        let loaded = crate::decal::load_image(&self.id, self.root.as_deref()).map(|image| {
-            let rgba = image.into_rgba8();
+        let loaded = crate::image_store::at_version(&self.id, stamp.clone()).map(|rgba| {
             let size = [rgba.width() as usize, rgba.height() as usize];
             let image = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
             let options = if self.repeat {

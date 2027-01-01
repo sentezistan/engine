@@ -4,7 +4,7 @@ use super::clip::{clip_near, Vtx};
 use super::shadow::ShadowMap;
 use super::{color, shade, Target};
 use crate::camera::Camera;
-use crate::decal::{load_image, TRIANGLES};
+use crate::decal::TRIANGLES;
 use crate::scene::Scene;
 use crate::style::style;
 use image::RgbaImage;
@@ -29,7 +29,7 @@ fn sample(image: &RgbaImage, uv: Vec2) -> Vec4 {
 }
 
 pub(super) fn draw(t: &mut Target, camera: &Camera, scene: &Scene, shadow: Option<&ShadowMap>) {
-    let mut images: HashMap<&str, Option<RgbaImage>> = HashMap::new();
+    let mut images = HashMap::new();
     let view = camera.view();
     let size = Vec2::new(t.w as f32, t.h as f32);
     let to_sun = -scene.light_dir.normalize();
@@ -37,7 +37,7 @@ pub(super) fn draw(t: &mut Target, camera: &Camera, scene: &Scene, shadow: Optio
         let assets = scene.sky_settings.assets.as_deref();
         let Some(image) = images
             .entry(surface.image.as_str())
-            .or_insert_with(|| load_image(&surface.image, assets).map(|i| i.into_rgba8()))
+            .or_insert_with(|| crate::shared_image(&surface.image, assets))
         else {
             continue;
         };

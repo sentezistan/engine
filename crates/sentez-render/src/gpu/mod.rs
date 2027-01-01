@@ -8,6 +8,7 @@ mod frame;
 pub mod geometry;
 pub mod globals;
 pub mod headless;
+mod image_versions;
 pub mod instances;
 pub mod material_table;
 mod pipelines;

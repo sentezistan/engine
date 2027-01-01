@@ -49,6 +49,7 @@ pub(crate) struct Policy {
     collision_grids: Vec<u32>,
     pub leaf_triangles: usize,
     pub cpu_bytes: usize,
+    pub image_cpu_bytes: usize,
     pub gpu_bytes: usize,
     pub entries: usize,
     pub refresh_ms: u64,

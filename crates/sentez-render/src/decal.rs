@@ -147,6 +147,10 @@ pub fn load_image(id: &str, assets: Option<&Path>) -> Option<image::DynamicImage
         return image::load_from_memory(builtin.2).ok();
     }
     let path = sentez_types::asset_id::project_file(assets?, id)?;
+    decode_file(&path)
+}
+
+pub(crate) fn decode_file(path: &Path) -> Option<image::DynamicImage> {
     let mut reader = image::ImageReader::open(path)
         .ok()?
         .with_guessed_format()

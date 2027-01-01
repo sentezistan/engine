@@ -37,6 +37,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Model dosyalarının ters bağımlılıkları | `import/{registry,gltf_importer,obj_importer}.rs` (dosya adları), `studio/panels/assets/{catalog,dependencies}.rs` (arka plan taraması ve koruma) |
 | Eski projelerde başlangıç içeriği, blok karakter ve geri alma | `studio/session/starters.rs`, `studio/session/tests/history.rs` |
 | Varlık önizlemeleri | `studio/panels/assets/thumbnails.rs`, kuyruk boyutu `data/theme/assets.toml` |
+| Görüntü ve model sürümleri | `render/resource.rs` (dosya yolu, değişiklik zamanı, boyut), `render/image_store.rs` (paylaşılan RGBA verisi), `render/gpu/image_versions.rs` (GPU yüklemeleri), `data/config/engine/mesh_cache.toml` (sınırlar) |
 | Varlık listesi ve Content seçici | `studio/panels/assets/catalog.rs` arka plan taramasını, `files.rs` disk erişimini, `browser.rs` görünümü yönetir. |
 | Komut çalıştırma ve Undo birleştirme | `studio/session/editing.rs`, giriş alanı `studio/command_bar.rs` |
 | Çoğaltma ve silme | `studio/tree_ops/clipboard.rs` ve `studio/tree_ops/structure.rs` |

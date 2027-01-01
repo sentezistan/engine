@@ -12,6 +12,10 @@ Use **Rename or Move** with a path relative to the assets folder, for example `m
 
 **Used by models** lists project models referencing a file, including models outside the current scene. Asset Manager checks glTF and GLB buffer and image URIs, OBJ material libraries and their diffuse maps. Click a listed model to inspect it. Rename, move and delete controls stay unavailable while indexing and for known model dependencies. Refresh after external changes. A warning indicates an incomplete scan, so unlisted files may still be in use. Script strings are outside this scan.
 
+## Image reuse
+
+Previews, GUI, decals, sky images and material overrides share decoded RGBA pixels by canonical file path, modification time and byte length. An ID and a path pointing to the same file share a decode. The default cache retains up to 64 MiB across 256 entries. In-flight decodes, active users and GPU allocations have separate lifetimes. Oversized images can be used without evicting the entire cache. Active project uploads check for changed or newly available files on the configured refresh interval. A redraw is required. Refresh the Asset Manager for external changes to its thumbnails.
+
 ## Project fonts
 
 Put local TTF or OTF files directly in `assets/fonts` before opening the project. Select a project entry under **Properties → FontFace** on a text object, or set `label.FontFace = "project://fonts/Title.ttf"` in Luau. The editor, player and CLI share the same family lookup. Restart Studio to rescan files added to an open project.

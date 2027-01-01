@@ -12,8 +12,11 @@ struct Worker {
 }
 
 fn decode(dir: Option<&std::path::Path>, id: &str) -> Option<ColorImage> {
-    let image = sentez_render::decal::load_image(id, dir)?;
-    let thumb = image.thumbnail(L.max as u32, L.max as u32).into_rgba8();
+    let image = sentez_render::shared_image(id, dir)?;
+    let (w, h) = image.dimensions();
+    let scale = L.max / w.max(h).max(1) as f32;
+    let side = |n| ((n as f32 * scale).round() as u32).max(1);
+    let thumb = image::imageops::thumbnail(image.as_ref(), side(w), side(h));
     let size = [thumb.width() as usize, thumb.height() as usize];
     Some(ColorImage::from_rgba_unmultiplied(size, &thumb))
 }

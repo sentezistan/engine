@@ -1,20 +1,14 @@
 //! Cache decoded models together with every external file the importer requested.
 use super::{decode_mesh, mesh_byte_limit, MeshResult, SkinnedAsset, POLICY};
+use crate::resource::{stamp, Stamp};
 use sentez_import::ImportContext;
 use sentez_types::asset_id::{project_file, project_prefix};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::{Duration, Instant, SystemTime};
-
-type Stamp = (PathBuf, Option<SystemTime>, u64);
-
-fn stamp(path: &Path) -> Option<Stamp> {
-    let meta = path.metadata().ok()?;
-    Some((path.to_owned(), meta.modified().ok(), meta.len()))
-}
+use std::time::{Duration, Instant};
 
 #[derive(Default)]
 struct Dependencies(HashMap<String, Option<Stamp>>);

@@ -1,8 +1,9 @@
 //! GPU side of `Decal` / `Texture`: cached images with mip chains and one blended draw per quad.
 
+use super::image_versions::Versions;
 use super::instances::srgb_to_linear;
 use super::pipelines::{DEPTH_FORMAT, HDR_FORMAT};
-use crate::decal::{load_image, TRIANGLES};
+use crate::decal::TRIANGLES;
 use crate::scene::Scene;
 use crate::style::style;
 use bytemuck::{Pod, Zeroable};
@@ -128,6 +129,7 @@ pub struct SurfaceStore {
     sampler: Sampler,
     root: Option<PathBuf>,
     images: HashMap<String, Option<BindGroup>>,
+    versions: Versions,
     vertices: Option<Buffer>,
     draws: Vec<Draw>,
 }
@@ -217,6 +219,7 @@ impl SurfaceStore {
             }),
             root: None,
             images: HashMap::new(),
+            versions: Versions::default(),
             vertices: None,
             draws: Vec::new(),
         }
@@ -236,6 +239,7 @@ impl SurfaceStore {
         if self.root != *assets {
             self.root.clone_from(assets);
             self.images.clear();
+            self.versions = Versions::default();
         }
         let visible: Vec<_> = scene
             .surfaces
@@ -250,14 +254,23 @@ impl SurfaceStore {
             .map(|s| s.image.as_str())
             .chain(skin.batches.iter().filter_map(|d| d.color_map.as_deref()))
             .collect();
-        self.images.retain(|name, _| needed.contains(name.as_str()));
+        self.images.retain(|name, _| {
+            let keep = needed.contains(name.as_str());
+            if !keep {
+                self.versions.forget(name);
+            }
+            keep
+        });
+        self.versions.refresh(assets.as_deref(), |id| {
+            self.images.remove(id);
+        });
         for id in needed {
             if self.images.contains_key(id) {
                 continue;
             }
             let sampler = &self.sampler;
             self.images.entry(id.to_owned()).or_insert_with(|| {
-                let image = load_image(id, assets.as_deref())?.into_rgba8();
+                let image = self.versions.load(assets.as_deref(), id)?;
                 let view = upload(device, queue, &image);
                 Some(device.create_bind_group(&BindGroupDescriptor {
                     label: Some("surface-bind"),

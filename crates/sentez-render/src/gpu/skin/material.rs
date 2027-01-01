@@ -46,6 +46,7 @@ struct Variant {
 
 #[derive(Default)]
 pub(super) struct Cache {
+    versions: crate::gpu::image_versions::Versions,
     root: Option<PathBuf>,
     embedded: HashMap<Option<usize>, TextureView>,
     external: HashMap<String, (bool, Option<TextureView>)>,
@@ -61,8 +62,13 @@ impl Cache {
         if self.root.as_deref() != root {
             self.external.clear();
             self.variants.clear();
+            self.versions = Default::default();
             self.root = root.map(Path::to_path_buf);
         }
+        self.versions.refresh(root, |id| {
+            self.external.remove(id);
+            self.variants.clear();
+        });
     }
 
     pub(super) fn prepare(
@@ -88,8 +94,8 @@ impl Cache {
             if let Some((used, _)) = self.external.get_mut(id) {
                 *used = true;
             } else {
-                let view = crate::decal::load_image(id, self.root.as_deref())
-                    .map(|im| upload(device, queue, &im.into_rgba8()));
+                let view = self.versions.load(self.root.as_deref(), id)
+                    .map(|image| upload(device, queue, &image));
                 self.external.insert(id.clone(), (true, view));
             }
         }
@@ -151,7 +157,12 @@ impl Cache {
 
     pub(super) fn finish(&mut self) {
         self.variants.retain(|_, v| std::mem::take(&mut v.active));
-        self.external.retain(|_, (used, _)| std::mem::take(used));
+        self.external.retain(|id, (used, _)| {
+            if !*used {
+                self.versions.forget(id);
+            }
+            std::mem::take(used)
+        });
     }
 
     pub(super) fn binding(&self, maps: &PbrOverrides, key: MeshMaps) -> &BindGroup {
