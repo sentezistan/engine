@@ -21,6 +21,7 @@ mod insertables;
 mod layout;
 mod measurement;
 mod menus;
+pub(crate) mod project_settings;
 mod panel_metrics;
 mod properties;
 mod property_editors;

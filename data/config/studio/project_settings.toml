@@ -1,0 +1,28 @@
+title = "Project Settings"
+description = "Changes apply immediately. Save the project to keep them."
+playing = "Stop the simulation to edit project settings."
+reset = "Reset"
+
+[[group]]
+label = "Physics"
+service = "Workspace"
+fields = [
+    { key = "Gravity", label = "Gravity", minimum = 0, speed = 0.5 },
+    { key = "FallenPartsDestroyHeight", label = "Destroy height", speed = 1 },
+]
+
+[[group]]
+label = "Lighting"
+service = "Lighting"
+fields = [
+    { key = "Brightness", label = "Brightness", minimum = 0, speed = 0.05 },
+    { key = "GlobalShadows", label = "Global shadows" },
+]
+
+[[group]]
+label = "Players"
+service = "Players"
+fields = [
+    { key = "CharacterAutoLoads", label = "Auto-load character" },
+    { key = "RespawnTime", label = "Respawn delay (seconds)", minimum = 0, speed = 0.1 },
+]

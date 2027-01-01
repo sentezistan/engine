@@ -32,6 +32,7 @@ pub struct StudioApp {
     pub(crate) dialog: Option<Dialog>,
     /// Settings being edited (open dialog) and the last applied copy.
     pub(crate) settings: Option<RenderSettings>,
+    pub(crate) project_settings_open: bool,
     pub(crate) applied_settings: RenderSettings,
     pub(crate) pending_action: Option<String>,
     pub(crate) appearance: Option<String>,
@@ -84,6 +85,7 @@ impl StudioApp {
             ui_state: UiState::default(),
             dialog: None,
             settings: None,
+            project_settings_open: false,
             applied_settings,
             pending_action: None,
             appearance: None,
@@ -192,6 +194,7 @@ impl StudioApp {
     fn handle_modal_escape(&mut self, ctx: &egui::Context) -> bool {
         let modal = self.dialog.is_some()
             || self.settings.is_some()
+            || self.project_settings_open
             || self.picker.open
             || self.bindings.is_open();
         if modal
@@ -202,6 +205,8 @@ impl StudioApp {
                 self.picker.open = false;
             } else if self.bindings.is_open() {
                 self.bindings.cancel();
+            } else if self.project_settings_open {
+                self.project_settings_open = false;
             } else if self.settings.is_some() {
                 self.settings = None;
             } else {
@@ -403,6 +408,7 @@ impl StudioApp {
         }
         self.dialogs(ctx);
         self.settings_dialog(ctx);
+        self.project_settings_dialog(ctx);
         self.bindings.show(ctx);
         self.picker.show(ctx, &mut self.session);
         if let Some(recovery) = self.session.recovery.as_mut().filter(|r| r.visible) {

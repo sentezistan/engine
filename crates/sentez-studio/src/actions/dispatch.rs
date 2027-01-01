@@ -137,6 +137,7 @@ impl StudioApp {
             "test.pause" => s.toggle_pause(),
             "test.stop" => s.stop(),
             "file.settings" => self.open_settings(),
+            "file.project_settings" => self.project_settings_open = true,
             "help.about" => self.dialog = Some(Dialog::about()),
             "window.reset_layout" => {
                 self.popped.clear();

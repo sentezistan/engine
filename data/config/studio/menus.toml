@@ -72,6 +72,10 @@ action = "file.export"
 separator = true
 
 [[menu.item]]
+label = "Project Settings"
+action = "file.project_settings"
+
+[[menu.item]]
 label = "Sentez Engine Settings"
 shortcut = "Alt+S"
 action = "file.settings"

@@ -15,13 +15,27 @@ Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni 
 5. **Tekrar kullanılabilir oyun içeriği.** Girdi eylemleri, prefab, özel kaynaklar ve sahne geçişlerini sırayla ekle. Karaktersiz bir masa oyunu ve kontrol edilebilir araçla doğrula.
 6. **Ölçek ve yayınlama.** Fizik, UI, görüntüleme, Luau ve Studio açıklarını mevcut yol haritasında izle. Ardından navigasyon, 2B, dünya akışı, ağ ve bağımsız dışa aktarma için ayrı kabul senaryoları hazırla.
 
+## Genel oyun geliştirme sırası
+
+1. **Proje ayarları.** File → Project Settings üzerinden fizik, aydınlatma ve oyuncu ayarlarını düzenle. Properties ve proje ayarları aynı servis değerlerini paylaşır. Studio tercihleri bilgisayara özeldir.
+2. **Yerel dosya sistemi.** `res://` salt okunur proje kaynaklarını gösterir. `user://`, `cache://` ve `temp://` her oyuna ayrı alan sağlar. Mutlak yollar, üst dizine çıkış ve bağlantılar üzerinden alan dışına erişim reddedilir. Play ve yayınlanmış oyun verileri ayrı tutulur.
+3. **Kaynak yönetimi.** Kalıcı kaynak kimlikleri, bağımlılık takibi ve ortak önbelleği mevcut mesh sistemiyle bütünleştir.
+4. **Girdi eylemleri.** Proje ayarlarında bağlam, eylem ve tuş eşleştirmelerini sakla. Bağlam kapanırken etkin eylemleri bırak.
+5. **Bileşenler.** Instance hiyerarşisinde yeniden kullanılabilir Luau davranışları ve bağlantı temizliği sağla.
+6. **Özel kaynaklar.** Şeması tanımlanmış verileri Properties üzerinden düzenle ve nesneler arasında paylaş.
+7. **Prefab.** Kaynağa bağlı örnekler, yerel değişiklikler, geri alma ve güvenli güncelleme sağla.
+8. **Sahne yönetimi.** Sahne yükleme ve boşaltma sırasında bağlantıları, fizik nesnelerini ve kaynakları temizle.
+9. **Paket yöneticisi.** Yerel kurulum, kaldırma, sürüm ve bağımlılık yönetimi ekle.
+
+Ayrı bir `SaveService` planlanmıyor. Yerel ilerleme için oyun kodu kendi dosya biçimini ve kayıt kurallarını seçer. Multiplayer için yetkili verilerin doğrulanması ve saklanması ileride sunucu tarafında tasarlanacak. Yerel dosyalar sunucu verisinin doğruluk kaynağı olamaz.
+
 ## Karakter paketinin güncel kapsamı
 
 Yeni proje formunda karakter paketi sahneden ayrı seçilir. Empty için başlangıçta kapalıdır. Baseplate paketsiz oluşturulduğunda zemin korunur ve doğma platformu eklenmez. Hazır kontrol modülü giriş hedefini kameradan bağımsız seçebilir.
 
 Hız, zıplama, iniş ve düşüş kuralları MovementRules içindedir. LifeRules oyuncunun hasar, koruma, ölüm ve yeniden doğma davranışını belirler. Rust sabit adımı, çarpışmaları, Humanoid durumlarını ve olayları yönetir. Paket sözleşmesi [karakter belgesinde](CHARACTER.md) yer alır.
 
-Sonraki genel motor çalışması girdi eylemleri ve tekrar kullanılabilir sahne içeriğidir. Mevcut projeye sonradan paket kurma, kaldırma ve sürüm yükseltme ayrı işlerdir. Eski parkur, boş sahne ve paketli sahne testlerini Actions üzerinde doğrulamadan uyumluluk tamamlandı sayılmaz.
+Karakter paketinin mevcut projelere kurulumu, kaldırılması ve yükseltilmesi paket yöneticisi aşamasında ele alınacak.
 
 ## Uyumluluk senaryosu · Studio içinde oynanabilir bir parkur
 

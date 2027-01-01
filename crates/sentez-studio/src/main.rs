@@ -18,6 +18,7 @@ mod panels;
 mod parenting;
 mod perf;
 mod project_folder;
+mod project_settings;
 mod scene_texture;
 mod scene_update;
 mod script_editor;
