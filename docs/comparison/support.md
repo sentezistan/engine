@@ -37,7 +37,7 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 | R2 | BloomEffect ve DepthOfFieldEffect | Kısmi | [Lighting altındaki etkin efektler, Medium ve üstü GPU](../../crates/sentez-render/src/post_effect.rs) | Kamera altındaki efektler ve saydam yüzey derinliği |
 | R2 | SunRaysEffect | Kısmi | [Medium ve üzeri GPU, görünür gökyüzü, Intensity ve Spread](../../crates/sentez-render/tests/gpu_render/atmosphere.rs) | Ekran dışındaki güneş ve saydam yüzeyler |
 | L1 | BrickColor | Kısmi | [Luau renk nesnesi, palet, isim, RGB, sinyaller ve varsayılana dönüş](../../crates/sentez-luau/tests/runtime/brick_color.rs) | Sentez paletinde 72 renk var. `palette(0)` ilk yerel rengi döndürür. Sayısal atama ve dosya biçimi korunur, Luau sayısal okumaları için `.Number` kullanılır. |
-| L1 | CollectionService | Doğrulanacak | Canlı takip ve sorgu filtreleri | Silme ve yeniden bağlanma |
+| L1 | CollectionService | Kısmi | [Canlı ve anlık sorgular, sayısal aralıklar, tırnaklı metin, silme ve yeniden bağlanma](../../crates/sentez-luau/tests/runtime/collection_service.rs) | Kapatınca bekleyen OnAdded ve OnChanged iptal edilir. Son OnRemoved korunur. Karmaşık alt sorgular açık. |
 | S / P | Properties | Kısmi | [Toplu renk, farklı başlangıç değerleri, Undo ve Redo](../../crates/sentez-studio/src/panels/properties/mod.rs) | Sıradan alanlar yalnızca hedef değerlerini hazırlar. Parent, Team, CornerRadius ve dünya dönüşümlerinde geçici model korunur. |
 
 ## F1 görsel regresyon senaryosu

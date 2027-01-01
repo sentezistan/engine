@@ -24,7 +24,15 @@ struct Collection {
     members: RefCell<BTreeSet<InstanceId>>,
     pending: RefCell<BTreeSet<InstanceId>>,
     callbacks: RefCell<HashMap<&'static str, Function>>,
-    dead: Cell<bool>,
+    live: Rc<Cell<bool>>,
+}
+
+impl Drop for Entry {
+    fn drop(&mut self) {
+        if self.state.live.get() {
+            self.state.close();
+        }
+    }
 }
 
 struct Handle(Rc<Collection>);
@@ -33,22 +41,16 @@ impl Collection {
     fn runtime(&self) -> mlua::Result<Rc<Shared>> {
         self.shared
             .upgrade()
-            .filter(|_| !self.dead.get())
+            .filter(|_| self.live.get())
             .ok_or_else(|| mlua::Error::runtime(text::get("luau_collection.dead")))
     }
 
-    fn enqueue(
-        &self,
-        lua: &Lua,
-        shared: &Shared,
-        f: Function,
-        args: MultiValue,
-    ) -> mlua::Result<()> {
+    fn enqueue(&self, lua: &Lua, shared: &Shared, f: Function, wake: Wake) -> mlua::Result<()> {
         shared.scheduler.borrow_mut().push(Scheduled {
             thread: lua.create_thread(f)?,
             at: shared.time.get(),
             script: self.owner,
-            wake: Wake::Call(args),
+            wake,
         });
         Ok(())
     }
@@ -68,7 +70,16 @@ impl Collection {
         if let Some(name) = key {
             args.push_back(Value::String(lua.create_string(name)?));
         }
-        self.enqueue(lua, shared, f, args)
+        let wake = if event == n::OnRemoved {
+            // Explicit destruction still owes members their final removal callback.
+            Wake::Call(args)
+        } else {
+            Wake::Signal {
+                args,
+                live: self.live.clone(),
+            }
+        };
+        self.enqueue(lua, shared, f, wake)
     }
 
     fn refresh(
@@ -78,6 +89,14 @@ impl Collection {
         id: InstanceId,
         key: Option<&str>,
     ) -> mlua::Result<()> {
+        if let Some(name) = key {
+            if !self.selector.depends_on_property(name) {
+                if self.members.borrow().contains(&id) {
+                    self.notify(lua, shared, n::OnChanged, id, key)?;
+                }
+                return Ok(());
+            }
+        }
         let matches = self.selector.matches(&shared.dm.borrow(), self.root, id);
         if matches {
             if self.members.borrow_mut().insert(id) {
@@ -94,7 +113,7 @@ impl Collection {
     }
 
     fn close(&self) {
-        self.dead.set(true);
+        self.live.set(false);
         self.callbacks.borrow_mut().clear();
         self.members.borrow_mut().clear();
         self.pending.borrow_mut().clear();
@@ -169,14 +188,14 @@ pub(super) fn create(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
         members: RefCell::new(initial.iter().copied().collect()),
         pending: RefCell::new(initial.iter().copied().collect()),
         callbacks: RefCell::default(),
-        dead: Cell::new(false),
+        live: Rc::new(Cell::new(true)),
     });
     let handle = lua.create_userdata(Handle(state.clone()))?;
     if !initial.is_empty() {
         // The script can assign OnAdded immediately after creating the handle.
         let weak = Rc::downgrade(&state);
         let announce = lua.create_function(move |lua, ()| {
-            let Some(state) = weak.upgrade().filter(|s| !s.dead.get()) else {
+            let Some(state) = weak.upgrade().filter(|s| s.live.get()) else {
                 return Ok(());
             };
             let shared = state.runtime()?;
@@ -192,7 +211,7 @@ pub(super) fn create(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
             state.pending.borrow_mut().clear();
             Ok(())
         })?;
-        state.enqueue(lua, shared, announce, MultiValue::new())?;
+        state.enqueue(lua, shared, announce, Wake::Call(MultiValue::new()))?;
     }
     shared.collections.borrow_mut().push(Entry {
         state,
@@ -240,7 +259,7 @@ pub(crate) fn update(lua: &Lua, shared: &Rc<Shared>, event: &DomEvent) -> mlua::
         }
     }
     if matches!(event, DomEvent::Destroying { .. }) {
-        entries.retain(|e| !e.state.dead.get());
+        entries.retain(|e| e.state.live.get());
     }
     Ok(())
 }

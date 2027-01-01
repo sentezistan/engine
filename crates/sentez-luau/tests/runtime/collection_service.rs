@@ -156,3 +156,71 @@ fn collections_track_subtrees_across_the_game_boundary() {
     "#);
     assert_eq!(lines, ["1 0", "in", "moved", "out", "in", "out", "0"]);
 }
+
+#[test]
+fn numeric_ranges_and_quoted_delimiters_match_live_and_snapshot_queries() {
+    let lines = run(r#"
+        local cs = game:GetService("CollectionService")
+        local root = Instance.new("Folder")
+        local a = Instance.new("Part", root)
+        a.Name = "alpha, beta]"
+        a.Transparency = 0.25
+        a:SetAttribute("speed", -1)
+        local query = 'Part[Name="alpha, beta]"][Transparency>=0.25][Transparency<1][$speed<=-1]'
+        local h = cs:CreateCollection(query, root)
+        assert(h:GetCount() == 1 and root:QueryDescendants(query)[1] == a)
+        a:SetAttribute("speed", 0)
+        assert(h:GetCount() == 0 and #root:QueryDescendants(query) == 0)
+        a:SetAttribute("speed", -2)
+        assert(h:GetCount() == 1)
+        a.Transparency = 1
+        assert(h:GetCount() == 0)
+        assert(#root:QueryDescendants('Part[$speed>-3], #Other') == 1)
+        assert(not pcall(function() root:QueryDescendants("Part[Transparency>=]") end))
+        assert(not pcall(function() cs:CreateCollection("Part[$speed<bad]", root) end))
+        print("ranges")
+    "#);
+    assert_eq!(lines, ["ranges"]);
+}
+
+#[test]
+fn closed_collections_cancel_deferred_add_and_change_but_keep_final_removal() {
+    let lines = run(r#"
+        local cs = game:GetService("CollectionService")
+        local root = Instance.new("Folder")
+        local item = Instance.new("Folder", root)
+        local old = cs:CreateCollection(".tracked", root)
+        old.OnAdded = function() print("stale add") end
+        old.OnChanged = function() print("stale change") end
+        old.OnRemoved = function() print("removed") end
+        item:AddTag("tracked")
+        item.Name = "First"
+        assert(old:GetCount() == 1)
+        old:Destroy()
+        local new = cs:CreateCollection(".tracked", root)
+        new.OnAdded = function() print("new") end
+        new.OnChanged = function(_, key) print(key) end
+        task.wait()
+        item.Name = "Second"
+        task.wait()
+        assert(#cs:GetCollections(item) == 1)
+    "#);
+    assert_eq!(lines, ["removed", "new", "Name"]);
+}
+
+#[test]
+fn destroying_the_query_root_invalidates_queued_callbacks() {
+    let lines = run(r#"
+        local cs = game:GetService("CollectionService")
+        local root = Instance.new("Folder")
+        local item = Instance.new("Folder", root)
+        local h = cs:CreateCollection('#Visible', root)
+        h.OnAdded = function() print("stale") end
+        item.Name = "Visible"
+        assert(h:GetCount() == 1)
+        root:Destroy()
+        task.wait()
+        print((pcall(function() h:GetCount() end)))
+    "#);
+    assert_eq!(lines, ["false"]);
+}
