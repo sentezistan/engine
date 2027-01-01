@@ -152,11 +152,6 @@
 "crates/sentez-physics/src/groups.rs" = [
   "numeric literal: 32",
 ]
-"crates/sentez-physics/src/joints/ball_socket_constraint.rs" = [
-  "numeric literal: 0.5",
-  "numeric literal: 45.0",
-  "numeric literal: 45.0",
-]
 "crates/sentez-physics/src/joints/spring_constraint.rs" = [
   "numeric literal: 5.0",
 ]
