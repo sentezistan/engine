@@ -1,0 +1,11 @@
+timeout_seconds = 100
+response_limit = 524288
+request_limit = 524288
+operation_limit = 256
+history_limit = 8
+selection_limit = 24
+source_limit = 24000
+prompt_limit = 16000
+prompt_rows = 3
+preview_height = 280
+windows_no_window = 134217728

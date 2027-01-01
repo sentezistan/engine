@@ -11,6 +11,7 @@ macro_rules! embedded_toml {
     };
 }
 
+mod assistant;
 mod class_icons;
 mod editor_defaults;
 mod explorer;
@@ -21,8 +22,8 @@ mod insertables;
 mod layout;
 mod measurement;
 mod menus;
-pub(crate) mod project_settings;
 mod panel_metrics;
+pub(crate) mod project_settings;
 mod properties;
 mod property_editors;
 mod ribbon;
@@ -39,6 +40,7 @@ mod viewport_metrics;
 mod widget_metrics;
 mod window;
 
+pub use assistant::assistant;
 pub use class_icons::class_icon;
 pub use editor_defaults::editor_defaults;
 pub use explorer::explorer;

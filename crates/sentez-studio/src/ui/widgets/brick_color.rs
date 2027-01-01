@@ -163,7 +163,7 @@ fn honeycomb(ui: &mut Ui, current: Option<i64>) -> Option<i64> {
             }
             let (r, g, b) = color.rgb;
             let stroke = if hover {
-                Stroke::new(2., Color32::WHITE)
+                Stroke::new(2.0_f32, Color32::WHITE)
             } else {
                 Stroke::NONE
             };
@@ -180,7 +180,7 @@ fn honeycomb(ui: &mut Ui, current: Option<i64>) -> Option<i64> {
                 center,
                 radius + 1. - 2. * i as f32,
                 Color32::TRANSPARENT,
-                Stroke::new(2., rgb(*ring)),
+                Stroke::new(2.0_f32, rgb(*ring)),
             ));
         }
     }

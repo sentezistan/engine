@@ -14,10 +14,7 @@ impl EditorSession {
         class: &str,
         explicit: Option<InstanceId>,
     ) -> Option<InstanceId> {
-        let entry = config::insertables()
-            .iter()
-            .find(|i| i.class == class)
-            .cloned();
+        let entry = config::insertables().iter().find(|i| i.class == class);
         if entry.is_none() && explicit.is_none() {
             self.error(format!("{class} is not in the insert list"));
             return None;
@@ -29,11 +26,10 @@ impl EditorSession {
             &sentez_types::text::fill("studio_insert.insert", &[&class]),
             None,
             |dm| -> Result<InstanceId, String> {
-                let db = dm.db().clone();
                 let parent = match explicit {
                     Some(p) => p,
                     None => {
-                        let default = entry.as_ref().map(|e| e.parent.as_str()).unwrap_or("");
+                        let default = entry.map(|e| e.parent.as_str()).unwrap_or("");
                         let container = selected.filter(|s| {
                             matches!(
                                 dm.class(*s),
@@ -47,25 +43,7 @@ impl EditorSession {
                         }
                     }
                 };
-                let parent_class = dm.class(parent).unwrap_or("").to_owned();
-                if parent == dm.root() || !parenting::allowed(&db, class, &parent_class) {
-                    return Err(sentez_types::text::fill(
-                        "studio_insert.unable_to_insert_into",
-                        &[&class, &parent_class],
-                    ));
-                }
-                let id = dm.create(class).map_err(|e| e.to_string())?;
-                let defaults = config::insert_rules()
-                    .defaults
-                    .iter()
-                    .filter(|rule| rule.classes.iter().any(|base| db.is_a(class, base)))
-                    .map(|rule| &rule.props);
-                for props in defaults.chain(entry.iter().map(|item| &item.props)) {
-                    for (k, raw) in props {
-                        let v = sentez_project::textprops::parse(&db, class, k, raw)?;
-                        dm.set_property(id, k, v).map_err(|e| e.to_string())?;
-                    }
-                }
+                let id = create_default(dm, class, parent)?;
                 if dm.is_a(id, sentez_types::names::BasePart) {
                     let p = Vector3::new(
                         snap.translation(point.x),
@@ -75,7 +53,6 @@ impl EditorSession {
                     dm.set_property(id, sentez_types::names::Position, Variant::Vector3(p))
                         .map_err(|e| e.to_string())?;
                 }
-                dm.set_parent(id, Some(parent)).map_err(|e| e.to_string())?;
                 Ok(id)
             },
         );
@@ -101,6 +78,38 @@ impl EditorSession {
             .collect();
         dm.selection_roots(&movable)
     }
+}
+
+/// Apply the same insertion rules and class defaults to manual and proposed edits.
+pub(crate) fn create_default(
+    dm: &mut DataModel,
+    class: &str,
+    parent: InstanceId,
+) -> Result<InstanceId, String> {
+    let db = dm.db().clone();
+    let entry = config::insertables().iter().find(|i| i.class == class);
+    let parent_class = dm.class(parent).unwrap_or("").to_owned();
+    if parent == dm.root() || !parenting::allowed(&db, class, &parent_class) {
+        return Err(sentez_types::text::fill(
+            "studio_insert.unable_to_insert_into",
+            &[&class, &parent_class],
+        ));
+    }
+    let id = dm.create(class).map_err(|e| e.to_string())?;
+    let defaults = config::insert_rules()
+        .defaults
+        .iter()
+        .filter(|rule| rule.classes.iter().any(|base| db.is_a(class, base)))
+        .map(|rule| &rule.props);
+    for props in defaults.chain(entry.iter().map(|item| &item.props)) {
+        for (k, raw) in props {
+            let v = sentez_project::textprops::parse(&db, class, k, raw)?;
+            dm.set_property(id, k, v).map_err(|e| e.to_string())?;
+        }
+    }
+
+    dm.set_parent(id, Some(parent)).map_err(|e| e.to_string())?;
+    Ok(id)
 }
 
 #[test]

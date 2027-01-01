@@ -11,6 +11,7 @@ use sentez_types::{InstanceId, Variant, Vector3};
 mod clipboard;
 mod drop_rules;
 mod insert;
+pub(crate) use insert::create_default;
 mod structure;
 #[cfg(test)]
 mod tests;

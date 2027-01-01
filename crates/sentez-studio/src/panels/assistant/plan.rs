@@ -1,0 +1,219 @@
+//! A proposal is data. No provider text is evaluated as a Studio command.
+use crate::{config, parenting, session::EditorSession, tree_ops};
+use sentez_dom::DataModel;
+use sentez_reflection::ValueCategory;
+use sentez_types::{names as n, InstanceId, Variant};
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+type Properties = BTreeMap<String, serde_json::Value>;
+
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "lowercase", deny_unknown_fields)]
+pub(super) enum Operation {
+    Create {
+        id: String,
+        class: String,
+        parent: String,
+        #[serde(default)]
+        properties: Properties,
+    },
+    Set {
+        target: usize,
+        properties: Properties,
+    },
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Plan {
+    pub message: String,
+    #[serde(default)]
+    pub operations: Vec<Operation>,
+}
+
+impl Plan {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let text = text.trim();
+        let body = text
+            .strip_prefix("```json")
+            .or_else(|| text.strip_prefix("```"))
+            .and_then(|s| s.strip_suffix("```"))
+            .unwrap_or(text);
+        serde_json::from_str::<Self>(body)
+            .ok()
+            .filter(|p| p.operations.len() <= config::assistant().operation_limit)
+            .ok_or_else(|| config::ui_text().assistant.invalid.clone())
+    }
+}
+
+#[derive(PartialEq)]
+pub(super) struct Snapshot {
+    epoch: u64,
+    revision: u64,
+    pub selection: Vec<InstanceId>,
+    pub source: bool,
+}
+
+impl Snapshot {
+    pub fn new(s: &EditorSession, source: bool) -> Self {
+        Self {
+            epoch: s.documents.epoch,
+            revision: s.dm.borrow().revision(),
+            selection: s
+                .selection
+                .iter()
+                .take(config::assistant().selection_limit)
+                .copied()
+                .collect(),
+            source,
+        }
+    }
+
+    pub fn apply(&self, s: &mut EditorSession, plan: &Plan) -> Result<(), String> {
+        let t = &config::ui_text().assistant;
+        if s.is_playing() || *self != Self::new(s, self.source) {
+            return Err(t.stale.clone());
+        }
+        let (objects, script) = s.try_edit(&t.undo, |dm| self.stage(dm, plan))?;
+        s.selection = objects;
+        if let Some(id) = script {
+            s.open_script(id);
+        }
+        Ok(())
+    }
+    fn stage(
+        &self,
+        dm: &mut DataModel,
+        plan: &Plan,
+    ) -> Result<(Vec<InstanceId>, Option<InstanceId>), String> {
+        let t = &config::ui_text().assistant;
+        let mut refs = BTreeMap::new();
+        for (index, id) in self.selection.iter().enumerate() {
+            if !dm.is_in_game(*id) {
+                return Err(t.stale.clone());
+            }
+            refs.insert(format!("@{index}"), *id);
+        }
+        let mut script = None;
+        let mut objects = Vec::new();
+        for operation in &plan.operations {
+            let (object, properties) = match operation {
+                Operation::Create {
+                    id,
+                    class,
+                    parent,
+                    properties,
+                } => {
+                    let created = create(dm, &refs, id, class, parent)?;
+                    refs.insert(id.clone(), created);
+                    (created, properties)
+                }
+                Operation::Set { target, properties } => {
+                    let object = *self
+                        .selection
+                        .get(*target)
+                        .ok_or_else(|| t.blocked.clone())?;
+                    if properties.contains_key(n::Source) && !self.can_edit_source(dm, object) {
+                        return Err(t.no_source.clone());
+                    }
+                    (object, properties)
+                }
+            };
+            write_properties(dm, object, properties, &refs)?;
+            if properties.contains_key(n::Source) {
+                script = Some(object);
+            }
+            if !objects.contains(&object) {
+                objects.push(object);
+            }
+        }
+        Ok((objects, script))
+    }
+
+    fn can_edit_source(&self, dm: &DataModel, id: InstanceId) -> bool {
+        let max = config::assistant().source_limit;
+        self.source
+            && matches!(dm.property(id,n::Source), Some(Variant::String(code)) if code.len()<=max)
+    }
+}
+
+fn create(
+    dm: &mut DataModel,
+    refs: &BTreeMap<String, InstanceId>,
+    id: &str,
+    class: &str,
+    parent: &str,
+) -> Result<InstanceId, String> {
+    let blocked = &config::ui_text().assistant.blocked;
+    if id.is_empty()
+        || id.starts_with('@')
+        || refs.contains_key(id)
+        || dm.db().class(id).is_some()
+        || !parenting::insertable(dm.db(), class)
+        || !dm.db().is_creatable(class)
+    {
+        return Err(format!("{blocked}: {id} ({class})"));
+    }
+    let container = if let Some(existing) = refs.get(parent) {
+        Some(*existing)
+    } else if config::insertables()
+        .iter()
+        .any(|item| item.parent == parent)
+    {
+        crate::session::find_container(dm, parent)
+    } else {
+        dm.find_service(parent)
+    };
+    let container = container.ok_or_else(|| format!("{blocked}: {parent}"))?;
+    tree_ops::create_default(dm, class, container)
+}
+
+fn write_properties(
+    dm: &mut DataModel,
+    object: InstanceId,
+    props: &Properties,
+    refs: &BTreeMap<String, InstanceId>,
+) -> Result<(), String> {
+    let blocked = &config::ui_text().assistant.blocked;
+    let class = dm.class(object).ok_or_else(|| blocked.clone())?.to_owned();
+    for (name, raw) in props {
+        let invalid = || format!("{blocked}: {class}.{name}");
+        if name.eq_ignore_ascii_case(n::Parent) || !finite(raw) {
+            return Err(invalid());
+        }
+        let ty = dm.db().property_type(&class, name).ok_or_else(invalid)?;
+        let value = if ty.category == ValueCategory::Class {
+            let target = *refs
+                .get(raw.as_str().ok_or_else(invalid)?)
+                .ok_or_else(invalid)?;
+            if !dm.is_a(target, &ty.name) {
+                return Err(invalid());
+            }
+            Variant::Ref(Some(target))
+        } else {
+            let input = serde_json::from_value(raw.clone()).map_err(|_| invalid())?;
+            sentez_project::textprops::parse(dm.db(), &class, name, &input)?
+        };
+        if name == n::Source {
+            let Variant::String(source) = &value else {
+                return Err(invalid());
+            };
+            if let Some(issue) = sentez_luau::check_syntax(source) {
+                return Err(format!("{class}.{name}:{}: {}", issue.line, issue.message));
+            }
+        }
+        dm.set_property(object, name, value)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn finite(raw: &serde_json::Value) -> bool {
+    match raw {
+        serde_json::Value::Number(n) => n.as_f64().is_some_and(|x| (x as f32).is_finite()),
+        serde_json::Value::Array(items) => items.iter().all(finite),
+        serde_json::Value::String(_) | serde_json::Value::Bool(_) => true,
+        _ => false,
+    }
+}

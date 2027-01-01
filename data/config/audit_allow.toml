@@ -416,3 +416,13 @@ file = "crates/sentez-studio/src/viewport/view_cube/mesh.rs"
 kind = "numeric literal"
 value = '3|4|6|8|12|14|16|20|24|32|40|0\.5'
 reason = "Fixed mesh record widths, field offsets, triangle arity and version 1.00 coordinate conversion."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/assistant/context.rs"
+value = '(\.\./){5}docs/ASSISTANT\.md'
+reason = "Compile-time inclusion of the provider protocol shared with the documentation."
+
+[[allow]]
+file = "crates/sentez-studio/src/panels/assistant/provider.rs"
+value = 'Authorization: Bearer \{key\}|Content-Type: application/json|SystemRoot|System32'
+reason = "HTTP wire headers and the Windows system curl location."

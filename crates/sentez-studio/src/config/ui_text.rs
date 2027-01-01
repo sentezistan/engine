@@ -129,6 +129,7 @@ pub struct ColorPickerText {
 
 #[derive(Deserialize)]
 pub struct UiText {
+    pub assistant: AssistantText,
     pub color_picker: ColorPickerText,
     pub prefab: PrefabText,
     pub resource: ResourceText,
@@ -160,4 +161,38 @@ fn embedded_action_labels_and_match_count_are_usable() {
         assert!(!label.trim().is_empty());
     }
     assert_eq!(text.script_editor.matches.matches("{}").count(), 1);
+}
+
+#[derive(serde::Deserialize)]
+pub struct AssistantText {
+    pub settings: String,
+    pub base: String,
+    pub model: String,
+    pub key: String,
+    pub plan: String,
+    pub agent: String,
+    pub hint: String,
+    pub send: String,
+    pub cancel: String,
+    pub clear: String,
+    pub busy: String,
+    pub review: String,
+    pub apply: String,
+    pub discard: String,
+    pub undo: String,
+    pub done: String,
+    pub stale: String,
+    pub source: String,
+    pub privacy: String,
+    pub empty: String,
+    pub invalid: String,
+    pub bad_provider: String,
+    pub failed: String,
+    pub blocked: String,
+    pub no_source: String,
+    pub unavailable: String,
+    pub you: String,
+    pub assistant: String,
+    pub too_large: String,
+    pub wrong_format: String,
 }

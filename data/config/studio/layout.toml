@@ -30,3 +30,8 @@ size = 0.24
 id = "assets"
 title = "Asset Manager"
 spot = "tab:output"
+
+[[panel]]
+id = "assistant"
+title = "Assistant"
+spot = "tab:properties"

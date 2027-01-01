@@ -351,6 +351,11 @@ label = "Asset Manager"
 action = "window.assets"
 
 [[menu.item]]
+label = "Assistant"
+action = "window.assistant"
+toggle = "assistant"
+
+[[menu.item]]
 label = "Insert Object"
 dynamic = "insertables"
 

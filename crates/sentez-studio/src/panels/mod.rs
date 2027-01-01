@@ -2,6 +2,7 @@
 //! `show`, and a `[[panel]]` entry in `data/config/studio/layout.toml`.
 
 mod assets;
+mod assistant;
 mod explorer;
 mod output;
 pub(crate) mod properties;
@@ -18,12 +19,16 @@ pub struct Panels {
     pub explorer: Explorer,
     pub(crate) properties: Properties,
     output: Output,
+    assistant: assistant::Assistant,
     assets: assets::Assets,
 }
 
 #[cfg(test)]
 pub fn is_known(id: &str) -> bool {
-    matches!(id, "assets" | "explorer" | "properties" | "output")
+    matches!(
+        id,
+        "assistant" | "assets" | "explorer" | "properties" | "output"
+    )
 }
 
 impl Panels {
@@ -41,6 +46,7 @@ impl Panels {
         match id {
             "explorer" => self.explorer.show(ui, s),
             "properties" => self.properties.show(ui, s),
+            "assistant" => self.assistant.show(ui, s),
             "assets" => self.assets.show(ui, s),
             "output" => self.output.show(ui, s),
             other => {
