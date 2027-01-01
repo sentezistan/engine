@@ -109,10 +109,14 @@ pub(super) fn build(spec: &JointSpec) -> GenericJoint {
     if let Some(limits) = socket.twist {
         joint = joint.limits(JointAxis::AngX, limits);
     }
-    if let Some(angle) = socket.cone {
+    let swing = JointAxesMask::ANG_Y | JointAxesMask::ANG_Z;
+    if socket.cone == Some(0.0) {
+        joint = joint.locked_axes(JointAxesMask::LOCKED_SPHERICAL_AXES | swing);
+    } else if let Some(angle) = socket.cone.filter(|angle| *angle < PI) {
+        // Rapier measures unsigned swing. A zero lower limit blocks one way out of the centre.
         joint = joint
-            .coupled_axes(JointAxesMask::ANG_Y | JointAxesMask::ANG_Z)
-            .limits(JointAxis::AngY, [0.0, angle]);
+            .coupled_axes(swing)
+            .limits(JointAxis::AngY, [-PI, angle]);
     }
     joint.build()
 }

@@ -186,12 +186,16 @@ fn socket_rebounds_at_the_cone_and_reversed_twist_bounds() {
             ("Restitution", Variant::Float(0.75)),
         ];
         let zero = Vector3::ZERO;
-        let mut r = rig("BallSocketConstraint", zero, zero, zero, &props);
         let axis = if twist { v(1., 0., 0.) } else { v(0., 0., 1.) };
-        r.push(zero, axis * 6.0);
-        r.run(0.0834);
-        let rate = r.spin().dot(axis);
-        assert!(rate < -2.0 && rate > -6.0, "{twist}: {rate}");
+        for sign in [-1., 1.] {
+            let mut r = rig("BallSocketConstraint", zero, zero, zero, &props);
+            r.push(zero, axis * (sign * 6.0));
+            r.run(1.0 / 60.0);
+            assert!(r.spin().dot(axis) * sign > 4.0, "blocked at centre: {twist} {sign}");
+            r.run(4.0 / 60.0);
+            let rate = r.spin().dot(axis) * sign;
+            assert!(rate < -2.0 && rate > -6.0, "{twist} {sign}: {rate}");
+        }
     }
 }
 
