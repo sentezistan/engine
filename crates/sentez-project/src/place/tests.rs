@@ -2,6 +2,46 @@ use super::write::{atomic_write, persist};
 use super::*;
 
 #[test]
+fn custom_resource_schema_and_shared_links_round_trip() {
+    use sentez_types::names as n;
+    let db = sentez_reflection::embedded();
+    let mut dm = DataModel::new(db.clone());
+    let ws = dm.get_service(n::Workspace).unwrap();
+    let schema = dm.create(n::ResourceSchema).unwrap();
+    let resource = dm.create(n::CustomResource).unwrap();
+    dm.set_parent(schema, Some(ws)).unwrap();
+    dm.set_parent(resource, Some(ws)).unwrap();
+    dm.set_property(resource, n::Schema, Variant::Ref(Some(schema)))
+        .unwrap();
+    for field in ["Price", "Size"] {
+        dm.set_resource_field(schema, field, Some(Variant::Float(5.)))
+            .unwrap();
+    }
+    dm.set_resource_field(resource, "Price", Some(Variant::Float(7.)))
+        .unwrap();
+    for _ in 0..2 {
+        let link = dm.create(n::ObjectValue).unwrap();
+        dm.set_parent(link, Some(ws)).unwrap();
+        dm.set_property(link, n::Value, Variant::Ref(Some(resource)))
+            .unwrap();
+    }
+    let (back, warnings) = from_json(db, &to_json(&dm).unwrap()).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let ws = back.find_service(n::Workspace).unwrap();
+    let resource = back.find_first_child_of_class(ws, n::CustomResource).unwrap();
+    let links: Vec<_> = back
+        .children(ws)
+        .iter()
+        .filter(|&&id| back.is_a(id, n::ObjectValue))
+        .map(|&id| back.property(id, n::Value).unwrap())
+        .collect();
+    assert_eq!(links, vec![Variant::Ref(Some(resource)); 2]);
+    assert_eq!(back.resource_field(resource, "Price").unwrap(), &Variant::Float(7.));
+    assert_eq!(back.resource_field(resource, "Size").unwrap(), &Variant::Float(5.));
+    assert!(back.attribute(resource, "Size").is_none());
+}
+
+#[test]
 fn audit_model_roundtrip() {
     let mut dm = DataModel::new(sentez_reflection::embedded());
     let ws = dm.get_service("Workspace").unwrap();

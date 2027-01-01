@@ -1,0 +1,2 @@
+class!(ResourceSchema: Instance [] {
+})

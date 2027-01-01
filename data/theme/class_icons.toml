@@ -372,6 +372,16 @@ icon = "decimal"
 color = [170, 140, 255]
 
 [[icon]]
+class = "ResourceSchema"
+icon = "list"
+color = [136, 189, 255]
+
+[[icon]]
+class = "CustomResource"
+icon = "database"
+color = [170, 140, 255]
+
+[[icon]]
 class = "ObjectValue"
 icon = "pointer"
 color = [170, 140, 255]

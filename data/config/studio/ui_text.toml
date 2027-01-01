@@ -1,5 +1,21 @@
 # Every user-visible Studio string that Rust draws. One section per surface.
 
+[resource]
+fields = "Resource Fields"
+name = "Field name"
+add = "Add field"
+remove = "Remove field"
+missing = "Choose a ResourceSchema in Schema to edit shared fields."
+invalid = "Use a valid, unique attribute name."
+defaults = [
+    { Float = 0.0 },
+    { Bool = false },
+    { String = "" },
+    { Vector2 = { x = 0.0, y = 0.0 } },
+    { Vector3 = { x = 0.0, y = 0.0, z = 0.0 } },
+    { Color3 = { r = 1.0, g = 1.0, b = 1.0 } }
+]
+
 [tags]
 title = "Tags"
 hint = "New tag"

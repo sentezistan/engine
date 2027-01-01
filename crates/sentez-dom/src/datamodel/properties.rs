@@ -144,6 +144,15 @@ impl DataModel {
         if *read_only && !internal {
             return Err(DomError::ReadOnly(name.to_owned()));
         }
+        if let Variant::Ref(Some(target)) = &value {
+            if ty.name == sentez_types::names::ResourceSchema && !self.is_a(*target, &ty.name) {
+                return Err(DomError::TypeMismatch {
+                    prop: name.into(),
+                    expected: ty.name.clone(),
+                    got: self.class(*target).unwrap_or_default().into(),
+                });
+            }
+        }
         coerce(name, ty, value)
     }
     pub(super) fn write_value(

@@ -48,6 +48,14 @@ parent = "StarterPlayerScripts"
 [insertable.props]
 Source = "print(\"Hello world!\")"
 [[insertable]]
+class = "ResourceSchema"
+category = "Values"
+parent = "ReplicatedStorage"
+[[insertable]]
+class = "CustomResource"
+category = "Values"
+parent = "ReplicatedStorage"
+[[insertable]]
 class = "ModuleScript"
 category = "Scripts"
 parent = "ReplicatedStorage"

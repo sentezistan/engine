@@ -10,6 +10,7 @@ pub(crate) mod base_part;
 mod bindable_event;
 pub(crate) mod camera;
 pub(crate) mod collection_service;
+mod custom_resource;
 pub mod coverage;
 mod data_model;
 mod file_system_service;
@@ -68,6 +69,7 @@ pub fn registry() -> &'static Registry {
         file_system_service::register(&mut r);
         run_service::register(&mut r);
         collection_service::register(&mut r);
+        custom_resource::register(&mut r);
         bindable_event::register(&mut r);
         world_root::register(&mut r);
         physics_service::register(&mut r);

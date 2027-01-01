@@ -67,6 +67,7 @@ fn rows_of(s: &EditorSession, id: InstanceId) -> Vec<Row> {
             values: vec![value],
         });
     }
+    super::resource::append_rows(&dm, id, &mut out);
     out
 }
 

@@ -10,6 +10,7 @@ mod mesh_part;
 mod reference;
 #[cfg(test)]
 mod reflected_tests;
+mod resource;
 mod tags;
 
 pub(crate) use reference::Candidate;
@@ -35,6 +36,7 @@ struct Collected {
     tags: tags::Counts,
 }
 pub struct Properties {
+    resource: resource::Editor,
     tags: tags::Editor,
     collected: Collected,
     pub(super) focus_search: bool,
@@ -53,6 +55,7 @@ impl Default for Properties {
     fn default() -> Self {
         Self {
             collected: Default::default(),
+            resource: Default::default(),
             tags: Default::default(),
             focus_search: false,
             filter: String::new(),
@@ -80,6 +83,10 @@ fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
     targets.sort_unstable();
     targets.dedup();
     let key = edit_key(&targets, name);
+    if let Some(field) = name.strip_prefix(resource::PREFIX) {
+        resource::apply(s, &targets, field, edit, key);
+        return;
+    }
     let error = s.edit(
         &sentez_types::text::fill("studio_properties.set", &[&name]),
         Some(key),
@@ -214,6 +221,7 @@ impl Properties {
         let revision = s.dm.borrow().revision();
         if self.collected.epoch != s.documents.epoch || self.collected.selection != ids {
             self.tags.clear_draft();
+            self.resource = Default::default();
         }
         if self.collected.epoch != s.documents.epoch
             || self.collected.revision != revision
@@ -236,6 +244,9 @@ impl Properties {
             .show(ui, |ui| {
                 if let [id] = ids.as_slice() {
                     mesh_part::show(ui, s, *id, &needle);
+                    if needle.is_empty() {
+                        self.resource.show(ui, s, *id);
+                    }
                 }
                 for (category, rows) in &groups {
                     let mut rows = rows

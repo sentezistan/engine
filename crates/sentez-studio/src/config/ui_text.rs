@@ -92,7 +92,19 @@ pub struct TagText {
 }
 
 #[derive(Deserialize)]
+pub struct ResourceText {
+    pub fields: String,
+    pub name: String,
+    pub add: String,
+    pub remove: String,
+    pub missing: String,
+    pub invalid: String,
+    pub defaults: Vec<sentez_types::Variant>,
+}
+
+#[derive(Deserialize)]
 pub struct UiText {
+    pub resource: ResourceText,
     pub tags: TagText,
     pub assets: AssetText,
     pub actions: ActionText,
