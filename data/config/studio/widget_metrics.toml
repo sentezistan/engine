@@ -1,3 +1,10 @@
+material_width = 382.0
+material_height = 338.0
+material_columns = 3
+material_tile = 48.0
+material_thumbnail = 64
+material_suffix = ".color.png"
+material_swatches = { Plastic = [162, 168, 182], SmoothPlastic = [205, 212, 223], Glass = [154, 205, 229], Neon = [84, 249, 222], ForceField = [171, 128, 246] }
 picker_rows = [6, 7, 8, 9, 10, 9, 8, 7]
 picker_neutrals = [1001, 1, 2, 194, 199, 27, 26, 1003]
 picker_pitch = 31.0

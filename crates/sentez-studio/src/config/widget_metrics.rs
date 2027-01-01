@@ -1,5 +1,12 @@
 #[derive(serde::Deserialize)]
 pub struct WidgetMetrics {
+    pub material_width: f32,
+    pub material_height: f32,
+    pub material_columns: usize,
+    pub material_tile: f32,
+    pub material_thumbnail: u32,
+    pub material_suffix: String,
+    pub material_swatches: std::collections::HashMap<String, super::Rgb>,
     pub picker_rows: Vec<usize>,
     pub picker_neutrals: Vec<i64>,
     pub picker_pitch: f32,

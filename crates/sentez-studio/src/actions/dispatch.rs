@@ -51,7 +51,19 @@ impl StudioApp {
                     sentez_types::names::Locked
                 });
             }
-            "model.color" | "model.material" => self.appearance = Some(id.to_owned()),
+            "model.color" | "model.material" => {
+                let ids = super::model::parts(s);
+                if s.is_playing() || ids.is_empty() {
+                    s.error(sentez_types::text::get(
+                        "studio_model.select_editable_parts_first",
+                    ));
+                } else if id == "model.color" {
+                    self.appearance.close();
+                    self.panels.properties.pick_parts(s, ids);
+                } else {
+                    self.appearance.open(s, ids);
+                }
+            }
             "edit.all" | "edit.format" | "model.weld" | "model.rope" | "model.attachment"
             | "model.align_x" | "model.align_y" | "model.align_z" => super::model::apply(s, id),
             "view.in" => self.viewport.camera.dolly(1.),
@@ -215,6 +227,16 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn toolbar_opens_assistant_and_color_uses_the_properties_picker() {
+        let mut app = StudioApp::new(None);
+        app.run_action(&config::ribbon().top_row.assistant.action);
+        assert!(dock::panel_open(&app.dock, "assistant"));
+        app.session.insert(sentez_types::names::Part);
+        app.run_action("model.color");
+        assert!(app.panels.properties.picking_color());
+    }
+
     fn enabled_action_ids() -> Vec<String> {
         let mut ids: Vec<String> = config::menus()
             .leaves()

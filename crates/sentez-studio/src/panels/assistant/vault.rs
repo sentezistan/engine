@@ -69,26 +69,42 @@ pub(super) fn controls(ui: &mut egui::Ui, provider: &mut Provider, status: &mut 
     let t = &config::ui_text().assistant;
     ui.small(&t.vault);
     ui.horizontal_wrapped(|ui| {
-        let target = || target(&provider.base);
-        let result = if ui.small_button(&t.save_key).clicked() {
-            target()
-                .as_deref_mut()
-                .filter(|_| !provider.key.is_empty())
-                .and_then(|name| save(name, provider.key.trim()).then_some(&t.saved))
-        } else if ui.small_button(&t.load_key).clicked() {
-            target().as_deref().and_then(load).map(|key| {
+        let save_click = ui.small_button(&t.save_key).clicked();
+        let load_click = ui.small_button(&t.load_key).clicked();
+        let forget_click = ui.small_button(&t.delete_key).clicked();
+        if !save_click && !load_click && !forget_click {
+            return;
+        }
+        let Some(mut name) = target(&provider.base) else {
+            *status = Some(t.bad_provider.clone());
+            return;
+        };
+        let success = if save_click {
+            if provider.key.trim().is_empty() {
+                *status = Some(t.missing_key.clone());
+                return;
+            }
+            save(&mut name, provider.key.trim()).then_some(&t.saved)
+        } else if load_click {
+            load(&name).map(|key| {
                 provider.key = key;
                 &t.loaded
             })
-        } else if ui.small_button(&t.delete_key).clicked() {
-            provider.key.clear();
-            target()
-                .as_deref()
-                .and_then(|name| forget(name).then_some(&t.deleted))
         } else {
-            return;
+            provider.key.clear();
+            forget(&name).then_some(&t.deleted)
         };
-        *status = Some(result.unwrap_or(&t.vault_error).clone());
+        *status = Some(match success {
+            Some(label) => label.clone(),
+            None => {
+                let error = std::io::Error::last_os_error();
+                if error.raw_os_error() == Some(config::assistant().not_found) {
+                    t.missing_entry.clone()
+                } else {
+                    format!("{} · {}", t.vault_error, error)
+                }
+            }
+        });
     });
     if let Some(message) = status.as_deref() {
         ui.small(message);

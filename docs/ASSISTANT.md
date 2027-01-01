@@ -77,7 +77,14 @@ relying on unsupported services, network APIs or external platform IDs.
 
 ## Studio setup and data handling
 
-Open Assistant in the Window menu. Set the provider base URL including its
+Click Assistant in the top bar or choose Window → Assistant. The header switches
+between recent chats in the current session. Use the settings button to open
+Providers & API keys. Choose a preset or New provider. A bare hostname and path
+use HTTPS. Refresh models queries the compatible models endpoint. Enter the
+model ID manually if the provider has no catalog. Save settings stores only
+the profile name, normalized URL, model and streaming preference. Save key
+is a separate Windows action. Use + in the composer to review context permissions.
+Enter sends a message and Shift+Enter inserts a line break. Set the provider base URL including its
 API version, model ID and optional API key. The built-in client appends
 `/chat/completions` when missing. It requires system curl, HTTPS for remote
 providers and Chat Completions. Stream replies accepts SSE and ordinary JSON. Disable it for providers that reject streaming. Loopback HTTP works

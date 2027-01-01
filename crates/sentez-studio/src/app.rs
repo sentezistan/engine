@@ -35,7 +35,7 @@ pub struct StudioApp {
     pub(crate) project_settings_open: bool,
     pub(crate) applied_settings: RenderSettings,
     pub(crate) pending_action: Option<String>,
-    pub(crate) appearance: Option<String>,
+    pub(crate) appearance: crate::ui::widgets::material::Browser,
     pub(crate) quit: bool,
     /// Stops the Play clock (headless screenshots).
     pub(crate) frozen: bool,
@@ -88,7 +88,7 @@ impl StudioApp {
             project_settings_open: false,
             applied_settings,
             pending_action: None,
-            appearance: None,
+            appearance: Default::default(),
             quit: false,
             frozen: false,
             fps_limit,
@@ -233,7 +233,7 @@ impl StudioApp {
             return;
         }
         self.dispatch_pending(ctx);
-        crate::actions::model::appearance(ctx, &mut self.session, &mut self.appearance);
+        self.appearance.show(ctx, &mut self.session);
         let frame_started = std::time::Instant::now();
         let since_last = self
             .last_frame

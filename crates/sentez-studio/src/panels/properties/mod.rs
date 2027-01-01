@@ -40,6 +40,7 @@ use crate::ui::widgets::color_dialog;
 use sentez_types::Color3;
 
 struct ColorEdit {
+    selection: Vec<InstanceId>,
     picker: color_dialog::Picker,
     ids: Vec<InstanceId>,
     name: String,
@@ -138,6 +139,22 @@ fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
 }
 
 impl Properties {
+    pub(crate) fn pick_parts(&mut self, s: &EditorSession, ids: Vec<InstanceId>) {
+        let Some(first) = ids.first() else { return };
+        let name = sentez_types::names::Color;
+        let Some(Variant::Color3(color)) = s.dm.borrow().property(*first, name) else {
+            return;
+        };
+        self.color = Some(ColorEdit {
+            selection: s.selection.clone(),
+            ids,
+            name: name.into(),
+            epoch: s.documents.epoch,
+            picker: color_dialog::Picker::new(color),
+            palette: false,
+            previewed: false,
+        });
+    }
     pub(crate) fn picking_color(&self) -> bool {
         self.color.is_some()
     }
@@ -145,7 +162,7 @@ impl Properties {
     pub(crate) fn show_color(&mut self, ctx: &egui::Context, s: &mut EditorSession) {
         use color_dialog::Result;
         let Some(edit) = &mut self.color else { return };
-        if s.documents.epoch != edit.epoch || s.selection != edit.ids {
+        if s.documents.epoch != edit.epoch || s.selection != edit.selection || s.is_playing() {
             if s.documents.epoch == edit.epoch && edit.previewed {
                 s.cancel_gesture();
             }
@@ -416,6 +433,7 @@ impl Properties {
                     _ => return,
                 };
                 self.color = Some(ColorEdit {
+                    selection: session.selection.clone(),
                     picker: color_dialog::Picker::new(color),
                     ids: session.selection.clone(),
                     name: row.name.clone(),

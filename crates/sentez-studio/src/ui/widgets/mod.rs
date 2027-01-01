@@ -3,8 +3,8 @@
 pub(crate) mod asset;
 mod bitset;
 mod brick_color;
-pub(crate) mod color_dialog;
 mod cell;
+pub(crate) mod color_dialog;
 pub(crate) use cell::select_all_text;
 mod checkbox;
 mod class_row;
@@ -12,6 +12,7 @@ mod context_menu;
 mod dropdown;
 mod gui_toolbar;
 mod icon_button;
+pub(crate) mod material;
 pub(crate) use gui_toolbar::gui_toolbar;
 mod log_view;
 mod logo;

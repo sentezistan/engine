@@ -19,7 +19,24 @@ pub(super) struct Request {
 }
 
 pub(super) fn endpoint(base: &str) -> Option<String> {
-    let mut url = Url::parse(base.trim()).ok()?;
+    let raw = base.trim();
+    if raw.is_empty()
+        || raw.starts_with('/')
+        || raw.contains('\\')
+        || raw.chars().any(char::is_control)
+    {
+        return None;
+    }
+    let cfg = config::assistant();
+    let mut url = if raw
+        .split_once(':')
+        .is_some_and(|(_, tail)| tail.starts_with("//"))
+    {
+        Url::parse(raw)
+    } else {
+        Url::parse(&format!("{}{raw}", cfg.https_prefix))
+    }
+    .ok()?;
     let local = match url.host()? {
         Host::Domain(name) => name == "localhost",
         Host::Ipv4(ip) => ip.is_loopback(),
@@ -35,12 +52,11 @@ pub(super) fn endpoint(base: &str) -> Option<String> {
     }
     let suffix = "/chat/completions";
     let path = url.path().trim_end_matches('/');
-    if !path.ends_with(suffix) {
-        url.set_path(&format!("{path}{suffix}"));
-    } else {
-        let path = path.to_owned();
-        url.set_path(&path);
-    }
+    let root = [suffix, "/responses", "/models"]
+        .iter()
+        .find_map(|suffix| path.strip_suffix(suffix))
+        .unwrap_or(path);
+    url.set_path(&format!("{root}{suffix}"));
     Some(url.into())
 }
 
@@ -49,7 +65,10 @@ impl Provider {
         let t = &config::ui_text().assistant;
         let endpoint = endpoint(&self.base).ok_or_else(|| t.bad_provider.clone())?;
         let key = self.key.trim();
-        if self.model.trim().is_empty() || !key.bytes().all(|b| b.is_ascii_graphic()) {
+        if self.model.trim().is_empty() && !messages.is_empty() {
+            return Err(t.no_model.clone());
+        }
+        if !key.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(t.bad_provider.clone());
         }
         let body =
@@ -67,7 +86,9 @@ impl Provider {
         if !key.is_empty() {
             option("header", format!("Authorization: Bearer {key}"));
         }
-        option("data-binary", body);
+        if !messages.is_empty() {
+            option("data-binary", body);
+        }
         Ok(Request { endpoint, input })
     }
 }
@@ -86,8 +107,58 @@ fn curl() -> Option<Command> {
     Some(Command::new("/usr/bin/curl"))
 }
 
+pub(super) fn response_error(status: i32, exit: i32) -> String {
+    let cfg = config::assistant();
+    let t = &config::ui_text().assistant;
+    let msg = if cfg.auth_codes.contains(&status) {
+        &t.unauthorized
+    } else if status == cfg.endpoint_code {
+        &t.route
+    } else if status == cfg.quota_code {
+        &t.rate
+    } else if status >= cfg.server_code {
+        &t.server
+    } else if status > 0 {
+        &t.bad_request
+    } else if exit == cfg.timeout_code {
+        &t.timeout
+    } else if cfg.tls_codes.contains(&exit) {
+        &t.tls
+    } else if cfg.failed_codes.contains(&exit) {
+        &t.connection
+    } else {
+        &t.failed
+    };
+    format!("{msg} ({})", if status > 0 { status } else { exit })
+}
 impl Request {
+    pub fn models(provider: &Provider) -> Result<Vec<String>, String> {
+        let mut request = provider.request(&[])?;
+        let base = request.endpoint.trim_end_matches("/chat/completions");
+        request.endpoint = format!("{base}/models");
+        let raw = request.exchange(|pipe| {
+            let data: Value = serde_json::from_reader(pipe).ok()?;
+            let mut ids: Vec<_> = data["data"]
+                .as_array()?
+                .iter()
+                .filter_map(|i| i["id"].as_str())
+                .take(config::assistant().models_limit)
+                .map(str::to_owned)
+                .collect();
+            ids.sort();
+            ids.dedup();
+            (!ids.is_empty()).then_some(ids)
+        })?;
+        Ok(raw)
+    }
+
     pub fn complete(self, emit: impl FnMut(String)) -> Result<String, String> {
+        self.exchange(|pipe| super::stream::read(pipe, emit))
+    }
+    fn exchange<T>(
+        self,
+        parse: impl FnOnce(&mut dyn std::io::BufRead) -> Option<T>,
+    ) -> Result<T, String> {
         let t = &config::ui_text().assistant;
         let failed = || t.failed.clone();
         let limits = config::assistant();
@@ -98,6 +169,8 @@ impl Request {
                 "--silent",
                 "--no-buffer",
                 "--fail",
+                "--write-out",
+                "%{stderr}%{http_code}",
                 "--globoff",
                 "--noproxy",
                 "localhost,127.0.0.1,::1",
@@ -109,9 +182,9 @@ impl Request {
             .args(["--config", "-", "--url", &self.endpoint])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()
-            .map_err(|_| failed())?;
+            .map_err(|_| t.curl_missing.clone())?;
 
         let written = child
             .stdin
@@ -119,19 +192,26 @@ impl Request {
             .is_some_and(|mut pipe| pipe.write_all(self.input.as_bytes()).is_ok());
         let reply = child.stdout.take().and_then(|pipe| {
             let mut bounded = pipe.take(limits.response_limit as u64 + 1);
-            let result = super::stream::read(BufReader::new(&mut bounded), emit);
+            let result = parse(&mut BufReader::new(&mut bounded));
             if bounded.limit() == 0 {
                 None
             } else {
                 result
             }
         });
-        if !written || reply.is_none() {
+        if !written {
             let _ = child.kill();
         }
         let status = child.wait().map_err(|_| failed())?;
         if !written || !status.success() {
-            return Err(failed());
+            let mut code = String::new();
+            if let Some(pipe) = child.stderr.take() {
+                let _ = pipe.read_to_string(&mut code);
+            }
+            return Err(response_error(
+                code.trim().parse().unwrap_or_default(),
+                status.code().unwrap_or_default(),
+            ));
         }
         reply.ok_or_else(|| t.wrong_format.clone())
     }

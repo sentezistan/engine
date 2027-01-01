@@ -1,6 +1,7 @@
 # Top row and ribbon. Items: button (default), divider, snap. Unbuilt actions are `disabled` (greyed with a tooltip).
 
 [top_row]
+assistant = { label = "✦  Assistant", action = "focus.assistant" }
 run_types = [
   { label = "Test", action = "test.play" },
 

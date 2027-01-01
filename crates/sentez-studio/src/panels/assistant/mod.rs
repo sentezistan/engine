@@ -1,6 +1,7 @@
 //! Docked assistant. Only the editor thread can accept an edit.
 mod context;
 mod diff;
+mod settings;
 mod stream;
 mod task;
 #[cfg(windows)]
@@ -28,6 +29,8 @@ struct Pending {
 #[derive(Default)]
 pub(super) struct Assistant {
     provider: Provider,
+    settings: settings::Settings,
+    chats: Vec<Vec<(String, String)>>,
     options: context::Options,
     #[cfg(windows)]
     vault_status: Option<String>,
@@ -137,36 +140,6 @@ impl Assistant {
         }
     }
 
-    fn settings(&mut self, ui: &mut Ui) {
-        let t = &config::ui_text().assistant;
-        egui::CollapsingHeader::new(&t.settings)
-            .default_open(self.provider.base.is_empty())
-            .show(ui, |ui| {
-                if ui
-                    .add(TextEdit::singleline(&mut self.provider.base).hint_text(&t.base))
-                    .changed()
-                {
-                    self.provider.key.clear();
-                    #[cfg(windows)]
-                    {
-                        self.vault_status = None;
-                    }
-                    self.clear();
-                }
-                ui.add(TextEdit::singleline(&mut self.provider.model).hint_text(&t.model));
-                ui.add(
-                    TextEdit::singleline(&mut self.provider.key)
-                        .password(true)
-                        .hint_text(&t.key),
-                );
-                let mut stream = !self.provider.disable_stream;
-                ui.checkbox(&mut stream, &t.stream);
-                self.provider.disable_stream = !stream;
-                #[cfg(windows)]
-                vault::controls(ui, &mut self.provider, &mut self.vault_status);
-            });
-    }
-
     fn review(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         let t = &config::ui_text().assistant;
         let Some((snapshot, plan)) = &self.proposal else {
@@ -251,75 +224,99 @@ impl Assistant {
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui, s: &mut EditorSession) {
-        if self.epoch != s.documents.epoch {
-            self.clear();
-            self.epoch = s.documents.epoch;
+    fn new_chat(&mut self) {
+        if !self.history.is_empty() {
+            self.chats.insert(0, std::mem::take(&mut self.history));
+            self.chats.truncate(config::assistant().history_count);
         }
+        self.clear();
+    }
+
+    fn header(&mut self, ui: &mut Ui) {
         let t = &config::ui_text().assistant;
-        if s.is_playing() {
-            ui.weak(&t.unavailable);
-            return;
-        }
-        if let Err(error) = self.receive(s) {
-            self.error = Some(error);
-        }
-        ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.set_max_width(ui.available_width());
-                self.settings(ui);
-                ui.horizontal_wrapped(|ui| {
-                    ui.selectable_value(&mut self.agent, false, &t.plan);
-                    ui.selectable_value(&mut self.agent, true, &t.agent);
-                    if ui.small_button(&t.clear).clicked() {
-                        self.clear();
-                    }
-                });
-                ui.separator();
-                if self.history.is_empty() {
-                    ui.weak(&t.empty);
+        let side = config::assistant().tool_size;
+        ui.horizontal(|ui| {
+            let title = self
+                .history
+                .first()
+                .map(|(user, _)| {
+                    user.chars()
+                        .take(config::assistant().selection_limit / 2)
+                        .collect::<String>()
+                })
+                .unwrap_or_else(|| t.clear.clone());
+            ui.menu_button(format!("{title} ▾"), |ui| {
+                ui.weak(&t.history);
+                if ui.button(&t.clear).clicked() {
+                    self.new_chat();
+                    ui.close_menu();
                 }
-                for (index, (user, reply)) in self.history.iter().enumerate() {
-                    if index + 1 == self.history.len() {
-                        ui.strong(&t.you);
-                        ui.label(user);
-                        ui.strong(&t.assistant);
-                        ui.label(reply);
-                    } else {
-                        ui.push_id(index, |ui| {
-                            ui.collapsing(user.lines().next().unwrap_or_default(), |ui| {
-                                ui.label(reply);
-                            });
-                        });
-                    }
-                }
-                self.review(ui, s);
-                if let Some(error) = &self.error {
-                    ui.colored_label(ui.visuals().error_fg_color, error);
-                }
-                if let Some(pending) = &self.pending {
-                    ui.label(&pending.prompt);
-                    ui.weak(format!("{} {}", t.step, pending.step));
-                    if !pending.partial.is_empty() {
-                        ui.add(egui::Label::new(&pending.partial).wrap());
-                    }
-                    ui.horizontal_wrapped(|ui| {
-                        ui.spinner();
-                        ui.label(&t.busy);
-                        if ui.button(&t.cancel).clicked() {
-                            self.pending = None;
+                let mut change = None;
+                for (i, chat) in self.chats.iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        if ui.small_button("×").on_hover_text(&t.remove).clicked() {
+                            change = Some((i, false));
+                        }
+                        if ui
+                            .selectable_label(
+                                false,
+                                chat[0]
+                                    .0
+                                    .chars()
+                                    .take(config::assistant().selection_limit)
+                                    .collect::<String>(),
+                            )
+                            .clicked()
+                        {
+                            change = Some((i, true));
                         }
                     });
-                } else if self.proposal.is_none() {
-                    ui.separator();
-                    ui.add(
-                        TextEdit::multiline(&mut self.prompt)
-                            .desired_width(f32::INFINITY)
-                            .desired_rows(config::assistant().prompt_rows)
-                            .char_limit(config::assistant().prompt_limit)
-                            .hint_text(&t.hint),
-                    );
+                }
+                if let Some((i, open)) = change {
+                    let chat = self.chats.remove(i);
+                    if open {
+                        self.new_chat();
+                        self.history = chat;
+                    }
+                    ui.close_menu();
+                }
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if crate::ui::widgets::icon_button(ui, "settings", side, &t.providers).clicked() {
+                    self.settings.open = true;
+                }
+                if crate::ui::widgets::icon_button(ui, "plus", side, &t.clear).clicked() {
+                    self.new_chat();
+                }
+                if self.pending.is_some() {
+                    ui.spinner();
+                }
+            });
+        });
+        ui.separator();
+    }
+
+    fn composer(&mut self, ui: &mut Ui, s: &EditorSession) {
+        let t = &config::ui_text().assistant;
+        card(ui, |ui| {
+            let input = TextEdit::multiline(&mut self.prompt)
+                .desired_width(f32::INFINITY)
+                .desired_rows(config::assistant().prompt_rows)
+                .char_limit(config::assistant().prompt_limit)
+                .frame(false)
+                .hint_text(&t.hint);
+            let submit = ui
+                .add(input.return_key(egui::KeyboardShortcut::new(
+                    egui::Modifiers::SHIFT,
+                    egui::Key::Enter,
+                )))
+                .has_focus()
+                && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+            ui.separator();
+            ui.horizontal_wrapped(|ui| {
+                ui.menu_button("+", |ui| {
+                    ui.set_max_width(config::assistant().preview_height);
+                    ui.strong(&t.context);
                     ui.checkbox(&mut self.source, &t.source);
                     ui.checkbox(&mut self.options.tree, &t.tree);
                     ui.checkbox(&mut self.options.errors, &t.errors);
@@ -327,16 +324,157 @@ impl Assistant {
                         ui.checkbox(&mut self.options.multi, &t.multi);
                     }
                     ui.small(&t.privacy);
-                    if self.source || self.options.errors || self.options.tree {
-                        ui.small(&t.privacy_extra);
+                    ui.small(&t.privacy_extra);
+                })
+                .response
+                .on_hover_text(&t.options);
+                ui.menu_button(if self.agent { &t.agent } else { &t.plan }, |ui| {
+                    let plan = ui
+                        .selectable_value(&mut self.agent, false, &t.plan)
+                        .clicked();
+                    let agent = ui
+                        .selectable_value(&mut self.agent, true, &t.agent)
+                        .clicked();
+                    if plan || agent {
+                        ui.close_menu();
                     }
-                    if ui
-                        .add_enabled(!self.prompt.trim().is_empty(), egui::Button::new(&t.send))
-                        .clicked()
-                    {
+                })
+                .response
+                .on_hover_text(&t.empty);
+                self.model_menu(ui);
+                let busy = self.pending.is_some();
+                let label = if busy { "■" } else { "↑" };
+                let button = egui::Button::new(
+                    egui::RichText::new(label)
+                        .strong()
+                        .color(crate::ui::rgb(config::theme().colors.selection_text)),
+                )
+                .fill(crate::ui::rgb(config::theme().colors.accent))
+                .min_size(egui::Vec2::splat(config::assistant().tool_size));
+                let click = ui
+                    .add_enabled(busy || !self.prompt.trim().is_empty(), button)
+                    .on_hover_text(if busy { &t.cancel } else { &t.send })
+                    .clicked();
+                if busy {
+                    if click {
+                        self.pending = None;
+                    }
+                } else if (click || submit) && !self.prompt.trim().is_empty() {
+                    if self.provider.base.is_empty() || self.provider.model.is_empty() {
+                        self.settings.open = true;
+                    } else {
                         self.error = self.send(ui.ctx(), s).err();
                     }
                 }
             });
+            if self.source
+                || self.options.tree
+                || self.options.errors
+                || self.agent && self.options.multi
+            {
+                ui.small(
+                    [
+                        self.source.then_some(t.source.as_str()),
+                        self.options.tree.then_some(t.tree.as_str()),
+                        self.options.errors.then_some(t.errors.as_str()),
+                        (self.agent && self.options.multi).then_some(t.multi.as_str()),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join(" · "),
+                );
+            }
+        });
     }
+
+    pub fn show(&mut self, ui: &mut Ui, s: &mut EditorSession) {
+        if self.epoch != s.documents.epoch {
+            self.clear();
+            self.chats.clear();
+            self.epoch = s.documents.epoch;
+        }
+        let t = &config::ui_text().assistant;
+        if s.is_playing() {
+            ui.weak(&t.unavailable);
+            return;
+        }
+        self.restore_provider();
+        self.poll_models();
+        if let Err(error) = self.receive(s) {
+            self.error = Some(error);
+        }
+        ui.set_max_width(ui.available_width());
+        if self.settings.open {
+            self.provider_page(ui);
+            return;
+        }
+        self.header(ui);
+        let reserve = if self.proposal.is_none() {
+            config::assistant().compose_height
+        } else {
+            0.
+        };
+        let height = (ui.available_height() - reserve).max(config::assistant().tool_size);
+        ScrollArea::vertical()
+            .id_salt("chat")
+            .max_height(height)
+            .auto_shrink([false, false])
+            .stick_to_bottom(true)
+            .show(ui, |ui| {
+                if self.history.is_empty() && self.pending.is_none() {
+                    ui.add_space(config::assistant().inset);
+                    ui.heading(&t.greeting);
+                    ui.weak(&t.intro);
+                    ui.add_space(config::assistant().inset);
+                    if self.provider.base.is_empty() && ui.button(&t.providers).clicked() {
+                        self.settings.open = true;
+                    }
+                    for example in &t.examples {
+                        if ui.add(egui::Button::new(example).wrap()).clicked() {
+                            self.prompt = example.clone();
+                        }
+                    }
+                    ui.small(&t.privacy);
+                }
+                for (user, reply) in &self.history {
+                    card(ui, |ui| {
+                        ui.weak(&t.you);
+                        ui.label(user);
+                    });
+                    ui.strong(&t.assistant);
+                    ui.label(reply);
+                    ui.add_space(config::assistant().inset);
+                }
+                self.review(ui, s);
+                if let Some(error) = &self.error {
+                    ui.colored_label(ui.visuals().error_fg_color, error);
+                    if ui.button(&t.providers).clicked() {
+                        self.settings.open = true;
+                    }
+                }
+                if let Some(p) = &self.pending {
+                    ui.label(&p.prompt);
+                    ui.weak(format!("{} {} · {}", t.step, p.step, t.busy));
+                    ui.add(egui::Label::new(&p.partial).wrap());
+                }
+            });
+        if self.proposal.is_none() {
+            self.composer(ui, s);
+        }
+    }
+}
+
+fn card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
+    let c = &config::theme().colors;
+    let m = config::assistant();
+    egui::Frame::none()
+        .fill(crate::ui::rgb(c.panel_dark))
+        .stroke(egui::Stroke::new(1_f32, crate::ui::rgb(c.divider)))
+        .rounding(m.corner)
+        .inner_margin(m.inset)
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            body(ui)
+        });
 }

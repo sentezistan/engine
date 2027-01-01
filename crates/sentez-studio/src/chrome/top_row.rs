@@ -51,8 +51,20 @@ pub fn top_row(ui: &mut Ui, ui_state: &mut UiState, state: StateFn) -> Option<St
             action = Some("test.stop".into());
         }
         let labels: Vec<String> = rb.tab.iter().map(|tab| tab.name.clone()).collect();
-        if let Some(tab) = ribbon_tabs(ui, full, &labels, ui_state.tab) {
+        let width = config::assistant().button_width.min(ui.available_width());
+        let mut tabs = full;
+        tabs.max.x -= width;
+        if let Some(tab) = ribbon_tabs(ui, tabs, &labels, ui_state.tab) {
             ui_state.tab = tab;
+        }
+        let shortcut = &rb.top_row.assistant;
+        let rect = egui::Rect::from_min_size(
+            egui::pos2(tabs.right(), ui.min_rect().top()),
+            Vec2::new(width, m.top_row_height),
+        );
+        let button = egui::Button::new(&shortcut.label).fill(rgb(c.panel_alt));
+        if ui.put(rect, button).clicked() {
+            action = Some(shortcut.action.clone());
         }
     });
     action

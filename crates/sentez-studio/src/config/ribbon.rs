@@ -10,6 +10,7 @@ pub struct RunType {
 
 #[derive(Deserialize)]
 pub struct TopRow {
+    pub assistant: RunType,
     pub run_types: Vec<RunType>,
 }
 

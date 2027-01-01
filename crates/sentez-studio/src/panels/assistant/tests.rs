@@ -256,3 +256,43 @@ fn repeated_replacements_cannot_hide_an_earlier_script_change() {
     assert!(snapshot.apply(&mut s, &p).is_err());
     assert!(snapshot == Snapshot::new(&s, true));
 }
+
+#[test]
+fn normalize_compatible_provider_routes_and_report_http_errors() {
+    let url = "https://sentez-api.vercel.app/v1/chat/completions";
+    for input in [
+        "sentez-api.vercel.app/v1",
+        "https://sentez-api.vercel.app/v1/",
+        "https://sentez-api.vercel.app/v1/models",
+        url,
+    ] {
+        assert_eq!(provider::endpoint(input).as_deref(), Some(url));
+    }
+    let labels = &config::ui_text().assistant;
+    assert!(provider::response_error(401, 22).contains(&labels.unauthorized));
+    assert!(provider::response_error(429, 22).contains(&labels.rate));
+    assert!(provider::response_error(0, 28).contains(&labels.timeout));
+}
+
+#[test]
+fn render_composer_and_provider_page_in_a_narrow_dock() {
+    let ctx = egui::Context::default();
+    let mut panel = Assistant::default();
+    let mut s = EditorSession::new();
+    panel.restore_provider();
+    for settings in [false, true] {
+        panel.settings.open = settings;
+        let _ = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(300., 460.),
+                )),
+                ..Default::default()
+            },
+            |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| panel.show(ui, &mut s));
+            },
+        );
+    }
+}

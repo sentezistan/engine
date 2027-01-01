@@ -129,6 +129,7 @@ pub struct ColorPickerText {
 
 #[derive(Deserialize)]
 pub struct UiText {
+    pub materials: MaterialText,
     pub assistant: AssistantText,
     pub color_picker: ColorPickerText,
     pub prefab: PrefabText,
@@ -165,6 +166,42 @@ fn embedded_action_labels_and_match_count_are_usable() {
 
 #[derive(serde::Deserialize)]
 pub struct AssistantText {
+    pub providers: String,
+    pub back: String,
+    pub address: String,
+    pub model_title: String,
+    pub key_title: String,
+    pub discover: String,
+    pub ready: String,
+    pub settings_hint: String,
+    pub apply_settings: String,
+    pub saved_settings: String,
+    pub unsaved: String,
+    pub no_model: String,
+    pub missing_key: String,
+    pub missing_entry: String,
+    pub connection: String,
+    pub tls: String,
+    pub timeout: String,
+    pub curl_missing: String,
+    pub unauthorized: String,
+    pub route: String,
+    pub rate: String,
+    pub server: String,
+    pub bad_request: String,
+    pub history: String,
+    pub options: String,
+    pub greeting: String,
+    pub intro: String,
+    pub context: String,
+    pub examples: Vec<String>,
+    pub choose: String,
+    pub custom: String,
+    pub remove: String,
+    pub blank: String,
+    pub profile_name: String,
+    pub show_key: String,
+    pub hide_key: String,
     pub stream: String,
     pub tree: String,
     pub errors: String,
@@ -180,7 +217,6 @@ pub struct AssistantText {
     pub multi: String,
     pub limit: String,
     pub privacy_extra: String,
-    pub settings: String,
     pub base: String,
     pub model: String,
     pub key: String,
@@ -210,4 +246,11 @@ pub struct AssistantText {
     pub assistant: String,
     pub too_large: String,
     pub wrong_format: String,
+}
+
+#[derive(serde::Deserialize)]
+pub struct MaterialText {
+    pub title: String,
+    pub search: String,
+    pub empty: String,
 }
