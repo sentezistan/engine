@@ -377,6 +377,11 @@ icon = "layers"
 color = [126, 207, 197]
 
 [[icon]]
+class = "Package"
+icon = "box"
+color = [234, 188, 100]
+
+[[icon]]
 class = "Prefab"
 icon = "box"
 color = [128, 174, 255]

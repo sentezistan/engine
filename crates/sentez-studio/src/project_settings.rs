@@ -3,6 +3,7 @@ use crate::config::project_settings::{project_settings, Field};
 use crate::{app::StudioApp, session::EditorSession};
 use sentez_types::{InstanceId, Variant};
 mod input_actions;
+mod packages;
 
 impl StudioApp {
     pub(crate) fn project_settings_dialog(&mut self, ctx: &egui::Context) {
@@ -24,6 +25,9 @@ impl StudioApp {
                 ui.weak(&settings.description);
                 ui.collapsing(&settings.actions.title, |ui| {
                     input_actions::show(ui, session, &settings.actions);
+                });
+                ui.collapsing(&settings.packages.title, |ui| {
+                    packages::show(ui, session, &settings.packages);
                 });
                 for group in &settings.group {
                     let id = session.dm.borrow().find_service(&group.service);

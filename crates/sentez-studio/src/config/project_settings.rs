@@ -7,7 +7,24 @@ pub struct Settings {
     pub playing: String,
     pub reset: String,
     pub actions: Actions,
+    pub packages: Packages,
     pub group: Vec<Group>,
+}
+
+#[derive(Deserialize)]
+pub struct Packages {
+    pub title: String,
+    pub choose: String,
+    pub extension: String,
+    pub limit_bytes: u64,
+    pub install: String,
+    pub remove: String,
+    pub confirm: String,
+    pub cancel: String,
+    pub empty: String,
+    pub review: String,
+    pub close: String,
+    pub done: String,
 }
 
 #[derive(Deserialize)]

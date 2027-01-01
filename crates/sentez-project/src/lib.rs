@@ -8,6 +8,7 @@
 
 pub mod brand;
 pub mod pack;
+pub mod packages;
 pub mod place;
 pub mod templates;
 pub mod textprops;

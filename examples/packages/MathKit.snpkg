@@ -1,0 +1,13 @@
+name = "MathKit"
+version = "1.0.0"
+
+[modules]
+Main = '''
+local MathKit = {}
+
+function MathKit.lerp(a, b, t)
+    return a + (b - a) * t
+end
+
+return table.freeze(MathKit)
+'''

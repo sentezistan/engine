@@ -25,7 +25,7 @@ Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni 
 6. **[Özel kaynaklar](CUSTOM-RESOURCES.md).** ResourceSchema varsayılanları, CustomResource yerel değerleri tutar. Properties ve Luau aynı alan kurallarını kullanır. ObjectValue aynı kaynağı birden fazla nesneye bağlar. Kaynaklar sahne dosyasının parçasıdır.
 7. **[Prefab](PREFABS.md).** Bağlı örnekler, özellik güncellemeleri, Apply, Revert, Unpack ve geri alma. Çocuk ekleme ve silme sırasında otomatik birleştirme ileride yapılacak.
 8. **[Sahne yönetimi](SCENES.md).** SceneService bir aktif sahneyi yükler, değiştirir ve boşaltır. Keep seçili nesneyi geçişten korur. Ayrı dosyalardan arka planda yükleme ve bölgesel dünya akışı sonraki kapsamda.
-9. **Paket yöneticisi.** Yerel kurulum, kaldırma, sürüm ve bağımlılık yönetimi ekle.
+9. **[Paket yöneticisi](PACKAGES.md).** Project Settings → Local Packages ile yerel Luau modüllerini kur, güncelle ve kaldır. Sürümler ve bağımlılıklar birlikte doğrulanır. Çevrimiçi depo ve otomatik indirme kapsam dışıdır.
 
 Ayrı bir `SaveService` planlanmıyor. Yerel ilerleme için oyun kodu kendi dosya biçimini ve kayıt kurallarını seçer. Multiplayer için yetkili verilerin doğrulanması ve saklanması ileride sunucu tarafında tasarlanacak. Yerel dosyalar sunucu verisinin doğruluk kaynağı olamaz.
 
