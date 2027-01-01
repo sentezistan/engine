@@ -32,6 +32,11 @@ struct Globals {
     haze: vec4<f32>,
     tone: vec4<f32>,
     focus: vec4<f32>,
+    // air.x selects analytic, linear fog or atmosphere. yz hold start/end or density/haze.
+    air: vec4<f32>,
+    scatter: vec4<f32>, // linear tint, glare
+    decay: vec4<f32>, // away from sun tint, unscaled density
+    rays: vec4<f32>, // projected sun UV, strength, spread
     celestial: vec4<f32>,
     sel_color: vec4<f32>,
 };

@@ -31,6 +31,8 @@ pub struct Skinning {
 #[derive(Deserialize, Clone, Debug)]
 pub struct Atmosphere {
     pub fog_density: f32,
+    pub reference_density: f32,
+    pub ray_strength: f32,
     pub exposure: f32,
     pub bloom_strength: f32,
     pub bloom_reference_height: f32,

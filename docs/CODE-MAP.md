@@ -124,7 +124,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | AnimationController | bağımlılık | `characters/animation_controller.rs` | — | test: `luau/tests/animation.rs` |
 | AnimationTrack | kısmi | `characters/animation_track.rs` | `luau/api/animation/animation_track.rs`, `luau/api/animation.rs`, `luau/api/animation/animator.rs` | API 6/12; test yok; kod: `luau/api/animation/animation_track.rs` |
 | Animator | kısmi | `characters/animator.rs` | `luau/api/animation/animator.rs`, `luau/api/animation.rs`, `dom/block_character.rs` | API 2/6; test: `luau/tests/animation.rs` |
-| Atmosphere | bağımlılık | `effects/atmosphere.rs` | — | test: `project/templates.rs` |
+| Atmosphere | kısmi | `effects/atmosphere.rs` | `render/atmosphere.rs`, `render/gpu/shaders/atmosphere.wgsl` | test: `render/src/atmosphere/tests.rs`, `render/tests/gpu_render/atmosphere.rs` |
 | Attachment | çalışıyor | `joints/attachment.rs` | `physics/attachment.rs` (kısıt çerçevesi); oluşturma `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
 | Backpack | kısmi | `players/backpack.rs` | `luau/gameplay/backpack.rs`, `luau/gameplay/players/starter_refill.rs` | Karaktersiz katılım ve yeniden doğma · `runtime/tests/starters.rs` |
 | BackpackItem | bağımlılık | `parts/backpack_item.rs` | — | üst sınıf |
@@ -214,7 +214,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | StarterPlayer | çalışıyor | `services/starter_player.rs` | `luau/gameplay/starter_player.rs`, `luau/gameplay/motion.rs`, `luau/gameplay/players/player.rs` | test: `dom/datamodel/tests.rs` |
 | StarterPlayerScripts | çalışıyor | `players/starter_player_scripts.rs` | kendi kodu yok: ortak kopyalama ile `PlayerScripts`e aktarılır (`players/player_scripts.rs`) | test: `studio/panels/properties/reflected_tests.rs` |
 | StringValue | bağımlılık | `scripting/string_value.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
-| SunRaysEffect | bağımlılık | `effects/sun_rays_effect.rs` | — | şablon, fizik, ekleme veya test bağımlılığı |
+| SunRaysEffect | kısmi | `effects/sun_rays_effect.rs` | `render/post_effect.rs`, `render/gpu/shaders/post.wgsl` | test: `render/tests/gpu_render/atmosphere.rs` |
 | SurfaceAppearance | kısmi | `effects/surface_appearance.rs` | `render/surface_appearance.rs`, `render/gpu/skin/material.rs` | test `render/tests/gpu_skinned.rs` |
 | Team | çalışıyor | `players/team.rs` | `dom/datamodel/team.rs`, `luau/api/teams.rs` | `luau/tests/runtime/teams.rs` |
 | Teams | çalışıyor | `services/teams.rs` | `luau/api/teams.rs`, `dom/datamodel/team.rs` ve `luau/gameplay/players/player.rs` | `GetTeams`, `RebalanceTeams`, katılımda takım seçimi |

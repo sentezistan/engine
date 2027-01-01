@@ -8,6 +8,7 @@ use sentez_render::gpu::{level, Headless};
 use sentez_render::scene::{DrawPart, Scene, Shape};
 use sentez_types::glam::Vec3;
 use sentez_types::{CFrame, Color3, InstanceId, Vector3};
+mod atmosphere;
 mod lighting;
 mod materials;
 mod post_effect;

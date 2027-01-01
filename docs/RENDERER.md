@@ -143,3 +143,9 @@ Depth of field uses the linear distance already written by the ambient occlusion
 3. Add motion vectors and history rejection before temporal antialiasing. Test camera cuts, animated meshes and disocclusion.
 4. Evaluate screen-space reflections with environment fallback, indirect illumination and volumetric lighting against the same scene budgets. Keep separate switches for low-end hardware.
 5. Profile texture residency, LOD transitions and dynamic resolution with a moving camera in a streamed scene.
+
+### Scene atmosphere and sun rays
+
+Lighting.Ambient and OutdoorAmbient tint the lower and upper hemispheres in the CPU depth and GPU renderers. This approximates exposure to the sky from the surface normal. The last direct Atmosphere child controls GPU aerial perspective, sky and reflection tint. Density and Offset control extinction, Haze increases scatter, Color and Decay tint opposite directions, and Glare brightens the sunward lobe. Removing it restores the previous child or linear FogStart, FogEnd and FogColor on geometry. Reversed or equal fog distances produce a hard cutoff at FogStart. Scenes without Lighting retain analytic haze.
+
+The first enabled SunRaysEffect under Lighting uses the existing AO depth buffer at Medium and higher. The projected sun must be on screen. Spread controls the radius and Intensity controls the HDR contribution. Opaque geometry blocks samples. Transparent layers do not provide independent depth. The pass skips sampling at zero intensity, at night and outside the radius. See `tests/gpu_render/atmosphere.rs` for the image comparisons.

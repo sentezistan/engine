@@ -15,7 +15,12 @@ pub(crate) struct Sun {
 
 pub(crate) fn read(dm: &DataModel) -> Sun {
     let lighting = dm.find_service(n::Lighting);
-    let (bloom, focus) = crate::post_effect::read(dm, lighting);
+    let effects = crate::post_effect::read(dm, lighting);
+    let ambient = |key| {
+        lighting.map_or(Vec3::ONE, |id| {
+            crate::atmosphere::color(dm, id, key) / crate::style::style().lighting.reference_ambient
+        })
+    };
     let number = |key: &str| {
         lighting
             .and_then(|id| dm.property(id, key))
@@ -30,10 +35,20 @@ pub(crate) fn read(dm: &DataModel) -> Sun {
     Sun {
         environment: Environment {
             sunlight: number(n::Brightness).unwrap_or(reference).max(0.0) / reference,
-            bloom,
-            focus,
-            diffuse: number(n::EnvironmentDiffuseScale).unwrap_or(1.0).clamp(0.0, 1.0),
-            specular: number(n::EnvironmentSpecularScale).unwrap_or(1.0).clamp(0.0, 1.0),
+            bloom: effects.bloom,
+            focus: effects.focus,
+            rays: effects.rays,
+            air: lighting.map_or(crate::scene::Air::Analytic, |id| {
+                crate::atmosphere::read(dm, id)
+            }),
+            ambient: ambient(n::Ambient),
+            outdoor: ambient(n::OutdoorAmbient),
+            diffuse: number(n::EnvironmentDiffuseScale)
+                .unwrap_or(1.0)
+                .clamp(0.0, 1.0),
+            specular: number(n::EnvironmentSpecularScale)
+                .unwrap_or(1.0)
+                .clamp(0.0, 1.0),
             exposure_ev: number(n::ExposureCompensation).unwrap_or_default(),
         },
         to_sun,

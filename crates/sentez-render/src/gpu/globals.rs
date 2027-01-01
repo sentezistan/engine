@@ -2,7 +2,7 @@
 
 use super::settings::{config, QualityLevel};
 use crate::camera::Camera;
-use crate::scene::Scene;
+use crate::scene::{Air, Scene};
 use crate::style::style;
 use bytemuck::{Pod, Zeroable};
 use sentez_types::glam::{Mat4, Vec3, Vec4};
@@ -32,6 +32,10 @@ pub struct Globals {
     pub haze: [f32; 4],
     pub tone: [f32; 4],
     pub focus: [f32; 4],
+    pub air: [f32; 4],
+    pub scatter: [f32; 4],
+    pub decay: [f32; 4],
+    pub rays: [f32; 4],
     pub celestial: [f32; 4],
     /// Selection outline colour (linear rgb, alpha = strength).
     pub sel_color: [f32; 4],
@@ -114,7 +118,37 @@ pub fn build(f: &FrameInputs) -> Globals {
     let bloom = env.bloom.filter(|b| f.level.bloom && b.intensity > 0.0 && b.size > 0.0);
     let focus = env.focus.filter(|_| f.level.ao_samples > 0);
     let v4 = |v: Vec3, w: f32| Vec4::new(v.x, v.y, v.z, w).to_array();
+    let tint = |v: Vec3| v.map(|x| x.powf(atm.gamma));
+    let (air, scatter, decay) = match env.air {
+        Air::Analytic => ([0.; 4], [0.; 4], [0.; 4]),
+        Air::Fog { start, end, color } => (
+            [1., start, end, 0.],
+            v4(tint(color), 0.),
+            [0.; 4],
+        ),
+        Air::Atmosphere { density, haze, glare, offset, color, decay } => (
+            [2., density / atm.reference_density, haze, offset],
+            v4(tint(color), glare),
+            v4(tint(decay), density),
+        ),
+    };
+    let rays = env.rays
+        .filter(|r| f.level.ao_samples > 0 && r.intensity > 0. && day > 0.)
+        .and_then(|r| {
+            let clip = vp * to_sun.extend(0.);
+            if clip.w <= 0. || clip.x.abs() > clip.w || clip.y.abs() > clip.w {
+                return None;
+            }
+            Some([
+                (1. + clip.x / clip.w) / 2.,
+                (1. - clip.y / clip.w) / 2.,
+                r.intensity * atm.ray_strength,
+                r.spread,
+            ])
+        })
+        .unwrap_or_default();
     Globals {
+        air, scatter, decay, rays,
         view_proj: vp.to_cols_array_2d(),
         light_view_proj: f.light_matrix.to_cols_array_2d(),
         inv_view_proj: vp.inverse().to_cols_array_2d(),
@@ -137,9 +171,9 @@ pub fn build(f: &FrameInputs) -> Globals {
         sky_zenith: v4(sky.zenith, f32::from(f.scene.sky.is_some())),
         sky_horizon: v4(sky.horizon, atm.sun_disc_cos),
         sky_ground: v4(sky.ground, st.render.sun_glow),
-        ambient_sky: v4(Vec3::from(st.render.sky_ambient) * ambient_level, 0.0),
+        ambient_sky: v4(Vec3::from(st.render.sky_ambient) * ambient_level * env.outdoor, 0.0),
         ambient_ground: v4(
-            Vec3::from(st.render.ground_ambient) * ambient_level,
+            Vec3::from(st.render.ground_ambient) * ambient_level * env.ambient,
             occlusion.ground_bounce,
         ),
         shadow: [

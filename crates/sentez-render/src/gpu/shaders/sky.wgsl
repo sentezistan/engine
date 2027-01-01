@@ -17,7 +17,7 @@ fn environment(dir: vec3<f32>, blur: f32, visible_sky: bool) -> vec3<f32> {
         if layer.a>0.01 { c=mix(c,layer.rgb*(0.12+g.to_sun.w),layer.a); }
         else if layer.a==0.0 { c = mix(c, c * (0.56 + l) + g.sky_horizon.xyz * l * l * 0.6, smoothstep(-0.08,0.08,dir.y)); }
     }
-    return c;
+    return sky_scatter(c, dir);
 }
 
 struct SkyOut {

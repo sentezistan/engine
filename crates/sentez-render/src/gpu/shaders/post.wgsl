@@ -109,6 +109,22 @@ fn bloom(uv: vec2<f32>) -> vec3<f32> {
     return glow * (g.post.y / weight);
 }
 
+// Integrate only visible sky along a ray to the projected sun. AO stores camera distance.
+fn sunlight_rays(uv: vec2<f32>) -> vec3<f32> {
+    let size = vec2<i32>(textureDimensions(occlusion_tex));
+    let delta = g.rays.xy - uv;
+    let radius = 0.06 + 0.65 * g.rays.w;
+    let falloff = 1.0 - smoothstep(0.0, radius, length(delta * vec2<f32>(g.viewport.x / g.viewport.y, 1.0)));
+    if falloff <= 0.0 { return vec3<f32>(0.0); }
+    var visible = 0.0;
+    for (var i = 1; i <= 12; i++) {
+        let at = uv + delta * (f32(i) / 12.0);
+        let p = clamp(vec2<i32>(at * vec2<f32>(size)), vec2<i32>(0), size - vec2<i32>(1));
+        visible += step(60000.0, textureLoad(occlusion_tex, p, 0).g);
+    }
+    return g.sun_color.rgb * (g.rays.z * falloff * visible / 12.0);
+}
+
 @fragment
 fn fs_post(in: PostOut) -> @location(0) vec4<f32> {
     var color = textureSampleLevel(hdr, hdr_samp, in.uv, 0.0).rgb;
@@ -122,6 +138,9 @@ fn fs_post(in: PostOut) -> @location(0) vec4<f32> {
     }
     if g.post.y > 0.0 {
         color += bloom(in.uv);
+    }
+    if g.rays.z > 0.0 {
+        color += sunlight_rays(in.uv);
     }
     let mapped = tonemap(max(color * g.post.x, vec3<f32>(0.0)));
     // Grade in display space: contrast pivots on mid grey, then saturation around luma.

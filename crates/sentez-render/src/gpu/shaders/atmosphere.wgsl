@@ -25,9 +25,18 @@ fn ambient_light(n: vec3<f32>) -> vec3<f32> {
 
 // Share of a surface replaced by haze: starts a little away from the eye and thins with altitude.
 fn haze_amount(world: vec3<f32>) -> f32 {
-    let dist = max(length(world - g.eye.xyz) - g.haze.x, 0.0);
+    let distance = length(world - g.eye.xyz);
+    if g.air.x == 1.0 {
+        if g.air.z <= g.air.y { return step(g.air.y, distance); }
+        return clamp((distance - g.air.y) / (g.air.z - g.air.y), 0.0, 1.0);
+    }
+    let dist = max(distance - g.haze.x, 0.0);
     let height = max((world.y + g.eye.y) * 0.5, 0.0);
-    return 1.0 - exp(-dist * g.eye.w * exp(-height * g.haze.y));
+    var extinction = g.eye.w;
+    if g.air.x == 2.0 {
+        extinction *= g.air.y * (1.0 + g.air.z) * (1.0 - g.air.w * 0.8);
+    }
+    return 1.0 - exp(-dist * extinction * exp(-height * g.haze.y));
 }
 
 // Reflection lookup: rough surfaces fall back to the smooth ambient gradient.
@@ -39,7 +48,24 @@ fn sky_blur(dir: vec3<f32>, rough: f32) -> vec3<f32> {
     return mix(environment(dir, k, false), diffuse, k) * g.tone.w;
 }
 
+fn scatter_color(ray: vec3<f32>) -> vec3<f32> {
+    let facing = dot(ray, g.to_sun.xyz);
+    let base = mix(g.decay.rgb, g.scatter.rgb, smoothstep(-1.0, 1.0, facing));
+    let highlight = pow(max(facing, 0.0), 32.0) * g.scatter.w;
+    return base * (0.12 + 0.88 * g.to_sun.w) + g.sun_color.rgb * highlight * g.haze.z;
+}
+
+fn sky_scatter(color: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
+    if g.air.x != 2.0 || g.decay.w == 0.0 { return color; }
+    let elevation = max(dir.y, 0.0);
+    let path = exp(-elevation * (4.0 + g.air.w * 4.0));
+    let amount = 1.0 - exp(-g.decay.w * (1.0 + g.air.z) * path);
+    return mix(color, scatter_color(dir), amount);
+}
+
 fn fog_color(dir: vec3<f32>) -> vec3<f32> {
+    if g.air.x == 1.0 { return g.scatter.rgb; }
+    if g.air.x == 2.0 { return scatter_color(dir); }
     let base = mix(g.sky_horizon.xyz, g.sky_zenith.xyz, pow(clamp(dir.y, 0.0, 1.0), g.haze.w));
     let toward_sun = pow(max(dot(dir, g.to_sun.xyz), 0.0), 6.0);
     return base + g.sun_color.xyz * toward_sun * g.haze.z * g.to_sun.w * 0.25;

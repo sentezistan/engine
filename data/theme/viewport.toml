@@ -6,6 +6,8 @@ bottom = [196, 221, 243]
 
 [lighting]
 reference_brightness = 3.0
+reference_ambient = 0.5
+scatter_limit = 10.0
 ambient = 0.52
 diffuse = 0.62
 night_ambient = 0.18

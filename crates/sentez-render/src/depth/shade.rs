@@ -13,7 +13,10 @@ pub fn shade(
     let st = style();
     let daylight = scene.daylight;
     let (l, r) = (&st.lighting, &st.render);
-    let hemi = Vec3::from(r.ground_ambient).lerp(Vec3::from(r.sky_ambient), normal.y * 0.5 + 0.5);
+    let hemi = (Vec3::from(r.ground_ambient) * scene.environment.ambient).lerp(
+        Vec3::from(r.sky_ambient) * scene.environment.outdoor,
+        normal.y * 0.5 + 0.5,
+    );
     let ambient = hemi
         * (l.night_ambient + (l.ambient - l.night_ambient) * daylight)
         * scene.environment.diffuse;

@@ -1,3 +1,4 @@
+pub use crate::atmosphere::Air;
 mod constraint;
 mod force_field;
 
@@ -54,6 +55,16 @@ pub struct Environment {
     pub exposure_ev: f32,
     pub bloom: Option<Bloom>,
     pub focus: Option<Focus>,
+    pub rays: Option<SunRays>,
+    pub air: Air,
+    pub ambient: Vec3,
+    pub outdoor: Vec3,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct SunRays {
+    pub intensity: f32,
+    pub spread: f32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -72,6 +83,20 @@ pub struct Focus {
 }
 
 impl Environment {
+    /// Include all lighting controls in the viewport's cached scene key.
+    pub fn hash_into(&self, state: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
+        self.air.hash_into(state);
+        for tint in [self.ambient, self.outdoor] {
+            tint.to_array().map(f32::to_bits).hash(state);
+        }
+        [self.sunlight, self.diffuse, self.specular, self.exposure_ev]
+            .map(f32::to_bits).hash(state);
+        self.bloom.map(|v| [v.intensity, v.size, v.threshold].map(f32::to_bits)).hash(state);
+        self.focus.map(|v| [v.distance, v.radius, v.near, v.far].map(f32::to_bits)).hash(state);
+        self.rays.map(|v| [v.intensity, v.spread].map(f32::to_bits)).hash(state);
+    }
+
     pub(crate) fn exposure(self) -> f32 {
         let limit = crate::style::style().render.exposure_limit_ev;
         self.exposure_ev.clamp(-limit, limit).exp2()
@@ -87,6 +112,10 @@ impl Default for Environment {
             exposure_ev: 0.0,
             bloom: None,
             focus: None,
+            rays: None,
+            air: Air::Analytic,
+            ambient: Vec3::ONE,
+            outdoor: Vec3::ONE,
         }
     }
 }

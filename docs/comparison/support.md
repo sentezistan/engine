@@ -31,11 +31,11 @@ Bu ilk tablo [49ab12f](https://github.com/solidsoldi/lele/tree/49ab12f) kaynak i
 | R1 | ForceField | Kısmi | TakeDamage koruması ve Visible ile yönetilen yarı saydam küre. Model ve BasePart hareketini izler. | Parıltı animasyonu ve büyük karakter boyutları |
 | R1 | BasePart.CastShadow | Kısmi | CPU üçgenleri, GPU parçaları ve mesh gölge geçişleri nesne ayarını izler. | CPU mesh gölgeleri yaklaşık geometri kullanır. |
 | R1 | MeshPart.DoubleSided | Kısmi | GPU renk, gölge ve seçim geçişlerinde tek veya çift yüz seçimi. [Piksel testi](../../crates/sentez-render/tests/gpu_skinned.rs) | CPU yaklaşık geometri kullanır. |
-| R2 | Lighting | Kısmi | [Brightness, ClockTime, GlobalShadows, EnvironmentDiffuseScale, EnvironmentSpecularScale (GPU) ve ExposureCompensation](../../crates/sentez-render/src/lighting.rs) | OutdoorAmbient, FogStart ve FogEnd |
+| R2 | Lighting | Kısmi | [Ambient, OutdoorAmbient, Brightness, ClockTime, GlobalShadows, EnvironmentDiffuseScale, EnvironmentSpecularScale (GPU), sis (GPU) ve ExposureCompensation](../../crates/sentez-render/src/lighting.rs) | İç ve dış ortam ayrımı yüzey yönüne göre yaklaşık hesaplanır. |
 | R2 | Sky | Açık | Varsayılan gökyüzü | Özel Skybox yüzleri ve StarCount |
-| R2 | Atmosphere | Kısmi | [Motor kalite ayarları](../../data/config/engine/render_quality.toml) | Sahne nesnesinden canlı ayar |
+| R2 | Atmosphere | Kısmi | [Son Atmosphere nesnesinin altı ayarı ve kaldırıldığında FogStart, FogEnd, FogColor](../../crates/sentez-render/src/atmosphere.rs) | GPU üzerinde yaklaşık saçılma |
 | R2 | BloomEffect ve DepthOfFieldEffect | Kısmi | [Lighting altındaki etkin efektler, Medium ve üstü GPU](../../crates/sentez-render/src/post_effect.rs) | Kamera altındaki efektler ve saydam yüzey derinliği |
-| R2 | SunRaysEffect | Açık | Sınıf tanımlı | Görüntüye etkisi |
+| R2 | SunRaysEffect | Kısmi | [Medium ve üzeri GPU, görünür gökyüzü, Intensity ve Spread](../../crates/sentez-render/tests/gpu_render/atmosphere.rs) | Ekran dışındaki güneş ve saydam yüzeyler |
 | L1 | CollectionService | Doğrulanacak | Canlı takip ve sorgu filtreleri | Silme ve yeniden bağlanma |
 
 ## F1 görsel regresyon senaryosu

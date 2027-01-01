@@ -54,6 +54,9 @@ anisotropy = 16
 [atmosphere]
 # Aerial perspective: nothing before `haze_start_studs`, then exponential; thinner with altitude.
 fog_density = 0.0011
+# Density that matches the analytic sky's distance falloff.
+reference_density = 0.3
+ray_strength = 0.35
 haze_start_studs = 30.0
 haze_height_falloff = 0.012
 # Extra haze brightness looking towards the sun.
