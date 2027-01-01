@@ -103,7 +103,18 @@ pub struct ResourceText {
 }
 
 #[derive(Deserialize)]
+pub struct PrefabText {
+    pub create: String,
+    pub instantiate: String,
+    pub apply: String,
+    pub revert: String,
+    pub unpack: String,
+    pub source: String,
+}
+
+#[derive(Deserialize)]
 pub struct UiText {
+    pub prefab: PrefabText,
     pub resource: ResourceText,
     pub tags: TagText,
     pub assets: AssetText,

@@ -7,6 +7,7 @@ mod format;
 #[cfg(test)]
 mod interaction_tests;
 mod mesh_part;
+mod prefab;
 mod reference;
 #[cfg(test)]
 mod reflected_tests;
@@ -268,6 +269,9 @@ impl Properties {
                     }
                 }
                 self.tags.show(ui, s, &self.collected.tags, &needle);
+                if let [id] = ids.as_slice() {
+                    prefab::show(ui, s, *id, &needle);
+                }
             });
         self.collected.groups = groups;
         if let Some(target) = self.reference.as_mut() {

@@ -1,3 +1,7 @@
+"prefab.invalid_tree" = "Can't use {} in a prefab. Check Archivable, nested prefabs and existing links."
+"prefab.single_root" = "A prefab needs exactly one template object."
+"prefab.invalid_link" = "The prefab hierarchy changed or its source is missing. Check the source and links before applying changes."
+"prefab.local_reference" = "Can't apply a reference to a local object outside the linked template."
 "luau_component.global" = "Component"
 "luau_component.tag" = "Component.bind expects a non-empty tag"
 "luau_component.setup" = "Component.bind expects a setup function"

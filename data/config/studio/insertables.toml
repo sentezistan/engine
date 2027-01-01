@@ -48,6 +48,10 @@ parent = "StarterPlayerScripts"
 [insertable.props]
 Source = "print(\"Hello world!\")"
 [[insertable]]
+class = "Prefab"
+category = "Containers"
+parent = "ReplicatedStorage"
+[[insertable]]
 class = "ResourceSchema"
 category = "Values"
 parent = "ReplicatedStorage"

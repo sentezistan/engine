@@ -372,6 +372,11 @@ icon = "decimal"
 color = [170, 140, 255]
 
 [[icon]]
+class = "Prefab"
+icon = "box"
+color = [128, 174, 255]
+
+[[icon]]
 class = "ResourceSchema"
 icon = "list"
 color = [136, 189, 255]

@@ -1,5 +1,13 @@
 # Every user-visible Studio string that Rust draws. One section per surface.
 
+[prefab]
+create = "Create Prefab"
+instantiate = "Add to Workspace"
+apply = "Apply to Prefab"
+revert = "Revert"
+unpack = "Unpack"
+source = "Select source"
+
 [resource]
 fields = "Resource Fields"
 name = "Field name"

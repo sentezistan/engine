@@ -75,6 +75,9 @@ impl LuauRuntime {
                     let mut cur = dm.parent(id);
                     let mut inside = false;
                     while let Some(p) = cur {
+                        if dm.class(p) == Some(sentez_types::names::Prefab) {
+                            return None;
+                        }
                         if dm
                             .class(p)
                             .is_some_and(|c| rule.containers.iter().any(|r| r == c))

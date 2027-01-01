@@ -23,7 +23,7 @@ Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni 
 4. **[Girdi eylemleri](INPUT-ACTIONS.md).** Project Settings klavye, fare ve gamepad düğmelerini eşler. Bağlam değişince etkin eylemler bırakılır. Analog eksenler ve Windows dışındaki gamepad sürücüleri sonraki kapsamda.
 5. **[Bileşenler](COMPONENTS.md).** Properties → Tags toplu etiket düzenler. Luau `Component.bind` mevcut ve yeni üyelere davranış bağlar. Üyelik bittiğinde kayıtlı bağlantılar ve temizlik işlevleri serbest bırakılır.
 6. **[Özel kaynaklar](CUSTOM-RESOURCES.md).** ResourceSchema varsayılanları, CustomResource yerel değerleri tutar. Properties ve Luau aynı alan kurallarını kullanır. ObjectValue aynı kaynağı birden fazla nesneye bağlar. Kaynaklar sahne dosyasının parçasıdır.
-7. **Prefab.** Kaynağa bağlı örnekler, yerel değişiklikler, geri alma ve güvenli güncelleme sağla.
+7. **[Prefab](PREFABS.md).** Bağlı örnekler, özellik güncellemeleri, Apply, Revert, Unpack ve geri alma. Çocuk ekleme ve silme sırasında otomatik birleştirme ileride yapılacak.
 8. **Sahne yönetimi.** Sahne yükleme ve boşaltma sırasında bağlantıları, fizik nesnelerini ve kaynakları temizle.
 9. **Paket yöneticisi.** Yerel kurulum, kaldırma, sürüm ve bağımlılık yönetimi ekle.
 

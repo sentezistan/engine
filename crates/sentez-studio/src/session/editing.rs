@@ -119,11 +119,12 @@ impl EditorSession {
         label: &str,
         merge_key: Option<String>,
         now: Instant,
-        ops: Vec<sentez_dom::Op>,
+        mut ops: Vec<sentez_dom::Op>,
     ) {
         if ops.is_empty() {
             return;
         }
+        self.prefab_index.propagate(&mut self.dm.borrow_mut(), &mut ops);
         self.dirty = true;
         let held = self
             .gesture
@@ -228,6 +229,7 @@ impl EditorSession {
     }
 
     pub fn undo(&mut self) {
+        self.prefab_index.invalidate();
         self.gesture = None;
         let mut dm = self.dm.borrow_mut();
         self.last_edit = None;
@@ -241,6 +243,7 @@ impl EditorSession {
     }
 
     pub fn redo(&mut self) {
+        self.prefab_index.invalidate();
         self.gesture = None;
         let mut dm = self.dm.borrow_mut();
         self.last_edit = None;

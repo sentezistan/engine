@@ -14,6 +14,7 @@ mod input_actions;
 mod language;
 mod physics;
 mod player;
+mod prefab;
 mod scheduling;
 mod signals;
 mod teams;

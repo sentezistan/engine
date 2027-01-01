@@ -18,6 +18,7 @@ mod http_service;
 mod instance;
 mod model;
 mod physics_service;
+mod prefab;
 pub(crate) mod pv_instance;
 mod run_service;
 mod selector;
@@ -70,6 +71,7 @@ pub fn registry() -> &'static Registry {
         run_service::register(&mut r);
         collection_service::register(&mut r);
         custom_resource::register(&mut r);
+        prefab::register(&mut r);
         bindable_event::register(&mut r);
         world_root::register(&mut r);
         physics_service::register(&mut r);

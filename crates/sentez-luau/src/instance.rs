@@ -142,6 +142,9 @@ pub(crate) fn locked_error(dm: &sentez_dom::DataModel, id: InstanceId) -> mlua::
 }
 
 fn new_index(lua: &Lua, this: &InstanceRef, key: &str, value: Value) -> mlua::Result<()> {
+    if key == sentez_types::names::PrefabSource {
+        return Err(mlua::Error::external(sentez_dom::DomError::ReadOnly(key.into())));
+    }
     let shared = &this.shared;
     let class = shared
         .dm

@@ -19,6 +19,7 @@ mod history;
 pub mod input_actions;
 mod instance;
 pub mod mesh_part;
+pub mod prefab;
 mod services;
 pub mod starters;
 pub use brick_color::{palette as brick_palette, BrickColorChoice};

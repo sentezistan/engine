@@ -110,6 +110,7 @@ fn install_component(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
             get("luau_component.setup"),
             get("luau_component.cleanup"),
             get("luau_component.closed"),
+            sentez_types::names::Prefab,
         ))?;
     lua.globals().set(get("luau_component.global"), library)
 }

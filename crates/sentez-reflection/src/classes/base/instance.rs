@@ -4,6 +4,7 @@ class!(Instance: Object [NotCreatable NotBrowsable] {
     prop IsInSandbox: Primitive bool in "Permissions" [ReadOnly NotReplicated NotScriptable] (None None) [];
     prop Name: Primitive string in "Data" [] (None None) [save load];
     prop Parent: Class Instance in "Data" [NotReplicated] (None None) [load];
+    prop PrefabSource: Class Instance in "Data" [Hidden NotScriptable] (None None) [save load];
     prop PredictionMode: Enum PredictionMode in "Data" [ReadOnly NotReplicated NotScriptable] (None None) [];
     prop RobloxLocked: Primitive bool in "Data" [Hidden] (PluginSecurity PluginSecurity) [];
     prop Sandboxed: Primitive bool in "Permissions" [NotReplicated] (None None) [];
