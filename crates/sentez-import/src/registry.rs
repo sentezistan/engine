@@ -101,6 +101,23 @@ impl FormatRegistry {
         self.formats.iter().find(|f| f.extensions.contains(&ext))
     }
 
+    pub fn dependencies(
+        &self,
+        name: &str,
+        reader: impl std::io::Read,
+        ctx: &ImportContext,
+    ) -> std::io::Result<std::collections::BTreeSet<String>> {
+        let format = self.format_for(name).ok_or(std::io::ErrorKind::Unsupported)?;
+        let importer = self
+            .importers
+            .iter()
+            .find(|i| i.id() == format.importer)
+            .ok_or(std::io::ErrorKind::Unsupported)?;
+        let bounded = std::io::Read::take(reader, self.limits.max_file_bytes as u64);
+        let mut input = std::io::BufReader::new(bounded);
+        importer.dependencies(&mut input, ctx)
+    }
+
     /// Imports `bytes` as the format implied by `file_name` and validates the result.
     pub fn import(
         &self,

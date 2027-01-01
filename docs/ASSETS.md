@@ -10,6 +10,8 @@ Use **Rename or Move** with a path relative to the assets folder, for example `m
 
 **Copy Path** copies the visible path. **Copy ID** provides a stable reference for supported project assets.
 
+**Used by models** lists project models referencing a file, including models outside the current scene. Asset Manager checks glTF and GLB buffer and image URIs, OBJ material libraries and their diffuse maps. Click a listed model to inspect it. Rename, move and delete controls stay unavailable while indexing and for known model dependencies. Refresh after external changes. A warning indicates an incomplete scan, so unlisted files may still be in use. Script strings are outside this scan.
+
 ## Project fonts
 
 Put local TTF or OTF files directly in `assets/fonts` before opening the project. Select a project entry under **Properties → FontFace** on a text object, or set `label.FontFace = "project://fonts/Title.ttf"` in Luau. The editor, player and CLI share the same family lookup. Restart Studio to rescan files added to an open project.

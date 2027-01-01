@@ -43,6 +43,12 @@ pub struct ImportContext<'a> {
 
 pub trait ModelImporter: Send + Sync {
     fn id(&self) -> &'static str;
+    /// Read external filenames without constructing geometry or decoding textures.
+    fn dependencies(
+        &self,
+        reader: &mut dyn std::io::BufRead,
+        ctx: &ImportContext,
+    ) -> std::io::Result<std::collections::BTreeSet<String>>;
     fn import(&self, bytes: &[u8], ctx: &ImportContext) -> Result<ImportedModel, ImportError>;
 }
 

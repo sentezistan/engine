@@ -1,4 +1,4 @@
-use super::files;
+use super::{dependencies::Index, files};
 use crate::session::EditorSession;
 use std::io;
 use std::path::PathBuf;
@@ -10,6 +10,7 @@ type Inventory = Arc<Vec<String>>;
 pub(super) struct Catalog {
     source: Option<(u64, Option<PathBuf>)>,
     result: Arc<OnceLock<io::Result<Inventory>>>,
+    dependencies: Arc<OnceLock<Index>>,
 }
 
 fn builtins() -> &'static Inventory {
@@ -32,15 +33,29 @@ impl Catalog {
         })
     }
 
+    pub(super) fn dependencies(&self) -> Option<&Index> {
+        self.dependencies.get()
+    }
+
     pub(super) fn start(&mut self, s: &EditorSession, ctx: &egui::Context) {
+        self.scan(s, ctx, true);
+    }
+
+    pub(super) fn start_picker(&mut self, s: &EditorSession, ctx: &egui::Context) {
+        self.scan(s, ctx, false);
+    }
+
+    fn scan(&mut self, s: &EditorSession, ctx: &egui::Context, models: bool) {
         self.source = Some((s.documents.epoch, s.path.clone()));
         self.result = Arc::default();
+        self.dependencies = Arc::default();
         let Some(dir) = files::root(s) else {
             let _ = self.result.set(Ok(builtins().clone()));
             return;
         };
         // Each refresh owns a new destination. Late results cannot replace a newer project.
         let target = Arc::downgrade(&self.result);
+        let dependencies = Arc::downgrade(&self.dependencies);
         let ctx = ctx.clone();
         let task = std::thread::Builder::new().spawn(move || {
             let mut ids = builtins().as_ref().clone();
@@ -51,6 +66,15 @@ impl Catalog {
                     Arc::new(ids)
                 }));
                 ctx.request_repaint();
+                if models {
+                    if let Some(Ok(ids)) = result.get() {
+                        let index = Index::build(&dir, ids, || dependencies.strong_count() == 0);
+                        if let Some(slot) = dependencies.upgrade() {
+                            let _ = slot.set(index);
+                            ctx.request_repaint();
+                        }
+                    }
+                }
             }
         });
         if let Err(error) = task {

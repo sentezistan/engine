@@ -1,6 +1,7 @@
 mod browser;
 mod catalog;
 mod chrome;
+mod dependencies;
 mod navigation;
 use browser::L;
 use catalog::Catalog;
@@ -164,6 +165,30 @@ impl Assets {
             ui.label(sentez_types::text::get("studio_assets.file_missing"));
             return;
         };
+        let Some(index) = self.catalog.dependencies() else {
+            ui.spinner();
+            ui.weak(sentez_types::text::get("studio_assets.indexing"));
+            return;
+        };
+        if index.skipped > 0 {
+            ui.weak(sentez_types::text::fill(
+                "studio_assets.partial_index",
+                &[&index.skipped],
+            ));
+        }
+        let users = index.users(&id);
+        if !users.is_empty() {
+            ui.strong(sentez_types::text::get("studio_assets.model_users"));
+            for model in users {
+                if ui.link(model.as_str()).clicked() {
+                    let next = model.clone();
+                    self.select(s, &next);
+                    return;
+                }
+            }
+            ui.weak(sentez_types::text::get("studio_assets.protected_dependency"));
+            return;
+        }
         let response = ui
             .text_edit_singleline(&mut self.rename)
             .on_hover_text(sentez_types::text::get("studio_assets.relative_path"));
@@ -218,7 +243,7 @@ pub fn picker(ui: &mut egui::Ui, rect: egui::Rect, s: &EditorSession) -> Option<
         let menu = ui.menu_button("…", |ui| {
             let mut catalog = ui.data(|d| d.get_temp::<Catalog>(key)).unwrap_or_default();
             if !catalog.matches(s) {
-                catalog.start(s, ui.ctx());
+                catalog.start_picker(s, ui.ctx());
                 ui.data_mut(|d| d.insert_temp(key, catalog.clone()));
             }
             let ids = catalog.inventory(ui);

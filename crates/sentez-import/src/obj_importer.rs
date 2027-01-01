@@ -69,9 +69,62 @@ fn resolve(index: i64, len: usize, line: usize) -> Result<usize, ImportError> {
     Ok(i as usize)
 }
 
+fn statement<'a>(raw: &'a str, continued: &'a mut String) -> Option<&'a str> {
+    let raw = raw.split('#').next().unwrap_or("").trim();
+    if let Some(head) = raw.strip_suffix('\\') {
+        continued.push_str(head);
+        continued.push(' ');
+        return None;
+    }
+    if continued.is_empty() {
+        return Some(raw);
+    }
+    continued.push_str(raw);
+    Some(continued)
+}
+
 impl ModelImporter for ObjImporter {
     fn id(&self) -> &'static str {
         "obj"
+    }
+
+    fn dependencies(
+        &self,
+        reader: &mut dyn std::io::BufRead,
+        ctx: &ImportContext,
+    ) -> std::io::Result<std::collections::BTreeSet<String>> {
+        let mut files = std::collections::BTreeSet::new();
+        let mut continued = String::new();
+        let mut line = String::new();
+        loop {
+            line.clear();
+            if reader.read_line(&mut line)? == 0 {
+                break;
+            }
+            let Some(raw) = statement(&line, &mut continued) else {
+                continue;
+            };
+            let mut words = raw.split_whitespace();
+            if words.next() == Some("mtllib") {
+                for name in words {
+                    if !files.insert(name.to_owned()) {
+                        continue;
+                    }
+                    if let Some(data) = ctx.resolver.and_then(|resolve| resolve(name)) {
+                        for row in String::from_utf8_lossy(&data).lines() {
+                            let mut fields = row.split_whitespace();
+                            if fields.next() == Some("map_Kd") {
+                                if let Some(file) = fields.next_back() {
+                                    files.insert(file.to_owned());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            continued.clear();
+        }
+        Ok(files)
     }
 
     fn import(&self, bytes: &[u8], ctx: &ImportContext) -> Result<ImportedModel, ImportError> {
@@ -95,16 +148,14 @@ impl ModelImporter for ObjImporter {
         let mut continued = String::new();
         for (n, raw) in text.lines().enumerate() {
             let line = n + 1;
-            let raw = raw.split('#').next().unwrap_or("").trim();
-            if let Some(head) = raw.strip_suffix('\\') {
-                continued.push_str(head);
-                continued.push(' ');
+            let Some(raw) = statement(raw, &mut continued) else {
                 continue;
-            }
-            continued.push_str(raw);
-            let raw = std::mem::take(&mut continued);
+            };
             let mut parts = raw.split_whitespace();
-            let Some(key) = parts.next() else { continue };
+            let Some(key) = parts.next() else {
+                continued.clear();
+                continue;
+            };
             let args: Vec<&str> = parts.collect();
             match key {
                 "v" => {
@@ -194,6 +245,7 @@ impl ModelImporter for ObjImporter {
                 }
                 _ => {}
             }
+            continued.clear();
         }
 
         for g in groups.into_iter().filter(|g| !g.prims.is_empty()) {

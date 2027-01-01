@@ -32,8 +32,7 @@ fn decode_project(dir: &Path, name: &str, bytes: &[u8]) -> (MeshResult, Dependen
     let dependencies = RefCell::new(Dependencies::default());
     let remaining = Cell::new(mesh_byte_limit().saturating_sub(bytes.len()));
     let resolve = |uri: &str| {
-        let relative = uri.trim_start_matches("./");
-        let id = format!("{}{relative}", project_prefix());
+        let id = sentez_types::asset_id::sibling_id(uri);
         let path = project_file(dir, &id);
         // Missing files matter too. Adding one must invalidate a cached failure.
         let version = path.as_deref().and_then(stamp);

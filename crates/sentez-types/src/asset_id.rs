@@ -8,6 +8,11 @@ pub fn project_prefix() -> &'static str {
     crate::text::get("render_sky_images.project")
 }
 
+/// Importers resolve references relative to the model's own directory.
+pub fn sibling_id(uri: &str) -> String {
+    format!("{}{}", project_prefix(), uri.trim_start_matches("./"))
+}
+
 /// One portable path component, also used for new imports.
 pub fn valid_name(name: &str) -> bool {
     !matches!(name, "" | "." | "..") && !name.contains(['/', '\\', ':'])

@@ -6,6 +6,8 @@ use crate::{
 use base64::Engine;
 use glam::{Mat4, Quat, Vec3, Vec4};
 use gltf::animation::util::ReadOutputs;
+use std::collections::BTreeSet;
+use std::io::{self, BufRead, Read};
 
 const FORMAT: &str = "glTF";
 
@@ -14,9 +16,58 @@ pub struct GltfImporter {
     pub names: Names,
 }
 
+#[derive(serde::Deserialize)]
+struct Sources {
+    #[serde(default)]
+    buffers: Vec<Source>,
+    #[serde(default)]
+    images: Vec<Source>,
+}
+
+#[derive(serde::Deserialize)]
+struct Source {
+    uri: Option<String>,
+}
+
+fn word(input: &mut dyn BufRead) -> io::Result<u32> {
+    let mut bytes = [0; std::mem::size_of::<u32>()];
+    input.read_exact(&mut bytes)?;
+    Ok(u32::from_le_bytes(bytes))
+}
+
 impl ModelImporter for GltfImporter {
     fn id(&self) -> &'static str {
         "gltf"
+    }
+
+    fn dependencies(
+        &self,
+        reader: &mut dyn BufRead,
+        _: &ImportContext,
+    ) -> io::Result<BTreeSet<String>> {
+        // A GLB starts with a file header and a JSON chunk. Leave the BIN chunk unread.
+        let sources: Sources = if reader.fill_buf()?.starts_with(b"glTF") {
+            word(reader)?;
+            if word(reader)? != 2 {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            let _length = word(reader)?;
+            let json_len = word(reader)?;
+            if word(reader)? != u32::from_le_bytes(*b"JSON") {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            serde_json::from_reader(reader.take(json_len.into()))?
+        } else {
+            serde_json::from_reader(reader)?
+        };
+        sources
+            .buffers
+            .into_iter()
+            .chain(sources.images)
+            .filter_map(|source| source.uri)
+            .filter(|uri| !uri.starts_with("data:"))
+            .map(|uri| decode_path(&uri).map_err(io::Error::other))
+            .collect()
     }
 
     fn import(&self, bytes: &[u8], ctx: &ImportContext) -> Result<ImportedModel, ImportError> {

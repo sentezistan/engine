@@ -34,6 +34,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Proje varlık yolu kuralları | `types/asset_id.rs`, dışa aktarma doğrulaması `project/pack.rs` |
 | Kalıcı varlık kimlikleri | `types/asset_id/index.rs` (okuma ve doğrulama), `studio/panels/assets/identity.rs` (atama, kilit ve atomik güncelleme), `data/config/engine/resource_index.toml` |
 | Asset Manager içinde taşıma | `studio/panels/assets/relocate.rs` (hedef ve model bağımlılıkları), `studio/panels/assets/files.rs` (sahne ve kaynak dizini güncellemesi) |
+| Model dosyalarının ters bağımlılıkları | `import/{registry,gltf_importer,obj_importer}.rs` (dosya adları), `studio/panels/assets/{catalog,dependencies}.rs` (arka plan taraması ve koruma) |
 | Eski projelerde başlangıç içeriği, blok karakter ve geri alma | `studio/session/starters.rs`, `studio/session/tests/history.rs` |
 | Varlık önizlemeleri | `studio/panels/assets/thumbnails.rs`, kuyruk boyutu `data/theme/assets.toml` |
 | Varlık listesi ve Content seçici | `studio/panels/assets/catalog.rs` arka plan taramasını, `files.rs` disk erişimini, `browser.rs` görünümü yönetir. |

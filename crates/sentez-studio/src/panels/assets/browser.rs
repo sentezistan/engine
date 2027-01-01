@@ -227,7 +227,8 @@ impl Assets {
         }
         let chosen = popup_menu(&res, || {
             let editable = !s.is_playing()
-                && id.starts_with(sentez_types::text::get("studio_browser.project"));
+                && id.starts_with(sentez_types::text::get("studio_browser.project"))
+                && self.catalog.dependencies().is_some_and(|index| index.users(id).is_empty());
             L.actions
                 .iter()
                 .enumerate()
