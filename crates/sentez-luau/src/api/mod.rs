@@ -21,6 +21,7 @@ mod physics_service;
 mod prefab;
 pub(crate) mod pv_instance;
 mod run_service;
+mod scene_service;
 mod selector;
 mod service_provider;
 mod teams;
@@ -69,6 +70,7 @@ pub fn registry() -> &'static Registry {
         data_model::register(&mut r);
         file_system_service::register(&mut r);
         run_service::register(&mut r);
+        scene_service::register(&mut r);
         collection_service::register(&mut r);
         custom_resource::register(&mut r);
         prefab::register(&mut r);

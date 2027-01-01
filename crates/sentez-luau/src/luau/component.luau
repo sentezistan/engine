@@ -64,7 +64,7 @@ local function bind(tag, setup)
 	local function attach(object)
 		if stopped or active[object] then return end
 		if not object:IsDescendantOf(root) or not object:HasTag(tag) then return end
-		if object:FindFirstAncestorOfClass(prefabClass) then return end
+		if object:FindFirstAncestorWhichIsA(prefabClass) then return end
 		local scope, close = newScope()
 		active[object] = close
 		local ok, result = pcall(setup, object, scope)

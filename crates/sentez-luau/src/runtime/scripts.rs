@@ -51,52 +51,9 @@ impl LuauRuntime {
     /// Starts every enabled Script / LocalScript according to `data/config/engine/script_containers.toml`.
     /// Returns separate counts of found, started, error-free and failed scripts.
     pub fn run_scripts(&self) -> StartReport {
-        let cfg = container_config();
-        let jobs: Vec<(InstanceId, String, String)> = {
+        let jobs = {
             let dm = self.shared.dm.borrow();
-            dm.descendants(dm.root())
-                .into_iter()
-                .filter_map(|id| {
-                    let class = dm.class(id)?;
-                    let rule = if class == cfg.server.script_class {
-                        &cfg.server
-                    } else if self.mode() != RunMode::Server && class == cfg.client.script_class {
-                        &cfg.client
-                    } else {
-                        return None;
-                    };
-                    if dm
-                        .property(id, sentez_types::names::Disabled)
-                        .and_then(|v| v.as_bool())
-                        .unwrap_or(false)
-                    {
-                        return None;
-                    }
-                    let mut cur = dm.parent(id);
-                    let mut inside = false;
-                    while let Some(p) = cur {
-                        if dm.class(p) == Some(sentez_types::names::Prefab) {
-                            return None;
-                        }
-                        if dm
-                            .class(p)
-                            .is_some_and(|c| rule.containers.iter().any(|r| r == c))
-                        {
-                            inside = true;
-                            break;
-                        }
-                        cur = dm.parent(p);
-                    }
-                    if !inside {
-                        return None;
-                    }
-                    let src = dm
-                        .property(id, sentez_types::names::Source)
-                        .and_then(|v| v.as_str().map(str::to_owned))
-                        .unwrap_or_default();
-                    Some((id, dm.full_name(id), src))
-                })
-                .collect()
+            script_jobs(&dm, self.mode(), dm.descendants(dm.root()), None)
         };
         let mut report = StartReport::default();
         for (id, name, src) in jobs {
@@ -165,4 +122,48 @@ impl LuauRuntime {
         }
         out
     }
+}
+
+/// Use the same container rules for startup and a detached scene about to enter Workspace.
+pub(crate) fn script_jobs(
+    dm: &DataModel,
+    mode: RunMode,
+    ids: impl IntoIterator<Item = InstanceId>,
+    destination: Option<&str>,
+) -> Vec<(InstanceId, String, String)> {
+    use sentez_types::names as n;
+    let cfg = container_config();
+    ids.into_iter()
+        .filter_map(|id| {
+            let class = dm.class(id)?;
+            let rule = if class == cfg.server.script_class {
+                &cfg.server
+            } else if mode != RunMode::Server && class == cfg.client.script_class {
+                &cfg.client
+            } else {
+                return None;
+            };
+            if dm.property(id, n::Disabled).and_then(|v| v.as_bool()).unwrap_or(false) {
+                return None;
+            }
+            let allowed = |class: &str| rule.containers.iter().any(|r| r == class);
+            let mut inside = destination.is_some_and(allowed);
+            let mut parent = dm.parent(id);
+            while let Some(p) = parent {
+                let class = dm.class(p)?;
+                if dm.db().is_a(class, n::Prefab) {
+                    return None;
+                }
+                inside |= allowed(class);
+                parent = dm.parent(p);
+            }
+            if !inside {
+                return None;
+            }
+            let source = dm.property(id, n::Source)
+                .and_then(|v| v.as_str().map(str::to_owned))
+                .unwrap_or_default();
+            Some((id, dm.full_name(id), source))
+        })
+        .collect()
 }

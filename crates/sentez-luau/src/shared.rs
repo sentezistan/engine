@@ -35,6 +35,8 @@ pub struct Shared {
     pub time: Cell<f64>,
     /// Script whose thread is running; its connections and waits end when it is destroyed.
     pub running: Cell<Option<InstanceId>>,
+    pub active_scene: Cell<Option<InstanceId>>,
+    pub changing_scene: Cell<bool>,
     pub mode: Cell<RunMode>,
     pub studio: Cell<bool>,
     /// Results of already-required ModuleScripts.
@@ -83,6 +85,8 @@ impl Shared {
             loading: RefCell::new(std::collections::HashSet::new()),
             physics: RefCell::new(world),
             running: Cell::new(None),
+            active_scene: Cell::new(None),
+            changing_scene: Cell::new(false),
             render_steps: RefCell::default(),
             network_owners: RefCell::new(HashMap::new()),
             animation: RefCell::default(),

@@ -15,6 +15,7 @@ mod language;
 mod physics;
 mod player;
 mod prefab;
+mod scene_service;
 mod scheduling;
 mod signals;
 mod teams;

@@ -24,6 +24,7 @@ mod resources;
 mod scripts;
 
 pub(crate) use loading::compile;
+pub(crate) use scripts::script_jobs;
 pub use module_script::run_module;
 
 const PRELUDE: &str = include_str!("../luau/prelude.luau");

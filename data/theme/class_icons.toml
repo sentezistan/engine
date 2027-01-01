@@ -372,6 +372,11 @@ icon = "decimal"
 color = [170, 140, 255]
 
 [[icon]]
+class = "Scene"
+icon = "layers"
+color = [126, 207, 197]
+
+[[icon]]
 class = "Prefab"
 icon = "box"
 color = [128, 174, 255]

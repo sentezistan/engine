@@ -155,6 +155,11 @@ fn dispatch(
             crate::api::collection_service::membership_changed(lua, shared, id, tag, present)?;
         }
         DomEvent::Destroying { id } => {
+            if shared.active_scene.get() == Some(id) {
+                shared.active_scene.set(None);
+            }
+            shared.modules.borrow_mut().remove(&id);
+            shared.network_owners.borrow_mut().remove(&id);
             if has_listeners(shared, id, n::Destroying) {
                 fire(lua, shared, id, n::Destroying, MultiValue::new());
             }

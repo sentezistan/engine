@@ -9,7 +9,7 @@ pub(super) fn show(ui: &mut egui::Ui, s: &mut EditorSession, id: InstanceId, fil
     let labels = &crate::config::ui_text().prefab;
     let dm = s.dm.borrow();
     let Some(class) = dm.class(id) else { return };
-    if dm.db().is_service(class) || id == dm.root() {
+    if dm.db().is_service(class) || id == dm.root() || class == n::Scene {
         return;
     }
     let source = sentez_dom::prefab::source(&dm, id);
