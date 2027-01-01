@@ -52,6 +52,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Çoğaltma ve silme | `studio/tree_ops/clipboard.rs` ve `studio/tree_ops/structure.rs` |
 | Insert Object adayları ve öneri sırası | `studio/parenting.rs`, `studio/panels/explorer/insert_popup.rs`, `studio/config/insertables.rs` |
 | Ekleme, taşıma, yapıştırma | `studio/tree_ops/{insert,structure,clipboard,drop_rules}.rs`, senaryolar `studio/tree_ops/tests.rs` |
+| Toplu özellik düzenleme | `studio/panels/properties/mod.rs` hedefleri tekilleştirir. `dom/datamodel/properties.rs` içindeki `set_property_batch` tüm değerleri yazmadan önce doğrular. Bağımlı yazımlar için geçici model kullanılır. |
 | Properties satırları ve değerler | `studio/panels/properties/{collect,components,format,editors,reference}.rs`, kapsam `reflected_tests.rs` |
 | Hücre, ızgara ve slider | `studio/ui/widgets/{cell,property_row,slider}.rs`, sıra ve adım `studio/config/properties.rs`, ölçü ve renk `studio/config/theme.rs` |
 

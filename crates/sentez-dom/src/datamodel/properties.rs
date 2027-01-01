@@ -64,30 +64,62 @@ impl DataModel {
                 self.set_property(id, corner, value.clone())?;
             }
         }
-        let old = self.property(id, name);
-        let assigned = self
-            .instances
-            .get(&id)
-            .and_then(|i| i.props.get(name))
-            .cloned();
-        self.set_property_raw(id, name, value.clone())?;
-        if let (Some(old), Some(rec)) = (old, &mut self.recording) {
-            let new = self
-                .instances
-                .get(&id)
-                .and_then(|i| i.props.get(name))
-                .cloned()
-                .unwrap_or(value);
-            if old != new || (assigned.is_none() && name == sentez_types::names::WorldPivot) {
-                rec.push(Op::SetProperty {
-                    id,
-                    name: name.to_owned(),
-                    old: assigned,
-                    new,
-                });
+        let checked = self.checked_value(id, name, value, false)?;
+        self.commit_property(id, name, checked);
+        Ok(())
+    }
+
+    /// Validate independent writes before mutating the model or the undo journal.
+    pub fn set_property_batch(
+        &mut self,
+        name: &str,
+        changes: Vec<(InstanceId, Variant)>,
+    ) -> Result<()> {
+        use sentez_types::names as n;
+        // Compound writes and world transforms can depend on earlier targets.
+        if matches!(name, n::Parent | n::Team | n::CornerRadius)
+            || crate::virtual_props::spatial(name)
+        {
+            let mut staged = self.clone();
+            for (id, value) in changes {
+                staged.set_property(id, name, value)?;
             }
+            *self = staged;
+            return Ok(());
+        }
+        let mut writes = Vec::with_capacity(changes.len());
+        for (id, value) in changes {
+            let (key, value) = match crate::virtual_props::translate_set(self, id, name, &value) {
+                Some((key, translated)) => (key, translated),
+                None => (name, value),
+            };
+            writes.push((id, key, self.checked_value(id, key, value, false)?));
+        }
+        for (id, key, value) in writes {
+            self.commit_property(id, key, value);
         }
         Ok(())
+    }
+
+    fn commit_property(&mut self, id: InstanceId, name: &str, value: Variant) {
+        if self.recording.is_some() {
+            let assigned = self.instances[&id].props.get(name);
+            let explicit_pivot = assigned.is_none() && name == sentez_types::names::WorldPivot;
+            if self
+                .property(id, name)
+                .is_some_and(|old| old != value || explicit_pivot)
+            {
+                if let Some(rec) = &mut self.recording {
+                    rec.push(Op::SetProperty {
+                        id,
+                        name: name.to_owned(),
+                        old: assigned.cloned(),
+                        new: value.clone(),
+                    });
+                }
+            }
+        }
+        self.store_checked(id, name, value);
     }
 
     pub(crate) fn set_property_raw(
@@ -118,7 +150,10 @@ impl DataModel {
         let key = sentez_types::names::BrickColor;
         if before.is_some() && before != self.property(id, key) {
             // Color already recorded the change in the revision journal.
-            self.events.push(DomEvent::PropertyChanged { id, name: key.into() });
+            self.events.push(DomEvent::PropertyChanged {
+                id,
+                name: key.into(),
+            });
         }
     }
 
@@ -152,13 +187,13 @@ impl DataModel {
         value: Variant,
         internal: bool,
     ) -> Result<Variant> {
-        let class = self.class(id).ok_or(DomError::Missing(id))?.to_owned();
+        let class = self.class(id).ok_or(DomError::Missing(id))?;
         let (_, member) = self
             .db
-            .find_member(&class, name)
-            .ok_or_else(|| DomError::UnknownMember(name.to_owned(), class.clone()))?;
+            .find_member(class, name)
+            .ok_or_else(|| DomError::UnknownMember(name.to_owned(), class.to_owned()))?;
         let MemberKind::Property { ty, read_only, .. } = &member.kind else {
-            return Err(DomError::UnknownMember(name.to_owned(), class));
+            return Err(DomError::UnknownMember(name.to_owned(), class.to_owned()));
         };
         if *read_only && !internal {
             return Err(DomError::ReadOnly(name.to_owned()));
@@ -182,6 +217,14 @@ impl DataModel {
         internal: bool,
     ) -> Result<()> {
         let value = self.checked_value(id, name, value, internal)?;
+        self.store_checked(id, name, value);
+        Ok(())
+    }
+
+    fn store_checked(&mut self, id: InstanceId, name: &str, value: Variant) {
+        if self.instances[&id].props.get(name) == Some(&value) {
+            return;
+        }
         let palette = self.palette_before(id, name);
         let membership = matches!(
             name,
@@ -189,9 +232,6 @@ impl DataModel {
         )
         .then(|| self.team_snapshot(id));
         let inst = self.instances.get_mut(&id).expect("checked");
-        if inst.props.get(name) == Some(&value) {
-            return Ok(());
-        }
         inst.props.insert(name.to_owned(), value);
         if let Some(before) = membership {
             self.notify_teams(before);
@@ -201,7 +241,6 @@ impl DataModel {
             name: name.to_owned(),
         });
         self.notify_palette(id, palette);
-        Ok(())
     }
 
     /// Commit a single simulation sample. Observers see one journal entry and individual signals.

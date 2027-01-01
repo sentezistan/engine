@@ -29,7 +29,7 @@ struct Index {
     data: Palette,
     numbers: HashMap<i64, usize>,
     names: HashMap<String, usize>,
-    exact: HashMap<[u8; 3], usize>,
+    exact: HashMap<(u8, u8, u8), usize>,
 }
 
 static INDEX: LazyLock<Index> = LazyLock::new(|| {
@@ -43,7 +43,7 @@ static INDEX: LazyLock<Index> = LazyLock::new(|| {
     for (i, c) in data.brick_color.iter().enumerate() {
         assert!(numbers.insert(c.number, i).is_none());
         names.entry(c.name.clone()).or_insert(i);
-        let key = c.color().to_rgb8();
+        let key = c.rgb;
         let current = exact.entry(key).or_insert(i);
         if c.number < data.brick_color[*current].number {
             *current = i;
@@ -92,7 +92,8 @@ pub fn by_name(name: &str) -> Option<&'static BrickColorChoice> {
 pub fn nearest(color: Color3) -> i64 {
     let index = &*INDEX;
     let choices = &index.data.brick_color;
-    if let Some(&i) = index.exact.get(&color.to_rgb8()) {
+    let [r, g, b] = color.to_rgb8();
+    if let Some(&i) = index.exact.get(&(r, g, b)) {
         if choices[i].color() == color {
             return choices[i].number;
         }

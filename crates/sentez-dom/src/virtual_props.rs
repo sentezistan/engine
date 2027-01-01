@@ -3,7 +3,7 @@
 
 use crate::DataModel;
 use sentez_types::names as n;
-fn spatial(name: &str) -> bool {
+pub(crate) fn spatial(name: &str) -> bool {
     matches!(
         name,
         n::WorldCFrame

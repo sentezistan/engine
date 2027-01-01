@@ -72,17 +72,19 @@ impl Default for Properties {
 }
 
 /// Edits of one property on one set of objects merge into a single undo step.
-fn edit_key(ids: &[InstanceId], name: &str) -> String {
+fn edit_targets(ids: &[InstanceId]) -> Vec<InstanceId> {
     let mut targets = ids.to_vec();
     targets.sort_unstable();
     targets.dedup();
+    targets
+}
+
+fn edit_key(targets: &[InstanceId], name: &str) -> String {
     format!("{targets:?}.{name}")
 }
 
 fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
-    let mut targets = ids.to_vec();
-    targets.sort_unstable();
-    targets.dedup();
+    let targets = edit_targets(ids);
     let key = edit_key(&targets, name);
     if let Some(field) = name.strip_prefix(resource::PREFIX) {
         resource::apply(s, &targets, field, edit, key);
@@ -91,8 +93,8 @@ fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
     let error = s.edit(
         &sentez_types::text::fill("studio_properties.set", &[&name]),
         Some(key),
-        |live| -> Result<(), sentez_dom::DomError> {
-            let mut dm = live.clone();
+        |dm| -> Result<(), sentez_dom::DomError> {
+            let mut values = Vec::with_capacity(targets.len());
             for id in targets {
                 let value = match &edit {
                     Edit::Whole(v) => Some(v.clone()),
@@ -106,10 +108,9 @@ fn apply(s: &mut EditorSession, ids: &[InstanceId], name: &str, edit: Edit) {
                 let v = value.ok_or_else(|| {
                     sentez_dom::DomError::UnknownMember(name.into(), dm.name(id).into())
                 })?;
-                dm.set_property(id, name, v)?;
+                values.push((id, v));
             }
-            *live = dm;
-            Ok(())
+            dm.set_property_batch(name, values)
         },
     );
     if let Err(e) = error {
@@ -309,7 +310,7 @@ impl Properties {
             for (name, edit) in edits {
                 if held {
                     // Made with the pointer down: part of the running drag.
-                    s.begin_gesture(&edit_key(&ids, &name));
+                    s.begin_gesture(&edit_key(&edit_targets(&ids), &name));
                 }
                 apply(s, &ids, &name, edit);
             }
@@ -468,6 +469,28 @@ mod tests {
 #[cfg(test)]
 mod batch_tests {
     use super::*;
+    #[test]
+    fn palette_batch_undo_restores_each_original_color() {
+        let mut s = EditorSession::new();
+        let [a, b] = std::array::from_fn(|_| {
+            s.insert("Part");
+            s.primary().unwrap()
+        });
+        let custom = Variant::Color3(sentez_types::Color3::from_rgb(18, 92, 131));
+        s.dm.borrow_mut().set_property(a, "Color", custom.clone()).unwrap();
+        let original = s.dm.borrow().property(b, "Color");
+        apply(&mut s, &[b, a, a], "BrickColor", Edit::Whole(Variant::Int(21)));
+        s.undo();
+        assert_eq!(s.dm.borrow().property(a, "Color"), Some(custom));
+        assert_eq!(s.dm.borrow().property(b, "Color"), original);
+        s.redo();
+        for id in [a, b] {
+            assert_eq!(s.dm.borrow().property(id, "BrickColor"), Some(Variant::Int(21)));
+        }
+        apply(&mut s, &[a, b], "BrickColor", Edit::Reset);
+        assert_eq!(s.dm.borrow().property(a, "Color"), original);
+    }
+
     #[test]
     fn batch_invalid_second() {
         let mut s = EditorSession::new();
