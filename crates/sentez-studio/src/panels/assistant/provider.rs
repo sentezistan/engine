@@ -205,7 +205,7 @@ impl Request {
         let status = child.wait().map_err(|_| failed())?;
         if !written || !status.success() {
             let mut code = String::new();
-            if let Some(pipe) = child.stderr.take() {
+            if let Some(mut pipe) = child.stderr.take() {
                 let _ = pipe.read_to_string(&mut code);
             }
             return Err(response_error(
