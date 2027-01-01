@@ -13,6 +13,7 @@ use sentez_render::Camera;
 
 pub struct GpuViewport {
     state: RenderState,
+    texture_limit: u32,
     renderer: GpuRenderer,
     texture: Option<egui::TextureId>,
     generation: u64,
@@ -24,6 +25,19 @@ pub struct GpuViewport {
     base_scale: f32,
     motion: Motion,
     drawn_scale: f32,
+}
+
+fn bounded_size(size: egui::Vec2, scale: f32, limit: u32, pixels: u32) -> Option<[u32; 2]> {
+    if !size.is_finite() || size.x <= 0. || size.y <= 0. || !scale.is_finite() || scale <= 0. {
+        return None;
+    }
+    let factor = 1.0_f32
+        .min(limit as f32 / (scale * size.x.max(size.y)))
+        .min((pixels as f32 / (size.x * size.y)).sqrt() / scale);
+    Some([
+        (size.x * factor).floor().max(1.) as u32,
+        (size.y * factor).floor().max(1.) as u32,
+    ])
 }
 
 impl GpuViewport {
@@ -39,6 +53,7 @@ impl GpuViewport {
         );
         renderer.set_scale(settings.render_scale);
         Self {
+            texture_limit: state.device.limits().max_texture_dimension_2d,
             state,
             renderer,
             texture: None,
@@ -124,11 +139,15 @@ impl GpuViewport {
     ) {
         sentez_render::gui::begin_canvas_frame(painter.ctx(), &self.state);
         let ppp = painter.ctx().pixels_per_point();
-        let size = [
-            ((rect.width() * ppp).round() as u32).max(1),
-            ((rect.height() * ppp).round() as u32).max(1),
-        ];
         self.update_scale(camera, painter.ctx());
+        let Some(size) = bounded_size(
+            rect.size() * ppp,
+            self.renderer.scale(),
+            self.texture_limit,
+            sentez_render::gpu::config().viewport_max_pixels,
+        ) else {
+            return;
+        };
         let key = (
             scene.key,
             view_key(camera, [size[0] as usize, size[1] as usize]),
@@ -217,4 +236,14 @@ fn motion_hysteresis() {
     assert!(!m.draft);
     assert!(m.tick(t + delay, true).is_some());
     assert!(!m.draft);
+}
+
+#[test]
+fn invalid_or_huge_dock_bounds_never_allocate_giant_targets() {
+    let fit = |w, h| bounded_size(egui::vec2(w, h), 2., 4096, 2_000_000);
+    assert!(fit(f32::INFINITY, 1.).is_none());
+    assert!(fit(0., 100.).is_none());
+    assert_eq!(fit(800., 400.), Some([800, 400]));
+    assert_eq!(fit(8000., 4000.), Some([1000, 500]));
+    assert_eq!(fit(8192., 32.), Some([2048, 8]));
 }

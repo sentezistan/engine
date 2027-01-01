@@ -353,3 +353,6 @@
 "studio_top_row.pause_resume" = "Pause / Resume"
 "studio_top_row.stop_shift_f" = "Stop (Shift+F5)"
 "studio_viewport.esc" = "{} · Esc"
+"studio_gpu.safe_viewport" = "The graphics device was lost. Studio restarted with CPU scene rendering for this session. Check recovery copies for unsaved changes. Your graphics preferences are unchanged."
+"studio_gpu.parent_lost" = "parent device is lost"
+"studio_gpu.lost" = "device lost"

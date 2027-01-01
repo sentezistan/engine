@@ -257,6 +257,7 @@ impl StudioApp {
             }
         }
 
+        crate::gpu_recovery::track(self.session.path.as_deref());
         let mut triggered: Vec<String> = Vec::new();
         let mut dock_commands: Vec<DockCommand> = Vec::new();
         let actions = self.action_context();
@@ -448,6 +449,7 @@ impl StudioApp {
 
 impl eframe::App for StudioApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        crate::gpu_recovery::before_frame();
         self.ui(ctx);
     }
 }

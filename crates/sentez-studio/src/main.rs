@@ -12,6 +12,7 @@ mod config;
 mod dialogs;
 mod dock;
 mod gizmo;
+mod gpu_recovery;
 mod gpu_setup;
 mod gpu_viewport;
 mod panels;
@@ -85,10 +86,19 @@ fn main() -> eframe::Result<()> {
             height: icon.height,
         });
     }
+    let safe = gpu_recovery::safe();
+    let mut settings = settings::RenderSettings::load();
+    gpu_recovery::track(args.open.as_deref());
+    if safe {
+        settings.vsync = true;
+        settings.backend = "Auto".into();
+    } else {
+        gpu_recovery::install();
+    }
     let options = eframe::NativeOptions {
         viewport: window,
         renderer: eframe::Renderer::Wgpu,
-        wgpu_options: gpu_setup::configuration(&settings::RenderSettings::load()),
+        wgpu_options: gpu_setup::configuration(&settings),
         depth_buffer: 0,
         multisampling: 0,
         ..Default::default()
@@ -100,7 +110,17 @@ fn main() -> eframe::Result<()> {
         Box::new(move |cc| {
             ui::install(&cc.egui_ctx);
             let mut app = app::StudioApp::launch(open.clone()).with_persistent_layout();
-            if let Some(state) = cc.wgpu_render_state.clone() {
+            if safe {
+                let warning = sentez_types::text::get("studio_gpu.safe_viewport");
+                diagnostics::record(warning);
+                app.session.log.push(sentez_luau::LogKind::Warning, warning, 0.0);
+                rfd::MessageDialog::new()
+                    .set_title(&config::editor_defaults().window_title)
+                    .set_description(warning)
+                    .set_level(rfd::MessageLevel::Warning)
+                    .show();
+            } else if let Some(state) = cc.wgpu_render_state.clone() {
+                gpu_recovery::watch(&state.device, cc.egui_ctx.clone());
                 app.attach_gpu(state);
             }
             Ok(Box::new(app))

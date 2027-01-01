@@ -74,8 +74,9 @@ impl RenderSettings {
         base: &sentez_render::gpu::QualityLevel,
         software: bool,
     ) -> sentez_render::gpu::QualityLevel {
-        let mut level = base.clone();
-        level.name = self.level_name(software).to_string();
+        let mut level = sentez_render::gpu::level(self.level_name(software))
+            .unwrap_or(base)
+            .clone();
         let labels = crate::config::settings_labels();
         if labels.shadow_map.choices.contains(&self.shadow_map) {
             level.shadow_map = self.shadow_map.parse().unwrap_or(level.shadow_map);
@@ -343,4 +344,11 @@ fn prefs_no_dir() {
     let p = load_file::<RenderSettings>(None, Some(&s));
     assert!(!s.log.lines().is_empty());
     assert!(save_file(None, &p).is_err());
+}
+
+#[test]
+fn auto_on_software_uses_the_entire_low_preset() {
+    let settings = RenderSettings::default();
+    let actual = settings.level(sentez_render::gpu::default_level(), true);
+    assert_eq!(&actual, sentez_render::gpu::level("Low").unwrap());
 }

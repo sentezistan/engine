@@ -90,6 +90,7 @@ pub struct RenderConfig {
     pub settle_ms: u64,
     pub switch_ms: u64,
     pub frame_latency: u32,
+    pub viewport_max_pixels: u32,
     pub default: String,
     pub mesh: MeshDetail,
     pub skinning: Skinning,
