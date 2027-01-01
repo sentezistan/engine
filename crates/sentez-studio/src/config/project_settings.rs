@@ -14,6 +14,7 @@ pub struct Settings {
 #[derive(Deserialize)]
 pub struct Packages {
     pub title: String,
+    pub dependency: String,
     pub choose: String,
     pub extension: String,
     pub limit_bytes: u64,
@@ -25,6 +26,12 @@ pub struct Packages {
     pub review: String,
     pub close: String,
     pub done: String,
+}
+
+impl Packages {
+    pub fn requirement(&self, name: &str, range: &str) -> String {
+        self.dependency.replace("{name}", name).replace("{range}", range)
+    }
 }
 
 #[derive(Deserialize)]

@@ -12,6 +12,7 @@ fn review_checks_limits_and_syntax_without_evaluating_the_module() {
     std::fs::write(&file, input("error(123)")).unwrap();
     assert!(read(vec![file.clone()], 10).is_err());
     let labels = &project_settings().packages;
+    assert!(labels.requirement("MathKit", "^1").contains("MathKit ^1"));
     let mut state = State {
         selected: read(vec![file], labels.limit_bytes).unwrap(),
         ..State::default()

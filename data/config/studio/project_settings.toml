@@ -5,6 +5,7 @@ reset = "Reset"
 
 [packages]
 title = "Local Packages"
+dependency = "↳ {name} {range}"
 choose = "Choose package files…"
 extension = "snpkg"
 limit_bytes = 4194304

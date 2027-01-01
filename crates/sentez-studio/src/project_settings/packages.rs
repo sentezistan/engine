@@ -97,7 +97,7 @@ pub(super) fn show(ui: &mut egui::Ui, session: &mut EditorSession, labels: &Pack
             }
         });
         for (dep, range) in &package.dependencies {
-            ui.weak(format!("↳ {dep} {range}"));
+            ui.weak(labels.requirement(dep, range));
         }
     }
     if !state.selected.is_empty() || state.remove.is_some() {
@@ -110,7 +110,7 @@ pub(super) fn show(ui: &mut egui::Ui, session: &mut EditorSession, labels: &Pack
             for m in &state.selected {
                 ui.strong(format!("{} {}", m.name, m.version));
                 for (dep, range) in &m.dependencies {
-                    ui.weak(format!("↳ {dep} {range}"));
+                    ui.weak(labels.requirement(dep, range));
                 }
                 for (name, code) in &m.modules {
                     ui.push_id((&m.name, name), |ui| {
