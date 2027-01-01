@@ -1,7 +1,7 @@
 //! Welds and constraints: reading them from the DataModel and turning them into rapier joints.
 
 mod axis_drive;
-mod ball_socket_constraint;
+pub(crate) mod ball_socket_constraint;
 mod cylindrical_constraint;
 mod hinge_constraint;
 mod prismatic_constraint;
@@ -60,6 +60,7 @@ pub struct JointSpec {
     pub frame1: CFrame,
     pub params: Vec<f32>,
     drives: Vec<AxisDrive>,
+    pub(crate) socket: Option<ball_socket_constraint::Socket>,
 }
 
 fn enum_name(dm: &DataModel, id: InstanceId, prop: &str) -> Option<String> {
@@ -119,7 +120,7 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
                 JointKind::Cylindrical => {
                     vec![float_prop(dm, id, sentez_types::names::InclinationAngle, 0.).to_radians()]
                 }
-                JointKind::Ball => ball_socket_constraint::params(dm, id),
+                JointKind::Ball => vec![],
                 JointKind::Spring => spring_constraint::params(dm, id),
                 JointKind::Rope => rope_constraint::params(dm, id),
                 JointKind::Rod => rod_constraint::params(dm, id),
@@ -138,6 +139,7 @@ pub fn read_spec(dm: &DataModel, id: InstanceId, kind: JointKind) -> Option<Join
         _ => Vec::new(),
     };
     Some(JointSpec {
+        socket: (kind == JointKind::Ball).then(|| ball_socket_constraint::Socket::read(dm, id)),
         drives,
         kind,
         part0,

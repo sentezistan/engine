@@ -128,7 +128,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | Attachment | çalışıyor | `joints/attachment.rs` | `physics/attachment.rs` (kısıt çerçevesi); oluşturma `studio/actions/model.rs` | test: `physics/tests/constraints.rs` |
 | Backpack | kısmi | `players/backpack.rs` | `luau/gameplay/backpack.rs`, `luau/gameplay/players/starter_refill.rs` | Karaktersiz katılım ve yeniden doğma · `runtime/tests/starters.rs` |
 | BackpackItem | bağımlılık | `parts/backpack_item.rs` | — | üst sınıf |
-| BallSocketConstraint | çalışıyor | `joints/ball_socket_constraint.rs` | `physics/joints/ball_socket_constraint.rs` | test: `physics/tests/constraints.rs` |
+| BallSocketConstraint | çalışıyor | `joints/ball_socket_constraint.rs` | `physics/joints/ball_socket_constraint.rs` (sınırlar, sürtünme ve sekme), `physics/world/link_impulse.rs` | test: `physics/tests/constraints.rs` |
 | BasePart | kısmi | `parts/base_part.rs` | `luau/api/base_part.rs`, `luau/api/model.rs`, `luau/api/pv_instance.rs` | API 18/24; test: `luau/tests/runtime/language.rs` |
 | BasePlayerGui | bağımlılık | `players/base_player_gui.rs` | — | üst sınıf |
 | BaseScript | bağımlılık | `scripting/base_script.rs` | — | üst sınıf |

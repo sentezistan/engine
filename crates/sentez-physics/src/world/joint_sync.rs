@@ -153,7 +153,8 @@ impl PhysicsWorld {
             if spec.driven() {
                 self.driven_joints.insert(*id);
             }
-            if matches!(spec.kind, JointKind::Rod | JointKind::Rope) && spec.params.len() > 1 {
+            let link = matches!(spec.kind, JointKind::Rod | JointKind::Rope);
+            if (link && spec.params.len() > 1) || spec.socket.is_some_and(|s| s.active()) {
                 self.active_links.insert(*id);
             }
             for part in [spec.part0, spec.part1] {

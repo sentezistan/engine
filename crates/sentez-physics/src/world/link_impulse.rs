@@ -40,6 +40,10 @@ impl PhysicsWorld {
             let spec = &link.spec;
             let first = self.bodies[a].position() * iso(spec.frame0);
             let second = self.bodies[b].position() * iso(spec.frame1);
+            if let Some(socket) = spec.socket {
+                socket.apply(&mut self.bodies, link.bodies, first, second, dt);
+                continue;
+            }
             let p = Point::from(first.translation.vector);
             let q = Point::from(second.translation.vector);
             let delta = q - p;

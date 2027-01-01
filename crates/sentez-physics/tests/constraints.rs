@@ -87,6 +87,14 @@ impl Rig {
     fn gap(&self) -> f32 {
         (self.cframe(self.body).position - self.cframe(self.anchor).position).magnitude()
     }
+    fn spin(&self) -> Vector3 {
+        self.dm
+            .property(self.body, "AssemblyAngularVelocity")
+            .unwrap()
+            .as_vector3()
+            .unwrap()
+    }
+
     fn push(&mut self, linear: Vector3, angular: Vector3) {
         let b = self.body;
         self.dm
@@ -143,6 +151,48 @@ fn ball_socket_twist_limits_stop_rotation_about_the_axis() {
         twist < 0.5,
         "twist limited to about 10 degrees, got {twist} rad"
     );
+}
+
+#[test]
+fn socket_friction_can_be_enabled_live_and_stops_without_reversing() {
+    let origin = Vector3::ZERO;
+    let mut r = rig("BallSocketConstraint", origin, origin, origin, &[]);
+    r.push(origin, v(6.0, 0.0, 0.0));
+    r.run(0.1);
+    let free = r.spin().x;
+    assert!(free > 4.0);
+    for torque in [1.0, 1000.0] {
+        r.dm.set_property(r.constraint, "MaxFrictionTorque", Variant::Float(torque))
+            .unwrap();
+        r.run(0.1);
+        let rate = r.spin().x;
+        if torque == 1.0 {
+            assert!(rate > 0.0 && rate < free - 0.1, "{rate} vs {free}");
+        } else {
+            assert!(rate.abs() < 0.01, "{rate}");
+        }
+    }
+}
+
+#[test]
+fn socket_rebounds_at_the_cone_and_reversed_twist_bounds() {
+    for twist in [false, true] {
+        let props = [
+            ("TwistLimitsEnabled", Variant::Bool(twist)),
+            ("TwistLowerAngle", Variant::Float(15.0)),
+            ("TwistUpperAngle", Variant::Float(-15.0)),
+            ("LimitsEnabled", Variant::Bool(!twist)),
+            ("UpperAngle", Variant::Float(15.0)),
+            ("Restitution", Variant::Float(0.75)),
+        ];
+        let zero = Vector3::ZERO;
+        let mut r = rig("BallSocketConstraint", zero, zero, zero, &props);
+        let axis = if twist { v(1., 0., 0.) } else { v(0., 0., 1.) };
+        r.push(zero, axis * 6.0);
+        r.run(0.0834);
+        let rate = r.spin().dot(axis);
+        assert!(rate < -2.0 && rate > -6.0, "{twist}: {rate}");
+    }
 }
 
 #[test]
