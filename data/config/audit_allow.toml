@@ -59,7 +59,7 @@ value = '3|4'
 reason = "WGSL binding indices of the metalness texture and channel flags in part.wgsl."
 
 [[allow]]
-file = "crates/sentez-render/src/mesh_part.rs"
+file = "crates/sentez-render/src/mesh_part/cache.rs"
 kind = "path/asset name"
 value = '\./'
 reason = "Current directory component in relative model resource URIs."

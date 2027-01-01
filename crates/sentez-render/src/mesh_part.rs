@@ -1,7 +1,10 @@
 //! `MeshPart`: the model its `MeshId` names.
 
+mod cache;
 mod collision;
 mod materials;
+use cache::load_project_asset;
+pub use cache::{cache_mesh, prepare_project_import, prepare_project_mesh, PreparedMesh};
 pub use materials::{cached_color_maps, cached_material_maps, MapKind};
 
 use std::path::Path;
@@ -13,12 +16,8 @@ use sentez_dom::DataModel;
 use sentez_import::{FormatRegistry, ImportContext};
 use sentez_types::glam::{Mat4, Vec3};
 use sentez_types::{names as n, InstanceId};
-use std::{
-    collections::HashMap,
-    path::PathBuf,
-    sync::{LazyLock, Mutex},
-    time::SystemTime,
-};
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
 pub(crate) struct MeshSource {
     pub(crate) asset: Arc<SkinnedAsset>,
@@ -45,7 +44,6 @@ pub(crate) fn asset_for(
         .or_else(|| project_asset(content, assets).map(MeshSource::project))
 }
 
-type Stamp = (PathBuf, Option<SystemTime>, u64);
 #[derive(serde::Deserialize)]
 pub(crate) struct Policy {
     collision_grids: Vec<u32>,
@@ -60,8 +58,6 @@ pub(crate) static POLICY: LazyLock<Policy> = LazyLock::new(|| {
     toml::from_str(include_str!("../../../data/config/engine/mesh_cache.toml")).unwrap()
 });
 type MeshResult = Result<Arc<SkinnedAsset>, String>;
-type MeshCache = HashMap<Stamp, (MeshResult, std::time::Instant, usize)>;
-static MESHES: LazyLock<Mutex<MeshCache>> = LazyLock::new(Default::default);
 static FORMATS: LazyLock<FormatRegistry> = LazyLock::new(FormatRegistry::embedded);
 
 pub fn mesh_byte_limit() -> usize {
@@ -79,34 +75,6 @@ pub fn prepare_mesh(name: &str, bytes: &[u8]) -> Result<Arc<SkinnedAsset>, Strin
     decode_mesh(name, bytes, ImportContext::default())
 }
 
-/// Resolve model dependencies only inside the destination project folder.
-pub fn prepare_project_mesh(dir: &Path, name: &str, bytes: &[u8]) -> MeshResult {
-    use sentez_types::asset_id::{project_file, project_prefix};
-    use std::cell::Cell;
-    use std::io::Read;
-    let remaining = Cell::new(mesh_byte_limit().saturating_sub(bytes.len()));
-    let resolve = |uri: &str| {
-        let relative = uri.trim_start_matches("./");
-        let path = project_file(dir, &format!("{}{relative}", project_prefix()))?;
-        let file = std::fs::File::open(path).ok()?;
-        let budget = remaining.get();
-        if file.metadata().ok()?.len() > budget as u64 {
-            return None;
-        }
-        let mut data = Vec::new();
-        file.take(budget as u64 + 1).read_to_end(&mut data).ok()?;
-        remaining.set(budget.checked_sub(data.len())?);
-        Some(data)
-    };
-    decode_mesh(
-        name,
-        bytes,
-        ImportContext {
-            resolver: Some(&resolve),
-        },
-    )
-}
-
 fn decode_mesh(name: &str, bytes: &[u8], context: ImportContext<'_>) -> MeshResult {
     let model = FORMATS
         .import(name, bytes, &context)
@@ -114,73 +82,8 @@ fn decode_mesh(name: &str, bytes: &[u8], context: ImportContext<'_>) -> MeshResu
     SkinnedAsset::scene(&model, &FORMATS.limits).map(Arc::new)
 }
 
-fn stamp(path: &Path) -> Option<Stamp> {
-    let meta = path.metadata().ok()?;
-    Some((path.to_owned(), meta.modified().ok(), meta.len()))
-}
-fn remember(key: Stamp, asset: MeshResult) {
-    let mut cache = MESHES.lock().unwrap_or_else(|e| e.into_inner());
-    cache.retain(|k, _| k.0 != key.0);
-    let bytes = asset.as_ref().map_or(0, |a| a.bytes());
-    cache.insert(key, (asset, std::time::Instant::now(), bytes));
-    let mut total = cache.values().map(|v| v.2).sum::<usize>();
-    while cache.len() > POLICY.entries || total > POLICY.cpu_bytes {
-        let Some(old) = cache
-            .iter()
-            .filter(|(_, v)| v.0.as_ref().map_or(true, |a| Arc::strong_count(a) == 1))
-            .min_by_key(|(_, v)| v.1)
-            .map(|(k, _)| k.clone())
-        else {
-            break;
-        };
-        total -= cache.remove(&old).unwrap().2;
-    }
-}
-pub fn cache_mesh(path: &Path, asset: Arc<SkinnedAsset>) {
-    if let Some(key) = stamp(path) {
-        remember(key, Ok(asset));
-    }
-}
 pub(crate) fn project_asset(content: &str, assets: Option<&Path>) -> Option<Arc<SkinnedAsset>> {
     load_project_asset(assets?, content).ok()
-}
-
-fn load_project_asset(root: &Path, content: &str) -> MeshResult {
-    let missing = || {
-        format!(
-            "{} {content}",
-            sentez_types::text::get("studio_assets.missing_model")
-        )
-    };
-    let path = sentez_types::asset_id::project_file(root, content).ok_or_else(missing)?;
-    let key = stamp(&path).ok_or_else(missing)?;
-    if key.2 > mesh_byte_limit() as u64 {
-        return Err(sentez_import::ImportError::TooLarge {
-            size: key.2 as usize,
-            limit: mesh_byte_limit(),
-        }
-        .to_string());
-    }
-    if let Some(hit) = MESHES
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .get_mut(&key)
-        .map(|v| {
-            v.1 = std::time::Instant::now();
-            v.0.clone()
-        })
-    {
-        return hit;
-    }
-    let asset = prepare_project_mesh(
-        path.parent().ok_or_else(missing)?,
-        path.file_name()
-            .and_then(|n| n.to_str())
-            .ok_or_else(missing)?,
-        &std::fs::read(&path).map_err(|e| e.to_string())?,
-    );
-    remember(key, asset.clone());
-    asset
 }
 
 /// Natural size before fitting the geometry to a part.

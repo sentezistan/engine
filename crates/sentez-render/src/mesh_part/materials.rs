@@ -1,5 +1,5 @@
 //! Describe cached source images by usage without decoding them on the UI thread.
-use super::{stamp, MESHES};
+use super::cache::cached_asset;
 use std::{collections::BTreeSet, path::Path};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -10,15 +10,8 @@ pub enum MapKind {
 }
 
 pub fn cached_material_maps(root: &Path, id: &str) -> Vec<(MapKind, usize, u32, u32)> {
-    let Some(key) = sentez_types::asset_id::project_file(root, id).and_then(|p| stamp(&p)) else {
+    let Some(asset) = cached_asset(root, id) else {
         return Vec::new();
-    };
-    let asset = {
-        let cache = MESHES.lock().unwrap_or_else(|e| e.into_inner());
-        let Some((Ok(asset), _, _)) = cache.get(&key) else {
-            return Vec::new();
-        };
-        asset.clone()
     };
     let mut uses = BTreeSet::new();
     for (_, maps) in &asset.surfaces {

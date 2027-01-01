@@ -53,8 +53,8 @@ pub use character::{
 };
 pub use mesh_part::{
     cache_mesh, cached_color_maps, cached_material_maps, mesh_byte_limit, mesh_collision_points,
-    mesh_details, mesh_extent, model_extensions, prepare_mesh, prepare_project_mesh,
-    unitless_model, MapKind,
+    mesh_details, mesh_extent, model_extensions, prepare_mesh, prepare_project_import,
+    prepare_project_mesh, unitless_model, MapKind, PreparedMesh,
 };
 pub use raster::{rasterize, ScreenPoly};
 pub use scene::{extract, extract_with, DrawPart, Extractor, Scene, Shape};

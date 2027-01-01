@@ -22,7 +22,7 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 | Mesh malzemesinin GPU çizimi | `render/gpu/skin.rs` (gruplama), `render/gpu/skin/material.rs` (doğrusal haritalar), `render/gpu/shaders/part.wgsl` (aydınlatma) |
 | Varlık kartları ve simgeler | `studio/ui/widgets/asset.rs`, `data/theme/assets.toml`, etiketler `data/config/studio/ui_text.toml` |
 | Asset Manager dosya türleri ve doğrulayıcılar | `data/config/studio/asset_formats.toml`, `studio/panels/assets/files.rs` |
-| Model içe aktarma ve MeshPart atama | `studio/panels/assets/mesh.rs`, `render/mesh_part.rs` (önbellek), `render/skinned.rs` (geometri) |
+| Model içe aktarma ve MeshPart atama | `studio/panels/assets/mesh.rs`, `render/mesh_part.rs` (kaynak seçimi), `render/mesh_part/cache.rs` (önbellek ve harici dosya takibi), `render/skinned.rs` (geometri) |
 | Ortak eklem uzayları ve fizik bağlantıları | `dom/attachment.rs`, `dom/virtual_props.rs`, `physics/attachment.rs`, `luau/joints/rigid_constraint.rs` |
 | İsteğe bağlı kontrol hedefi | `data/gameplay/control_module.luau` (SetTarget, GetTarget, IsJumpHeld), `player_module.luau` ve `camera_module.luau` (karakter dönüşü), `runtime/tests/character/controls.rs` |
 | Dikey kapsül hareketi | `physics/kinematic.rs` (duvar, eğim, basamak ve zemin sorgusu), `physics/kinematic/tests.rs` (karaktersiz sahne), `luau/gameplay/motion.rs` (oyuncu ayarları ve durum geçişleri) |
