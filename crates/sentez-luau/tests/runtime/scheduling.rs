@@ -156,3 +156,28 @@ fn debris_outlives_the_script_that_queued_it() {
     let left = dm.borrow().find_first_child(workspace, "Bullet", false);
     assert_eq!(left, None, "{:?}", log.lines());
 }
+
+#[test]
+fn unbinding_skips_pending_calls_and_rebinding_waits_one_frame() {
+    let out = run(r#"
+        local rs = game:GetService("RunService")
+        local frame = 0
+        rs:BindToRenderStep("old", 5, function() print("stale") end)
+        rs:BindToRenderStep("old", 5, function() print("duplicate") end)
+        rs:BindToRenderStep("first", 5, function()
+            frame += 1
+            if frame == 1 then
+                rs:UnbindFromRenderStep("old")
+                rs:BindToRenderStep("old", 5, function()
+                    print("new", frame)
+                    rs:UnbindFromRenderStep("old")
+                end)
+            end
+        end)
+        rs:BindToRenderStep("last", 8, function()
+            print("last", frame)
+            rs:UnbindFromRenderStep("last")
+        end)
+    "#);
+    assert_eq!(out, ["last 1", "new 2"]);
+}

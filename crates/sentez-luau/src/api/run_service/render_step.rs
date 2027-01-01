@@ -7,11 +7,12 @@ use crate::scheduler;
 use crate::shared::Shared;
 use mlua::{Lua, MultiValue, Value};
 use sentez_types::InstanceId;
+use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-#[derive(Clone)]
 struct Binding {
+    active: Cell<bool>,
     name: String,
     priority: i32,
     callback: mlua::Function,
@@ -21,7 +22,7 @@ struct Binding {
 /// The frame holds a cheap snapshot even if a callback changes the bindings.
 #[derive(Default)]
 pub(crate) struct Bindings {
-    entries: Rc<Vec<Binding>>,
+    entries: Rc<Vec<Rc<Binding>>>,
 }
 
 impl Bindings {
@@ -30,12 +31,22 @@ impl Bindings {
     }
 
     pub(crate) fn clear(&mut self) {
-        self.entries = Rc::default();
+        self.remove_where(|_| true);
     }
 
     pub(crate) fn forget_scripts(&mut self, destroyed: &HashSet<InstanceId>) {
-        Rc::make_mut(&mut self.entries)
-            .retain(|entry| !entry.script.is_some_and(|id| destroyed.contains(&id)));
+        self.remove_where(|entry| entry.script.is_some_and(|id| destroyed.contains(&id)));
+    }
+
+    fn remove_where(&mut self, matches: impl Fn(&Binding) -> bool) {
+        // A callback may still be walking the old snapshot. Invalidate its entries too.
+        Rc::make_mut(&mut self.entries).retain(|entry| {
+            if matches(entry) {
+                entry.active.set(false);
+                return false;
+            }
+            true
+        });
     }
 }
 
@@ -51,23 +62,26 @@ fn bind(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     };
     let mut steps = this.shared.render_steps.borrow_mut();
     let entries = Rc::make_mut(&mut steps.entries);
-    let index = entries.partition_point(|entry| entry.priority <= priority);
+    let index = entries.partition_point(|entry| (entry.priority, &entry.name) <= (priority, &name));
     entries.insert(
         index,
-        Binding {
+        Rc::new(Binding {
+            active: Cell::new(true),
             name,
             priority,
             callback: f.clone(),
             script: this.shared.running.get(),
-        },
+        }),
     );
     ret(lua, ())
 }
 
 fn unbind(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
     let name = string(&args, 0, "UnbindFromRenderStep")?;
-    Rc::make_mut(&mut this.shared.render_steps.borrow_mut().entries)
-        .retain(|entry| entry.name != name);
+    this.shared
+        .render_steps
+        .borrow_mut()
+        .remove_where(|entry| entry.name == name);
     ret(lua, ())
 }
 
@@ -75,9 +89,10 @@ fn unbind(lua: &Lua, this: &InstanceRef, args: MultiValue) -> R {
 pub fn run(lua: &Lua, shared: &Rc<Shared>, dt: f64) {
     let bound = shared.render_steps.borrow().entries.clone();
     for entry in bound.iter() {
-        if entry
-            .script
-            .is_some_and(|id| !shared.dm.borrow().exists(id))
+        if !entry.active.get()
+            || entry
+                .script
+                .is_some_and(|id| !shared.dm.borrow().exists(id))
         {
             continue;
         }
