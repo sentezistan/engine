@@ -17,9 +17,12 @@ egui = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_UI_Input_XboxController"], optional = true }
+
 [dev-dependencies]
 tempfile = "3"
 sentez-types.workspace = true
 
 [features]
-egui = ["dep:egui", "dep:serde", "dep:toml", "dep:sentez-types", "sentez-render/egui"]
+egui = ["dep:egui", "dep:serde", "dep:toml", "dep:sentez-types", "dep:windows-sys", "sentez-render/egui"]

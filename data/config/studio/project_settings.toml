@@ -3,6 +3,20 @@ description = "Changes apply immediately. Save the project to keep them."
 playing = "Stop the simulation to edit project settings."
 reset = "Reset"
 
+[actions]
+title = "Input Actions"
+description = "Choose a context, name the action, then assign a button. Multiple buttons can trigger the same action."
+initial = "Start in"
+context = "Context"
+action = "Action"
+button = "Button"
+disabled = "No active context"
+add = "Add binding"
+replace = "Replace binding"
+remove = "Remove"
+history = "Edit input actions"
+empty = "No input bindings in this project."
+
 [[group]]
 label = "Physics"
 service = "Workspace"

@@ -8,6 +8,8 @@ use std::collections::HashSet;
 use std::{collections::HashMap, sync::LazyLock};
 
 mod gui_button;
+#[cfg(windows)]
+mod gamepad;
 mod prompts;
 pub(super) use gui_button::Targets;
 
@@ -47,6 +49,8 @@ pub fn deactivate(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntim
 }
 
 fn release(ctx: &egui::Context, id: egui::Id, runtime: Option<&LuauRuntime>, pt: egui::Vec2) {
+    #[cfg(windows)]
+    gamepad::release(ctx, id, runtime);
     let released = ctx.data_mut(|d| {
         d.remove::<Capture>(id);
         d.remove::<gui::Drag>(id.with("scroll_drag"));
@@ -260,6 +264,9 @@ pub fn update_with_tool(
         if i.modifiers.shift {
             down.insert(SHIFT_KEY.to_owned());
         }
+        if i.modifiers.ctrl {
+            down.insert(sentez_dom::input_actions::DEVICES.control.clone());
+        }
         let pressed: HashSet<String> = i
             .events
             .iter()
@@ -283,6 +290,10 @@ pub fn update_with_tool(
     if down.contains(SHIFT_KEY) {
         pressed.insert(SHIFT_KEY.to_owned());
     }
+    let control = &sentez_dom::input_actions::DEVICES.control;
+    if down.contains(control) {
+        pressed.insert(control.clone());
+    }
     let gate_id = resp.id.with("key_gate");
     let transitions = ui.data_mut(|d| {
         d.get_temp_mut_or_default::<KeyGate<String>>(gate_id).step(
@@ -294,6 +305,8 @@ pub fn update_with_tool(
     for (key, state) in transitions {
         send("Keyboard", &key, phase(state), 0.);
     }
+    #[cfg(windows)]
+    gamepad::update(ui.ctx(), resp.id, rt, typing || blocked);
     for event in events {
         match event {
             Event::PointerButton {
@@ -302,6 +315,7 @@ pub fn update_with_tool(
                 let kind = match button {
                     PointerButton::Primary => PRIMARY,
                     PointerButton::Secondary => "MouseButton2",
+                    PointerButton::Middle => &sentez_dom::input_actions::DEVICES.middle,
                     _ => continue,
                 };
                 if button == PointerButton::Primary {

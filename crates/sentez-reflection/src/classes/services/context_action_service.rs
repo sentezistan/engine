@@ -1,4 +1,12 @@
 class!(ContextActionService: Instance [NotCreatable Service] {
+    prop ActionMap: Primitive string in "Data" [Hidden NotBrowsable] (RobloxScriptSecurity RobloxScriptSecurity) [save load] = d::string("");
+    fn GetInputContext() -> Primitive string [] (None);
+    fn SetInputContext(context: Primitive string) -> Primitive null [] (None);
+    fn SetInputBinding(context: Primitive string, input: Primitive string, action: Primitive string) -> Primitive null [] (None);
+    fn RemoveInputBinding(context: Primitive string, input: Primitive string) -> Primitive null [] (None);
+    fn GetActionInputs(context: Primitive string, action: Primitive string) -> Group Array [] (None);
+    fn IsActionDown(action: Primitive string) -> Primitive bool [] (None);
+    event ActionChanged(action: Primitive string, pressed: Primitive bool, context: Primitive string) [] (None);
     fn BindAction(actionName: Primitive string, functionToBind: DataType Function, createTouchButton: Primitive bool, inputTypes: Group Tuple) -> Primitive null [] (None);
     fn BindActionAtPriority(actionName: Primitive string, functionToBind: DataType Function, createTouchButton: Primitive bool, priorityLevel: Primitive int, inputTypes: Group Tuple) -> Primitive null [] (None);
     fn BindActionToInputTypes(actionName: Primitive string, functionToBind: DataType Function, createTouchButton: Primitive bool, inputTypes: Group Tuple) -> Primitive null [Deprecated] (None);

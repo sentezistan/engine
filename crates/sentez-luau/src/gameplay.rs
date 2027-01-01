@@ -73,7 +73,9 @@ pub fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
     humanoid::install(lua, &native)?;
     tool::install(lua, &native)?;
     players::install(lua, &native, &engine)?;
-    user_input_service::install(lua, &native, &engine)?;
+    let actions = sentez_dom::input_actions::ActionMap::read(&shared.dm.borrow())
+        .map_err(mlua::Error::runtime)?;
+    user_input_service::install(lua, &native, &engine, actions)?;
     if shared.mode.get() != crate::RunMode::Edit {
         let added = starters::ensure(&mut shared.dm.borrow_mut()).map_err(mlua::Error::runtime)?;
         *shared.defaults_added.borrow_mut() = added.into_iter().map(|a| a.name).collect();

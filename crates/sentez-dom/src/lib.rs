@@ -14,6 +14,7 @@ mod error;
 mod event;
 pub mod gui;
 mod history;
+pub mod input_actions;
 mod instance;
 pub mod mesh_part;
 mod services;

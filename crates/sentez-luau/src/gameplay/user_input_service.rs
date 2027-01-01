@@ -19,7 +19,10 @@ mod context_action_service;
 use context_action_service::*;
 mod mouse;
 use mouse::*;
+mod input_actions;
+mod gamepad;
 mod input_object;
+pub(crate) use gamepad::gamepad_connection;
 pub(crate) use input_object::input_item;
 #[derive(Default)]
 struct Input {
@@ -93,6 +96,8 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
     }
     if kind == names.get::<String>("blur_input")? {
         let held = std::mem::take(&mut lua.app_data_mut::<Input>().unwrap().held);
+        gamepad::release(lua);
+        input_actions::blur(lua)?;
         reset_delta(lua);
         click_detector::hover(lua, None)?;
         proximity_prompt::cancel_all(lua)?;
@@ -108,6 +113,10 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
         return Ok(());
     }
     let (item, code) = input_item(lua, kind, name, phase, pos)?;
+    let gamepad = kind.starts_with("Gamepad");
+    if kind == sentez_dom::input_actions::DEVICES.controller {
+        gamepad::button(lua, name, phase);
+    }
     let prev = {
         let mut state = lua.app_data_mut::<Input>().unwrap();
         if kind == "Keyboard" {
@@ -121,17 +130,31 @@ fn send(lua: &Lua, kind: &str, name: &str, phase: &str, pos: V) -> Result<()> {
                 _ => {}
             }
         }
-        std::mem::replace(&mut state.position, Vector2::new(pos.x, pos.y))
+        if gamepad {
+            Vector2::new(pos.x, pos.y)
+        } else {
+            std::mem::replace(&mut state.position, Vector2::new(pos.x, pos.y))
+        }
     };
     item.set(
         "Delta",
         LVector3(V::new(pos.x - prev.x, pos.y - prev.y, 0.)),
     )?;
-    let gamepad = kind.starts_with("Gamepad");
+    let epoch = input_actions::epoch(lua);
     if kind != "Keyboard" && !gamepad {
         pointer(lua, &mouse, kind, phase, pos)?
     }
-    let consumed = dispatch(lua, &item)?;
+    let result = dispatch(lua, &item);
+    let consumed = !matches!(result, Ok(false));
+    let button = if kind == "Keyboard" || gamepad {
+        name
+    } else {
+        kind
+    };
+    if !gamepad || kind == sentez_dom::input_actions::DEVICES.controller {
+        input_actions::update(lua, button, phase, consumed, epoch)?;
+    }
+    result?;
     notify_input(lua, item, phase, consumed)?;
     use sentez_types::names as n;
     match (kind, phase, consumed) {
@@ -212,11 +235,18 @@ fn viewport(lua: &Lua, (w, h, dx, dy, wheel): (f32, f32, f32, f32, f32)) -> Resu
     Ok(())
 }
 
-pub(super) fn install(lua: &Lua, native: &Table, e: &Table) -> Result<()> {
+pub(super) fn install(
+    lua: &Lua,
+    native: &Table,
+    e: &Table,
+    actions: sentez_dom::input_actions::ActionMap,
+) -> Result<()> {
     lua.set_app_data(Input::default());
     proximity_prompt::install(lua, native)?;
     let uis = lua.create_table()?;
     let cas = lua.create_table()?;
+    input_actions::install(lua, &cas, actions)?;
+    gamepad::install(lua, &uis)?;
     e.set("view", lua.create_function(viewport)?)?;
     uis.set(
         "GetMouseDelta",

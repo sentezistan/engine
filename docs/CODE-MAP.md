@@ -10,6 +10,8 @@ Dosya yerleşimi ve örnek değişiklikler için [organizasyon rehberini](ORGANI
 |---|---|
 | Başlangıç ekranı, proje kitaplığı ve şablonlar | `studio/template_picker/{home,sidebar,preview}.rs`, `studio/ui/widgets/{sidebar_item,project_card}.rs`, `project/templates.rs`, `data/theme/home.toml` |
 | File → Project Settings | `studio/project_settings.rs`, `studio/config/project_settings.rs`, `data/config/studio/project_settings.toml`, `studio/project_settings/tests.rs`. Değerler servis özelliklerinde saklanır. |
+| [Input Actions](INPUT-ACTIONS.md) | `dom/input_actions.rs` ve `data/config/engine/input_actions.toml` proje verisini, `studio/project_settings/input_actions.rs` düzenlemeyi, `luau/gameplay/user_input_service/input_actions.rs` oturum durumunu yönetir. |
+| Gamepad | `runtime/play/input/gamepad.rs` (Windows XInput), `luau/gameplay/user_input_service/gamepad.rs` (bağlantı ve düğme sorguları) |
 | [Yerel dosyalar](FILESYSTEM.md) | `runtime/lib.rs` (mount_project), `luau/api/file_system_service.rs`, `luau/files/{mod,resources,volume}.rs`, `data/config/engine/filesystem.toml`, `luau/tests/runtime/file_system_service.rs` |
 | Yeni proje varsayılanı ve isteğe bağlı karakter içeriği | `data/templates/*.toml` (default_project, starter_content, CharacterAutoLoads), `project/templates.rs` (visible, instantiate), `dom/starters.rs` (mark, ensure), `runtime/tests/starters.rs` |
 | Karakter paketi seçimi | `studio/template_picker/home.rs`, `project/templates.rs` (instantiate_with_character, requires_character), `dom/starters.rs` (install_package), `data/config/player/player.toml` (paket adları) |
@@ -131,7 +133,7 @@ Toplam 120 tanımın 19'u servis. Bu tablodaki çalışma etiketleri belirtilen 
 | ClickDetector | kısmi | `interaction/click_detector.rs` | `luau/gameplay/user_input_service/click_detector.rs` | test: `runtime/tests/character/controls.rs` |
 | CollectionService | kısmi | `services/collection_service.rs` | `luau/api/collection_service.rs`, `luau/api/collection_service/handle.rs`, `luau/api/selector.rs`, `dom/datamodel/tags.rs` | 10 işlev kayıtlı. Sorgu dili kısmi. Testler `sentez-luau/tests/runtime/collection_service.rs` |
 | Constraint | bağımlılık | `joints/constraint.rs` | — | üst sınıf |
-| ContextActionService | kısmi | `services/context_action_service.rs` | `luau/gameplay/user_input_service/context_action_service.rs`, `luau/gameplay/user_input_service.rs` | test yok; kod: `luau/gameplay/user_input_service/context_action_service.rs` |
+| ContextActionService | kısmi | `services/context_action_service.rs` | `luau/gameplay/user_input_service/{context_action_service,input_actions}.rs` | `luau/tests/runtime/{input_actions,camera_input}.rs` |
 | CylindricalConstraint | kısmi | `joints/cylindrical_constraint.rs` | `physics/joints/cylindrical_constraint.rs` | test: `physics/tests/constraints.rs` |
 | DataModel | kısmi | `services/data_model.rs` | `luau/api/data_model.rs`, `dom/datamodel/mod.rs` | API 1/6; test yok; kod: `luau/api/data_model.rs` |
 | Debris | kısmi | `services/debris.rs` | `luau/luau/debris.luau` (`AddItem`) | API 1/1; test: `luau/tests/runtime/scheduling.rs` |

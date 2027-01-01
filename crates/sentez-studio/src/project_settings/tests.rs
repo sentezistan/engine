@@ -3,6 +3,33 @@ use sentez_project::place;
 use sentez_types::names;
 
 #[test]
+fn action_map_is_undoable_and_roundtrips_with_the_place() {
+    use sentez_dom::input_actions::{ActionMap, DEVICES};
+    let db = sentez_reflection::embedded();
+    let mut session = EditorSession::new();
+    let mut map = ActionMap::default();
+    assert_eq!(ActionMap::read(&session.dm.borrow()).unwrap(), map);
+    for name in DEVICES.keyboard.iter().chain(DEVICES.buttons.keys()) {
+        assert!(db.enum_info("KeyCode").unwrap().by_name(name).is_some(), "{name}");
+    }
+    for name in DEVICES.mouse.iter().chain([&DEVICES.controller]) {
+        assert!(db.enum_info("UserInputType").unwrap().by_name(name).is_some());
+    }
+    map.bind("Play", "E", "Use").unwrap();
+    map.bind("Menu", "E", "Accept").unwrap();
+    assert!(map.bind("Menu", "FakeKey", "Accept").is_err());
+    session.try_edit("bindings", |dm| map.write(dm)).unwrap();
+    assert!(session.dirty);
+    session.undo();
+    assert_eq!(ActionMap::read(&session.dm.borrow()).unwrap(), ActionMap::default());
+    session.redo();
+    assert_eq!(ActionMap::read(&session.dm.borrow()).unwrap(), map);
+    let json = place::to_json(&session.dm.borrow()).unwrap();
+    let (dm, _) = place::from_json(db, &json).unwrap();
+    assert_eq!(ActionMap::read(&dm).unwrap(), map);
+}
+
+#[test]
 fn settings_match_live_service_properties_and_defaults() {
     let session = EditorSession::new();
     let dm = session.dm.borrow();

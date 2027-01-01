@@ -1,0 +1,38 @@
+keyboard = [
+    "A","B","C","D","E","F","G","H","I","J","K","L","M",
+    "N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
+    "Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine",
+    "Space","Return","Tab","Escape","Backspace","Delete","Insert","Home","End",
+    "PageUp","PageDown","Up","Down","Left","Right","LeftShift","LeftControl",
+    "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12",
+]
+mouse = ["MouseButton1","MouseButton2","MouseButton3"]
+controller = "Gamepad1"
+middle = "MouseButton3"
+control = "LeftControl"
+begin = "Begin"
+end = "End"
+cancel = "Cancel"
+retry_ms = 1000
+invalid_name = "Context and action names must be nonempty and have no surrounding whitespace or control characters."
+invalid_context = "Unknown input context"
+invalid_input = "Unsupported input button"
+
+# XInput digital button masks. Trigger values are thresholded by the host.
+[buttons]
+DPadUp = 1
+DPadDown = 2
+DPadLeft = 4
+DPadRight = 8
+ButtonStart = 16
+ButtonSelect = 32
+ButtonL3 = 64
+ButtonR3 = 128
+ButtonL1 = 256
+ButtonR1 = 512
+ButtonL2 = 65536
+ButtonR2 = 131072
+ButtonA = 4096
+ButtonB = 8192
+ButtonX = 16384
+ButtonY = 32768

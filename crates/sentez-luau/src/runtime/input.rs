@@ -1,6 +1,16 @@
 use super::*;
 
 impl LuauRuntime {
+    /// Update the active controller before delivering its first button event.
+    pub fn gamepad_connection(&self, connected: bool) {
+        let result = self.entered_result(|| {
+            crate::gameplay::user_input_service::gamepad_connection(&self.lua, connected)
+        });
+        if let Err(error) = result {
+            self.shared.report_bridge(Bridge::Input, sentez_types::names::GamepadEnabled, &error);
+        }
+    }
+
     /// On-screen prompts after projection, occlusion and exclusivity.
     pub fn visible_prompts(&self) -> Vec<crate::PromptView> {
         crate::gameplay::user_input_service::proximity_prompt::views(&self.lua)

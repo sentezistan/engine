@@ -20,7 +20,7 @@ Her adımda mevcut parkur ve kayıtlı projeler çalışmaya devam etmeli. Yeni 
 1. **Proje ayarları.** File → Project Settings üzerinden fizik, aydınlatma ve oyuncu ayarlarını düzenle. Properties ve proje ayarları aynı servis değerlerini paylaşır. Studio tercihleri bilgisayara özeldir.
 2. **[Yerel dosya sistemi](FILESYSTEM.md).** FileSystemService metin ve klasör işlemlerini sağlar. `res://` salt okunur proje kaynaklarını gösterir. `user://`, `cache://` ve `temp://` her oyuna ayrı alan sağlar. Studio Play ve Player verileri ayrı tutulur.
 3. **Kaynak yönetimi.** [Kalıcı kaynak kimlikleri](ASSETS.md) Asset Manager üzerinden taşıma ve proje kopyalama sırasında korunur. Model taşınırken harici dosyaları da kopyalanır. Asset Manager model bağımlılıklarını arka planda tarar. Modeller ve görüntüler aynı dosya sürümü kurallarını kullanır. Önizleme, UI ve sahne aynı görüntünün çözülmüş piksellerini paylaşır. Betik içindeki yollar ve Studio dışındaki taşıma işlemleri otomatik izlenmez.
-4. **Girdi eylemleri.** Proje ayarlarında bağlam, eylem ve tuş eşleştirmelerini sakla. Bağlam kapanırken etkin eylemleri bırak.
+4. **[Girdi eylemleri](INPUT-ACTIONS.md).** Project Settings klavye, fare ve gamepad düğmelerini eşler. Bağlam değişince etkin eylemler bırakılır. Analog eksenler ve Windows dışındaki gamepad sürücüleri sonraki kapsamda.
 5. **Bileşenler.** Instance hiyerarşisinde yeniden kullanılabilir Luau davranışları ve bağlantı temizliği sağla.
 6. **Özel kaynaklar.** Şeması tanımlanmış verileri Properties üzerinden düzenle ve nesneler arasında paylaş.
 7. **Prefab.** Kaynağa bağlı örnekler, yerel değişiklikler, geri alma ve güvenli güncelleme sağla.

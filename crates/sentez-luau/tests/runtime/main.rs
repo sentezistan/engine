@@ -8,6 +8,7 @@ mod camera_input;
 mod class_contract;
 mod collection_service;
 mod file_system_service;
+mod input_actions;
 mod language;
 mod physics;
 mod player;
