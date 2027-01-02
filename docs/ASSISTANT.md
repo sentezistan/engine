@@ -161,6 +161,8 @@ Finish a pending task or proposal before requesting another draft.
 
 The starter cards and + menu send a prompt immediately when a provider
 and model are configured. Otherwise they open setup with the draft retained.
+Copy places the full message on the clipboard. Select opens the raw text for
+partial copying. Edit and Retry preserve an archived copy of the conversation.
 Enter sends and Shift+Enter adds a line. Resolve pending edits with Apply
 or Discard before sending again. Chat history and drafts are separated by
 normalized provider endpoint and project. Removing a
@@ -168,6 +170,6 @@ profile does not delete a shared Windows credential. Use Forget saved key
 before removing the profile if the credential should also be deleted.
 
 The hosted Studio workflow renders the Assistant at 300 × 460, 420 × 760
-and 1180 × 464 in --assistant and --assistant-settings modes. These snapshots
+and 1180 × 464 in --assistant, --assistant-chat and --assistant-settings modes. These snapshots
 skip saved profiles. Connection details allows disabling streaming per provider. The studio-assistant artifact
 is for visual inspection of wrapping, control placement and clipping.

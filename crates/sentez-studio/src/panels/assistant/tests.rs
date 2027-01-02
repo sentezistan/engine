@@ -586,3 +586,14 @@ fn native_cards_and_protocol_labels_are_configured() {
             .starts_with(base));
     }
 }
+#[test]
+fn chat_fixture_uses_the_selected_project_epoch_and_no_network() {
+    let s = EditorSession::new();
+    let mut panel = Assistant::default();
+    panel.snapshot(false);
+    panel.example_chat(&s);
+    assert_eq!(panel.epoch, s.documents.epoch);
+    assert_eq!(panel.history.len(), 1);
+    assert!(panel.pending.is_none() && panel.provider.key.is_empty());
+    assert!(panel.history[0].1.contains("```luau"));
+}

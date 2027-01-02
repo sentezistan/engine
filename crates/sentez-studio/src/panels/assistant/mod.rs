@@ -76,6 +76,12 @@ impl Assistant {
     pub(super) fn snapshot(&mut self, settings: bool) {
         self.settings.snapshot(settings);
     }
+    pub(super) fn example_chat(&mut self, s: &EditorSession) {
+        let [user, reply] = &config::ui_text().assistant.example_conversation;
+        self.epoch = s.documents.epoch;
+        self.project.clone_from(&s.path);
+        self.history.push((user.clone(), reply.clone()));
+    }
     fn clear(&mut self) {
         self.history.clear();
         self.editing = None;
@@ -315,20 +321,19 @@ impl Assistant {
                                                 });
                                             }
                                         } else {
-                                            ui.with_layout(
-                                                egui::Layout::right_to_left(egui::Align::Center),
-                                                |ui| {
-                                                    if ui.small_button(&t.retry).clicked() {
-                                                        action = Some((index, user.clone()))
-                                                    }
-                                                    if ui.small_button(&t.edit_prompt).clicked() {
-                                                        self.editing = Some((index, user.clone()))
-                                                    }
-                                                },
-                                            );
+                                            match messages::actions(ui, user, true, true) {
+                                                Some(messages::Action::Retry) => {
+                                                    action = Some((index, user.clone()))
+                                                }
+                                                Some(messages::Action::Edit) => {
+                                                    self.editing = Some((index, user.clone()))
+                                                }
+                                                None => {}
+                                            }
                                         }
                                     }
                                     messages::reply(ui, reply);
+                                    let _ = messages::actions(ui, reply, false, false);
                                 });
                                 ui.add_space(config::assistant().inset);
                             }
@@ -344,7 +349,8 @@ impl Assistant {
                                 if !p.activity.is_empty() {
                                     ui.horizontal_wrapped(|ui| {
                                         crate::ui::widgets::assistant::mark(ui);
-                                        ui.strong(&t.tools);
+                                        ui.strong(&t.assistant);
+                                        ui.weak(&t.tools);
                                     });
                                     for (index, action) in p.activity.iter().enumerate() {
                                         ui.weak(format!("{}. {action}", index + 1));

@@ -7,6 +7,7 @@ pub struct Args {
     pub assets: bool,
     pub assistant: bool,
     pub assistant_settings: bool,
+    pub assistant_chat: bool,
     pub home: bool,
     pub open: Option<PathBuf>,
     pub screenshot: Option<PathBuf>,
@@ -33,6 +34,7 @@ impl Default for Args {
             assets: false,
             assistant: false,
             assistant_settings: false,
+            assistant_chat: false,
             home: false,
             open: None,
             screenshot: None,
@@ -71,6 +73,10 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--screenshot" => out.screenshot = Some(value("--screenshot")?.into()),
             "--assistant" => out.assistant = true,
+            "--assistant-chat" => {
+                out.assistant = true;
+                out.assistant_chat = true;
+            }
             "--assistant-settings" => {
                 out.assistant = true;
                 out.assistant_settings = true;

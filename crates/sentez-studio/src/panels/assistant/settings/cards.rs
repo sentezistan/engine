@@ -132,16 +132,19 @@ impl Card {
             self.status = Some(Err(config::ui_text().assistant.failed.clone()))
         }
     }
-    pub fn poll(&mut self) {
-        let Some(job) = &self.pending else { return };
+    pub fn poll(&mut self) -> bool {
+        let Some(job) = &self.pending else {
+            return false;
+        };
         let t = &config::ui_text().assistant;
         let result = match job.reply.try_recv() {
-            Err(TryRecvError::Empty) => return,
+            Err(TryRecvError::Empty) => return false,
             Err(_) => Err(t.failed.clone()),
             Ok(result) => result,
         };
         let testing = job.testing;
         self.pending = None;
+        let refreshed = !testing && result.is_ok();
         self.status = Some(result.map(|models| {
             if testing {
                 return t.connected.clone();
@@ -153,6 +156,7 @@ impl Card {
             self.models = models;
             format!("{} · {}", t.ready, self.models.len())
         }));
+        refreshed
     }
 }
 

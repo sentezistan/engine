@@ -57,7 +57,10 @@ pub(crate) fn ask(
 }
 
 impl Panels {
-    pub(crate) fn assistant_snapshot(&mut self, settings: bool) {
+    pub(crate) fn assistant_snapshot(&mut self, settings: bool, chat: bool, s: &EditorSession) {
+        if chat {
+            self.assistant.example_chat(s);
+        }
         self.assistant.snapshot(settings);
     }
     pub(crate) fn take_draft(&mut self, ctx: &egui::Context, s: &EditorSession) -> bool {

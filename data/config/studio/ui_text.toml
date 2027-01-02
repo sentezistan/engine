@@ -95,6 +95,15 @@ ok = "OK"
 cancel = "Cancel"
 
 [assistant]
+example_conversation = ["How do I check the current scene in Play?", """## Inspect the scene
+Add a **Script** and open `Output` during Play.
+```luau
+local root = workspace
+for _, item in root:GetChildren() do
+    print(item.Name, item.ClassName)
+end
+```
+Each line shows an object's name and class."""]
 caption_separator = " · "
 protocols = ["Chat Completions","Responses","Anthropic Messages","Gemini"]
 protocol = "Protocol"
@@ -127,7 +136,10 @@ bad_value = "Invalid property or value"
 bad_ref = "Object reference not found or incompatible · {property} → {path} ({type})"
 bad_parent = "Set the parent in the create operation, outside properties"
 op_label = "Operation"
-edit_prompt = "Edit message"
+edit_prompt = "Edit"
+copied = "Copied"
+select_text = "Select"
+raw_close = "Done"
 retry = "Retry"
 branch = "Continue from here"
 cancel_edit = "Cancel"

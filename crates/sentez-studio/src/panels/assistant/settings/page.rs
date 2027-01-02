@@ -90,10 +90,19 @@ impl Assistant {
         if refresh && card.saved.is_some() && !card.dirty {
             card.start(ui.ctx().clone(), false)
         }
+        let refreshed = card.poll();
         let had_key = !card.key.is_empty();
         let action = ui.push_id(index, |ui| card.draw(ui, active)).inner;
         if active && had_key && card.key.is_empty() {
             self.provider.key.clear();
+        }
+        if refreshed && active {
+            self.settings.models.clone_from(&card.models);
+            if card.dirty && action.is_none() && self.pending.is_none() && self.proposal.is_none() {
+                if let Err(error) = self.commit_card(index, false) {
+                    self.settings.cards[index].status = Some(Err(error));
+                }
+            }
         }
         match action {
             Some(Action::Remove) => {
@@ -120,7 +129,7 @@ impl Card {
         let m = config::assistant();
         let c = &config::theme().colors;
         let t = &config::ui_text().assistant;
-        self.poll();
+
         let mut action = None;
         let frame = egui::Frame::none()
             .inner_margin(m.inset)

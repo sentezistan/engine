@@ -83,6 +83,7 @@ jobs:
         run: |
           for size in 300x460 420x760 1180x464; do
             cargo run --locked -p sentez-studio -- --assistant --size "$size" --screenshot "target/assistant-$size.png"
+            cargo run --locked -p sentez-studio -- --assistant-chat --size "$size" --screenshot "target/assistant-chat-$size.png"
             cargo run --locked -p sentez-studio -- --assistant-settings --size "$size" --screenshot "target/assistant-settings-$size.png"
           done
       - uses: actions/upload-artifact@v4

@@ -219,3 +219,15 @@ pub(crate) fn pill(ui: &mut Ui, label: &str, primary: bool) -> Response {
     })
     .inner
 }
+pub(crate) fn text_action(ui: &mut Ui, label: &str) -> Response {
+    let m = config::assistant();
+    let c = &config::theme().colors;
+    ui.add(
+        egui::Button::new(
+            egui::RichText::new(label)
+                .size(m.caption_font)
+                .color(rgb(c.text_dim)),
+        )
+        .frame(false),
+    )
+}

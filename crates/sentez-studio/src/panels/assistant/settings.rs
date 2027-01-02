@@ -219,7 +219,10 @@ impl Assistant {
                 if let Some(card) = self.settings.cards.iter_mut().find(|c| {
                     c.saved.as_ref() == self.settings.identity.as_ref() && c.saved.is_some()
                 }) {
-                    card.models.clone_from(&models);
+                    if !card.dirty {
+                        card.models.clone_from(&models);
+                        card.profile.model.clone_from(&self.provider.model);
+                    }
                 }
                 self.settings.models = models;
                 format!("{} · {count}", t.ready)
