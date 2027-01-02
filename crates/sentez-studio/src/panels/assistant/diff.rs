@@ -36,3 +36,22 @@ pub(super) fn build(
     }
     diffs
 }
+pub(super) fn show(ui: &mut egui::Ui, patch: &str) {
+    let c = &config::theme().colors;
+    let font = egui::FontId::monospace(config::assistant().code_font);
+    let mut job = egui::text::LayoutJob::default();
+    for line in patch.split_inclusive('\n') {
+        let color = match line.as_bytes().first() {
+            Some(b'+') => config::syntax().colors.comment,
+            Some(b'-') => c.error,
+            Some(b'@') => c.output_link,
+            _ => c.text_dim,
+        };
+        job.append(
+            line,
+            0.,
+            egui::TextFormat::simple(font.clone(), crate::ui::rgb(color)),
+        );
+    }
+    ui.add(egui::Label::new(job).wrap().selectable(true));
+}

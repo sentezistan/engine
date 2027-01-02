@@ -7,6 +7,7 @@ mod history;
 mod markdown;
 mod messages;
 mod models;
+mod patch;
 mod preview;
 mod review;
 mod search;
@@ -127,7 +128,7 @@ impl Assistant {
                     pending.step = step;
                 }
                 Ok(Event::Check(plan, response)) => {
-                    let _ = response.send(pending.snapshot.preview(s, &plan).map(|()| plan));
+                    let _ = response.send(patch::prepare(s, &pending.snapshot, plan));
                 }
                 Ok(Event::Tool(mut call)) => {
                     pending.activity.push(call.prepare(s));

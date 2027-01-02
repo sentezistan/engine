@@ -40,12 +40,14 @@ impl Assistant {
                                     .diffs
                                     .get(&index)
                                     .filter(|_| key == sentez_types::names::Source);
-                                let text = diff.cloned().unwrap_or_else(|| {
-                                    value
-                                        .as_str()
-                                        .map(str::to_owned)
-                                        .unwrap_or_else(|| value.to_string())
-                                });
+                                if let Some(patch) = diff {
+                                    super::diff::show(ui, patch);
+                                    continue;
+                                }
+                                let text = value
+                                    .as_str()
+                                    .map(str::to_owned)
+                                    .unwrap_or_else(|| value.to_string());
                                 ui.add(
                                     egui::Label::new(egui::RichText::new(text).monospace()).wrap(),
                                 );

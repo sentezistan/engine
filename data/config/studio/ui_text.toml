@@ -95,6 +95,7 @@ ok = "OK"
 cancel = "Cancel"
 
 [assistant]
+patch_error = "Use unique, non-overlapping exact source fragments. Check the selected script and size limit."
 disable_stream = "Disable streaming for this provider"
 duplicate_profile = "This provider name is already in use. Choose a different name."
 search_objects = "Search instances"

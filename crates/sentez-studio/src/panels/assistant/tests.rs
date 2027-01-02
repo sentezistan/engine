@@ -524,3 +524,29 @@ fn settings_snapshot_opens_without_a_saved_key() {
     panel.restore_provider();
     assert!(panel.settings.open && panel.provider.key.is_empty());
 }
+#[test]
+fn selected_source_patch_is_reviewed_before_commit() {
+    let mut s = EditorSession::new();
+    s.insert(n::Script);
+    let id = s.primary().unwrap();
+    let original = "local speed = 4\nprint(speed)";
+    let initial = plan(json!([{"op":"set","target":0,"properties":{"Source":original}}]));
+    Snapshot::new(&s, true).apply(&mut s, &initial).unwrap();
+    let request = || {
+        plan(
+            json!([{"op":"set","target":0,"properties":{"Source":[{"find":"speed = 4","replace":"speed = 8"}]}}]),
+        )
+    };
+    assert!(patch::prepare(&s, &Snapshot::new(&s, false), request()).is_err());
+    let snap = Snapshot::new(&s, true);
+    let checked = patch::prepare(&s, &snap, request()).unwrap();
+    assert_eq!(crate::script_editor::source_of(&s, id), original);
+    assert!(diff::build(&s, &snap, &checked)[&0].contains("+local speed = 8"));
+    snap.apply(&mut s, &checked).unwrap();
+    assert_eq!(
+        crate::script_editor::source_of(&s, id),
+        "local speed = 8\nprint(speed)"
+    );
+    s.undo();
+    assert_eq!(crate::script_editor::source_of(&s, id), original);
+}

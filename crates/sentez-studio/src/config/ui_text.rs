@@ -180,6 +180,7 @@ pub struct AssistantText {
     pub analyze_output: String,
     pub analyze_selection: String,
     pub disable_stream: String,
+    pub patch_error: String,
     pub duplicate_profile: String,
     pub search_objects: String,
     pub search_scripts: String,
