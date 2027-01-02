@@ -50,6 +50,7 @@ struct Pending {
 
 #[derive(Default)]
 pub(super) struct Assistant {
+    pub(super) queued: Option<super::Draft>,
     provider: Provider,
     project: Option<std::path::PathBuf>,
     changed: bool,
@@ -193,6 +194,31 @@ impl Assistant {
         self.clear();
     }
 
+    fn prepare_draft(&mut self, s: &mut EditorSession) {
+        let Some(draft) = self.queued.take() else {
+            return;
+        };
+        if draft.epoch != s.documents.epoch || s.is_playing() {
+            return;
+        }
+        self.settings.open = false;
+        self.settings.visible = false;
+        if self.pending.is_some() || self.proposal.is_some() || self.editing.is_some() {
+            self.error = Some(config::ui_text().assistant.review_pending.clone());
+            return;
+        }
+        if let Some(id) = draft.target {
+            if !s.dm.borrow().is_in_game(id) {
+                self.error = Some(config::ui_text().assistant.stale.clone());
+                return;
+            }
+            s.select(id, false);
+        }
+        if !self.prompt.is_empty() {
+            self.prompt.push('\n');
+        }
+        self.prompt.push_str(&draft.prompt);
+    }
     pub fn show(&mut self, ui: &mut Ui, s: &mut EditorSession) {
         self.restore_provider();
         if self.epoch != s.documents.epoch || self.project != s.path {
@@ -215,6 +241,7 @@ impl Assistant {
             ui.weak(&t.unavailable);
             return;
         }
+        self.prepare_draft(s);
         self.poll_models();
         if let Err(error) = self.receive(s) {
             self.error = Some(error);

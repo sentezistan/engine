@@ -107,3 +107,7 @@ label = "Save to File…"
 [[item]]
 id = "edit_source"
 label = "Edit Source"
+
+[[item]]
+id = "ask_assistant"
+label = "Ask Assistant"

@@ -27,4 +27,5 @@ pub enum TreeAction {
     RestoreDefaults(InstanceId),
     BlockCharacter(InstanceId),
     OpenScript(InstanceId),
+    AskAssistant(InstanceId),
 }

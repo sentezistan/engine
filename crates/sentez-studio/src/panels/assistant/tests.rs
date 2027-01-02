@@ -458,3 +458,28 @@ fn assistant_uses_script_editor_tokens_and_reflected_defaults() {
     assert!(api[n::Part]["members"][n::Name].get("default").is_some());
     assert!(api[n::Part]["ancestry"].as_array().unwrap().len() > 1);
 }
+#[test]
+fn contextual_drafts_select_the_script_without_sending() {
+    let mut s = EditorSession::new();
+    s.insert(n::Script);
+    let target = s.primary().unwrap();
+    s.clear_selection();
+    let mut chat = Assistant::default();
+    chat.prompt.push_str("Existing draft");
+    chat.queued = Some(super::super::Draft {
+        epoch: s.documents.epoch,
+        target: Some(target),
+        prompt: "Review".into(),
+    });
+    chat.prepare_draft(&mut s);
+    assert_eq!(s.primary(), Some(target));
+    assert_eq!(chat.prompt, "Existing draft\nReview");
+    assert!(chat.pending.is_none());
+    chat.queued = Some(super::super::Draft {
+        epoch: s.documents.epoch.wrapping_add(1),
+        target: None,
+        prompt: "stale".into(),
+    });
+    chat.prepare_draft(&mut s);
+    assert!(!chat.prompt.contains("stale"));
+}

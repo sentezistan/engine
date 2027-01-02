@@ -181,6 +181,15 @@ pub(super) fn code_area(
                 Sense::hover(),
             );
             let resp = ui.interact(rect, key, Sense::click_and_drag());
+            if !s.is_playing() {
+                resp.context_menu(|ui| {
+                    let t = &config::ui_text().assistant;
+                    if ui.button(&t.fix_script).clicked() {
+                        crate::panels::ask(ui.ctx(), s, Some(id), &t.analyze_script);
+                        ui.close_menu();
+                    }
+                });
+            }
             ui.memory_mut(|mem| {
                 mem.set_focus_lock_filter(
                     key,

@@ -301,6 +301,12 @@ impl Explorer {
                     }
                 }
                 TreeAction::BlockCharacter(id) => s.use_block_character(id),
+                TreeAction::AskAssistant(id) => crate::panels::ask(
+                    ctx,
+                    s,
+                    Some(id),
+                    &config::ui_text().assistant.analyze_selection,
+                ),
                 TreeAction::OpenScript(id) => s.open_script(id),
                 TreeAction::StartRename(id) => {
                     let text = s.dm.borrow().name(id).to_owned();

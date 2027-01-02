@@ -31,7 +31,40 @@ pub fn is_known(id: &str) -> bool {
     )
 }
 
+#[derive(Clone, Default)]
+pub(crate) struct Draft {
+    epoch: u64,
+    target: Option<sentez_types::InstanceId>,
+    prompt: String,
+}
+
+pub(crate) fn ask(
+    ctx: &egui::Context,
+    s: &EditorSession,
+    target: Option<sentez_types::InstanceId>,
+    prompt: &str,
+) {
+    if s.is_playing() {
+        return;
+    }
+    let draft = Draft {
+        epoch: s.documents.epoch,
+        target,
+        prompt: prompt.to_owned(),
+    };
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("assistant_draft"), draft));
+    ctx.request_repaint();
+}
+
 impl Panels {
+    pub(crate) fn take_draft(&mut self, ctx: &egui::Context, s: &EditorSession) -> bool {
+        let draft = ctx.data_mut(|d| d.remove_temp::<Draft>(egui::Id::new("assistant_draft")));
+        if let Some(draft) = draft.filter(|d| d.epoch == s.documents.epoch && !s.is_playing()) {
+            self.assistant.queued = Some(draft);
+            return true;
+        }
+        false
+    }
     pub(crate) fn focus_search(&mut self, panel: &str) {
         self.explorer.focus_search = panel == "explorer";
         self.properties.focus_search = panel == "properties";

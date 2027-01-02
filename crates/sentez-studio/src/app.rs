@@ -163,6 +163,9 @@ impl StudioApp {
     }
 
     fn dispatch_pending(&mut self, ctx: &egui::Context) {
+        if self.panels.take_draft(ctx, &self.session) {
+            self.run_action(&crate::config::ribbon().top_row.assistant.action);
+        }
         if let Some(cmd) = self.pending_action.take() {
             match cmd.as_str() {
                 "view.full" => ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(

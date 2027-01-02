@@ -37,7 +37,7 @@ pub(super) struct Settings {
     pub models: Vec<String>,
     pub(super) fetch: Option<Receiver<Result<Vec<String>, String>>>,
     pub(super) status: Option<Result<String, String>>,
-    visible: bool,
+    pub(super) visible: bool,
     testing: bool,
     cancel: Option<super::transport::Cancel>,
     pub(super) filter: String,

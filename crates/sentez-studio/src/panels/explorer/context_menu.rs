@@ -70,6 +70,7 @@ impl Target {
             "block_character" => self.starter_player.then_some(self.editable),
             "paste_into" => self.paste.then_some(true),
             "ungroup" => self.groupable.then_some(true),
+            "ask_assistant" => Some(self.editable),
             "edit_source" => self.script.then_some(true),
             "cut" | "copy" | "duplicate" | "delete" | "rename" | "group" | "group_folder"
             | "save_file" | "export_obj" | "export_gltf" => Some(self.movable),
@@ -110,6 +111,7 @@ impl Target {
             "export_obj" => TreeAction::Export("obj"),
             "export_gltf" => TreeAction::Export("gltf"),
             "save_file" => TreeAction::SaveAs,
+            "ask_assistant" => TreeAction::AskAssistant(id),
             "edit_source" => TreeAction::OpenScript(id),
             _ => return None,
         })

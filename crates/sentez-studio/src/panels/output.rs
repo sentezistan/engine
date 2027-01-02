@@ -77,6 +77,22 @@ impl Output {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let size = config::panel_metrics().output_button_size;
                 let text = sentez_types::text::get;
+                if !s.is_playing()
+                    && icon_button(
+                        ui,
+                        "sparkles",
+                        size,
+                        &config::ui_text().assistant.fix_output,
+                    )
+                    .clicked()
+                {
+                    crate::panels::ask(
+                        ui.ctx(),
+                        s,
+                        None,
+                        &config::ui_text().assistant.analyze_output,
+                    );
+                }
                 let options = icon_button(ui, "settings", size, text("studio_output.options"));
                 let popup = ui.make_persistent_id("output_options");
                 if options.clicked() {

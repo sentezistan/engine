@@ -95,6 +95,11 @@ ok = "OK"
 cancel = "Cancel"
 
 [assistant]
+fix_script = "Review script with Assistant"
+fix_output = "Diagnose Output with Assistant"
+analyze_script = "Review the selected script. Check the API, syntax and recent diagnostics, then suggest a minimal fix. Preserve unrelated code."
+analyze_output = "Diagnose the latest errors and warnings in Output. Identify the failing script and line, request related source as needed and propose a minimal fix."
+analyze_selection = "Inspect the current selection and explain its behavior, dependencies and any likely errors."
 inspect_tool = "Share these instance properties?"
 test_connection = "Test connection"
 test_hint = "Send a short test message to this model. No project data is shared. Provider charges may apply."

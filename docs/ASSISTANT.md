@@ -135,6 +135,14 @@ On Windows, Save settings stores the key under the normalized API endpoint in
 the current user's Windows Credential Manager and it is loaded automatically.
 Other platforms keep session-only keys. Drafts and tool results are not archived separately.
 
+## Contextual drafts
+
+In Edit mode, right-click an Explorer row or the script editor, or use the
+sparkles button in Output. These actions open Assistant and append an editable
+prompt. Explorer and script actions select the object. Output uses the recent
+diagnostics snapshot, not the visible filter. Nothing is sent until submission.
+Finish a pending task or proposal before requesting another draft.
+
 ## Chat controls
 
 The starter cards and + menu send a prompt immediately when a provider
