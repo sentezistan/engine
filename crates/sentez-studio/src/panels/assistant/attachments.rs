@@ -133,7 +133,7 @@ impl Draft {
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let m = config::assistant();
-        let t = &config::ui_text().assistant;
+        let limit = ui.available_width().min(m.popup_width);
         let mut remove = None;
         egui::ScrollArea::horizontal()
             .id_salt("files")
@@ -146,9 +146,7 @@ impl Draft {
                     }
                     for (i, file) in self.files.iter().enumerate() {
                         ui.push_id(i, |ui| {
-                            if ui
-                                .button(&file.name)
-                                .on_hover_text(&t.detach_file)
+                            if crate::ui::widgets::assistant::attachment(ui, &file.name, limit)
                                 .clicked()
                             {
                                 remove = Some(i);

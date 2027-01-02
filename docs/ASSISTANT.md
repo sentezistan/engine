@@ -187,7 +187,7 @@ Both the native and JSON paths require review before editing the project.
 
 ## Attachments
 
-Use + → Attach images or files. Remove an item by clicking its name.
+Use + → Attach photo or file. Remove an item by clicking its name.
 Add a prompt and send explicitly. The chosen provider receives the file
 names and contents during that task, including tool follow-ups. Attachments
 are cleared on send and on project, thread or endpoint changes. Retry and

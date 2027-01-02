@@ -67,6 +67,18 @@ pub(crate) fn circle(ui: &mut Ui, icon: &str, tip: &str, primary: bool) -> Respo
     response.on_hover_text(tip)
 }
 pub(crate) fn picker(ui: &mut Ui, title: &str, limit: f32, pill: bool) -> Response {
+    chip(ui, title, limit, pill, "chevron-down").on_hover_text(title)
+}
+
+pub(crate) fn attachment(ui: &mut Ui, name: &str, limit: f32) -> Response {
+    let t = &config::ui_text().assistant;
+    chip(ui, name, limit, true, "x").on_hover_ui(|ui| {
+        ui.label(name);
+        ui.weak(&t.detach_file);
+    })
+}
+
+fn chip(ui: &mut Ui, title: &str, limit: f32, pill: bool, icon: &str) -> Response {
     let m = config::assistant();
     let c = &config::theme().colors;
     let mut job = egui::text::LayoutJob::simple_singleline(
@@ -110,10 +122,10 @@ pub(crate) fn picker(ui: &mut Ui, title: &str, limit: f32, pill: bool) -> Respon
             rect.right_center() - Vec2::X * m.inset,
             Vec2::splat(m.message_size),
         ),
-        "chevron-down",
+        icon,
         rgb(c.text_dim),
     );
-    response.on_hover_text(title)
+    response
 }
 pub(crate) fn menu(ui: &mut Ui, title: &str, limit: f32, body: impl FnOnce(&mut Ui)) -> Response {
     let response = picker(ui, title, limit, false);
@@ -202,6 +214,14 @@ pub(crate) fn field(ui: &mut Ui, value: &mut String, hint: &str, password: bool)
 }
 
 pub(crate) fn pill(ui: &mut Ui, label: &str, primary: bool) -> Response {
+    rounded_button(ui, label, primary, egui::TextWrapMode::Extend)
+}
+
+pub(crate) fn choice(ui: &mut Ui, label: &str, selected: bool) -> Response {
+    rounded_button(ui, label, selected, egui::TextWrapMode::Wrap)
+}
+
+fn rounded_button(ui: &mut Ui, label: &str, primary: bool, wrap: egui::TextWrapMode) -> Response {
     let m = config::assistant();
     let c = &config::theme().colors;
     let text = egui::RichText::new(label)
@@ -214,7 +234,8 @@ pub(crate) fn pill(ui: &mut Ui, label: &str, primary: bool) -> Response {
                 .rounding(m.corner)
                 .stroke(Stroke::NONE)
                 .fill(rgb(if primary { c.accent } else { c.panel_alt }))
-                .wrap_mode(egui::TextWrapMode::Extend),
+                .min_size(egui::vec2(0., m.tool_size))
+                .wrap_mode(wrap),
         )
     })
     .inner
@@ -230,4 +251,21 @@ pub(crate) fn text_action(ui: &mut Ui, label: &str) -> Response {
         )
         .frame(false),
     )
+}
+
+#[test]
+fn long_choices_wrap_and_file_names_truncate_in_a_narrow_dock() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let _ = ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let width = 180.;
+            ui.set_width(width);
+            let a = choice(ui, "One", false);
+            let b = choice(ui, &"A longer answer with several words ".repeat(4), true);
+            assert!(b.rect.width() <= width && b.rect.height() > a.rect.height());
+            let file = attachment(ui, &"long_file_name".repeat(12), width);
+            assert!(file.rect.width() <= width);
+        });
+    });
 }

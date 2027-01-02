@@ -174,10 +174,10 @@ impl Assistant {
                                 |ui| {
                                     ui.set_width(m.popup_width);
                                     if ui
-                                        .add_enabled(
-                                            !self.files.busy(),
-                                            egui::Button::new(&t.attach_files),
-                                        )
+                                        .add_enabled_ui(!self.files.busy(), |ui| {
+                                            suggestion(ui, "paperclip", &t.attach_files)
+                                        })
+                                        .inner
                                         .clicked()
                                     {
                                         ui.memory_mut(|mem| mem.close_popup());
