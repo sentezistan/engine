@@ -2,7 +2,6 @@
 use super::{
     native::Reply,
     plan::Plan,
-    protocol::Protocol,
     provider::Provider,
     tools::{Call, Command, Tool},
 };
@@ -54,6 +53,7 @@ fn request_turn(
     provider: &mut Provider,
     messages: &[Value],
     native: &mut Option<bool>,
+    first: bool,
     notify: &impl Fn(Event) -> bool,
 ) -> Result<Reply, String> {
     let t = &config::ui_text().assistant;
@@ -64,7 +64,7 @@ fn request_turn(
         match result {
             Err(error) if error.starts_with(&t.bad_request) => {
                 // Keep the function schemas once a response depends on tool IDs.
-                if native.is_some() && !messages.iter().any(|m| m["role"] == "tool") {
+                if native.is_some() && first {
                     *native = None;
                 } else if !provider.disable_stream {
                     provider.disable_stream = true;
@@ -92,7 +92,7 @@ pub(super) fn run(
     let result = (|| {
         let t = &config::ui_text().assistant;
         let limits = config::assistant();
-        let mut native = (provider.protocol == Protocol::Chat).then_some(agent);
+        let mut native = Some(agent);
         let mut combined = Plan::default();
         let mut corrected = false;
         let mut tools = 0;
@@ -102,7 +102,13 @@ pub(super) fn run(
             if !notify(Event::Step(step)) {
                 return Err(t.failed.clone());
             }
-            let reply = match request_turn(&mut provider, &messages, &mut native, &notify)? {
+            let reply = match request_turn(
+                &mut provider,
+                &messages,
+                &mut native,
+                step == 1,
+                &notify,
+            )? {
                 Reply::Text(text) => text,
                 Reply::Calls(batch) => {
                     if native.is_none() {
@@ -112,14 +118,18 @@ pub(super) fn run(
                         return Err(t.tool_limit.clone());
                     }
                     tools += batch.calls.len();
-                    messages.push(batch.message);
+                    let mut results = Vec::with_capacity(batch.calls.len());
                     for (id, tool) in batch.calls {
                         let result = invoke(tool, agent, &notify)?;
                         let content = json!({"toolResult":result,"remainingCalls":steps-step,"remainingTools":limits.tool_limit-tools});
-                        messages.push(
-                            json!({"role":"tool","tool_call_id":id,"content":content.to_string()}),
-                        );
+                        results.push((id, content));
                     }
+                    super::function_calls::follow_up(
+                        provider.protocol,
+                        &mut messages,
+                        batch.message,
+                        results,
+                    );
                     continue;
                 }
             };

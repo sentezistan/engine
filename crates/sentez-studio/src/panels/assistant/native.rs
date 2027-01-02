@@ -1,4 +1,4 @@
-//! Chat Completions function calls use the same closed set of tools as JSON prompts.
+//! Provider function calls use the same closed set of tools as JSON prompts.
 use super::tools::Command;
 use crate::config;
 use serde_json::{json, Value};

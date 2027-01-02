@@ -1,6 +1,6 @@
 //! OpenAI-compatible Chat Completions. Keep credentials and prompts off the command line.
 use super::{
-    native::{self, Batch, Reply},
+    native::{Batch, Reply},
     protocol::Protocol,
 };
 use crate::config;
@@ -94,8 +94,8 @@ impl Provider {
                 .ok_or_else(|| t.no_model.clone())?
         };
         let mut body = self.protocol.body(model, messages, stream);
-        if let Some(agent) = agent.filter(|_| self.protocol == Protocol::Chat) {
-            body["tools"] = native::definitions(agent);
+        if let Some(agent) = agent {
+            super::function_calls::install(&mut body, self.protocol, agent);
         }
         let body = body.to_string();
         if body.len() > config::assistant().request_limit {

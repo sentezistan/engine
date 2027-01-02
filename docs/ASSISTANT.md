@@ -175,13 +175,15 @@ Finish a pending task or proposal before requesting another draft.
 
 ## Function calls
 
-Chat Completions supports native function calls in streamed and buffered
-replies. Independent calls are validated together and reviewed in order.
+Chat Completions, Responses, Anthropic and Gemini support native function
+calls in streamed and buffered replies. Independent calls are validated together and reviewed in order.
 Each response carries the original call ID. Plan omits Play. Agent requires
 confirmation before Play and before sharing its output. When a compatible
 endpoint rejects the tool schema, Assistant retries using JSON prompts.
-Other protocols use the JSON format. Neither path applies proposed edits
-without review.
+Responses uses the completed output items. Anthropic groups tool results
+in one reply. Gemini passes function signatures back to the provider during
+the same task. Tool inputs and these protocol fields are never archived.
+Both the native and JSON paths require review before editing the project.
 
 ## Attachments
 

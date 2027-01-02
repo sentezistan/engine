@@ -76,104 +76,46 @@ impl Protocol {
         self,
         input: &mut dyn BufRead,
         stream: bool,
-        mut emit: impl FnMut(String),
+        emit: impl FnMut(String),
     ) -> Option<Reply> {
         if self == Self::Chat {
             return super::stream::read(input, emit);
         }
-        if !stream {
-            return self
-                .decode(&serde_json::from_reader(input).ok()?)
-                .map(Reply::Text);
+        if stream {
+            return super::native_stream::read(self, input, emit);
         }
-        let mut output = String::new();
-        let mut done = false;
-        for line in std::io::BufRead::lines(input) {
-            let line = line.ok()?;
-            let Some(data) = line.strip_prefix("data:") else {
-                continue;
-            };
-            if data.trim() == "[DONE]" {
-                break;
-            }
-            let packet: Value = serde_json::from_str(data).ok()?;
-            if packet.get("error").is_some_and(|v| !v.is_null()) {
-                return None;
-            }
-            let kind = packet["type"].as_str().unwrap_or_default();
-            let chunk = match self {
-                Self::Responses => match kind {
-                    "response.completed" => {
-                        done = packet["response"]["status"] == "completed";
-                        None
-                    }
-                    "response.incomplete" | "response.failed" | "error" => return None,
-                    "response.output_text.delta" => packet["delta"].as_str().map(str::to_owned),
-                    _ => None,
-                },
-                Self::Anthropic => match kind {
-                    "message_delta" => {
-                        if let Some(reason) = packet["delta"]["stop_reason"].as_str() {
-                            if !matches!(reason, "end_turn" | "stop_sequence") {
-                                return None;
-                            }
-                        }
-                        None
-                    }
-                    "message_stop" => {
-                        done = true;
-                        None
-                    }
-                    "content_block_delta" => packet["delta"]["text"].as_str().map(str::to_owned),
-                    "error" => return None,
-                    _ => None,
-                },
-                Self::Gemini => {
-                    let candidate = &packet["candidates"][0];
-                    if let Some(reason) = candidate["finishReason"].as_str() {
-                        if reason != "STOP" {
-                            return None;
-                        }
-                        done = true
-                    }
-                    parts(&candidate["content"]["parts"])
-                }
-                Self::Chat => unreachable!(),
-            };
-            if let Some(text) = chunk {
-                output.push_str(&text);
-                emit(text);
-            }
-        }
-        (done && !output.trim().is_empty()).then_some(Reply::Text(output))
+        self.decode(&serde_json::from_reader(input).ok()?)
     }
-    fn decode(self, data: &Value) -> Option<String> {
-        match self {
+
+    fn decode(self, data: &Value) -> Option<Reply> {
+        if !data["error"].is_null() {
+            return None;
+        }
+        let (items, text) = match self {
             Self::Responses if data["status"] == "completed" => {
-                let text = data["output"]
-                    .as_array()?
-                    .iter()
-                    .filter(|m| m["type"] == "message")
-                    .filter_map(|m| parts(&m["content"]))
-                    .collect::<String>();
-                (!text.trim().is_empty()).then_some(text)
+                let items = data["output"].as_array()?;
+                (items, super::native_stream::response_text(items))
             }
-            Self::Anthropic
-                if matches!(
-                    data["stop_reason"].as_str(),
-                    Some("end_turn" | "stop_sequence")
-                ) =>
-            {
-                parts(&data["content"])
+            Self::Anthropic => {
+                let items = data["content"].as_array()?;
+                let tools = items.iter().any(|item| item["type"] == "tool_use");
+                match data["stop_reason"].as_str() {
+                    Some("end_turn" | "stop_sequence") if !tools => {}
+                    Some("tool_use") if tools => {}
+                    _ => return None,
+                }
+                (items, parts(&data["content"]).unwrap_or_default())
             }
             Self::Gemini if data["candidates"][0]["finishReason"] == "STOP" => {
-                parts(&data["candidates"][0]["content"]["parts"])
+                let items = &data["candidates"][0]["content"]["parts"];
+                (items.as_array()?, parts(items).unwrap_or_default())
             }
-            _ => None,
-        }
+            _ => return None,
+        };
+        super::function_calls::decode(self, items, &text)
     }
 }
-fn parts(items: &Value) -> Option<String> {
+pub(super) fn parts(items: &Value) -> Option<String> {
     let text = items
         .as_array()?
         .iter()
