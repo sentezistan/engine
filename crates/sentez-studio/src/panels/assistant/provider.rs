@@ -1,5 +1,8 @@
 //! OpenAI-compatible Chat Completions. Keep credentials and prompts off the command line.
-use super::protocol::Protocol;
+use super::{
+    native::{self, Batch, Reply},
+    protocol::Protocol,
+};
 use crate::config;
 use serde_json::Value;
 use std::io::{BufReader, Read, Write};
@@ -68,6 +71,10 @@ pub(super) fn endpoint(base: &str) -> Option<String> {
 
 impl Provider {
     pub fn request(&self, messages: &[Value]) -> Result<Request, String> {
+        self.with_tools(messages, None)
+    }
+
+    pub fn with_tools(&self, messages: &[Value], agent: Option<bool>) -> Result<Request, String> {
         let t = &config::ui_text().assistant;
         let endpoint = endpoint(&self.base).ok_or_else(|| t.bad_provider.clone())?;
         let key = self.key.trim();
@@ -86,7 +93,11 @@ impl Provider {
                 .url(&endpoint, model, stream)
                 .ok_or_else(|| t.no_model.clone())?
         };
-        let body = self.protocol.body(model, messages, stream).to_string();
+        let mut body = self.protocol.body(model, messages, stream);
+        if let Some(agent) = agent.filter(|_| self.protocol == Protocol::Chat) {
+            body["tools"] = native::definitions(agent);
+        }
+        let body = body.to_string();
         if body.len() > config::assistant().request_limit {
             return Err(t.too_large.clone());
         }
@@ -198,6 +209,12 @@ impl Request {
     }
 
     pub fn complete(self, emit: impl FnMut(String)) -> Result<String, String> {
+        self.turn(emit)?
+            .into_text()
+            .ok_or_else(|| config::ui_text().assistant.wrong_format.clone())
+    }
+
+    pub fn turn(self, emit: impl FnMut(String)) -> Result<Reply, String> {
         let protocol = self.protocol;
         let stream = self.stream;
         self.exchange(|pipe| protocol.read(pipe, stream, emit))
@@ -270,15 +287,22 @@ impl Request {
     }
 }
 
-pub(super) fn decode(bytes: &[u8]) -> Option<String> {
+pub(super) fn decode(bytes: &[u8]) -> Option<Reply> {
     let value: Value = serde_json::from_slice(bytes).ok()?;
+    if !value["error"].is_null() {
+        return None;
+    }
     let choice = &value["choices"][0];
-    if choice["finish_reason"]
-        .as_str()
-        .is_some_and(|reason| reason != "stop")
+    let message = &choice["message"];
+    let reason = choice["finish_reason"].as_str();
+    let text = message["content"].as_str().unwrap_or_default();
+    if reason == Some("tool_calls") {
+        return Batch::parse(text, message["tool_calls"].as_array()?).map(Reply::Calls);
+    }
+    if reason.is_some_and(|r| r != "stop")
+        || !message["tool_calls"].is_null() && !message["tool_calls"].as_array()?.is_empty()
     {
         return None;
     }
-    let text = choice["message"]["content"].as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_owned())
+    (!text.trim().is_empty()).then(|| Reply::Text(text.trim().to_owned()))
 }

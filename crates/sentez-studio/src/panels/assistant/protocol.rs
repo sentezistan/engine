@@ -1,4 +1,5 @@
 //! Provider-specific wire formats. The editor always exchanges role/content messages.
+use super::native::Reply;
 use crate::config;
 use serde_json::{json, Value};
 use std::io::BufRead;
@@ -72,12 +73,14 @@ impl Protocol {
         input: &mut dyn BufRead,
         stream: bool,
         mut emit: impl FnMut(String),
-    ) -> Option<String> {
+    ) -> Option<Reply> {
         if self == Self::Chat {
             return super::stream::read(input, emit);
         }
         if !stream {
-            return self.decode(&serde_json::from_reader(input).ok()?);
+            return self
+                .decode(&serde_json::from_reader(input).ok()?)
+                .map(Reply::Text);
         }
         let mut output = String::new();
         let mut done = false;
@@ -138,7 +141,7 @@ impl Protocol {
                 emit(text);
             }
         }
-        (done && !output.trim().is_empty()).then_some(output)
+        (done && !output.trim().is_empty()).then_some(Reply::Text(output))
     }
     fn decode(self, data: &Value) -> Option<String> {
         match self {
@@ -219,7 +222,10 @@ mod tests {
                 .is_none());
             let full = format!("{partial}data: {finish}\n\n");
             assert_eq!(
-                protocol.read(&mut full.as_bytes(), true, |_| {}).as_deref(),
+                protocol
+                    .read(&mut full.as_bytes(), true, |_| {})
+                    .and_then(Reply::into_text)
+                    .as_deref(),
                 Some("Hello")
             );
         }

@@ -9,6 +9,11 @@ use crate::{
 };
 use egui::{Align, Layout, ScrollArea, TextEdit, Ui, Vec2};
 
+fn content_width(width: f32) -> f32 {
+    let m = config::assistant();
+    (width - 2. * m.header_inset - m.header_inset - m.inset).max(1.)
+}
+
 impl Assistant {
     fn submit(&mut self, s: &EditorSession, ctx: &egui::Context) {
         let t = &config::ui_text().assistant;
@@ -48,8 +53,7 @@ impl Assistant {
 
     pub(super) fn composer_size(&self, ui: &Ui) -> (f32, f32, bool) {
         let m = config::assistant();
-        let compact =
-            ui.available_width() - 2. * m.header_inset - m.header_inset - m.inset < m.compact_width;
+        let compact = content_width(ui.available_width()) < m.compact_width;
         let actions = m.action_height + if compact { m.gap + m.action_height } else { 0. };
         let padding = m.gap + m.chip_radius + m.inset + m.chip_radius;
         let fixed = padding + actions + m.gap + m.field_gap;
@@ -62,8 +66,7 @@ impl Assistant {
     }
     fn input_height(&self, ui: &Ui) -> f32 {
         let m = config::assistant();
-        let width =
-            (ui.available_width() - (2. * m.header_inset + m.inset + m.header_inset)).max(1.);
+        let width = content_width(ui.available_width());
         let font = egui::FontId::proportional(m.message_size);
         let min = ui.fonts(|f| f.row_height(&font)) * m.prompt_rows as f32;
         let text = ui
@@ -80,6 +83,8 @@ impl Assistant {
         let m = config::assistant();
         let t = &config::ui_text().assistant;
         let c = &config::theme().colors;
+        let compact = content_width(ui.available_width()) < m.compact_width;
+        let idle = self.pending.is_none() && self.proposal.is_none();
         let id = ui.make_persistent_id("composer");
         let border = if ui.memory(|mem| mem.has_focus(id)) {
             c.accent
@@ -139,12 +144,13 @@ impl Assistant {
                             self.submit(s, ui.ctx());
                         }
                         ui.add_space(m.field_gap);
-                        let compact = ui.available_width() < m.compact_width;
                         if compact {
-                            self.model_menu(ui);
+                            ui.add_enabled_ui(idle, |ui| self.model_menu(ui));
                         }
                         ui.horizontal(|ui| {
-                            let quick = circle(ui, "plus", &t.quick, false);
+                            let quick = ui
+                                .add_enabled_ui(idle, |ui| circle(ui, "plus", &t.quick, false))
+                                .inner;
                             let popup = quick.id.with("quick");
                             if quick.clicked() {
                                 ui.memory_mut(|mem| mem.toggle_popup(popup));
@@ -160,7 +166,13 @@ impl Assistant {
                                     self.starters(ui, s);
                                 },
                             );
-                            if circle(ui, "adjustments-horizontal", &t.providers, false).clicked() {
+                            if ui
+                                .add_enabled_ui(idle, |ui| {
+                                    circle(ui, "adjustments-horizontal", &t.providers, false)
+                                })
+                                .inner
+                                .clicked()
+                            {
                                 self.settings.open = true;
                             }
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -183,21 +195,23 @@ impl Assistant {
                                         self.submit(s, ui.ctx())
                                     }
                                 }
-                                let mode = if self.agent { &t.agent } else { &t.plan };
-                                let limit = ui.available_width();
-                                crate::ui::widgets::assistant::menu(ui, mode, limit, |ui| {
-                                    for (value, name) in [(true, &t.agent), (false, &t.plan)] {
-                                        if ui
-                                            .selectable_value(&mut self.agent, value, name)
-                                            .clicked()
-                                        {
-                                            ui.memory_mut(|mem| mem.close_popup());
+                                ui.add_enabled_ui(idle, |ui| {
+                                    let mode = if self.agent { &t.agent } else { &t.plan };
+                                    let limit = ui.available_width();
+                                    crate::ui::widgets::assistant::menu(ui, mode, limit, |ui| {
+                                        for (value, name) in [(true, &t.agent), (false, &t.plan)] {
+                                            if ui
+                                                .selectable_value(&mut self.agent, value, name)
+                                                .clicked()
+                                            {
+                                                ui.memory_mut(|mem| mem.close_popup());
+                                            }
                                         }
-                                    }
-                                })
-                                .on_hover_text(&t.empty);
+                                    })
+                                    .on_hover_text(&t.empty);
+                                });
                                 if !compact {
-                                    self.model_menu(ui);
+                                    ui.add_enabled_ui(idle, |ui| self.model_menu(ui));
                                 }
                             });
                         });

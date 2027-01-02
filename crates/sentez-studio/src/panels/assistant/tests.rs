@@ -77,7 +77,9 @@ fn rejects_unknown_actions_and_incomplete_completions() {
     assert!(Plan::parse(r#"{"message":"ok","operations":[{"op":"run"}]}"#).is_err());
     assert!(Plan::parse(r#"{"message":"ok","extra":true}"#).is_err());
     assert_eq!(
-        provider::decode(br#"{"choices":[{"message":{"content":"ok"}}]}"#).as_deref(),
+        provider::decode(br#"{"choices":[{"message":{"content":"ok"}}]}"#)
+            .and_then(native::Reply::into_text)
+            .as_deref(),
         Some("ok")
     );
     assert!(provider::decode(
@@ -115,9 +117,7 @@ fn provider_uses_https_or_loopback_and_rejects_header_injection() {
 
 #[test]
 fn local_chat_completions_round_trip() {
-    use std::io::{BufRead, BufReader, Read, Write};
     use std::net::TcpListener;
-    use std::time::{Duration, Instant};
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let provider = Provider {
         base: format!("http://{}/v1", listener.local_addr().unwrap()),
@@ -128,9 +128,26 @@ fn local_chat_completions_round_trip() {
     let prompt = json!({"role":"user","content":"Bir kapı\nprint(\"test\")"});
     let request = provider.request(std::slice::from_ref(&prompt)).unwrap();
     let client = std::thread::spawn(move || request.complete(|_| {}));
+    let (connection, body) = read_request(&listener, &client);
+    assert_eq!(body["messages"][0], prompt);
+    assert!(body.get("tools").is_none());
+    respond(
+        connection,
+        "200 OK",
+        json!({"choices":[{"message":{"content":"hello"}}]}),
+    );
+    assert_eq!(client.join().unwrap().unwrap(), "hello");
+}
+
+fn read_request<T>(
+    listener: &std::net::TcpListener,
+    client: &std::thread::JoinHandle<T>,
+) -> (std::net::TcpStream, serde_json::Value) {
+    use std::io::{BufRead, BufReader, Read};
+    use std::time::{Duration, Instant};
     listener.set_nonblocking(true).unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
-    let mut connection = loop {
+    let connection = loop {
         match listener.accept() {
             Ok((socket, _)) => break socket,
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -166,15 +183,86 @@ fn local_chat_completions_round_trip() {
     input.read_exact(&mut bytes).unwrap();
     let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(body["model"], "demo");
-    assert_eq!(body["messages"][0], prompt);
-    let reply = r#"{"choices":[{"message":{"content":"hello"}}]}"#;
+    (connection, body)
+}
+
+fn respond(mut connection: std::net::TcpStream, status: &str, reply: serde_json::Value) {
+    use std::io::Write;
+    let reply = reply.to_string();
     write!(
         connection,
-        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+        "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
         reply.len()
     )
     .unwrap();
-    assert_eq!(client.join().unwrap().unwrap(), "hello");
+}
+
+#[test]
+fn native_calls_round_trip_through_editor_approval_and_compatible_fallback() {
+    for fallback in [false, true] {
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let provider = Provider {
+            base: format!("http://{}/v1", listener.local_addr().unwrap()),
+            model: "demo".into(),
+            key: "fake-key".into(),
+            ..Default::default()
+        };
+        let (tx, events) = mpsc::channel();
+        let client = std::thread::spawn(move || {
+            task::run(
+                provider,
+                vec![json!({"role":"user","content":"inspect"})],
+                false,
+                tx,
+                egui::Context::default(),
+            );
+        });
+        let (connection, body) = read_request(&listener, &client);
+        assert!(body["tools"].is_array());
+        if fallback {
+            respond(
+                connection,
+                "400 Bad Request",
+                json!({"error":"unsupported"}),
+            );
+        } else {
+            let call = json!({"id":"call-1","type":"function","function":{"name":"read_script","arguments":r#"{"index":2}"#}});
+            respond(
+                connection,
+                "200 OK",
+                json!({"choices":[{"finish_reason":"tool_calls","message":{"content":null,"tool_calls":[call]}}]}),
+            );
+            assert!(matches!(events.recv().unwrap(), Event::Step(1)));
+            let Event::Tool(call) = events
+                .recv_timeout(std::time::Duration::from_secs(10))
+                .unwrap()
+            else {
+                panic!("missing approval")
+            };
+            assert!(matches!(call.tool, tools::Tool::ReadScript { index: 2 }));
+            call.response.send(json!({"error":"declined"})).unwrap();
+        }
+        let (connection, body) = read_request(&listener, &client);
+        if fallback {
+            assert!(body.get("tools").is_none());
+            assert_eq!(body["messages"].as_array().unwrap().len(), 1);
+        } else {
+            assert_eq!(body["messages"][1]["tool_calls"][0]["id"], "call-1");
+            let result = &body["messages"][2];
+            assert_eq!(result["role"], "tool");
+            assert_eq!(result["tool_call_id"], "call-1");
+            assert!(result["content"].as_str().unwrap().contains("declined"));
+        }
+        respond(
+            connection,
+            "200 OK",
+            json!({"choices":[{"message":{"content":"finished"}}]}),
+        );
+        client.join().unwrap();
+        assert!(events
+            .try_iter()
+            .any(|e| matches!(e,Event::Done(Ok(Answer::Text(text))) if text=="finished")));
+    }
 }
 
 #[test]
@@ -185,7 +273,9 @@ fn partial_streams_are_visible_but_not_committable() {
     assert_eq!(parts, ["ışık"]);
     let complete = format!("{input}data: [DONE]\n\n");
     assert_eq!(
-        stream::read(complete.as_bytes(), |_| {}).as_deref(),
+        stream::read(complete.as_bytes(), |_| {})
+            .and_then(native::Reply::into_text)
+            .as_deref(),
         Some("ışık")
     );
     let limited = format!(
@@ -560,14 +650,21 @@ fn composer_reserves_a_second_action_row_only_in_narrow_panels() {
     let _ = ctx.run(Default::default(), |ctx| {
         egui::CentralPanel::default()
             .show(ctx, |ui| {
-                ui.set_width(420.);
-                let (input, wide, caption) = panel.composer_size(ui);
+                // A Ui's minimum width cannot shrink after set_width.
+                let measure = |ui: &mut egui::Ui, panel: &Assistant, width| {
+                    ui.scope(|ui| {
+                        ui.set_width(width);
+                        assert_eq!(ui.available_width(), width);
+                        panel.composer_size(ui)
+                    })
+                    .inner
+                };
+                let (input, wide, caption) = measure(ui, &panel, 420.);
                 assert!(caption);
-                ui.set_width(300.);
-                let (_, narrow, _) = panel.composer_size(ui);
+                let (_, narrow, _) = measure(ui, &panel, 300.);
                 assert!(narrow > wide);
                 panel.prompt = "line\n".repeat(40);
-                let (long, _, _) = panel.composer_size(ui);
+                let (long, _, _) = measure(ui, &panel, 300.);
                 assert!(long > input && long <= config::assistant().max_input_height);
             })
             .inner

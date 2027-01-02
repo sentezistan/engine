@@ -7,6 +7,7 @@ mod history;
 mod markdown;
 mod messages;
 mod models;
+mod native;
 mod patch;
 mod preview;
 mod review;

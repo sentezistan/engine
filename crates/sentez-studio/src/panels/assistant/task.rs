@@ -1,5 +1,11 @@
 //! Follow-up calls only extend an in-memory plan. The editor reviews one transaction.
-use super::{plan::Plan, provider::Provider};
+use super::{
+    native::Reply,
+    plan::Plan,
+    protocol::Protocol,
+    provider::Provider,
+    tools::{Call, Tool},
+};
 use crate::config;
 use serde_json::{json, Value};
 use std::sync::mpsc::Sender;
@@ -17,6 +23,45 @@ pub(super) enum Answer {
     Edit(Plan),
 }
 
+fn invoke(tool: Tool, agent: bool, notify: &impl Fn(Event) -> bool) -> Result<Value, String> {
+    let t = &config::ui_text().assistant;
+    if !agent && matches!(tool, Tool::Play) {
+        return Ok(json!({"error":t.bad_tool}));
+    }
+    let (response, rx) = std::sync::mpsc::channel();
+    if !notify(Event::Tool(Call { tool, response })) {
+        return Err(t.failed.clone());
+    }
+    rx.recv().map_err(|_| t.failed.clone())
+}
+
+fn request_turn(
+    provider: &mut Provider,
+    messages: &[Value],
+    native: &mut Option<bool>,
+    notify: &impl Fn(Event) -> bool,
+) -> Result<Reply, String> {
+    let t = &config::ui_text().assistant;
+    loop {
+        let result = provider.with_tools(messages, *native)?.turn(|chunk| {
+            notify(Event::Delta(chunk));
+        });
+        match result {
+            Err(error) if error.starts_with(&t.bad_request) => {
+                // Keep the function schemas once a response depends on tool IDs.
+                if native.is_some() && !messages.iter().any(|m| m["role"] == "tool") {
+                    *native = None;
+                } else if !provider.disable_stream {
+                    provider.disable_stream = true;
+                } else {
+                    return Err(error);
+                }
+            }
+            other => return other,
+        }
+    }
+}
+
 pub(super) fn run(
     mut provider: Provider,
     mut messages: Vec<Value>,
@@ -32,6 +77,7 @@ pub(super) fn run(
     let result = (|| {
         let t = &config::ui_text().assistant;
         let limits = config::assistant();
+        let mut native = (provider.protocol == Protocol::Chat).then_some(agent);
         let mut combined = Plan::default();
         let mut corrected = false;
         let mut tools = 0;
@@ -41,38 +87,38 @@ pub(super) fn run(
             if !notify(Event::Step(step)) {
                 return Err(t.failed.clone());
             }
-            let send = |provider: &Provider| {
-                provider.request(&messages)?.complete(|chunk| {
-                    notify(Event::Delta(chunk));
-                })
-            };
-            let reply = match send(&provider) {
-                // Some compatible servers reject streaming with a plain bad request.
-                Err(error) if !provider.disable_stream && error.starts_with(&t.bad_request) => {
-                    provider.disable_stream = true;
-                    send(&provider)?
+            let reply = match request_turn(&mut provider, &messages, &mut native, &notify)? {
+                Reply::Text(text) => text,
+                Reply::Calls(batch) => {
+                    if native.is_none() {
+                        return Err(t.bad_tool.clone());
+                    }
+                    if step == steps || batch.calls.len() > limits.tool_limit - tools {
+                        return Err(t.tool_limit.clone());
+                    }
+                    tools += batch.calls.len();
+                    messages.push(batch.message);
+                    for (id, tool) in batch.calls {
+                        let result = invoke(tool, agent, &notify)?;
+                        let content = json!({"toolResult":result,"remainingCalls":steps-step,"remainingTools":limits.tool_limit-tools});
+                        messages.push(
+                            json!({"role":"tool","tool_call_id":id,"content":content.to_string()}),
+                        );
+                    }
+                    continue;
                 }
-                result => result?,
             };
             let raw = reply.trim();
             let raw = raw
                 .strip_prefix("```json")
                 .and_then(|v| v.strip_suffix("```"))
                 .unwrap_or(raw);
-            if let Ok(tool) = serde_json::from_str::<super::tools::Tool>(raw) {
+            if let Ok(tool) = serde_json::from_str::<Tool>(raw) {
                 tools += 1;
                 if tools > limits.tool_limit || step == steps {
                     return Err(t.tool_limit.clone());
                 }
-                let (response, rx) = std::sync::mpsc::channel();
-                let result = if !agent && matches!(tool, super::tools::Tool::Play) {
-                    json!({"error":t.bad_tool})
-                } else {
-                    if !notify(Event::Tool(super::tools::Call { tool, response })) {
-                        return Err(t.failed.clone());
-                    }
-                    rx.recv().map_err(|_| t.failed.clone())?
-                };
+                let result = invoke(tool, agent, &notify)?;
                 messages.push(json!({"role":"assistant","content":reply}));
                 messages.push(json!({"role":"user","content":json!({"toolResult":result,"remainingCalls":steps-step,"remainingTools":limits.tool_limit-tools}).to_string()}));
                 continue;
