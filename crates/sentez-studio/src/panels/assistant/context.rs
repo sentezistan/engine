@@ -23,18 +23,21 @@ fn fields(db: &ClassDb, class: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
+static METHODS: LazyLock<BTreeMap<String, Vec<String>>> = LazyLock::new(|| {
+    sentez_luau::coverage_report()
+        .by_class
+        .into_iter()
+        .filter(|(_, c)| !c.implemented.is_empty())
+        .map(|(k, c)| (k, c.implemented))
+        .collect()
+});
 static GUIDE: LazyLock<String> = LazyLock::new(|| {
     let db = sentez_reflection::embedded();
     let defaults: BTreeMap<_, _> = config::insertables()
         .iter()
         .map(|i| (&i.class, &i.parent))
         .collect();
-    let methods: BTreeMap<_, _> = sentez_luau::coverage_report()
-        .by_class
-        .into_iter()
-        .filter(|(_, c)| !c.implemented.is_empty())
-        .map(|(k, c)| (k, c.implemented))
-        .collect();
+    let methods = &*METHODS;
     let classes: Vec<_> = db.classes().map(|c| &c.name).collect();
     let services: Vec<_> = classes.iter().filter(|name| db.is_service(name)).collect();
     let api = json!({"classes":classes,"services":services,"suggestedParents":defaults,"implementedMethods":methods,
@@ -177,18 +180,29 @@ pub(super) fn api(classes: &[String]) -> Value {
                 };
                 let info = match &member.kind {
                     MemberKind::Property { ty, read_only, .. } => {
-                        json!({"type":ty.name,"readOnly":read_only})
+                        let mut info = json!({"type":ty.name,"readOnly":read_only,"default":db.default_value(class,&member.name)});
+                        if let Some(items) = db.enum_info(&ty.name) {
+                            info["choices"] = json!(items
+                                .items
+                                .iter()
+                                .map(|item| &item.name)
+                                .collect::<Vec<_>>());
+                        }
+                        info
                     }
                     MemberKind::Event { .. } => json!({"event":params}),
                     MemberKind::Function { returns, .. } => {
-                        json!({"declaredOn":parent.name,"params":params,"returns":returns.name})
+                        let implemented = METHODS
+                            .get(&parent.name)
+                            .is_some_and(|names| names.contains(&member.name));
+                        json!({"implemented":implemented,"declaredOn":parent.name,"params":params,"returns":returns.name})
                     }
                     _ => continue,
                 };
                 members.entry(&member.name).or_insert(info);
             }
         }
-        result.insert(class,json!({"creatable":db.is_creatable(class),"service":db.is_service(class),"members":members}));
+        result.insert(class,json!({"ancestry":db.ancestry(class).map(|c|&c.name).collect::<Vec<_>>(),"creatable":db.is_creatable(class),"service":db.is_service(class),"members":members}));
     }
     json!(result)
 }

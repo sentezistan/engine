@@ -13,6 +13,7 @@ mod settings;
 mod stream;
 mod task;
 mod tools;
+mod transport;
 #[cfg(windows)]
 mod vault;
 use task::{Answer, Event};
@@ -37,6 +38,7 @@ struct Conversation {
 }
 
 struct Pending {
+    _cancel: transport::Cancel,
     reply: Receiver<Event>,
     tool: Option<tools::Call>,
     probe: Option<tools::Probe>,
@@ -85,7 +87,8 @@ impl Assistant {
         let snapshot = Snapshot::new(s, true);
         let prompt = self.prompt.trim().to_owned();
         let messages = context::messages(s, &snapshot, self.agent, &self.history, &prompt);
-        let provider = self.provider.clone();
+        let mut provider = self.provider.clone();
+        let cancel = provider.transport.guard();
         let agent = self.agent;
         let (sender, reply) = mpsc::channel();
         let ctx = ctx.clone();
@@ -93,6 +96,7 @@ impl Assistant {
             .spawn(move || task::run(provider, messages, agent, sender, ctx))
             .map_err(|_| config::ui_text().assistant.failed.clone())?;
         self.pending = Some(Pending {
+            _cancel: cancel,
             reply,
             tool: None,
             probe: None,

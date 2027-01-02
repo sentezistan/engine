@@ -20,6 +20,7 @@ mod popup;
 mod signature;
 mod snippet;
 mod view;
+pub(crate) use view::snippet as highlight_snippet;
 
 use crate::config;
 use crate::session::EditorSession;

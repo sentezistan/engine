@@ -410,3 +410,51 @@ fn duplicate_paths_are_never_resolved_arbitrarily() {
         .unwrap_err()
         .contains("Workspace.Same"));
 }
+#[test]
+fn cancellation_is_scoped_to_one_provider_request_chain() {
+    let mut provider = Provider::default();
+    let guard = provider.transport.guard();
+    let old = provider.clone();
+    drop(guard);
+    assert!(old.transport.stopped());
+    let _new = provider.transport.guard();
+    assert!(!provider.transport.stopped());
+    assert!(old.transport.stopped());
+    assert!(provider::decode(
+        br#"{"choices":[{"finish_reason":"content_filter","message":{"content":"partial"}}]}"#
+    )
+    .is_none());
+}
+#[test]
+fn inspect_instance_never_discloses_source() {
+    let mut s = EditorSession::new();
+    s.insert(n::Script);
+    let snap = Snapshot::new(&s, true);
+    let index = context::nodes(&s.dm.borrow())
+        .0
+        .iter()
+        .position(|node| Some(node.0) == s.primary())
+        .unwrap();
+    let (response, rx) = mpsc::channel();
+    let call = tools::Call {
+        tool: tools::Tool::InspectInstance {
+            index,
+            properties: vec![n::Name.into(), n::Source.into()],
+        },
+        response,
+    };
+    assert!(call.respond(&s, &snap, true).is_none());
+    let result = rx.recv().unwrap();
+    assert!(result["values"].get(n::Source).is_none());
+    assert!(result["values"].get(n::Name).is_some());
+}
+#[test]
+fn assistant_uses_script_editor_tokens_and_reflected_defaults() {
+    let source = "local value = 42";
+    let job = crate::script_editor::highlight_snippet(source, &egui::FontId::monospace(12.));
+    assert_eq!(job.text, source);
+    assert!(job.sections.len() > 1);
+    let api = context::api(&[n::Part.into()]);
+    assert!(api[n::Part]["members"][n::Name].get("default").is_some());
+    assert!(api[n::Part]["ancestry"].as_array().unwrap().len() > 1);
+}

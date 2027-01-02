@@ -61,9 +61,35 @@ pub(super) fn reply(ui: &mut Ui, text: &str) {
                 });
                 ui.separator();
                 ui.add(
-                    Label::new(RichText::new(code.trim_end()).monospace().size(m.code_font))
-                        .wrap()
-                        .selectable(true),
+                    Label::new(
+                        if matches!(lang.trim().to_ascii_lowercase().as_str(), "lua" | "luau")
+                            && code.len() <= config::assistant().source_limit
+                        {
+                            let id = ui.id().with((index, m.code_font.to_bits()));
+                            ui.ctx().data_mut(|data| {
+                                let cached = data.get_temp_mut_or_insert_with(
+                                    id,
+                                    egui::text::LayoutJob::default,
+                                );
+                                if cached.text != code.trim_end() {
+                                    *cached = crate::script_editor::highlight_snippet(
+                                        code.trim_end(),
+                                        &egui::FontId::monospace(m.code_font),
+                                    );
+                                }
+                                cached.clone()
+                            })
+                        } else {
+                            egui::text::LayoutJob::simple(
+                                code.trim_end().to_owned(),
+                                egui::FontId::monospace(m.code_font),
+                                rgb(config::theme().colors.text),
+                                ui.available_width(),
+                            )
+                        },
+                    )
+                    .wrap()
+                    .selectable(true),
                 );
             });
         }

@@ -42,6 +42,20 @@ pub fn visible_lines(a: &Analysis, folded: &BTreeSet<usize>, total: usize) -> Ve
 }
 
 fn line_job(a: &Analysis, ls: usize, le: usize, font: &FontId) -> LayoutJob {
+    highlighted(&a.chars, &a.tokens, ls, le, font)
+}
+pub(crate) fn snippet(text: &str, font: &FontId) -> LayoutJob {
+    let chars: Vec<_> = text.chars().collect();
+    let tokens = super::lexer::tokenize(&chars);
+    highlighted(&chars, &tokens, 0, chars.len(), font)
+}
+fn highlighted(
+    chars: &[char],
+    tokens: &[super::lexer::Token],
+    ls: usize,
+    le: usize,
+    font: &FontId,
+) -> LayoutJob {
     let syn = config::syntax();
     let col = &syn.colors;
     let mut job = LayoutJob::default();
@@ -51,25 +65,25 @@ fn line_job(a: &Analysis, ls: usize, le: usize, font: &FontId) -> LayoutJob {
         ..Default::default()
     };
     let mut at = ls;
-    let first = a.tokens.partition_point(|t| t.end <= ls);
-    for (idx, t) in a.tokens.iter().enumerate().skip(first) {
+    let first = tokens.partition_point(|t| t.end <= ls);
+    for (idx, t) in tokens.iter().enumerate().skip(first) {
         if t.start >= le {
             break;
         }
         let (s, e) = (t.start.max(ls), t.end.min(le));
         if s > at {
             job.append(
-                &a.chars[at..s].iter().collect::<String>(),
+                &chars[at..s].iter().collect::<String>(),
                 0.0,
                 fmt(col.default),
             );
         }
-        let text: String = a.chars[s..e].iter().collect();
-        let word = t.text(&a.chars);
+        let text: String = chars[s..e].iter().collect();
+        let word = t.text(chars);
         let prev_member = idx > 0
-            && a.tokens[idx - 1].kind == Kind::Punct
-            && matches!(a.tokens[idx - 1].text(&a.chars).as_str(), "." | ":");
-        let call = a.tokens.get(idx + 1).is_some_and(|n| n.is(&a.chars, "("));
+            && tokens[idx - 1].kind == Kind::Punct
+            && matches!(tokens[idx - 1].text(chars).as_str(), "." | ":");
+        let call = tokens.get(idx + 1).is_some_and(|n| n.is(chars, "("));
         let color = match t.kind {
             Kind::Keyword => col.keyword,
             Kind::Number => col.number,
@@ -85,7 +99,7 @@ fn line_job(a: &Analysis, ls: usize, le: usize, font: &FontId) -> LayoutJob {
     }
     if at < le {
         job.append(
-            &a.chars[at..le].iter().collect::<String>(),
+            &chars[at..le].iter().collect::<String>(),
             0.0,
             fmt(col.default),
         );

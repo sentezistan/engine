@@ -95,6 +95,11 @@ ok = "OK"
 cancel = "Cancel"
 
 [assistant]
+inspect_tool = "Share these instance properties?"
+test_connection = "Test connection"
+test_hint = "Send a short test message to this model. No project data is shared. Provider charges may apply."
+test_prompt = "Reply only with OK."
+connected = "The selected model responded."
 missing_parent = "Parent path not found or ambiguous"
 bad_id = "Invalid or duplicate operation ID"
 bad_class = "Class cannot be inserted"

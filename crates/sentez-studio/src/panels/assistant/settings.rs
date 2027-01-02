@@ -38,6 +38,8 @@ pub(super) struct Settings {
     pub(super) fetch: Option<Receiver<Result<Vec<String>, String>>>,
     pub(super) status: Option<Result<String, String>>,
     visible: bool,
+    testing: bool,
+    cancel: Option<super::transport::Cancel>,
     pub(super) filter: String,
     confirm: Option<usize>,
 }
@@ -112,6 +114,7 @@ impl Assistant {
         self.provider.key.clear();
         self.settings.visible = false;
         self.settings.fetch = None;
+        self.settings.cancel = None;
         self.settings.status = None;
         self.settings.models.clear();
         self.settings.filter.clear();
@@ -161,22 +164,32 @@ impl Assistant {
     }
 
     pub(super) fn fetch_models(&mut self, ctx: egui::Context) {
+        self.connect(ctx, false)
+    }
+    fn connect(&mut self, ctx: egui::Context, testing: bool) {
         if self.settings.fetch.is_some() {
             return;
         }
         let (tx, rx) = mpsc::channel();
         self.recall_key();
-        let provider = self.provider.clone();
+        let mut provider = self.provider.clone();
+        self.settings.cancel = Some(provider.transport.guard());
+        self.settings.testing = testing;
         self.settings.status = None;
         self.settings.fetch = Some(rx);
         if std::thread::Builder::new()
             .spawn(move || {
-                let _ = tx.send(Request::models(&provider));
+                let result=if testing{
+provider.disable_stream=true;
+let prompt=serde_json::json!({"role":"user","content":config::ui_text().assistant.test_prompt});
+provider.request(&[prompt]).and_then(|r|r.complete(|_|{})).map(|_|Vec::new())
+}else{Request::models(&provider)};
+let _=tx.send(result);
                 ctx.request_repaint();
             })
             .is_err()
         {
-            self.settings.fetch = None;
+            self.settings.fetch = None;self.settings.cancel=None;
             self.settings.status = Some(Err(config::ui_text().assistant.failed.clone()));
         }
     }
@@ -192,7 +205,11 @@ impl Assistant {
             Ok(value) => value,
         };
         self.settings.fetch = None;
+        self.settings.cancel = None;
         self.settings.status = Some(result.map(|models| {
+            if self.settings.testing {
+                return t.connected.clone();
+            }
             let count = models.len();
             if self.provider.model.trim().is_empty() && models.len() == 1 {
                 self.provider.model.clone_from(&models[0]);
@@ -405,6 +422,7 @@ impl Assistant {
                     if changed {
                         self.settings.status = None;
                         self.settings.fetch = None;
+                        self.settings.cancel = None;
                         self.settings.models.clear();
                     }
                     #[cfg(windows)]
@@ -423,20 +441,44 @@ impl Assistant {
                 });
                 super::card(ui, |ui| {
                     ui.weak(&t.model_title);
-                    ui.add(
-                        TextEdit::singleline(&mut self.provider.model)
-                            .hint_text(&t.model)
-                            .desired_width(f32::INFINITY),
-                    );
+                    if ui
+                        .add(
+                            TextEdit::singleline(&mut self.provider.model)
+                                .hint_text(&t.model)
+                                .desired_width(f32::INFINITY),
+                        )
+                        .changed()
+                    {
+                        self.settings.status = None;
+                        if self.settings.testing {
+                            self.settings.fetch = None;
+                            self.settings.cancel = None;
+                        }
+                    }
                     if !self.settings.models.is_empty() {
                         ui.weak(&t.auto);
                         self.model_menu(ui);
                     }
-                    if self.settings.fetch.is_some() {
-                        ui.spinner();
-                    } else if ui.button(&t.discover).clicked() {
-                        self.fetch_models(ui.ctx().clone());
-                    }
+                    ui.horizontal_wrapped(|ui| {
+                        if self.settings.fetch.is_some() {
+                            ui.spinner();
+                            if ui.button(&t.cancel).clicked() {
+                                self.settings.fetch = None;
+                                self.settings.cancel = None;
+                            }
+                        } else {
+                            if ui.button(&t.discover).clicked() {
+                                self.fetch_models(ui.ctx().clone());
+                            }
+                            if ui
+                                .button(&t.test_connection)
+                                .on_hover_text(&t.test_hint)
+                                .clicked()
+                            {
+                                self.connect(ui.ctx().clone(), true);
+                            }
+                        }
+                    });
                 });
                 let c = &config::theme().colors;
                 if ui

@@ -11,11 +11,13 @@ pub(super) struct Provider {
     pub model: String,
     pub key: String,
     pub disable_stream: bool,
+    pub transport: super::transport::Transport,
 }
 
 pub(super) struct Request {
     endpoint: String,
     input: String,
+    transport: super::transport::Transport,
 }
 
 pub(super) fn endpoint(base: &str) -> Option<String> {
@@ -89,7 +91,11 @@ impl Provider {
         if !messages.is_empty() {
             option("data-binary", body);
         }
-        Ok(Request { endpoint, input })
+        Ok(Request {
+            endpoint,
+            input,
+            transport: self.transport.clone(),
+        })
     }
 }
 
@@ -162,6 +168,9 @@ impl Request {
         let t = &config::ui_text().assistant;
         let failed = || t.failed.clone();
         let limits = config::assistant();
+        if self.transport.stopped() {
+            return Err(failed());
+        }
         let mut child = curl()
             .ok_or_else(failed)?
             .args([
@@ -186,11 +195,13 @@ impl Request {
             .spawn()
             .map_err(|_| t.curl_missing.clone())?;
 
-        let written = child
-            .stdin
-            .take()
-            .is_some_and(|mut pipe| pipe.write_all(self.input.as_bytes()).is_ok());
-        let reply = child.stdout.take().and_then(|pipe| {
+        let input = child.stdin.take();
+        let output = child.stdout.take();
+        if !self.transport.attach(child) {
+            return Err(failed());
+        }
+        let written = input.is_some_and(|mut pipe| pipe.write_all(self.input.as_bytes()).is_ok());
+        let reply = output.and_then(|pipe| {
             let mut bounded = pipe.take(limits.response_limit as u64 + 1);
             let result = parse(&mut BufReader::new(&mut bounded));
             if bounded.limit() == 0 {
@@ -199,6 +210,7 @@ impl Request {
                 result
             }
         });
+        let mut child = self.transport.take().ok_or_else(failed)?;
         if !written {
             let _ = child.kill();
         }
@@ -220,7 +232,10 @@ impl Request {
 pub(super) fn decode(bytes: &[u8]) -> Option<String> {
     let value: Value = serde_json::from_slice(bytes).ok()?;
     let choice = &value["choices"][0];
-    if choice["finish_reason"] == "length" {
+    if choice["finish_reason"]
+        .as_str()
+        .is_some_and(|reason| reason != "stop")
+    {
         return None;
     }
     let text = choice["message"]["content"].as_str()?.trim();

@@ -9,8 +9,16 @@ use std::{cell::RefCell, rc::Rc, sync::mpsc::Sender};
 #[derive(serde::Deserialize)]
 #[serde(tag = "tool", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Tool {
-    Api { classes: Vec<String> },
-    ReadScript { index: usize },
+    Api {
+        classes: Vec<String>,
+    },
+    ReadScript {
+        index: usize,
+    },
+    InspectInstance {
+        index: usize,
+        properties: Vec<String>,
+    },
     Play,
 }
 
@@ -28,6 +36,30 @@ fn script(s: &EditorSession, index: usize) -> Option<(String, String)> {
     Some((dm.full_name(id), code))
 }
 
+fn inspect(s: &EditorSession, index: usize, properties: &[String]) -> Value {
+    let dm = s.dm.borrow();
+    let Some(&(id, _)) = context::nodes(&dm).0.get(index) else {
+        return json!({"error":config::ui_text().assistant.bad_tool});
+    };
+    let class = dm.class(id).unwrap_or_default();
+    let mut values = serde_json::Map::new();
+    let limits = config::assistant();
+    for name in properties.iter().take(limits.selection_limit) {
+        if name.eq_ignore_ascii_case(n::Source)
+            || !dm
+                .db()
+                .find_member(class, name)
+                .is_some_and(|(_, member)| member.is_scriptable() && member.is_property())
+        {
+            continue;
+        }
+        let value = json!(dm.property(id, name));
+        if value.to_string().len() <= limits.log_chars {
+            values.insert(name.clone(), value);
+        }
+    }
+    json!({"index":index,"class":class,"values":values})
+}
 impl Call {
     pub fn approve(&self, ui: &mut egui::Ui, s: &EditorSession) -> Option<bool> {
         let t = &config::ui_text().assistant;
@@ -35,6 +67,13 @@ impl Call {
         super::card(ui, |ui| {
             ui.weak(&t.tools);
             match &self.tool {
+                Tool::InspectInstance { index, properties } => {
+                    ui.strong(&t.inspect_tool);
+                    ui.monospace(
+                        serde_json::to_string_pretty(&inspect(s, *index, properties))
+                            .unwrap_or_default(),
+                    );
+                }
                 Tool::ReadScript { index } => {
                     ui.strong(&t.read_tool);
                     if let Some((path, code)) = script(s, *index) {
@@ -75,6 +114,7 @@ impl Call {
         } else {
             match self.tool {
                 Tool::Api { classes } => context::api(&classes),
+                Tool::InspectInstance { index, properties } => inspect(s, index, &properties),
                 Tool::ReadScript { index } => match script(s, index) {
                     Some((path, code)) if code.len() <= config::assistant().source_limit => {
                         let issue = sentez_luau::check_syntax(&code)
