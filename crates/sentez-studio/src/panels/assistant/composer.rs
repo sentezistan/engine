@@ -46,21 +46,37 @@ impl Assistant {
         self.starters(ui, s);
     }
 
-    pub(super) fn input_height(&self, ui: &Ui) -> f32 {
+    pub(super) fn composer_size(&self, ui: &Ui) -> (f32, f32, bool) {
         let m = config::assistant();
-        let width = (ui.available_width() - 2. * (m.header_inset + m.inset)).max(1.);
-        let font = egui::TextStyle::Body.resolve(ui.style());
+        let compact =
+            ui.available_width() - 2. * m.header_inset - m.header_inset - m.inset < m.compact_width;
+        let actions = m.action_height + if compact { m.gap + m.action_height } else { 0. };
+        let padding = m.gap + m.chip_radius + m.inset + m.chip_radius;
+        let fixed = padding + actions + m.gap + m.field_gap;
+        let caption = ui.available_height() >= fixed + m.header_height + m.action_height;
+        let reserved = fixed + if caption { m.caption_height } else { 0. };
+        let input = self
+            .input_height(ui)
+            .min((ui.available_height() - reserved).max(1.));
+        (input, reserved + input, caption)
+    }
+    fn input_height(&self, ui: &Ui) -> f32 {
+        let m = config::assistant();
+        let width =
+            (ui.available_width() - (2. * m.header_inset + m.inset + m.header_inset)).max(1.);
+        let font = egui::FontId::proportional(m.message_size);
+        let min = ui.fonts(|f| f.row_height(&font)) * m.prompt_rows as f32;
         let text = ui
             .painter()
             .layout(self.prompt.clone(), font, ui.visuals().text_color(), width);
-        let min = ui.text_style_height(&egui::TextStyle::Body) * m.prompt_rows as f32;
+
         text.size()
             .y
             .max(min)
             .min(m.max_input_height.min(ui.available_height() / 2.).max(min))
     }
 
-    pub(super) fn composer(&mut self, ui: &mut Ui, s: &EditorSession, height: f32) {
+    pub(super) fn composer(&mut self, ui: &mut Ui, s: &EditorSession, height: f32, caption: bool) {
         let m = config::assistant();
         let t = &config::ui_text().assistant;
         let c = &config::theme().colors;
@@ -71,12 +87,22 @@ impl Assistant {
             c.divider
         };
         egui::Frame::none()
-            .inner_margin(egui::Margin::symmetric(m.header_inset, m.gap))
+            .inner_margin(egui::Margin {
+                left: m.header_inset,
+                right: m.header_inset,
+                top: m.gap,
+                bottom: m.chip_radius,
+            })
             .show(ui, |ui| {
                 egui::Frame::none()
                     .fill(rgb(c.panel_dark))
                     .rounding(m.corner)
-                    .inner_margin(m.inset)
+                    .inner_margin(egui::Margin {
+                        left: m.header_inset,
+                        right: m.inset,
+                        top: m.inset,
+                        bottom: m.chip_radius,
+                    })
                     .stroke(egui::Stroke::new(1_f32, rgb(border)))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
@@ -93,7 +119,12 @@ impl Assistant {
                                     .desired_rows(m.prompt_rows)
                                     .char_limit(m.prompt_limit)
                                     .frame(false)
-                                    .hint_text(&t.hint)
+                                    .font(egui::FontId::proportional(m.message_size))
+                                    .hint_text(
+                                        egui::RichText::new(&t.hint)
+                                            .size(m.message_size)
+                                            .color(rgb(c.text_dim)),
+                                    )
                                     .return_key(egui::KeyboardShortcut::new(
                                         egui::Modifiers::SHIFT,
                                         egui::Key::Enter,
@@ -107,6 +138,7 @@ impl Assistant {
                         if enter {
                             self.submit(s, ui.ctx());
                         }
+                        ui.add_space(m.field_gap);
                         let compact = ui.available_width() < m.compact_width;
                         if compact {
                             self.model_menu(ui);
@@ -171,5 +203,27 @@ impl Assistant {
                         });
                     });
             });
+        if caption {
+            let name = self.settings.label();
+            let label = if name.is_empty() { &t.providers } else { name };
+            let detail = if self.settings.fetch.is_some() {
+                &t.busy
+            } else if self.provider.model.trim().is_empty() {
+                &t.not_configured
+            } else {
+                &self.provider.model
+            };
+            let caption = format!("{label} · {detail}");
+            ui.add_sized(
+                [ui.available_width(), m.caption_height],
+                egui::Label::new(
+                    egui::RichText::new(&caption)
+                        .size(m.caption_font)
+                        .color(rgb(c.text_dim)),
+                )
+                .truncate(),
+            )
+            .on_hover_text(caption);
+        }
     }
 }

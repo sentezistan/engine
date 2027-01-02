@@ -66,3 +66,4 @@ root_names = ["game", "DataModel"]
 caption_font = 10.5
 field_gap = 6.0
 search_budget = 2097152
+caption_height = 22.0

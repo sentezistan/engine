@@ -4,10 +4,13 @@ use crate::{
     config,
     ui::{
         rgb,
-        widgets::{assistant::status, icon_button},
+        widgets::{
+            assistant::{field, pill, status},
+            icon_button,
+        },
     },
 };
-use egui::{RichText, ScrollArea, TextEdit, Ui};
+use egui::{RichText, ScrollArea, Ui};
 
 fn caption(ui: &mut Ui, label: &str) -> egui::Response {
     let m = config::assistant();
@@ -26,7 +29,7 @@ fn card(ui: &mut Ui, active: bool, body: impl FnOnce(&mut Ui)) {
         .rounding(m.chip_radius)
         .fill(rgb(c.panel_dark))
         .stroke(egui::Stroke::new(
-            1.,
+            1_f32,
             rgb(if active { c.accent } else { c.divider }),
         ))
         .show(ui, |ui| {
@@ -51,14 +54,7 @@ impl Assistant {
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(&t.back)
-                                .rounding(m.corner)
-                                .fill(rgb(c.panel_alt)),
-                        )
-                        .clicked()
-                    {
+                    if pill(ui, &t.back, false).clicked() {
                         self.settings.open = false;
                         self.settings.visible = false;
                     }
@@ -213,36 +209,27 @@ impl Assistant {
         let m = config::assistant();
         let t = &config::ui_text().assistant;
         caption(ui, &t.profile_name);
-        ui.add(
-            TextEdit::singleline(&mut self.settings.name)
-                .hint_text(&t.custom)
-                .desired_width(f32::INFINITY),
-        );
+        field(ui, &mut self.settings.name, &t.custom, false);
         caption(ui, &t.address);
         let mut address = self.provider.base.clone();
-        if ui
-            .add(
-                TextEdit::singleline(&mut address)
-                    .hint_text(&t.base)
-                    .desired_width(f32::INFINITY),
-            )
-            .changed()
-        {
+        if field(ui, &mut address, &t.base, false).changed() {
             self.change_endpoint(address);
         }
         caption(ui, &t.key_title).on_hover_text(&t.key);
         let changed = ui
             .horizontal(|ui| {
                 let size = m.tool_size;
-                let input = ui.add_sized(
-                    [
-                        (ui.available_width() - size - ui.spacing().item_spacing.x).max(1.),
-                        size,
-                    ],
-                    TextEdit::singleline(&mut self.provider.key)
-                        .password(!self.settings.visible)
-                        .hint_text(&t.key_placeholder),
-                );
+                let width = (ui.available_width() - size - ui.spacing().item_spacing.x).max(1.);
+                let input = ui
+                    .allocate_ui(egui::vec2(width, size), |ui| {
+                        field(
+                            ui,
+                            &mut self.provider.key,
+                            &t.key_placeholder,
+                            !self.settings.visible,
+                        )
+                    })
+                    .inner;
                 let (icon, tip) = if self.settings.visible {
                     ("eye-off", &t.hide_key)
                 } else {
@@ -277,14 +264,7 @@ impl Assistant {
             }
         });
         caption(ui, &t.model_title);
-        if ui
-            .add(
-                TextEdit::singleline(&mut self.provider.model)
-                    .hint_text(&t.model)
-                    .desired_width(f32::INFINITY),
-            )
-            .changed()
-        {
+        if field(ui, &mut self.provider.model, &t.model, false).changed() {
             self.settings.status = None;
             if self.settings.testing {
                 self.settings.fetch = None;

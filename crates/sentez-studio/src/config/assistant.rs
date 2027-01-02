@@ -1,5 +1,6 @@
 #[derive(serde::Deserialize)]
 pub struct AssistantSettings {
+    pub caption_height: f32,
     pub caption_font: f32,
     pub field_gap: f32,
     pub search_budget: usize,

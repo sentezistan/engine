@@ -47,6 +47,17 @@ pub(super) struct Settings {
 }
 
 impl Settings {
+    pub(super) fn configured(&self, base: &str) -> bool {
+        self.profiles.as_ref().is_some_and(|profiles| {
+            profiles
+                .items
+                .iter()
+                .any(|p| Some(&p.name) == self.identity.as_ref() && p.base == base)
+        })
+    }
+    pub(super) fn label(&self) -> &str {
+        &self.name
+    }
     pub(super) fn snapshot(&mut self, open: bool) {
         self.profiles = Some(Profiles::default());
         self.open = open;

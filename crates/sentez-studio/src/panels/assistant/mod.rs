@@ -264,10 +264,8 @@ impl Assistant {
         }
         self.header(ui);
         let m = config::assistant();
-        let input = self.input_height(ui);
-        let compact = ui.available_width() - 2. * (m.header_inset + m.inset) < m.compact_width;
-        let extra = if compact { m.action_height } else { 0. };
-        let height = (ui.available_height() - m.compose_height - input - extra).max(0.);
+        let (input, footer, caption) = self.composer_size(ui);
+        let height = (ui.available_height() - footer - ui.spacing().item_spacing.y).max(0.);
         let mut action = None;
         if height > 0. {
             ScrollArea::vertical()
@@ -385,7 +383,10 @@ impl Assistant {
                 self.error = self.send(ui.ctx(), s).err();
             }
         }
-        ui.add_enabled_ui(self.editing.is_none(), |ui| self.composer(ui, s, input));
+        ui.add_enabled_ui(self.editing.is_none(), |ui| {
+            ui.spacing_mut().item_spacing.y = 0.;
+            self.composer(ui, s, input, caption);
+        });
         self.save_chat();
     }
 }

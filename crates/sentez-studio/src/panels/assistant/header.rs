@@ -16,8 +16,11 @@ impl Assistant {
                 .history
                 .first()
                 .map(|(user, _)| {
-                    user.chars()
-                        .take(config::assistant().selection_limit / 2)
+                    user.lines()
+                        .next()
+                        .unwrap_or_default()
+                        .chars()
+                        .take(m.name_limit)
                         .collect::<String>()
                 })
                 .unwrap_or_else(|| t.clear.clone());
@@ -33,7 +36,7 @@ impl Assistant {
                 let mut change = None;
                 for (i, chat) in self.chats.iter().enumerate() {
                     ui.horizontal(|ui| {
-                        if ui.small_button("×").on_hover_text(&t.remove).clicked() {
+                        if crate::ui::widgets::icon_button(ui, "trash", side, &t.remove).clicked() {
                             change = Some((i, false));
                         }
                         if ui
@@ -63,20 +66,29 @@ impl Assistant {
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_space(m.header_inset);
-                ui.menu_button("•••", |ui| {
-                    ui.set_width(m.popup_width);
-                    ui.weak(&t.provider_options);
-                    if !self.provider.model.is_empty() {
-                        ui.label(&self.provider.model);
-                    }
-                    ui.separator();
-                    if ui.button(&t.providers).clicked() {
-                        self.settings.open = true;
-                        ui.close_menu();
-                    }
-                })
-                .response
-                .on_hover_text(&t.provider_options);
+                let more = crate::ui::widgets::icon_button(ui, "dots", side, &t.provider_options);
+                let popup = more.id.with("options");
+                if more.clicked() {
+                    ui.memory_mut(|mem| mem.toggle_popup(popup));
+                }
+                egui::popup_below_widget(
+                    ui,
+                    popup,
+                    &more,
+                    egui::PopupCloseBehavior::CloseOnClickOutside,
+                    |ui| {
+                        ui.set_width(m.popup_width);
+                        ui.weak(&t.provider_options);
+                        if !self.provider.model.is_empty() {
+                            ui.label(&self.provider.model);
+                        }
+                        ui.separator();
+                        if ui.button(&t.providers).clicked() {
+                            self.settings.open = true;
+                            ui.memory_mut(|mem| mem.close_popup());
+                        }
+                    },
+                );
                 if crate::ui::widgets::icon_button(ui, "plus", side, &t.clear).clicked() {
                     self.new_chat();
                 }

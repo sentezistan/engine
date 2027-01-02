@@ -1,7 +1,7 @@
 //! The model list opens toward the available space, including in a floating panel.
 use super::Assistant;
 use crate::config;
-use egui::{AboveOrBelow, Button, PopupCloseBehavior, ScrollArea, TextEdit, Ui};
+use egui::{AboveOrBelow, Button, PopupCloseBehavior, ScrollArea, Ui};
 
 fn placement(above: f32, below: f32, ideal: f32) -> (AboveOrBelow, f32) {
     if above >= ideal || above >= below {
@@ -25,6 +25,12 @@ impl Assistant {
         let id = button.id.with("models");
         if button.clicked() {
             self.settings.filter.clear();
+            if self.settings.models.is_empty()
+                && !self.provider.base.is_empty()
+                && self.settings.configured(&self.provider.base)
+            {
+                self.fetch_models(ui.ctx().clone());
+            }
             ui.memory_mut(|mem| mem.toggle_popup(id));
         }
         let screen = ui.ctx().screen_rect().shrink(m.inset);
@@ -43,10 +49,11 @@ impl Assistant {
                 ui.set_width(
                     (screen.width().min(m.model_width) - m.content_margin).max(m.tool_size),
                 );
-                let search = ui.add(
-                    TextEdit::singleline(&mut self.settings.filter)
-                        .hint_text(&t.filter_models)
-                        .desired_width(f32::INFINITY),
+                let search = crate::ui::widgets::assistant::field(
+                    ui,
+                    &mut self.settings.filter,
+                    &t.filter_models,
+                    false,
                 );
                 if button.clicked() {
                     search.request_focus();
@@ -57,7 +64,11 @@ impl Assistant {
                 ScrollArea::vertical()
                     .max_height((space - m.compose_height).clamp(m.tool_size, m.preview_height))
                     .show(ui, |ui| {
-                        for model in &self.settings.models {
+                        let current = &self.provider.model;
+                        let manual = (!current.is_empty()
+                            && !self.settings.models.contains(current))
+                        .then_some(current);
+                        for model in manual.into_iter().chain(&self.settings.models) {
                             if !query.is_empty() && !model.to_lowercase().contains(&query) {
                                 continue;
                             }

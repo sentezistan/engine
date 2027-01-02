@@ -550,3 +550,24 @@ fn selected_source_patch_is_reviewed_before_commit() {
     s.undo();
     assert_eq!(crate::script_editor::source_of(&s, id), original);
 }
+#[test]
+fn composer_reserves_a_second_action_row_only_in_narrow_panels() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut panel = Assistant::default();
+    let _ = ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default()
+            .show(ctx, |ui| {
+                ui.set_width(420.);
+                let (input, wide, caption) = panel.composer_size(ui);
+                assert!(caption);
+                ui.set_width(300.);
+                let (_, narrow, _) = panel.composer_size(ui);
+                assert!(narrow > wide);
+                panel.prompt = "line\n".repeat(40);
+                let (long, _, _) = panel.composer_size(ui);
+                assert!(long > input && long <= config::assistant().max_input_height);
+            })
+            .inner
+    });
+}

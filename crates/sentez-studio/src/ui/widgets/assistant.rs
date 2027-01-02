@@ -52,7 +52,7 @@ pub(crate) fn circle(ui: &mut Ui, icon: &str, tip: &str, primary: bool) -> Respo
     ui.painter()
         .circle_filled(rect.center(), rect.width() / 2., rgb(background));
     let tint = if !ui.is_enabled() {
-        c.faint
+        c.text_dim
     } else if primary {
         c.selection_text
     } else {
@@ -143,7 +143,7 @@ pub(crate) fn status(ui: &mut Ui, ready: bool) -> Response {
     ui.painter().circle_filled(
         rect.center(),
         m.inset / 2.,
-        rgb(if ready { c.accent } else { c.faint }),
+        rgb(if ready { c.accent } else { c.text_dim }),
     );
     response
 }
@@ -156,4 +156,66 @@ pub(crate) fn mark(ui: &mut Ui) {
         "sparkles",
         rgb(config::theme().colors.accent),
     );
+}
+pub(crate) fn field(ui: &mut Ui, value: &mut String, hint: &str, password: bool) -> Response {
+    let m = config::assistant();
+    let c = &config::theme().colors;
+    let width = ui.available_width().max(1.);
+    let frame = egui::Frame::none()
+        .fill(rgb(c.bg))
+        .inner_margin(egui::Margin::symmetric(m.chip_radius, m.field_gap))
+        .rounding(m.field_gap);
+    let response = frame.show(ui, |ui| {
+        ui.set_width((width - 2. * m.chip_radius).max(1.));
+        ui.visuals_mut().override_text_color = None;
+        let field = egui::TextEdit::singleline(value)
+            .frame(false)
+            .margin(Vec2::ZERO)
+            .password(password)
+            .font(FontId::proportional(m.chip_font))
+            .text_color(rgb(c.text))
+            .hint_text(
+                egui::RichText::new(hint)
+                    .color(rgb(c.text_dim))
+                    .size(m.chip_font),
+            )
+            .desired_width(ui.available_width());
+        ui.add(field)
+    });
+    let edit = response.inner;
+    let stroke = if edit.has_focus() {
+        c.accent
+    } else if response.response.hovered() {
+        c.text_dim
+    } else {
+        c.divider
+    };
+    ui.painter().rect_stroke(
+        response.response.rect,
+        m.field_gap,
+        Stroke::new(1_f32, rgb(stroke)),
+    );
+    if response.response.clicked() {
+        edit.request_focus();
+    }
+    edit
+}
+
+pub(crate) fn pill(ui: &mut Ui, label: &str, primary: bool) -> Response {
+    let m = config::assistant();
+    let c = &config::theme().colors;
+    let text = egui::RichText::new(label)
+        .size(m.chip_font)
+        .color(rgb(if primary { c.selection_text } else { c.text }));
+    ui.scope(|ui| {
+        ui.spacing_mut().button_padding = egui::vec2(m.inset, m.gap);
+        ui.add(
+            egui::Button::new(text)
+                .rounding(m.corner)
+                .stroke(Stroke::NONE)
+                .fill(rgb(if primary { c.accent } else { c.panel_alt }))
+                .truncate(),
+        )
+    })
+    .inner
 }
