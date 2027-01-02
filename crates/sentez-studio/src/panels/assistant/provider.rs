@@ -1,6 +1,7 @@
 //! OpenAI-compatible Chat Completions. Keep credentials and prompts off the command line.
+use super::protocol::Protocol;
 use crate::config;
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::io::{BufReader, Read, Write};
 use std::process::{Command, Stdio};
 use url::{Host, Url};
@@ -8,6 +9,7 @@ use url::{Host, Url};
 #[derive(Clone, Default)]
 pub(super) struct Provider {
     pub base: String,
+    pub protocol: Protocol,
     pub model: String,
     pub key: String,
     pub disable_stream: bool,
@@ -17,6 +19,8 @@ pub(super) struct Provider {
 pub(super) struct Request {
     endpoint: String,
     input: String,
+    protocol: Protocol,
+    stream: bool,
     transport: super::transport::Transport,
 }
 
@@ -54,7 +58,7 @@ pub(super) fn endpoint(base: &str) -> Option<String> {
     }
     let suffix = "/chat/completions";
     let path = url.path().trim_end_matches('/');
-    let root = [suffix, "/responses", "/models"]
+    let root = [suffix, "/responses", "/models", "/messages"]
         .iter()
         .find_map(|suffix| path.strip_suffix(suffix))
         .unwrap_or(path);
@@ -73,9 +77,16 @@ impl Provider {
         if !key.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(t.bad_provider.clone());
         }
-        let body =
-            json!({"model":self.model.trim(),"messages":messages,"stream":!self.disable_stream})
-                .to_string();
+        let model = self.model.trim();
+        let stream = !self.disable_stream;
+        let endpoint = if messages.is_empty() {
+            endpoint
+        } else {
+            self.protocol
+                .url(&endpoint, model, stream)
+                .ok_or_else(|| t.no_model.clone())?
+        };
+        let body = self.protocol.body(model, messages, stream).to_string();
         if body.len() > config::assistant().request_limit {
             return Err(t.too_large.clone());
         }
@@ -86,12 +97,27 @@ impl Provider {
         };
         option("header", "Content-Type: application/json".into());
         if !key.is_empty() {
-            option("header", format!("Authorization: Bearer {key}"));
+            match self.protocol {
+                Protocol::Anthropic => option("header", format!("x-api-key:{key}")),
+                Protocol::Gemini => option("header", format!("x-goog-api-key:{key}")),
+                _ => option("header", format!("Authorization: Bearer {key}")),
+            }
+        }
+        if self.protocol == Protocol::Anthropic {
+            option(
+                "header",
+                format!(
+                    "anthropic-version:{}",
+                    config::assistant().anthropic_version
+                ),
+            );
         }
         if !messages.is_empty() {
             option("data-binary", body);
         }
         Ok(Request {
+            protocol: self.protocol,
+            stream,
             endpoint,
             input,
             transport: self.transport.clone(),
@@ -144,10 +170,23 @@ impl Request {
         request.endpoint = format!("{base}/models");
         let raw = request.exchange(|pipe| {
             let data: Value = serde_json::from_reader(pipe).ok()?;
-            let mut ids: Vec<_> = data["data"]
+            let (list, id) = if provider.protocol == Protocol::Gemini {
+                ("models", "name")
+            } else {
+                ("data", "id")
+            };
+            let mut ids: Vec<_> = data[list]
                 .as_array()?
                 .iter()
-                .filter_map(|i| i["id"].as_str())
+                .filter_map(|i| i[id].as_str())
+                .map(|s| {
+                    if provider.protocol == Protocol::Gemini {
+                        s.strip_prefix(config::assistant().model_prefix.trim_start_matches('/'))
+                            .unwrap_or(s)
+                    } else {
+                        s
+                    }
+                })
                 .take(config::assistant().models_limit)
                 .map(str::to_owned)
                 .collect();
@@ -159,7 +198,9 @@ impl Request {
     }
 
     pub fn complete(self, emit: impl FnMut(String)) -> Result<String, String> {
-        self.exchange(|pipe| super::stream::read(pipe, emit))
+        let protocol = self.protocol;
+        let stream = self.stream;
+        self.exchange(|pipe| protocol.read(pipe, stream, emit))
     }
     fn exchange<T>(
         self,

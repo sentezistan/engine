@@ -213,7 +213,7 @@ impl Assistant {
             } else {
                 &self.provider.model
             };
-            let caption = format!("{label} · {detail}");
+            let caption = [label, detail.as_str()].join(&t.caption_separator);
             ui.add_sized(
                 [ui.available_width(), m.caption_height],
                 egui::Label::new(

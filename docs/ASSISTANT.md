@@ -125,14 +125,17 @@ relying on unsupported services, network APIs or external platform IDs.
 
 Click Assistant in the top bar or choose Window → Assistant. The header switches
 between chats. Saved projects retain local transcripts per endpoint in plain text. Unsaved projects keep them in memory. Use the settings button to open
-Providers & API keys. Choose a preset or New provider. A bare hostname and path
-use HTTPS. Test connection sends a short standalone prompt to the selected model and can incur charges. Refresh models queries the compatible models endpoint. Enter the
-model ID manually if the provider has no catalog. Save settings stores only
-the profile name, normalized URL, model and streaming preference. On Windows saving also updates Credential Manager. Enter sends a message and Shift+Enter inserts a line break. Set the provider base URL including its
-API version, model ID and optional API key. The built-in client appends
-`/chat/completions` to the request when missing and keeps the address as typed.
-It requires system curl, HTTPS for remote providers and Chat Completions.
-Replies stream, with one retry without streaming if the server rejects the request.
+Providers & API keys. Edit a provider card or choose Add provider. Fields save
+when focus leaves a valid edit. Use provider switches the active connection.
+Connection details selects the protocol for custom servers. Chat Completions
+is the default for existing profiles. Responses, Anthropic Messages and Gemini
+use separate request bodies, authentication and streaming parsers. Supply the
+versioned base URL. A bare hostname uses HTTPS. Loopback also permits HTTP.
+Test connection sends a short standalone prompt and may incur charges.
+Refresh models requests the catalog. Manual model IDs also work. Changing
+the endpoint clears the key in the draft. Profiles store routing preferences
+without credentials. Enter submits and Shift+Enter inserts a newline.
+The system curl executable is required. Replies stream, with one retry without streaming if the server rejects the request.
 Loopback HTTP works for local providers. Model refresh requests the catalog separately.
 The provider receives the engine guide, recent turns, the project tree, recent
 errors and warnings and the selected objects with their script source.
@@ -142,7 +145,7 @@ New chat archives the thread. Edit message and Retry branch from the chosen turn
 cannot retract a request already sent. Check scripts before Play. Syntax
 validation cannot prove runtime correctness or safe behavior.
 
-On Windows, Save settings stores the key under the normalized API endpoint in
+On Windows, saving a provider stores the key under the normalized API endpoint in
 the current user's Windows Credential Manager and it is loaded automatically.
 Other platforms keep session-only keys. Drafts and tool results are not archived separately.
 

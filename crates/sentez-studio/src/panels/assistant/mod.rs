@@ -20,6 +20,7 @@ mod transport;
 mod vault;
 use task::{Answer, Event};
 mod plan;
+mod protocol;
 mod provider;
 #[cfg(test)]
 mod tests;
@@ -209,7 +210,7 @@ impl Assistant {
             return;
         }
         self.settings.open = false;
-        self.settings.visible = false;
+        self.settings.hide_keys();
         if self.pending.is_some() || self.proposal.is_some() || self.editing.is_some() {
             self.error = Some(config::ui_text().assistant.review_pending.clone());
             return;

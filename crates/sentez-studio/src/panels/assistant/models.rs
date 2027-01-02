@@ -64,6 +64,7 @@ impl Assistant {
                 ScrollArea::vertical()
                     .max_height((space - m.compose_height).clamp(m.tool_size, m.preview_height))
                     .show(ui, |ui| {
+                        let mut shown = false;
                         let current = &self.provider.model;
                         let manual = (!current.is_empty()
                             && !self.settings.models.contains(current))
@@ -72,6 +73,7 @@ impl Assistant {
                             if !query.is_empty() && !model.to_lowercase().contains(&query) {
                                 continue;
                             }
+                            shown = true;
                             let active = *model == self.provider.model;
                             let title = model;
                             if ui
@@ -84,6 +86,9 @@ impl Assistant {
                             {
                                 chosen = Some(model.clone());
                             }
+                        }
+                        if !shown && self.settings.fetch.is_none() {
+                            ui.weak(&t.no_results);
                         }
                     });
                 if let Some(model) = chosen {

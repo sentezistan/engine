@@ -1,5 +1,5 @@
-//! Provider cards and the editable connection form.
-use super::{path, save_file, Assistant, Profile};
+//! Inline provider cards. Each field uses the card's stable egui scope.
+use super::{Assistant, Card, Profile, Protocol};
 use crate::{
     config,
     ui::{
@@ -12,312 +12,339 @@ use crate::{
 };
 use egui::{RichText, ScrollArea, Ui};
 
-fn caption(ui: &mut Ui, label: &str) -> egui::Response {
-    let m = config::assistant();
+fn caption(ui: &mut Ui, label: &str) {
     ui.label(
         RichText::new(label)
-            .size(m.caption_font)
+            .size(config::assistant().caption_font)
             .color(rgb(config::theme().colors.text_dim)),
-    )
+    );
+}
+enum Action {
+    Save,
+    Activate,
+    Remove,
 }
 
-fn card(ui: &mut Ui, active: bool, body: impl FnOnce(&mut Ui)) {
-    let m = config::assistant();
-    let c = &config::theme().colors;
-    egui::Frame::none()
-        .inner_margin(m.inset)
-        .rounding(m.chip_radius)
-        .fill(rgb(c.panel_dark))
-        .stroke(egui::Stroke::new(
-            1_f32,
-            rgb(if active { c.accent } else { c.divider }),
-        ))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = m.field_gap;
-            body(ui)
-        });
-    ui.add_space(m.gap);
-}
 impl Assistant {
     pub(in crate::panels::assistant) fn provider_page(&mut self, ui: &mut Ui) {
         let t = &config::ui_text().assistant;
         let m = config::assistant();
-        let c = &config::theme().colors;
-        let mut scroll = ScrollArea::vertical();
-        if std::mem::take(&mut self.settings.scroll_top) {
-            scroll = scroll.vertical_scroll_offset(0.);
-        }
-        scroll
+        let mut back = false;
+        let mut refresh = false;
+        ScrollArea::vertical()
             .id_salt("providers")
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
+                ui.spacing_mut().item_spacing = egui::Vec2::splat(m.field_gap);
                 ui.horizontal_wrapped(|ui| {
-                    if pill(ui, &t.back, false).clicked() {
-                        self.settings.open = false;
-                        self.settings.visible = false;
-                    }
+                    back = pill(ui, &t.back, false).clicked();
                     ui.label(RichText::new(&t.providers).size(m.greeting_font).strong());
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if icon_button(ui, "refresh", m.tool_size, &t.discover).clicked() {
-                            self.fetch_models(ui.ctx().clone())
-                        }
+                        refresh = icon_button(ui, "refresh", m.tool_size, &t.discover).clicked();
                     });
                 });
-                ui.add_space(m.header_inset);
-                card(ui, true, |ui| {
-                    ui.horizontal(|ui| {
-                        status(ui, !self.provider.model.trim().is_empty());
-                        let name = if self.settings.name.is_empty() {
-                            &t.add_endpoint
-                        } else {
-                            &self.settings.name
-                        };
-                        ui.add(
-                            egui::Label::new(RichText::new(name).size(m.chip_font).strong())
-                                .truncate(),
-                        )
-                        .on_hover_text(&t.active);
-                    });
-                    self.connection_form(ui);
-                });
+                ui.add_space(m.field_gap);
+                let count = config::assistant().native_providers.len();
+                for index in 0..count {
+                    self.draw_card(ui, index, refresh);
+                }
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(&t.compatible).size(m.chip_font).strong());
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new(&t.blank).color(rgb(c.selection_text)))
-                                .fill(rgb(c.accent))
-                                .rounding(m.corner),
-                        )
-                        .clicked()
-                    {
-                        self.select_provider(Profile::default());
-                        self.settings.scroll_top = true;
-                        ui.ctx().request_repaint();
+                    if pill(ui, &t.blank, true).clicked() {
+                        self.settings.cards.push(Card {
+                            focus: true,
+                            show: true,
+                            ..Default::default()
+                        });
                     }
                 });
-                self.provider_cards(ui);
-                ui.small(&t.settings_hint);
-            });
-    }
-    fn provider_cards(&mut self, ui: &mut Ui) {
-        let t = &config::ui_text().assistant;
-        let m = config::assistant();
-        let mut selected = None;
-        let mut remove = None;
-        let saved = self
-            .settings
-            .profiles
-            .as_ref()
-            .map(|p| p.items.as_slice())
-            .unwrap_or_default();
-        for (index, p) in saved.iter().enumerate() {
-            ui.push_id(index, |ui| {
-                card(ui, false, |ui| {
-                    ui.horizontal(|ui| {
-                        if self.settings.confirm == Some(index) {
-                            if ui.small_button(&t.confirm).clicked() {
-                                remove = Some(index)
+                if self.settings.cards.len() == count {
+                    caption(ui, &t.add_custom);
+                    ui.horizontal_wrapped(|ui| {
+                        for [name, base] in &m.presets {
+                            if pill(ui, name, false).clicked() {
+                                self.settings.cards.push(Card {
+                                    profile: Profile {
+                                        name: name.clone(),
+                                        base: base.clone(),
+                                        ..Default::default()
+                                    },
+                                    show: true,
+                                    ..Default::default()
+                                });
                             }
-                            if icon_button(ui, "x", m.tool_size, &t.cancel).clicked() {
-                                self.settings.confirm = None;
-                            }
-                        } else if icon_button(ui, "trash", m.tool_size, &t.remove_provider)
-                            .clicked()
-                        {
-                            self.settings.confirm = Some(index);
-                        }
-                        if ui
-                            .add(
-                                egui::Button::new(&p.name)
-                                    .frame(false)
-                                    .selected(self.settings.identity.as_ref() == Some(&p.name))
-                                    .truncate(),
-                            )
-                            .on_hover_text(&p.base)
-                            .clicked()
-                        {
-                            selected = Some(p.clone());
                         }
                     });
-                    caption(
-                        ui,
-                        if p.model.is_empty() {
-                            &t.not_configured
-                        } else {
-                            &p.model
-                        },
-                    );
-                })
-            });
-        }
-        for [name, base] in &m.presets {
-            if saved.iter().any(|p| p.name == *name) {
-                continue;
-            }
-            card(ui, false, |ui| {
-                if ui
-                    .add_sized(
-                        [ui.available_width(), m.tool_size],
-                        egui::Button::new(RichText::new(name).size(m.chip_font)).frame(false),
-                    )
-                    .clicked()
-                {
-                    selected = Some(Profile {
-                        name: name.clone(),
-                        base: base.clone(),
-                        ..Default::default()
-                    });
                 }
-                caption(ui, base);
-            });
-        }
-        if selected.is_some() {
-            self.settings.scroll_top = true;
-            ui.ctx().request_repaint();
-        }
-        if let Some(index) = remove {
-            let mut profiles = self.settings.profiles.clone().unwrap_or_default();
-            let deleted = profiles.items.remove(index);
-            profiles.active = profiles
-                .active
-                .saturating_sub(usize::from(index < profiles.active))
-                .min(profiles.items.len().saturating_sub(1));
-            if save_file(path(), &profiles).is_ok() {
-                if self.settings.identity.as_ref() == Some(&deleted.name) {
-                    selected = Some(
-                        profiles
-                            .items
-                            .get(profiles.active)
-                            .cloned()
-                            .unwrap_or_default(),
-                    );
+                let mut index = count;
+                while index < self.settings.cards.len() {
+                    let len = self.settings.cards.len();
+                    self.draw_card(ui, index, refresh);
+                    if len == self.settings.cards.len() {
+                        index += 1;
+                    }
                 }
-                self.settings.profiles = Some(profiles);
-            } else {
-                self.settings.status = Some(Err(t.unsaved.clone()));
-            }
-            self.settings.confirm = None;
-        }
-        if let Some(profile) = selected {
-            self.select_provider(profile);
+                caption(ui, &t.settings_hint);
+            });
+        if back {
+            self.settings.hide_keys();
+            self.settings.open = false;
         }
     }
-
-    fn connection_form(&mut self, ui: &mut Ui) {
-        let m = config::assistant();
-        let t = &config::ui_text().assistant;
-        caption(ui, &t.profile_name);
-        field(ui, &mut self.settings.name, &t.custom, false);
-        caption(ui, &t.address);
-        let mut address = self.provider.base.clone();
-        if field(ui, &mut address, &t.base, false).changed() {
-            self.change_endpoint(address);
+    fn draw_card(&mut self, ui: &mut Ui, index: usize, refresh: bool) {
+        let card = &mut self.settings.cards[index];
+        let active = card.saved.is_some() && card.saved == self.settings.identity;
+        if refresh && card.saved.is_some() && !card.dirty {
+            card.start(ui.ctx().clone(), false)
         }
-        caption(ui, &t.key_title).on_hover_text(&t.key);
-        let changed = ui
-            .horizontal(|ui| {
-                let size = m.tool_size;
-                let width = (ui.available_width() - size - ui.spacing().item_spacing.x).max(1.);
-                let input = ui
-                    .allocate_ui(egui::vec2(width, size), |ui| {
-                        field(
-                            ui,
-                            &mut self.provider.key,
-                            &t.key_placeholder,
-                            !self.settings.visible,
-                        )
-                    })
-                    .inner;
-                let (icon, tip) = if self.settings.visible {
-                    ("eye-off", &t.hide_key)
-                } else {
-                    ("eye", &t.show_key)
-                };
-                if crate::ui::widgets::icon_button(ui, icon, size, tip).clicked() {
-                    self.settings.visible = !self.settings.visible;
-                }
-                input.changed()
-            })
-            .inner;
-        if changed {
-            self.settings.status = None;
-            self.settings.fetch = None;
-            self.settings.cancel = None;
-            self.settings.models.clear();
+        let had_key = !card.key.is_empty();
+        let action = ui.push_id(index, |ui| card.draw(ui, active)).inner;
+        if active && had_key && card.key.is_empty() {
+            self.provider.key.clear();
         }
-        ui.collapsing(&t.advanced, |ui| {
-            ui.checkbox(&mut self.provider.disable_stream, &t.disable_stream);
-            #[cfg(windows)]
-            {
-                ui.small(&t.vault);
-                if ui.small_button(&t.forget).clicked() {
-                    self.settings.status =
-                        Some(if super::super::vault::delete(&self.provider.base) {
-                            self.provider.key.clear();
-                            Ok(t.forgotten.clone())
-                        } else {
-                            Err(t.vault_error.clone())
-                        });
+        match action {
+            Some(Action::Remove) => {
+                if let Err(error) = self.remove_card(index) {
+                    self.settings.cards[index].status = Some(Err(error));
                 }
             }
-        });
-        caption(ui, &t.model_title);
-        if field(ui, &mut self.provider.model, &t.model, false).changed() {
-            self.settings.status = None;
-            if self.settings.testing {
-                self.settings.fetch = None;
-                self.settings.cancel = None;
-            }
-        }
-        if !self.settings.models.is_empty() {
-            ui.weak(&t.auto);
-            self.model_menu(ui);
-        }
-        ui.horizontal_wrapped(|ui| {
-            if self.settings.fetch.is_some() {
-                ui.spinner();
-                if ui.button(&t.cancel).clicked() {
-                    self.settings.fetch = None;
-                    self.settings.cancel = None;
+            Some(kind) => {
+                let activate = matches!(kind, Action::Activate);
+                let result = self.commit_card(index, activate);
+                if activate && result.is_ok() {
+                    self.settings.hide_keys();
+                    self.settings.open = false;
                 }
-            } else {
-                if ui.button(&t.discover).clicked() {
-                    self.fetch_models(ui.ctx().clone());
-                }
-                if ui
-                    .button(&t.test_connection)
-                    .on_hover_text(&t.test_hint)
-                    .clicked()
-                {
-                    self.connect(ui.ctx().clone(), true);
-                }
-            }
-        });
-        let c = &config::theme().colors;
-        if ui
-            .add_sized(
-                [ui.available_width(), m.action_height],
-                egui::Button::new(
-                    egui::RichText::new(&t.apply_settings).color(crate::ui::rgb(c.selection_text)),
-                )
-                .fill(crate::ui::rgb(c.accent))
-                .rounding(m.chip_radius),
-            )
-            .clicked()
-        {
-            self.settings.visible = false;
-            self.settings.status = Some(self.save_profile());
-        }
-        match &self.settings.status {
-            Some(Ok(msg)) => {
-                ui.label(msg);
-            }
-            Some(Err(error)) => {
-                ui.colored_label(ui.visuals().error_fg_color, error);
+                self.settings.cards[index].status = Some(result);
             }
             None => {}
         }
+    }
+}
+
+impl Card {
+    fn draw(&mut self, ui: &mut Ui, active: bool) -> Option<Action> {
+        let m = config::assistant();
+        let c = &config::theme().colors;
+        let t = &config::ui_text().assistant;
+        self.poll();
+        let mut action = None;
+        let frame = egui::Frame::none()
+            .inner_margin(m.inset)
+            .rounding(m.chip_radius)
+            .fill(rgb(c.panel_dark))
+            .stroke(egui::Stroke::new(1_f32, rgb(c.divider)))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.spacing_mut().item_spacing.y = m.gap;
+                ui.horizontal(|ui| {
+                    let label = if self.profile.name.is_empty() {
+                        &t.add_endpoint
+                    } else {
+                        &self.profile.name
+                    };
+                    if active {
+                        status(ui, true).on_hover_text(&t.active);
+                    }
+                    let width = (ui.available_width() - m.tool_size - m.field_gap).max(1.);
+                    ui.add_sized(
+                        [width, m.tool_size],
+                        egui::Label::new(RichText::new(label).size(m.chip_font).strong())
+                            .truncate(),
+                    );
+                    if !self.builtin
+                        && icon_button(ui, "trash", m.tool_size, &t.remove_provider).clicked()
+                    {
+                        self.confirm = !self.confirm;
+                    }
+                });
+                if self.confirm {
+                    ui.horizontal_wrapped(|ui| {
+                        if pill(ui, &t.confirm, true).clicked() {
+                            action = Some(Action::Remove)
+                        }
+                        if pill(ui, &t.cancel_edit, false).clicked() {
+                            self.confirm = false;
+                        }
+                    });
+                }
+                let mut lost = false;
+                if !self.builtin {
+                    caption(ui, &t.profile_name);
+                    let response = field(ui, &mut self.profile.name, &t.custom, false);
+                    if std::mem::take(&mut self.focus) {
+                        response.request_focus();
+                    }
+                    self.dirty |= response.changed();
+                    lost |= response.lost_focus();
+                    lost |= self.base_field(ui);
+                }
+                caption(ui, &t.key_title);
+                let response = ui
+                    .horizontal(|ui| {
+                        let width =
+                            (ui.available_width() - m.tool_size - ui.spacing().item_spacing.x)
+                                .max(1.);
+                        let response = ui
+                            .allocate_ui_with_layout(
+                                egui::vec2(width, m.tool_size),
+                                egui::Layout::top_down(egui::Align::Min),
+                                |ui| field(ui, &mut self.key, &t.key_placeholder, !self.visible),
+                            )
+                            .inner;
+                        let (icon, hint) = if self.visible {
+                            ("eye-off", &t.hide_key)
+                        } else {
+                            ("eye", &t.show_key)
+                        };
+                        if icon_button(ui, icon, m.tool_size, hint)
+                            .on_hover_text(&t.key)
+                            .clicked()
+                        {
+                            self.visible = !self.visible;
+                        }
+                        response
+                    })
+                    .inner;
+                if response.changed() {
+                    self.reset_connection();
+                }
+                lost |= response.lost_focus();
+                if self.builtin
+                    && matches!(self.profile.protocol, Protocol::Chat | Protocol::Responses)
+                {
+                    lost |= self.base_field(ui);
+                }
+                caption(ui, &t.model_title);
+                let model = field(ui, &mut self.profile.model, &t.model, false);
+                if model.changed() {
+                    self.dirty = true;
+                    self.status = None;
+                    self.cancel();
+                }
+                lost |= model.lost_focus();
+                if !self.models.is_empty() {
+                    egui::ComboBox::from_id_salt("models")
+                        .width(ui.available_width())
+                        .selected_text(&t.auto)
+                        .show_ui(ui, |ui| {
+                            for name in &self.models {
+                                if ui
+                                    .selectable_label(self.profile.model == *name, name)
+                                    .clicked()
+                                {
+                                    self.profile.model.clone_from(name);
+                                    self.dirty = true;
+                                    lost = true;
+                                    ui.close_menu();
+                                }
+                            }
+                        });
+                }
+                let before = (self.profile.protocol, self.profile.disable_stream);
+                self.details(ui);
+                lost |= before != (self.profile.protocol, self.profile.disable_stream);
+                ui.horizontal_wrapped(|ui| {
+                    if self.busy() {
+                        ui.spinner();
+                        if pill(ui, &t.cancel, false).clicked() {
+                            self.cancel();
+                        }
+                    } else {
+                        if icon_button(ui, "refresh", m.tool_size, &t.discover).clicked() {
+                            self.start(ui.ctx().clone(), false);
+                        }
+                        if pill(ui, &t.test_connection, false)
+                            .on_hover_text(&t.test_hint)
+                            .clicked()
+                        {
+                            self.start(ui.ctx().clone(), true);
+                        }
+                        if !active && pill(ui, &t.use_provider, true).clicked() {
+                            action = Some(Action::Activate)
+                        }
+                        if active && self.dirty && pill(ui, &t.apply_settings, false).clicked() {
+                            action = Some(Action::Save)
+                        }
+                    }
+                });
+                if self.busy() {
+                    caption(ui, &t.loading_models)
+                } else {
+                    match &self.status {
+                        Some(Err(error)) => {
+                            ui.colored_label(rgb(c.error), error);
+                        }
+                        Some(Ok(msg)) => caption(ui, msg),
+                        None if self.saved.is_none() => caption(ui, &t.not_configured),
+                        None => {}
+                    }
+                }
+                if lost && self.dirty && action.is_none() && !self.profile.base.trim().is_empty() {
+                    action = Some(Action::Save)
+                }
+            });
+        if std::mem::take(&mut self.show) {
+            frame.response.scroll_to_me(Some(egui::Align::Min));
+        }
+        action
+    }
+    fn base_field(&mut self, ui: &mut Ui) -> bool {
+        let t = &config::ui_text().assistant;
+        caption(ui, &t.address);
+        let mut address = self.profile.base.clone();
+        let response = field(ui, &mut address, &t.base, false);
+        if response.changed() {
+            self.address(address);
+        }
+        response.lost_focus()
+    }
+    fn details(&mut self, ui: &mut Ui) {
+        let t = &config::ui_text().assistant;
+        ui.collapsing(&t.advanced, |ui| {
+            let current = self.profile.protocol;
+            if !self.builtin || matches!(current, Protocol::Chat | Protocol::Responses) {
+                caption(ui, &t.protocol);
+                egui::ComboBox::from_id_salt("protocol")
+                    .width(ui.available_width())
+                    .selected_text(&t.protocols[current as usize])
+                    .show_ui(ui, |ui| {
+                        for protocol in Protocol::ALL {
+                            if self.builtin
+                                && !matches!(protocol, Protocol::Chat | Protocol::Responses)
+                            {
+                                continue;
+                            }
+                            if ui
+                                .selectable_value(
+                                    &mut self.profile.protocol,
+                                    protocol,
+                                    &t.protocols[protocol as usize],
+                                )
+                                .changed()
+                            {
+                                self.reset_connection();
+                            }
+                        }
+                    });
+            }
+            self.dirty |= ui
+                .checkbox(&mut self.profile.disable_stream, &t.disable_stream)
+                .changed();
+            #[cfg(windows)]
+            {
+                caption(ui, &t.vault);
+                if self.saved.is_some() && ui.small_button(&t.forget).clicked() {
+                    self.status = Some(if super::super::vault::delete(&self.profile.base) {
+                        self.key.clear();
+                        self.reset_connection();
+                        Ok(t.forgotten.clone())
+                    } else {
+                        Err(t.vault_error.clone())
+                    });
+                }
+            }
+        });
     }
 }
