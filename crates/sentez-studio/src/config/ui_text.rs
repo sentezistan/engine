@@ -167,7 +167,7 @@ fn embedded_action_labels_and_match_count_are_usable() {
 #[derive(serde::Deserialize)]
 pub struct AssistantText {
     pub caption_separator: String,
-    pub protocols: [String; 4],
+    pub protocols: Vec<String>,
     pub protocol: String,
     pub use_provider: String,
     pub add_custom: String,

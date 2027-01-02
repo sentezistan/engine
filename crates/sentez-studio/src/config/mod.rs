@@ -40,7 +40,7 @@ mod viewport_metrics;
 mod widget_metrics;
 mod window;
 
-pub use assistant::assistant;
+pub use assistant::{assistant, AssistantProtocol};
 pub use class_icons::class_icon;
 pub use editor_defaults::editor_defaults;
 pub use explorer::explorer;

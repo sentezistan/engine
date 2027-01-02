@@ -65,34 +65,55 @@ impl Assistant {
                     .max_height((space - m.compose_height).clamp(m.tool_size, m.preview_height))
                     .show(ui, |ui| {
                         let mut shown = false;
-                        let current = &self.provider.model;
-                        let manual = (!current.is_empty()
-                            && !self.settings.models.contains(current))
-                        .then_some(current);
-                        for model in manual.into_iter().chain(&self.settings.models) {
-                            if !query.is_empty() && !model.to_lowercase().contains(&query) {
-                                continue;
-                            }
-                            shown = true;
-                            let active = *model == self.provider.model;
-                            let title = model;
-                            if ui
-                                .add_sized(
-                                    [ui.available_width(), m.tool_size],
-                                    Button::new(title).selected(active).frame(active).truncate(),
-                                )
-                                .on_hover_text(model)
-                                .clicked()
+                        let current = (
+                            self.settings.label(),
+                            self.provider.model.as_str(),
+                            self.settings.models.as_slice(),
+                        );
+                        for (provider, selected, models) in
+                            std::iter::once(current).chain(self.settings.model_groups())
+                        {
+                            let mut heading = false;
+                            let manual = (!selected.is_empty()
+                                && !models.iter().any(|id| id == selected))
+                            .then_some(selected);
+                            let matches_provider =
+                                !query.is_empty() && provider.to_lowercase().contains(&query);
+                            for model in manual.into_iter().chain(models.iter().map(String::as_str))
                             {
-                                chosen = Some(model.clone());
+                                if !query.is_empty()
+                                    && !matches_provider
+                                    && !model.to_lowercase().contains(&query)
+                                {
+                                    continue;
+                                }
+                                if !heading {
+                                    ui.weak(provider);
+                                    heading = true;
+                                }
+                                shown = true;
+                                let active = provider == self.settings.label() && model == selected;
+                                if ui
+                                    .add_sized(
+                                        [ui.available_width(), m.tool_size],
+                                        Button::new(model)
+                                            .selected(active)
+                                            .frame(active)
+                                            .truncate(),
+                                    )
+                                    .on_hover_text(model)
+                                    .clicked()
+                                {
+                                    chosen = Some((provider.to_owned(), model.to_owned()));
+                                }
                             }
                         }
                         if !shown && self.settings.fetch.is_none() {
                             ui.weak(&t.no_results);
                         }
                     });
-                if let Some(model) = chosen {
-                    self.select_model(model);
+                if let Some((name, model)) = chosen {
+                    self.switch_model(&name, model);
                     ui.memory_mut(|mem| mem.close_popup());
                 }
                 ui.separator();

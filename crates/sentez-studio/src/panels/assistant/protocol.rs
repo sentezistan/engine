@@ -3,18 +3,9 @@ use crate::config;
 use serde_json::{json, Value};
 use std::io::BufRead;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum Protocol {
-    #[default]
-    Chat,
-    Responses,
-    Anthropic,
-    Gemini,
-}
-
+pub(super) use crate::config::AssistantProtocol as Protocol;
 impl Protocol {
-    pub const ALL: [Self; 4] = [Self::Chat, Self::Responses, Self::Anthropic, Self::Gemini];
+    pub const ALL: &'static [Self] = &[Self::Chat, Self::Responses, Self::Anthropic, Self::Gemini];
     pub fn url(self, base: &str, model: &str, stream: bool) -> Option<String> {
         let root = base.strip_suffix("/chat/completions")?;
         Some(match self {

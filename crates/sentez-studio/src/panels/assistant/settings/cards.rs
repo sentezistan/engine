@@ -1,5 +1,5 @@
 //! Each provider owns its draft, catalog and in-flight work. Persist routing only.
-use super::{path, provider, save_file, Assistant, Profile, Profiles, Protocol, Request, Settings};
+use super::{path, provider, save_file, Assistant, Profile, Profiles, Request, Settings};
 use crate::config;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
@@ -27,13 +27,12 @@ pub(super) struct Card {
 
 pub(super) fn initial(profiles: &Profiles) -> Vec<Card> {
     let mut cards = Vec::new();
-    let protocols = [Protocol::Anthropic, Protocol::Chat, Protocol::Gemini];
-    for ([name, base], protocol) in config::assistant().native_providers.iter().zip(protocols) {
+    for (name, base, protocol) in &config::assistant().native_providers {
         let saved = profiles.items.iter().find(|p| p.name == *name);
         let profile = saved.cloned().unwrap_or_else(|| Profile {
             name: name.clone(),
             base: base.clone(),
-            protocol,
+            protocol: *protocol,
             ..Default::default()
         });
         cards.push(Card {
@@ -63,6 +62,14 @@ pub(super) fn initial(profiles: &Profiles) -> Vec<Card> {
 }
 
 impl Card {
+    pub fn custom(profile: Profile) -> Self {
+        Self {
+            focus: profile.name.is_empty(),
+            profile,
+            show: true,
+            ..Default::default()
+        }
+    }
     pub fn reset_connection(&mut self) {
         self.pending = None;
         self.models.clear();
@@ -264,7 +271,7 @@ mod tests {
             "name='Demo'\nbase='https://example.org/v1'\nmodel='abc'\ndisable_stream=false",
         )
         .unwrap();
-        assert_eq!(legacy.protocol, Protocol::Chat);
+        assert_eq!(legacy.protocol, super::super::Protocol::Chat);
         let mut chat = Assistant::default();
         chat.snapshot(true);
         chat.settings.cards.push(Card {

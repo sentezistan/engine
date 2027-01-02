@@ -50,6 +50,15 @@ pub(super) struct Settings {
 }
 
 impl Settings {
+    pub(super) fn model_groups(&self) -> impl Iterator<Item = (&str, &str, &[String])> {
+        self.cards.iter().filter_map(|card| {
+            let name = card.saved.as_deref()?;
+            if card.dirty || self.identity.as_deref() == Some(name) {
+                return None;
+            }
+            Some((name, card.profile.model.as_str(), card.models.as_slice()))
+        })
+    }
     pub(super) fn configured(&self, base: &str) -> bool {
         self.profiles.as_ref().is_some_and(|profiles| {
             profiles
@@ -217,7 +226,26 @@ impl Assistant {
             }));
     }
 
-    pub(super) fn select_model(&mut self, model: String) {
+    pub(super) fn switch_model(&mut self, name: &str, model: String) {
+        if self.pending.is_some() || self.proposal.is_some() {
+            self.error = Some(config::ui_text().assistant.review_pending.clone());
+            return;
+        }
+        if self.settings.label() != name {
+            let Some(profile) = self
+                .settings
+                .profiles
+                .as_ref()
+                .and_then(|p| p.items.iter().find(|p| p.name == name))
+                .cloned()
+            else {
+                return;
+            };
+            self.select_provider(profile);
+        }
+        self.select_model(model);
+    }
+    fn select_model(&mut self, model: String) {
         self.provider.model.clone_from(&model);
         if self.settings.open {
             return;
@@ -242,7 +270,7 @@ impl Assistant {
         }
         updated.items[index].model = model;
         updated.active = index;
-        if save_file(path(), &updated).is_ok() {
+        if self.settings.snapshot || save_file(path(), &updated).is_ok() {
             self.settings.profiles = Some(updated)
         } else {
             self.error = Some(config::ui_text().assistant.unsaved.clone());

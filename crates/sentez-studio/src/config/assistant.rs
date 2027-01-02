@@ -1,3 +1,13 @@
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AssistantProtocol {
+    #[default]
+    Chat,
+    Responses,
+    Anthropic,
+    Gemini,
+}
+
 #[derive(serde::Deserialize)]
 pub struct AssistantSettings {
     pub caption_height: f32,
@@ -36,7 +46,7 @@ pub struct AssistantSettings {
     pub profiles_file: String,
     pub https_prefix: String,
     pub presets: Vec<[String; 2]>,
-    pub native_providers: [[String; 2]; 3],
+    pub native_providers: Vec<(String, String, AssistantProtocol)>,
     pub anthropic_version: String,
     pub max_tokens: usize,
     pub model_prefix: String,

@@ -52,11 +52,7 @@ impl Assistant {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(&t.compatible).size(m.chip_font).strong());
                     if pill(ui, &t.blank, true).clicked() {
-                        self.settings.cards.push(Card {
-                            focus: true,
-                            show: true,
-                            ..Default::default()
-                        });
+                        self.settings.cards.push(Card::custom(Profile::default()));
                     }
                 });
                 if self.settings.cards.len() == count {
@@ -64,15 +60,11 @@ impl Assistant {
                     ui.horizontal_wrapped(|ui| {
                         for [name, base] in &m.presets {
                             if pill(ui, name, false).clicked() {
-                                self.settings.cards.push(Card {
-                                    profile: Profile {
-                                        name: name.clone(),
-                                        base: base.clone(),
-                                        ..Default::default()
-                                    },
-                                    show: true,
+                                self.settings.cards.push(Card::custom(Profile {
+                                    name: name.clone(),
+                                    base: base.clone(),
                                     ..Default::default()
-                                });
+                                }));
                             }
                         }
                     });
@@ -310,7 +302,7 @@ impl Card {
                     .width(ui.available_width())
                     .selected_text(&t.protocols[current as usize])
                     .show_ui(ui, |ui| {
-                        for protocol in Protocol::ALL {
+                        for &protocol in Protocol::ALL {
                             if self.builtin
                                 && !matches!(protocol, Protocol::Chat | Protocol::Responses)
                             {

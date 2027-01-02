@@ -571,3 +571,18 @@ fn composer_reserves_a_second_action_row_only_in_narrow_panels() {
             .inner
     });
 }
+#[test]
+fn native_cards_and_protocol_labels_are_configured() {
+    assert_eq!(
+        config::ui_text().assistant.protocols.len(),
+        protocol::Protocol::ALL.len()
+    );
+    for (name, base, protocol) in &config::assistant().native_providers {
+        assert!(!name.is_empty());
+        let route = provider::endpoint(base).unwrap();
+        assert!(protocol
+            .url(&route, "model", true)
+            .unwrap()
+            .starts_with(base));
+    }
+}
