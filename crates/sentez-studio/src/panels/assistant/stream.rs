@@ -76,7 +76,7 @@ pub(super) fn read(input: impl BufRead, mut emit: impl FnMut(String)) -> Option<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panels::assistant::tools::Tool;
+    use crate::panels::assistant::tools::{Command, Tool};
     use serde_json::json;
 
     fn packet(delta: Value, reason: Value) -> String {
@@ -113,7 +113,10 @@ mod tests {
             panic!("expected function calls")
         };
         assert_eq!(batch.calls[0].0, "first");
-        assert!(matches!(batch.calls[1].1, Tool::ReadScript { index: 2 }));
+        assert!(matches!(
+            batch.calls[1].1,
+            Command::Editor(Tool::ReadScript { index: 2 })
+        ));
         assert_eq!(batch.message["tool_calls"][1]["id"], "second");
         assert!(batch.message["tool_calls"][1].get("index").is_none());
     }

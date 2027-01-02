@@ -1,5 +1,5 @@
 //! Chat Completions function calls use the same closed set of tools as JSON prompts.
-use super::tools::Tool;
+use super::tools::Command;
 use crate::config;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
@@ -32,8 +32,18 @@ pub(super) fn definitions(agent: bool) -> Value {
         ("search_instances", json!({"query":query})),
         ("search_scripts", json!({"query":query})),
     ];
+    let outline = json!({"title":{"type":"string"},"summary":{"type":"string"},"todo":names});
+    functions.push(("update_plan", outline.clone()));
+    functions.push((
+        "complete_todo_items",
+        json!({"indices":{"type":"array","items":{"type":"integer","minimum":1}}}),
+    ));
     if agent {
         functions.push(("play", json!({})));
+    } else {
+        functions.push(("finalize_plan",json!({"name":{"type":"string"},"plan":{
+            "type":"object","properties":outline,"required":["title","summary","todo"],"additionalProperties":false
+        }})));
     }
     Value::Array(functions.into_iter().map(|(name, properties)| {
         let required = properties.as_object().unwrap().keys().collect::<Vec<_>>();
@@ -45,7 +55,7 @@ pub(super) fn definitions(agent: bool) -> Value {
 
 pub(super) struct Batch {
     pub message: Value,
-    pub calls: Vec<(String, Tool)>,
+    pub calls: Vec<(String, Command)>,
 }
 
 impl Batch {

@@ -55,7 +55,7 @@ fn selection_edits_require_current_target_and_source_consent() {
     let id = s.primary().unwrap();
     let p = plan(json!([{"op":"set","target":0,"properties":{"Source":"print(42)"}}]));
     let before = Snapshot::new(&s, false);
-    let messages = context::messages(&s, &before, true, &[], "go");
+    let messages = context::messages(&s, &before, true, &History::default(), "go");
     let data: serde_json::Value =
         serde_json::from_str(messages.last().unwrap()["content"].as_str().unwrap()).unwrap();
     assert!(data["selection"][0].get("Source").is_none());
@@ -290,7 +290,7 @@ fn requests_carry_the_tree_and_recent_errors() {
     s.insert(n::Script);
     s.log.push(sentez_luau::LogKind::Error, "line 12", 0.);
     let snapshot = Snapshot::new(&s, false);
-    let messages = context::messages(&s, &snapshot, true, &[], "debug");
+    let messages = context::messages(&s, &snapshot, true, &History::default(), "debug");
     let data: serde_json::Value =
         serde_json::from_str(messages.last().unwrap()["content"].as_str().unwrap()).unwrap();
     assert_eq!(data["diagnostics"][0]["text"], "line 12");

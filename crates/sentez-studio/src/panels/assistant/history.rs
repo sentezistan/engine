@@ -13,6 +13,7 @@ type Turns = Vec<(String, String)>;
 pub(super) struct History {
     pub title: String,
     pub turns: Turns,
+    pub outline: Option<super::outline::Outline>,
     #[serde(skip)]
     draft: String,
 }
@@ -20,19 +21,28 @@ pub(super) struct History {
 #[derive(serde::Deserialize)]
 #[serde(untagged)]
 enum StoredHistory {
-    Named { title: String, turns: Turns },
+    Named {
+        title: String,
+        turns: Turns,
+        outline: Option<super::outline::Outline>,
+    },
     Legacy(Turns),
 }
 
 impl From<StoredHistory> for History {
     fn from(stored: StoredHistory) -> Self {
-        let (title, turns) = match stored {
-            StoredHistory::Named { title, turns } => (title, turns),
-            StoredHistory::Legacy(turns) => (String::new(), turns),
+        let (title, turns, outline) = match stored {
+            StoredHistory::Named {
+                title,
+                turns,
+                outline,
+            } => (title, turns, outline),
+            StoredHistory::Legacy(turns) => (String::new(), turns, None),
         };
         Self {
             title,
             turns,
+            outline,
             draft: String::new(),
         }
     }

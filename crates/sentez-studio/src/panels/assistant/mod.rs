@@ -8,6 +8,7 @@ mod markdown;
 mod messages;
 mod models;
 mod native;
+mod outline;
 mod patch;
 mod preview;
 mod review;
@@ -47,6 +48,8 @@ struct Pending {
     tool: Option<tools::Call>,
     probe: Option<tools::Probe>,
     partial: String,
+    agent: bool,
+    outline: Option<outline::Outline>,
     activity: Vec<String>,
     step: usize,
     snapshot: Snapshot,
@@ -103,7 +106,7 @@ impl Assistant {
         self.diffs.clear();
         let snapshot = Snapshot::new(s, true);
         let prompt = self.prompt.trim().to_owned();
-        let messages = context::messages(s, &snapshot, self.agent, &self.history.turns, &prompt);
+        let messages = context::messages(s, &snapshot, self.agent, &self.history, &prompt);
         let mut provider = self.provider.clone();
         let cancel = provider.transport.guard();
         let agent = self.agent;
@@ -119,6 +122,8 @@ impl Assistant {
             probe: None,
             snapshot,
             partial: String::new(),
+            agent,
+            outline: self.history.outline.clone(),
             activity: Vec::new(),
             step: 1,
             prompt,
@@ -136,6 +141,10 @@ impl Assistant {
                 Ok(Event::Step(step)) => {
                     pending.partial.clear();
                     pending.step = step;
+                }
+                Ok(Event::Outline(action, response)) => {
+                    pending.partial.clear();
+                    let _ = response.send(action.apply(&mut pending.outline, pending.agent));
                 }
                 Ok(Event::Check(plan, response)) => {
                     let _ = response.send(patch::prepare(s, &pending.snapshot, plan));
@@ -181,6 +190,7 @@ impl Assistant {
                 if self.history.turns.len() >= config::assistant().archive_limit {
                     self.history.turns.remove(0);
                 }
+                self.history.outline = pending.outline;
                 self.history.turns.push((pending.prompt, message));
                 Ok(())
             }
@@ -330,6 +340,21 @@ impl Assistant {
                                     let _ = messages::actions(ui, reply, false, false);
                                 });
                                 ui.add_space(config::assistant().inset);
+                            }
+                            let outline = self
+                                .pending
+                                .as_ref()
+                                .and_then(|p| p.outline.as_ref())
+                                .or(self.history.outline.as_ref());
+                            if let Some(outline) = outline {
+                                let idle = self.pending.is_none()
+                                    && self.proposal.is_none()
+                                    && self.editing.is_none()
+                                    && self.prompt.is_empty();
+                                if outline.show(ui, idle) {
+                                    self.agent = true;
+                                    self.prompt.clone_from(&t.implement_prompt);
+                                }
                             }
                             self.review(ui, s);
                             if let Some(error) = &self.error {

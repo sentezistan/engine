@@ -89,7 +89,7 @@ pub(super) fn messages(
     s: &EditorSession,
     snapshot: &Snapshot,
     agent: bool,
-    history: &[(String, String)],
+    history: &super::History,
     prompt: &str,
 ) -> Vec<Value> {
     let dm = s.dm.borrow();
@@ -128,7 +128,8 @@ pub(super) fn messages(
         .collect();
     let mode = if agent { "agent" } else { "plan" };
     let mut messages = vec![json!({"role":"system","content":&*GUIDE})];
-    for (user, reply) in &history[history
+    let turns = &history.turns;
+    for (user, reply) in &turns[turns
         .len()
         .saturating_sub(config::assistant().history_limit)..]
     {
@@ -137,6 +138,9 @@ pub(super) fn messages(
     }
     let mut data = json!({"mode":mode,"selection":selection,"properties":schema,"request":prompt});
     let limits = config::assistant();
+    if let Some(outline) = &history.outline {
+        data["activePlan"] = json!(outline);
+    }
     data["maxCalls"] = json!(limits.tool_limit + if agent { limits.step_limit } else { 1 });
     data["hierarchy"] = hierarchy(&dm);
     data["diagnostics"] = s.log.with_lines(|lines| {

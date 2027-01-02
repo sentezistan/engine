@@ -4,7 +4,7 @@ use super::{
     plan::Plan,
     protocol::Protocol,
     provider::Provider,
-    tools::{Call, Tool},
+    tools::{Call, Command, Tool},
 };
 use crate::config;
 use serde_json::{json, Value};
@@ -12,6 +12,7 @@ use std::sync::mpsc::Sender;
 
 pub(super) enum Event {
     Step(usize),
+    Outline(super::outline::Action, Sender<Value>),
     Tool(super::tools::Call),
     Check(Plan, Sender<Result<Plan, String>>),
     Delta(String),
@@ -23,13 +24,15 @@ pub(super) enum Answer {
     Edit(Plan),
 }
 
-fn invoke(tool: Tool, agent: bool, notify: &impl Fn(Event) -> bool) -> Result<Value, String> {
+fn invoke(command: Command, agent: bool, notify: &impl Fn(Event) -> bool) -> Result<Value, String> {
     let t = &config::ui_text().assistant;
-    if !agent && matches!(tool, Tool::Play) {
-        return Ok(json!({"error":t.bad_tool}));
-    }
     let (response, rx) = std::sync::mpsc::channel();
-    if !notify(Event::Tool(Call { tool, response })) {
+    let event = match command {
+        Command::Editor(Tool::Play) if !agent => return Ok(json!({"error":t.bad_tool})),
+        Command::Editor(tool) => Event::Tool(Call { tool, response }),
+        Command::Outline(action) => Event::Outline(action, response),
+    };
+    if !notify(event) {
         return Err(t.failed.clone());
     }
     rx.recv().map_err(|_| t.failed.clone())
@@ -113,7 +116,7 @@ pub(super) fn run(
                 .strip_prefix("```json")
                 .and_then(|v| v.strip_suffix("```"))
                 .unwrap_or(raw);
-            if let Ok(tool) = serde_json::from_str::<Tool>(raw) {
+            if let Ok(tool) = serde_json::from_str::<Command>(raw) {
                 tools += 1;
                 if tools > limits.tool_limit || step == steps {
                     return Err(t.tool_limit.clone());

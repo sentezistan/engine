@@ -7,6 +7,13 @@ use serde_json::{json, Value};
 use std::{cell::RefCell, rc::Rc, sync::mpsc::Sender};
 
 #[derive(serde::Deserialize)]
+#[serde(untagged)]
+pub(super) enum Command {
+    Editor(Tool),
+    Outline(super::outline::Action),
+}
+
+#[derive(serde::Deserialize)]
 #[serde(tag = "tool", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Tool {
     Api {
