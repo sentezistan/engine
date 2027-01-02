@@ -6,6 +6,8 @@ use std::sync::mpsc::Sender;
 
 pub(super) enum Event {
     Step(usize),
+    Tool(super::tools::Call),
+    Check(Plan, Sender<Result<Plan, String>>),
     Delta(String),
     Done(Result<Answer, String>),
 }
@@ -31,7 +33,10 @@ pub(super) fn run(
         let t = &config::ui_text().assistant;
         let limits = config::assistant();
         let mut combined = Plan::default();
-        let steps = if agent { limits.step_limit } else { 1 };
+        let mut corrected = false;
+        let mut tools = 0;
+        let mut parts = 0;
+        let steps = limits.tool_limit + if agent { limits.step_limit } else { 1 };
         for step in 1..=steps {
             if !notify(Event::Step(step)) {
                 return Err(t.failed.clone());
@@ -49,6 +54,38 @@ pub(super) fn run(
                 }
                 result => result?,
             };
+            let raw = reply.trim();
+            let raw = raw
+                .strip_prefix("```json")
+                .and_then(|v| v.strip_suffix("```"))
+                .unwrap_or(raw);
+            if let Ok(tool) = serde_json::from_str::<super::tools::Tool>(raw) {
+                tools += 1;
+                if tools > limits.tool_limit || step == steps {
+                    return Err(t.tool_limit.clone());
+                }
+                let (response, rx) = std::sync::mpsc::channel();
+                let result = if !agent && matches!(tool, super::tools::Tool::Play) {
+                    json!({"error":t.bad_tool})
+                } else {
+                    if !notify(Event::Tool(super::tools::Call { tool, response })) {
+                        return Err(t.failed.clone());
+                    }
+                    rx.recv().map_err(|_| t.failed.clone())?
+                };
+                messages.push(json!({"role":"assistant","content":reply}));
+                messages.push(json!({"role":"user","content":json!({"toolResult":result,"remainingCalls":steps-step,"remainingTools":limits.tool_limit-tools}).to_string()}));
+                continue;
+            }
+            if blocked(&reply) {
+                if corrected || step == steps || tools >= limits.tool_limit {
+                    return Err(t.unsupported_asset.clone());
+                }
+                corrected = true;
+                tools += 1;
+                messages.push(json!({"role":"user","content":t.unsupported_asset}));
+                continue;
+            }
             if !agent {
                 return Ok(Answer::Text(reply));
             }
@@ -60,10 +97,31 @@ pub(super) fn run(
                 }
                 Err(error) => return Err(error),
             };
+            parts += 1;
             let more = part.more;
+            if more && parts >= limits.step_limit {
+                return Err(t.limit.clone());
+            }
             combined.append(part)?;
             if !more {
-                return Ok(Answer::Edit(combined));
+                if combined.operations.is_empty() {
+                    return Ok(Answer::Edit(combined));
+                }
+                let (response, rx) = std::sync::mpsc::channel();
+                if !notify(Event::Check(std::mem::take(&mut combined), response)) {
+                    return Err(t.failed.clone());
+                }
+                match rx.recv().map_err(|_| t.failed.clone())? {
+                    Ok(checked) => return Ok(Answer::Edit(checked)),
+                    Err(error) if !corrected && step < steps && tools < limits.tool_limit => {
+                        corrected = true;
+                        tools += 1;
+                        messages.push(json!({"role":"assistant","content":reply}));
+                        messages.push(json!({"role":"user","content":json!({"validationError":error,"replaceWholePlan":true,"remainingCalls":steps-step}).to_string()}));
+                        continue;
+                    }
+                    Err(error) => return Err(error),
+                }
             }
             messages.push(json!({"role":"assistant","content":reply}));
             messages.push(json!({"role":"user","content":json!({"continue":true,"remainingCalls":steps-step,"remainingOperations":limits.operation_limit-combined.operations.len()}).to_string()}));
@@ -71,4 +129,11 @@ pub(super) fn run(
         Err(t.limit.clone())
     })();
     notify(Event::Done(result));
+}
+pub(super) fn blocked(reply: &str) -> bool {
+    let text = reply.to_ascii_lowercase();
+    config::assistant()
+        .forbidden_schemes
+        .iter()
+        .any(|prefix| text.contains(prefix))
 }

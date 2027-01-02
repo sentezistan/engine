@@ -332,3 +332,68 @@ fn model_refresh_handles_a_single_choice_and_preserves_explicit_model() {
         assert_eq!(panel.settings.models, [model]);
     }
 }
+#[test]
+fn preview_accepts_rooted_paths_and_class_named_ids_without_editing() {
+    let mut s = EditorSession::new();
+    let before = Snapshot::new(&s, true);
+    let p = plan(json!([
+    {"op":"create","class":"Model","parent":"game.Workspace","id":"Model","properties":{"Name":"Ship"}},
+    {"op":"create","class":"Part","parent":"DataModel.Workspace.Ship","id":"Part"},
+    {"op":"create","class":"Part","parent":"Model","id":"deck"}
+    ]));
+    before.preview(&s, &p).unwrap();
+    assert!(before == Snapshot::new(&s, true));
+    before.apply(&mut s, &p).unwrap();
+    let dm = s.dm.borrow();
+    assert_eq!(dm.parent(s.selection[1]), Some(s.selection[0]));
+    assert_eq!(dm.parent(s.selection[2]), Some(s.selection[0]));
+}
+#[test]
+fn preview_explains_invalid_paths_and_selection() {
+    let s = EditorSession::new();
+    let snapshot = Snapshot::new(&s, true);
+    let bad = plan(
+        json!([{"op":"create","id":"block","class":"Part","parent":"game.Workspace.Missing"}]),
+    );
+    assert!(snapshot
+        .preview(&s, &bad)
+        .unwrap_err()
+        .contains("Workspace.Missing"));
+    let bad = plan(json!([{"op":"set","target":999,"properties":{"Name":"Thing"}}]));
+    assert!(snapshot.preview(&s, &bad).unwrap_err().contains("@999"));
+    assert!(task::blocked("RBXASSETID://123"));
+    assert!(!task::blocked("project://id:abc"));
+}
+#[test]
+fn tools_use_hierarchy_indices_and_require_consent() {
+    let mut s = EditorSession::new();
+    s.insert(n::Script);
+    let snap = Snapshot::new(&s, true);
+    let index = context::nodes(&s.dm.borrow())
+        .0
+        .iter()
+        .position(|node| Some(node.0) == s.primary())
+        .unwrap();
+    for allow in [false, true] {
+        let (response, rx) = mpsc::channel();
+        let call = tools::Call {
+            tool: tools::Tool::ReadScript { index },
+            response,
+        };
+        assert!(call.respond(&s, &snap, allow).is_none());
+        assert_eq!(rx.recv().unwrap()["source"].is_string(), allow);
+    }
+    let data = context::api(&[n::Part.into(), "FakeClass".into()]);
+    assert!(data["FakeClass"].is_null());
+    assert!(data[n::Part]["members"][n::Name].is_object());
+}
+#[test]
+fn retry_preserves_original_thread() {
+    let mut a = Assistant::default();
+    a.history.push(("first".into(), "one".into()));
+    a.history.push(("second".into(), "two".into()));
+    a.branch(1);
+    assert_eq!(a.history.len(), 1);
+    assert_eq!(a.chats[0].len(), 2);
+    assert_eq!(a.prompt, "second");
+}

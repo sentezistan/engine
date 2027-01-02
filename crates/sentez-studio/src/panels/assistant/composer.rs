@@ -152,17 +152,17 @@ impl Assistant {
                                     }
                                 }
                                 let mode = if self.agent { &t.agent } else { &t.plan };
-                                ui.menu_button(format!("{mode} ▾"), |ui| {
+                                let limit = ui.available_width();
+                                crate::ui::widgets::assistant::menu(ui, mode, limit, |ui| {
                                     for (value, name) in [(true, &t.agent), (false, &t.plan)] {
                                         if ui
                                             .selectable_value(&mut self.agent, value, name)
                                             .clicked()
                                         {
-                                            ui.close_menu();
+                                            ui.memory_mut(|mem| mem.close_popup());
                                         }
                                     }
                                 })
-                                .response
                                 .on_hover_text(&t.empty);
                                 if !compact {
                                     self.model_menu(ui);

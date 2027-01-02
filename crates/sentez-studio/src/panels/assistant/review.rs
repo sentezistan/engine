@@ -59,6 +59,7 @@ impl Assistant {
                 match snapshot.apply(s, plan) {
                     Ok(()) => {
                         close = true;
+                        self.changed = true;
                         if let Some((_, message)) = self.history.last_mut() {
                             message.push('\n');
                             message.push_str(&t.done);

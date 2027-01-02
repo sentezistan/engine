@@ -1,6 +1,6 @@
 //! Provider profiles contain routing preferences only. Keys stay in memory or the OS vault.
 use super::{
-    provider::{self, Provider, Request},
+    provider::{self, Request},
     Assistant, Conversation,
 };
 use crate::{
@@ -76,6 +76,7 @@ impl Assistant {
     }
 
     pub(super) fn change_endpoint(&mut self, base: String) {
+        self.save_chat();
         let old = provider::endpoint(&self.provider.base);
         let next = provider::endpoint(&base);
         self.provider.base = base;
@@ -101,7 +102,10 @@ impl Assistant {
             if self.prompt.is_empty() {
                 self.prompt = saved.draft;
             }
+        } else {
+            self.load_chat();
         }
+        self.editing = None;
         self.proposal = None;
         self.diffs.clear();
         self.error = None;
@@ -290,11 +294,22 @@ impl Assistant {
     pub(super) fn provider_page(&mut self, ui: &mut Ui) {
         let t = &config::ui_text().assistant;
         ui.horizontal_wrapped(|ui| {
-            if ui.button(format!("‹ {}", t.back)).clicked() {
+            if crate::ui::widgets::icon_button(
+                ui,
+                "arrow-left",
+                config::assistant().tool_size,
+                &t.back,
+            )
+            .clicked()
+            {
                 self.settings.open = false;
                 self.settings.visible = false;
             }
-            ui.strong(&t.providers);
+            ui.label(
+                egui::RichText::new(&t.providers)
+                    .strong()
+                    .size(config::assistant().subhead_font),
+            );
             if crate::ui::widgets::icon_button(
                 ui,
                 "refresh",
@@ -308,10 +323,23 @@ impl Assistant {
         });
         ui.separator();
         ScrollArea::vertical().id_salt("providers").show(ui, |ui| {
+            let m = config::assistant();
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = m.corner / 2.;
             ui.small(&t.settings_hint);
             ui.add_space(config::assistant().inset);
             self.profile_list(ui);
+            ui.add_space(m.gap);
+            ui.horizontal(|ui| {
+                crate::ui::widgets::assistant::status(ui, !self.provider.model.is_empty());
+                ui.strong(if self.settings.name.is_empty() {
+                    &t.add_endpoint
+                } else {
+                    &t.active
+                });
+            });
             super::card(ui, |ui| {
+                ui.strong(&t.advanced);
                 ui.weak(&t.profile_name);
                 ui.add(
                     TextEdit::singleline(&mut self.settings.name)
@@ -330,28 +358,31 @@ impl Assistant {
                 {
                     self.change_endpoint(address);
                 }
-                ui.horizontal(|ui| {
-                    ui.weak(&t.key_title);
-                    if ui
-                        .small_button(if self.settings.visible {
-                            &t.hide_key
+                ui.weak(&t.key_title).on_hover_text(&t.key);
+                let changed = ui
+                    .horizontal(|ui| {
+                        let size = m.tool_size;
+                        let input = ui.add_sized(
+                            [
+                                (ui.available_width() - size - ui.spacing().item_spacing.x).max(1.),
+                                size,
+                            ],
+                            TextEdit::singleline(&mut self.provider.key)
+                                .password(!self.settings.visible)
+                                .hint_text(&t.key_placeholder),
+                        );
+                        let (icon, tip) = if self.settings.visible {
+                            ("eye-off", &t.hide_key)
                         } else {
-                            &t.show_key
-                        })
-                        .clicked()
-                    {
-                        self.settings.visible = !self.settings.visible;
-                    }
-                });
-                if ui
-                    .add(
-                        TextEdit::singleline(&mut self.provider.key)
-                            .password(!self.settings.visible)
-                            .hint_text(&t.key)
-                            .desired_width(f32::INFINITY),
-                    )
-                    .changed()
-                {
+                            ("eye", &t.show_key)
+                        };
+                        if crate::ui::widgets::icon_button(ui, icon, size, tip).clicked() {
+                            self.settings.visible = !self.settings.visible;
+                        }
+                        input.changed()
+                    })
+                    .inner;
+                if changed {
                     self.settings.status = None;
                     self.settings.fetch = None;
                     self.settings.models.clear();
@@ -377,6 +408,7 @@ impl Assistant {
                         .desired_width(f32::INFINITY),
                 );
                 if !self.settings.models.is_empty() {
+                    ui.weak(&t.auto);
                     self.model_menu(ui);
                 }
                 if self.settings.fetch.is_some() {
@@ -385,7 +417,20 @@ impl Assistant {
                     self.fetch_models(ui.ctx().clone());
                 }
             });
-            if ui.button(&t.apply_settings).clicked() {
+            let c = &config::theme().colors;
+            if ui
+                .add_sized(
+                    [ui.available_width(), m.action_height],
+                    egui::Button::new(
+                        egui::RichText::new(&t.apply_settings)
+                            .color(crate::ui::rgb(c.selection_text)),
+                    )
+                    .fill(crate::ui::rgb(c.accent))
+                    .rounding(m.chip_radius),
+                )
+                .clicked()
+            {
+                self.settings.visible = false;
                 self.settings.status = Some(self.save_profile());
             }
             match &self.settings.status {

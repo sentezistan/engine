@@ -97,6 +97,12 @@ impl Snapshot {
         }
         Ok(())
     }
+    pub(super) fn preview(&self, s: &EditorSession, plan: &Plan) -> Result<(), String> {
+        if *self != Self::new(s, self.source) {
+            return Err(config::ui_text().assistant.stale.clone());
+        }
+        self.stage(&mut s.dm.borrow().clone(), plan).map(|_| ())
+    }
     fn stage(
         &self,
         dm: &mut DataModel,
@@ -113,7 +119,8 @@ impl Snapshot {
         let mut scripts = std::collections::HashSet::new();
         let mut script = None;
         let mut objects = Vec::new();
-        for operation in &plan.operations {
+        for (index, operation) in plan.operations.iter().enumerate() {
+            let failure = |reason: String| format!("{} {}: {reason}", t.op_label, index + 1);
             let (object, properties) = match operation {
                 Operation::Create {
                     id,
@@ -121,7 +128,7 @@ impl Snapshot {
                     parent,
                     properties,
                 } => {
-                    let created = create(dm, &refs, id, class, parent)?;
+                    let created = create(dm, &refs, id, class, parent).map_err(failure)?;
                     refs.insert(id.clone(), created);
                     (created, properties)
                 }
@@ -129,7 +136,7 @@ impl Snapshot {
                     let object = *self
                         .selection
                         .get(*target)
-                        .ok_or_else(|| t.blocked.clone())?;
+                        .ok_or_else(|| failure(format!("{}: @{target}", t.bad_target)))?;
                     if properties.contains_key(n::Source)
                         && (!scripts.insert(object) || !self.can_edit_source(dm, object))
                     {
@@ -138,7 +145,7 @@ impl Snapshot {
                     (object, properties)
                 }
             };
-            write_properties(dm, object, properties, &refs)?;
+            write_properties(dm, object, properties, &refs).map_err(failure)?;
             if properties.contains_key(n::Source) {
                 script = Some(object);
             }
@@ -163,30 +170,68 @@ fn create(
     class: &str,
     parent: &str,
 ) -> Result<InstanceId, String> {
-    let blocked = &config::ui_text().assistant.blocked;
-    if id.is_empty()
+    let t = &config::ui_text().assistant;
+    if id.trim().is_empty()
         || id.starts_with('@')
         || refs.contains_key(id)
-        || dm.db().class(id).is_some()
-        || !parenting::insertable(dm.db(), class)
-        || !dm.db().is_creatable(class)
+        || dm.db().is_service(id)
     {
-        return Err(format!("{blocked}: {id} ({class})"));
+        return Err(format!("{}: {id}", t.bad_id));
     }
-    let container = if let Some(existing) = refs.get(parent) {
-        Some(*existing)
-    } else if config::insertables()
-        .iter()
-        .any(|item| item.parent == parent)
-    {
-        crate::session::find_container(dm, parent)
-    } else {
-        dm.find_service(parent)
-    };
-    let container = container.ok_or_else(|| format!("{blocked}: {parent}"))?;
+    if !parenting::insertable(dm.db(), class) || !dm.db().is_creatable(class) {
+        return Err(format!("{}: {class}", t.bad_class));
+    }
+    let container =
+        resolve(dm, refs, parent).ok_or_else(|| format!("{}: {parent}", t.missing_parent))?;
     tree_ops::create_default(dm, class, container)
 }
 
+fn resolve(
+    dm: &mut DataModel,
+    refs: &BTreeMap<String, InstanceId>,
+    path: &str,
+) -> Option<InstanceId> {
+    let path = path.trim();
+    if let Some(&id) = refs.get(path) {
+        return Some(id);
+    }
+    let mut parts = path.split('.');
+    let mut base = parts.next()?;
+    if config::assistant()
+        .root_names
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case(base))
+    {
+        base = parts.next()?
+    }
+    let service = if dm.db().is_service(base) {
+        Some(base.to_owned())
+    } else {
+        dm.db()
+            .classes()
+            .find(|c| c.name.eq_ignore_ascii_case(base) && dm.db().is_service(&c.name))
+            .map(|c| c.name.clone())
+    };
+    let mut object = if let Some(class) = service {
+        dm.get_service(&class).ok()?
+    } else if config::insertables().iter().any(|item| item.parent == base) {
+        crate::session::find_container(dm, base)?
+    } else {
+        *refs.get(base)?
+    };
+    for name in parts {
+        let mut matches = dm
+            .children(object)
+            .iter()
+            .copied()
+            .filter(|&child| dm.name(child) == name);
+        object = matches.next()?;
+        if matches.next().is_some() {
+            return None;
+        }
+    }
+    Some(object)
+}
 fn write_properties(
     dm: &mut DataModel,
     object: InstanceId,
@@ -196,18 +241,24 @@ fn write_properties(
     let blocked = &config::ui_text().assistant.blocked;
     let class = dm.class(object).ok_or_else(|| blocked.clone())?.to_owned();
     for (name, raw) in props {
-        let invalid = || format!("{blocked}: {class}.{name}");
-        if name.eq_ignore_ascii_case(n::Parent) || !finite(raw) {
+        let t = &config::ui_text().assistant;
+        let invalid = || format!("{}: {class}.{name}", t.bad_value);
+        if name.eq_ignore_ascii_case(n::Parent) {
+            return Err(t.bad_parent.clone());
+        }
+        if raw.as_str().is_some_and(super::task::blocked) {
+            return Err(t.unsupported_asset.clone());
+        }
+        if !finite(raw) {
             return Err(invalid());
         }
         let ty = dm.db().property_type(&class, name).ok_or_else(invalid)?;
         let value = if ty.category == ValueCategory::Class {
-            let target = *refs
-                .get(raw.as_str().ok_or_else(invalid)?)
-                .ok_or_else(invalid)?;
-            if !dm.is_a(target, &ty.name) {
-                return Err(invalid());
-            }
+            let path = raw.as_str().ok_or_else(invalid)?;
+            let expected = ty.name.clone();
+            let target = resolve(dm, refs, path)
+                .filter(|&id| dm.is_a(id, &expected))
+                .ok_or_else(|| format!("{}: {class}.{name} → {path} ({expected})", t.bad_ref))?;
             Variant::Ref(Some(target))
         } else {
             let input = serde_json::from_value(raw.clone()).map_err(|_| invalid())?;

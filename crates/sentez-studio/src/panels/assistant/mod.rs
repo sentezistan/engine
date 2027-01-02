@@ -3,6 +3,8 @@ mod composer;
 mod context;
 mod diff;
 mod header;
+mod history;
+mod markdown;
 mod messages;
 mod models;
 mod preview;
@@ -10,6 +12,7 @@ mod review;
 mod settings;
 mod stream;
 mod task;
+mod tools;
 #[cfg(windows)]
 mod vault;
 use task::{Answer, Event};
@@ -35,6 +38,8 @@ struct Conversation {
 
 struct Pending {
     reply: Receiver<Event>,
+    tool: Option<tools::Call>,
+    probe: Option<tools::Probe>,
     partial: String,
     step: usize,
     snapshot: Snapshot,
@@ -44,6 +49,9 @@ struct Pending {
 #[derive(Default)]
 pub(super) struct Assistant {
     provider: Provider,
+    project: Option<std::path::PathBuf>,
+    changed: bool,
+    editing: Option<(usize, String)>,
     settings: settings::Settings,
     chats: Vec<History>,
     conversations: std::collections::BTreeMap<String, Conversation>,
@@ -60,6 +68,7 @@ pub(super) struct Assistant {
 impl Assistant {
     fn clear(&mut self) {
         self.history.clear();
+        self.editing = None;
         self.diffs.clear();
         self.proposal = None;
         self.pending = None;
@@ -85,6 +94,8 @@ impl Assistant {
             .map_err(|_| config::ui_text().assistant.failed.clone())?;
         self.pending = Some(Pending {
             reply,
+            tool: None,
+            probe: None,
             snapshot,
             partial: String::new(),
             step: 1,
@@ -103,6 +114,18 @@ impl Assistant {
                 Ok(Event::Step(step)) => {
                     pending.partial.clear();
                     pending.step = step;
+                }
+                Ok(Event::Check(plan, response)) => {
+                    let _ = response.send(pending.snapshot.preview(s, &plan).map(|()| plan));
+                }
+                Ok(Event::Tool(call)) => {
+                    pending.partial.clear();
+                    if matches!(call.tool, tools::Tool::Api { .. }) {
+                        pending.partial = config::ui_text().assistant.api_tool.clone();
+                        pending.probe = call.respond(s, &pending.snapshot, true);
+                    } else {
+                        pending.tool = Some(call);
+                    }
                 }
                 Ok(Event::Delta(chunk)) => pending.partial.push_str(&chunk),
                 Ok(Event::Done(result)) => break result,
@@ -132,7 +155,8 @@ impl Assistant {
         });
         match reply {
             Ok(message) => {
-                if self.history.len() >= config::assistant().history_limit {
+                self.changed = true;
+                if self.history.len() >= config::assistant().archive_limit {
                     self.history.remove(0);
                 }
                 self.history.push((pending.prompt, message));
@@ -157,6 +181,7 @@ impl Assistant {
     }
 
     fn new_chat(&mut self) {
+        self.changed = true;
         if !self.history.is_empty() {
             self.chats.insert(0, std::mem::take(&mut self.history));
             self.chats.truncate(config::assistant().history_count);
@@ -165,24 +190,34 @@ impl Assistant {
     }
 
     pub fn show(&mut self, ui: &mut Ui, s: &mut EditorSession) {
-        if self.epoch != s.documents.epoch {
-            self.clear();
-            self.chats.clear();
-            self.conversations.clear();
-            self.epoch = s.documents.epoch;
+        self.restore_provider();
+        if self.epoch != s.documents.epoch || self.project != s.path {
+            let first_save = self.epoch == s.documents.epoch
+                && self.project.is_none()
+                && (!self.history.is_empty() || !self.chats.is_empty());
+            self.project = s.path.clone();
+            if first_save {
+                self.changed = true;
+            } else {
+                self.clear();
+                self.chats.clear();
+                self.conversations.clear();
+                self.epoch = s.documents.epoch;
+                self.load_chat();
+            }
         }
         let t = &config::ui_text().assistant;
         if s.is_playing() {
             ui.weak(&t.unavailable);
             return;
         }
-        self.restore_provider();
         self.poll_models();
         if let Err(error) = self.receive(s) {
             self.error = Some(error);
         }
         ui.set_max_width(ui.available_width());
         if self.settings.open {
+            self.save_chat();
             let m = config::assistant();
             egui::Frame::none()
                 .inner_margin(egui::Margin::symmetric(m.icon_size, m.header_inset))
@@ -195,6 +230,7 @@ impl Assistant {
         let compact = ui.available_width() - 2. * (m.header_inset + m.inset) < m.compact_width;
         let extra = if compact { m.action_height } else { 0. };
         let height = (ui.available_height() - m.compose_height - input - extra).max(0.);
+        let mut action = None;
         if height > 0. {
             ScrollArea::vertical()
                 .id_salt("chat")
@@ -215,9 +251,48 @@ impl Assistant {
                             if self.history.is_empty() && self.pending.is_none() {
                                 self.welcome(ui, s);
                             }
-                            for (user, reply) in &self.history {
-                                messages::user(ui, user);
-                                messages::reply(ui, reply);
+                            for (index, (user, reply)) in self.history.iter().enumerate() {
+                                ui.push_id(index, |ui| {
+                                    messages::user(ui, user);
+                                    if self.pending.is_none() && self.proposal.is_none() {
+                                        if let Some((i, text)) = &mut self.editing {
+                                            if *i == index {
+                                                ui.add(
+                                                    egui::TextEdit::multiline(text)
+                                                        .desired_width(f32::INFINITY)
+                                                        .char_limit(m.prompt_limit),
+                                                );
+                                                ui.horizontal_wrapped(|ui| {
+                                                    if ui
+                                                        .add_enabled(
+                                                            !text.trim().is_empty(),
+                                                            egui::Button::new(&t.branch),
+                                                        )
+                                                        .clicked()
+                                                    {
+                                                        action = Some((index, text.clone()))
+                                                    }
+                                                    if ui.button(&t.cancel_edit).clicked() {
+                                                        action = Some((index, String::new()))
+                                                    }
+                                                });
+                                            }
+                                        } else {
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(egui::Align::Center),
+                                                |ui| {
+                                                    if ui.small_button(&t.retry).clicked() {
+                                                        action = Some((index, user.clone()))
+                                                    }
+                                                    if ui.small_button(&t.edit_prompt).clicked() {
+                                                        self.editing = Some((index, user.clone()))
+                                                    }
+                                                },
+                                            );
+                                        }
+                                    }
+                                    messages::reply(ui, reply);
+                                });
                                 ui.add_space(config::assistant().inset);
                             }
                             self.review(ui, s);
@@ -227,7 +302,7 @@ impl Assistant {
                                     self.settings.open = true;
                                 }
                             }
-                            if let Some(p) = &self.pending {
+                            if let Some(p) = &mut self.pending {
                                 messages::user(ui, &p.prompt);
                                 ui.horizontal(|ui| {
                                     ui.spinner();
@@ -237,12 +312,34 @@ impl Assistant {
                                         ui.weak(&t.busy);
                                     }
                                 });
-                                ui.add(egui::Label::new(preview::visible(&p.partial)).wrap());
+                                if let Some(allow) =
+                                    p.tool.as_ref().and_then(|call| call.approve(ui, s))
+                                {
+                                    if let Some(call) = p.tool.take() {
+                                        p.probe = call.respond(s, &p.snapshot, allow);
+                                        ui.ctx().request_repaint();
+                                    }
+                                } else if let Some(probe) = &mut p.probe {
+                                    if probe.show(ui) {
+                                        p.probe = None;
+                                    }
+                                } else if p.tool.is_none() {
+                                    ui.add(egui::Label::new(preview::visible(&p.partial)).wrap());
+                                }
                             }
                         });
                 });
         }
-        self.composer(ui, s, input);
+        if let Some((index, text)) = action {
+            self.editing = None;
+            if !text.is_empty() {
+                self.branch(index);
+                self.prompt = text;
+                self.error = self.send(ui.ctx(), s).err();
+            }
+        }
+        ui.add_enabled_ui(self.editing.is_none(), |ui| self.composer(ui, s, input));
+        self.save_chat();
     }
 }
 

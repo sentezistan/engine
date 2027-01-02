@@ -21,14 +21,7 @@ impl Assistant {
             &self.provider.model
         };
         let width = ui.available_width().min(m.popup_width).max(m.tool_size);
-        let button = ui
-            .add_sized(
-                [width, m.tool_size],
-                Button::new(format!("{label} ▾"))
-                    .rounding(m.corner)
-                    .truncate(),
-            )
-            .on_hover_text(label);
+        let button = crate::ui::widgets::assistant::picker(ui, label, width, true);
         let id = button.id.with("models");
         if button.clicked() {
             self.settings.filter.clear();
@@ -69,15 +62,11 @@ impl Assistant {
                                 continue;
                             }
                             let active = *model == self.provider.model;
-                            let title = if active {
-                                format!("✓ {model}")
-                            } else {
-                                model.clone()
-                            };
+                            let title = model;
                             if ui
                                 .add_sized(
                                     [ui.available_width(), m.tool_size],
-                                    Button::new(title).frame(active).truncate(),
+                                    Button::new(title).selected(active).frame(active).truncate(),
                                 )
                                 .on_hover_text(model)
                                 .clicked()

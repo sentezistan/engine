@@ -21,12 +21,14 @@ impl Assistant {
                         .collect::<String>()
                 })
                 .unwrap_or_else(|| t.clear.clone());
-            ui.menu_button(format!("{title} ▾"), |ui| {
+            let limit = (ui.available_width() - m.compose_height - m.header_inset).max(m.tool_size);
+            crate::ui::widgets::assistant::menu(ui, &title, limit, |ui| {
                 ui.set_width(m.popup_width);
                 ui.weak(&t.history);
+                ui.small(&t.archive_note);
                 if ui.button(&t.clear).clicked() {
                     self.new_chat();
-                    ui.close_menu();
+                    ui.memory_mut(|mem| mem.close_popup());
                 }
                 let mut change = None;
                 for (i, chat) in self.chats.iter().enumerate() {
@@ -50,12 +52,13 @@ impl Assistant {
                     });
                 }
                 if let Some((i, open)) = change {
+                    self.changed = true;
                     let chat = self.chats.remove(i);
                     if open {
                         self.new_chat();
                         self.history = chat;
                     }
-                    ui.close_menu();
+                    ui.memory_mut(|mem| mem.close_popup());
                 }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -80,16 +83,12 @@ impl Assistant {
                 if self.pending.is_some() {
                     ui.spinner();
                 } else {
-                    let c = &config::theme().colors;
-                    ui.colored_label(
-                        crate::ui::rgb(if self.provider.model.is_empty() {
-                            c.faint
-                        } else {
-                            c.accent
-                        }),
-                        "●",
-                    )
-                    .on_hover_text(&self.provider.model);
+                    let ready = !self.provider.model.is_empty();
+                    crate::ui::widgets::assistant::status(ui, ready).on_hover_text(if ready {
+                        &self.provider.model
+                    } else {
+                        &t.not_configured
+                    });
                 }
             });
         });

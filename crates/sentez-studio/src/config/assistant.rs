@@ -1,5 +1,16 @@
 #[derive(serde::Deserialize)]
 pub struct AssistantSettings {
+    pub root_names: Vec<String>,
+    pub history_folder: String,
+    pub archive_limit: usize,
+    pub play_frames: usize,
+    pub play_hz: usize,
+    pub tool_classes: usize,
+    pub tool_limit: usize,
+    pub title_font: f32,
+    pub subhead_font: f32,
+    pub code_font: f32,
+    pub forbidden_schemes: Vec<String>,
     pub chip_icons: Vec<String>,
     pub max_input_height: f32,
     pub compact_width: f32,

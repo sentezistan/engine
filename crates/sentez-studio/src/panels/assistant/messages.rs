@@ -37,7 +37,7 @@ pub(super) fn reply(ui: &mut Ui, text: &str) {
     let t = &config::ui_text().assistant;
     let m = config::assistant();
     ui.horizontal(|ui| {
-        ui.colored_label(rgb(config::theme().colors.accent), "✦");
+        crate::ui::widgets::assistant::mark(ui);
         ui.strong(&t.assistant);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if crate::ui::widgets::icon_button(ui, "copy", m.tool_size, &t.copy).clicked() {
@@ -47,27 +47,21 @@ pub(super) fn reply(ui: &mut Ui, text: &str) {
     });
     for (index, block) in text.split("```").enumerate() {
         if index % 2 == 0 {
-            if !block.trim().is_empty() {
-                ui.add(
-                    Label::new(RichText::new(block.trim()).size(m.message_size))
-                        .wrap()
-                        .selectable(true),
-                );
-            }
+            super::markdown::render(ui, block.trim());
         } else {
             let (lang, code) = block.split_once('\n').unwrap_or(("", block));
             super::card(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.weak(lang);
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.small_button(&t.copy).clicked() {
+                        if ui.small_button(&t.copy_code).clicked() {
                             ui.ctx().copy_text(code.to_owned());
                         }
                     });
                 });
                 ui.separator();
                 ui.add(
-                    Label::new(RichText::new(code.trim_end()).monospace())
+                    Label::new(RichText::new(code.trim_end()).monospace().size(m.code_font))
                         .wrap()
                         .selectable(true),
                 );
