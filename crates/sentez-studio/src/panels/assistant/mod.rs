@@ -1,5 +1,6 @@
 //! Docked assistant. Only the editor thread can accept an edit.
 mod activity;
+mod attachments;
 mod composer;
 mod context;
 mod diff;
@@ -63,6 +64,7 @@ struct Pending {
 pub(super) struct Assistant {
     pub(super) queued: Option<super::Draft>,
     provider: Provider,
+    files: attachments::Draft,
     project: Option<std::path::PathBuf>,
     changed: bool,
     editing: Option<(usize, String)>,
@@ -91,6 +93,7 @@ impl Assistant {
         self.history.turns.push((user.clone(), reply.clone()));
     }
     fn clear(&mut self) {
+        self.files = Default::default();
         self.history = History::default();
         self.picker = header::Picker::default();
         self.editing = None;
@@ -109,7 +112,10 @@ impl Assistant {
         self.diffs.clear();
         let snapshot = Snapshot::new(s, true);
         let prompt = self.prompt.trim().to_owned();
-        let messages = context::messages(s, &snapshot, self.agent, &self.history, &prompt);
+        let mut messages = context::messages(s, &snapshot, self.agent, &self.history, &prompt);
+        if let Some(message) = messages.last_mut() {
+            self.files.attach(message, self.provider.protocol)?;
+        }
         let mut provider = self.provider.clone();
         let cancel = provider.transport.guard();
         let agent = self.agent;
@@ -118,6 +124,7 @@ impl Assistant {
         std::thread::Builder::new()
             .spawn(move || task::run(provider, messages, agent, sender, ctx))
             .map_err(|_| config::ui_text().assistant.failed.clone())?;
+        self.files = Default::default();
         self.pending = Some(Pending {
             _cancel: cancel,
             reply,
@@ -279,6 +286,9 @@ impl Assistant {
             return;
         }
         self.prepare_draft(s);
+        if let Err(error) = self.files.poll() {
+            self.error = Some(error);
+        }
         self.poll_models();
         if let Err(error) = self.receive(s) {
             self.error = Some(error);

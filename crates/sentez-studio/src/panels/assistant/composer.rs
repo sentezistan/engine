@@ -17,7 +17,7 @@ fn content_width(width: f32) -> f32 {
 impl Assistant {
     fn submit(&mut self, s: &EditorSession, ctx: &egui::Context) {
         let t = &config::ui_text().assistant;
-        if self.pending.is_some() || self.prompt.trim().is_empty() {
+        if self.pending.is_some() || self.files.busy() || self.prompt.trim().is_empty() {
             return;
         }
         if self.proposal.is_some() {
@@ -38,7 +38,9 @@ impl Assistant {
             if suggestion(ui, icon, label).clicked() {
                 self.prompt.clone_from(prompt);
                 ui.close_menu();
-                self.submit(s, ui.ctx());
+                if !self.files.visible() {
+                    self.submit(s, ui.ctx());
+                }
             }
         }
     }
@@ -56,7 +58,12 @@ impl Assistant {
         let compact = content_width(ui.available_width()) < m.compact_width;
         let actions = m.action_height + if compact { m.gap + m.action_height } else { 0. };
         let padding = m.gap + m.chip_radius + m.inset + m.chip_radius;
-        let fixed = padding + actions + m.gap + m.field_gap;
+        let files = if self.files.visible() {
+            m.action_height + m.gap
+        } else {
+            0.
+        };
+        let fixed = padding + actions + m.gap + m.field_gap + files;
         let caption = ui.available_height() >= fixed + m.header_height + m.action_height;
         let reserved = fixed + if caption { m.caption_height } else { 0. };
         let input = self
@@ -112,6 +119,9 @@ impl Assistant {
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.spacing_mut().item_spacing = Vec2::splat(m.gap);
+                        if self.files.visible() {
+                            self.files.show(ui);
+                        }
                         let enter = ScrollArea::vertical()
                             .id_salt("draft")
                             .min_scrolled_height(height)
@@ -163,6 +173,17 @@ impl Assistant {
                                 egui::PopupCloseBehavior::CloseOnClickOutside,
                                 |ui| {
                                     ui.set_width(m.popup_width);
+                                    if ui
+                                        .add_enabled(
+                                            !self.files.busy(),
+                                            egui::Button::new(&t.attach_files),
+                                        )
+                                        .clicked()
+                                    {
+                                        ui.memory_mut(|mem| mem.close_popup());
+                                        self.error = self.files.pick(ui.ctx().clone()).err();
+                                    }
+                                    ui.separator();
                                     self.starters(ui, s);
                                 },
                             );
@@ -183,7 +204,9 @@ impl Assistant {
                                     ("arrow-up", &t.send)
                                 };
                                 let enabled = busy
-                                    || (!self.prompt.trim().is_empty() && self.proposal.is_none());
+                                    || (!self.files.busy()
+                                        && !self.prompt.trim().is_empty()
+                                        && self.proposal.is_none());
                                 if ui
                                     .add_enabled_ui(enabled, |ui| circle(ui, icon, tip, true))
                                     .inner

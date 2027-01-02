@@ -140,6 +140,7 @@ impl Assistant {
             return;
         }
         self.stop();
+        self.files = Default::default();
         if let Some(origin) = old {
             if !self.history.turns.is_empty() || !self.chats.is_empty() || !self.prompt.is_empty() {
                 self.conversations.insert(

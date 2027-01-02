@@ -57,7 +57,11 @@ impl Protocol {
                         } else {
                             "user"
                         };
-                        json!({"role":role,"parts":[{"text":m["content"]}]})
+                        if m["content"].is_array() {
+                            json!({"role":role,"parts":m["content"]})
+                        } else {
+                            json!({"role":role,"parts":[{"text":m["content"]}]})
+                        }
                     })
                     .collect::<Vec<_>>();
                 let mut body = json!({"contents":contents});
