@@ -43,7 +43,7 @@ pub(crate) fn circle(ui: &mut Ui, icon: &str, tip: &str, primary: bool) -> Respo
     let c = &config::theme().colors;
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(m.action_height), Sense::click());
     let background = if primary && ui.is_enabled() {
-        c.accent
+        c.text
     } else if response.hovered() {
         c.hover_bg
     } else {
@@ -54,7 +54,7 @@ pub(crate) fn circle(ui: &mut Ui, icon: &str, tip: &str, primary: bool) -> Respo
     let tint = if !ui.is_enabled() {
         c.text_dim
     } else if primary {
-        c.selection_text
+        c.bg
     } else {
         c.text
     };
@@ -66,6 +66,77 @@ pub(crate) fn circle(ui: &mut Ui, icon: &str, tip: &str, primary: bool) -> Respo
     );
     response.on_hover_text(tip)
 }
+pub(crate) fn context_ring(ui: &mut Ui, fraction: f32) -> Response {
+    let m = config::assistant();
+    let c = &config::theme().colors;
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(m.tool_size), Sense::click());
+    let center = rect.center();
+    let painter = ui.painter();
+    painter.circle_filled(
+        center,
+        m.tool_size / 2.,
+        rgb(if response.hovered() {
+            c.hover_bg
+        } else {
+            c.panel_dark
+        }),
+    );
+    painter.circle_stroke(center, m.tool_size / 2., Stroke::new(1., rgb(c.divider)));
+    let radius = m.icon_size / 2.;
+    painter.circle_stroke(center, radius, Stroke::new(2., rgb(c.faint)));
+    if fraction > 0. {
+        let warn = fraction >= m.context_warning;
+        let color = if warn { c.warn } else { c.accent };
+        let steps = ((fraction * m.ring_steps as f32).ceil() as usize).max(2);
+        let points = (0..=steps)
+            .map(|i| {
+                let angle = std::f32::consts::TAU * fraction * i as f32 / steps as f32
+                    - std::f32::consts::FRAC_PI_2;
+                center + Vec2::angled(angle) * radius
+            })
+            .collect();
+        painter.add(egui::Shape::line(points, Stroke::new(2., rgb(color))));
+    }
+    response
+}
+
+pub(crate) fn selection_chip(ui: &mut Ui, path: &str, extra: usize, limit: f32) {
+    let m = config::assistant();
+    let c = &config::theme().colors;
+    let suffix = if extra > 0 {
+        format!(" +{extra}")
+    } else {
+        String::new()
+    };
+    let font = FontId::proportional(m.caption_font);
+    let suffix = ui
+        .painter()
+        .layout_no_wrap(suffix, font.clone(), rgb(c.text_dim));
+    let mut job = egui::text::LayoutJob::simple_singleline(path.to_owned(), font, rgb(c.text));
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    job.wrap.max_width = (limit - m.tool_size - m.inset - suffix.size().x).max(1.);
+    let label = ui.fonts(|f| f.layout_job(job));
+    let width = (m.tool_size + label.size().x + suffix.size().x + m.inset).min(limit);
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, m.tool_size), Sense::hover());
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(rect, m.chip_radius, rgb(c.panel_dark));
+    painter.rect_stroke(rect, m.chip_radius, Stroke::new(1., rgb(c.divider)));
+    icons::paint(
+        &painter,
+        Rect::from_center_size(
+            rect.left_center() + Vec2::X * m.tool_size / 2.,
+            Vec2::splat(m.chip_font),
+        ),
+        "cube",
+        rgb(c.accent),
+    );
+    let origin = rect.left_center() + egui::vec2(m.tool_size, -label.size().y / 2.);
+    painter.galley(origin + Vec2::X * label.size().x, suffix, rgb(c.text_dim));
+    painter.galley(origin, label, rgb(c.text));
+    response.on_hover_text(path);
+}
+
 pub(crate) fn picker(ui: &mut Ui, title: &str, limit: f32, pill: bool) -> Response {
     chip(ui, title, limit, pill, "chevron-down").on_hover_text(title)
 }
@@ -127,8 +198,14 @@ fn chip(ui: &mut Ui, title: &str, limit: f32, pill: bool, icon: &str) -> Respons
     );
     response
 }
-pub(crate) fn menu(ui: &mut Ui, title: &str, limit: f32, body: impl FnOnce(&mut Ui)) -> Response {
-    let response = picker(ui, title, limit, false);
+pub(crate) fn menu(
+    ui: &mut Ui,
+    title: &str,
+    limit: f32,
+    pill: bool,
+    body: impl FnOnce(&mut Ui),
+) -> Response {
+    let response = picker(ui, title, limit, pill);
     let id = response.id.with("picker");
     if response.clicked() {
         ui.memory_mut(|mem| mem.toggle_popup(id));

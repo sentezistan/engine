@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use std::sync::mpsc::Sender;
 
 pub(super) enum Event {
-    Step(usize),
+    Step(usize, super::budget::Usage),
     Questions(super::questions::Form),
     Finished(super::activity::Status),
     Outline(super::outline::Action, Sender<Value>),
@@ -51,20 +51,25 @@ fn invoke(command: Command, agent: bool, notify: &impl Fn(Event) -> bool) -> Res
 
 fn request_turn(
     provider: &mut Provider,
-    messages: &[Value],
+    messages: &mut Vec<Value>,
+    window: &mut super::budget::Window,
     native: &mut Option<bool>,
-    first: bool,
+    step: usize,
     notify: &impl Fn(Event) -> bool,
 ) -> Result<Reply, String> {
     let t = &config::ui_text().assistant;
     loop {
-        let result = provider.with_tools(messages, *native)?.turn(|chunk| {
+        let request = window.request(provider, messages, *native)?;
+        if !notify(Event::Step(step, request.usage)) {
+            return Err(t.failed.clone());
+        }
+        let result = request.turn(|chunk| {
             notify(Event::Delta(chunk));
         });
         match result {
             Err(error) if error.starts_with(&t.bad_request) => {
                 // Keep the function schemas once a response depends on tool IDs.
-                if native.is_some() && first {
+                if native.is_some() && step == 1 {
                     *native = None;
                 } else if !provider.disable_stream {
                     provider.disable_stream = true;
@@ -93,20 +98,19 @@ pub(super) fn run(
         let t = &config::ui_text().assistant;
         let limits = config::assistant();
         let mut native = Some(agent);
+        let mut window = super::budget::Window::new(&messages);
         let mut combined = Plan::default();
         let mut corrected = false;
         let mut tools = 0;
         let mut parts = 0;
         let steps = limits.tool_limit + if agent { limits.step_limit } else { 1 };
         for step in 1..=steps {
-            if !notify(Event::Step(step)) {
-                return Err(t.failed.clone());
-            }
             let reply = match request_turn(
                 &mut provider,
-                &messages,
+                &mut messages,
+                &mut window,
                 &mut native,
-                step == 1,
+                step,
                 &notify,
             )? {
                 Reply::Text(text) => text,
@@ -124,6 +128,7 @@ pub(super) fn run(
                         let content = json!({"toolResult":result,"remainingCalls":steps-step,"remainingTools":limits.tool_limit-tools});
                         results.push((id, content));
                     }
+                    window.protect_batch(messages.len());
                     super::function_calls::follow_up(
                         provider.protocol,
                         &mut messages,
@@ -144,6 +149,7 @@ pub(super) fn run(
                     return Err(t.tool_limit.clone());
                 }
                 let result = invoke(tool, agent, &notify)?;
+                window.protect_batch(messages.len());
                 messages.push(json!({"role":"assistant","content":reply}));
                 messages.push(json!({"role":"user","content":json!({"toolResult":result,"remainingCalls":steps-step,"remainingTools":limits.tool_limit-tools}).to_string()}));
                 continue;

@@ -1,8 +1,10 @@
 //! Docked assistant. Only the editor thread can accept an edit.
 mod activity;
 mod attachments;
+mod budget;
 mod composer;
 mod context;
+mod context_meter;
 mod diff;
 mod function_calls;
 mod header;
@@ -67,6 +69,7 @@ pub(super) struct Assistant {
     pub(super) queued: Option<super::Draft>,
     provider: Provider,
     files: attachments::Draft,
+    usage: Option<budget::Usage>,
     project: Option<std::path::PathBuf>,
     changed: bool,
     editing: Option<(usize, String)>,
@@ -95,6 +98,7 @@ impl Assistant {
         self.history.turns.push((user.clone(), reply.clone()));
     }
     fn clear(&mut self) {
+        self.usage = None;
         self.files = Default::default();
         self.history = History::default();
         self.picker = header::Picker::default();
@@ -151,7 +155,8 @@ impl Assistant {
         };
         let response = loop {
             match pending.reply.try_recv() {
-                Ok(Event::Step(step)) => {
+                Ok(Event::Step(step, usage)) => {
+                    self.usage = Some(usage);
                     pending.partial.clear();
                     pending.step = step;
                 }
@@ -307,7 +312,18 @@ impl Assistant {
         self.header(ui);
         let m = config::assistant();
         let (input, footer, caption) = self.composer_size(ui);
-        let height = (ui.available_height() - footer - ui.spacing().item_spacing.y).max(0.);
+        let meter = ui.available_height() >= footer + m.header_height + m.action_height
+            && (self.usage.is_some()
+                || !s.selection.is_empty()
+                || !self.prompt.is_empty()
+                || !self.history.turns.is_empty());
+        let strip_height = if meter {
+            m.tool_size + ui.spacing().item_spacing.y
+        } else {
+            0.
+        };
+        let height =
+            (ui.available_height() - footer - strip_height - ui.spacing().item_spacing.y).max(0.);
         let mut action = None;
         if height > 0. {
             ScrollArea::vertical()
@@ -440,6 +456,9 @@ impl Assistant {
                 self.prompt = text;
                 self.error = self.send(ui.ctx(), s).err();
             }
+        }
+        if meter {
+            self.context_strip(ui, s);
         }
         ui.add_enabled_ui(self.editing.is_none(), |ui| {
             ui.spacing_mut().item_spacing.y = 0.;

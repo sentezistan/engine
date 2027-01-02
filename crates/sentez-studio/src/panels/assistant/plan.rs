@@ -68,20 +68,37 @@ pub(super) struct Snapshot {
     revision: u64,
     pub selection: Vec<InstanceId>,
     pub source: bool,
+    included_sources: Vec<InstanceId>,
 }
 
 impl Snapshot {
     pub fn new(s: &EditorSession, source: bool) -> Self {
+        let limits = config::assistant();
+        let dm = s.dm.borrow();
+        let selection: Vec<_> = s
+            .selection
+            .iter()
+            .take(limits.selection_limit)
+            .copied()
+            .collect();
+        let mut remaining = limits.selection_source_bytes;
+        let mut included_sources = Vec::new();
+        if source {
+            for &id in &selection {
+                if let Some(code) = super::context::source(&dm, id) {
+                    if code.len() <= limits.source_limit && code.len() <= remaining {
+                        remaining -= code.len();
+                        included_sources.push(id);
+                    }
+                }
+            }
+        }
         Self {
             epoch: s.documents.epoch,
-            revision: s.dm.borrow().revision(),
-            selection: s
-                .selection
-                .iter()
-                .take(config::assistant().selection_limit)
-                .copied()
-                .collect(),
+            revision: dm.revision(),
+            selection,
             source,
+            included_sources,
         }
     }
 
@@ -138,7 +155,7 @@ impl Snapshot {
                         .get(*target)
                         .ok_or_else(|| failure(format!("{}: @{target}", t.bad_target)))?;
                     if properties.contains_key(n::Source)
-                        && (!scripts.insert(object) || !self.can_edit_source(dm, object))
+                        && (!scripts.insert(object) || !self.includes_source(object))
                     {
                         return Err(t.no_source.clone());
                     }
@@ -156,10 +173,8 @@ impl Snapshot {
         Ok((objects, script))
     }
 
-    fn can_edit_source(&self, dm: &DataModel, id: InstanceId) -> bool {
-        let max = config::assistant().source_limit;
-        self.source
-            && matches!(dm.property(id,n::Source), Some(Variant::String(code)) if code.len()<=max)
+    pub fn includes_source(&self, id: InstanceId) -> bool {
+        self.included_sources.contains(&id)
     }
 }
 

@@ -20,6 +20,7 @@ pub(super) struct Provider {
 }
 
 pub(super) struct Request {
+    pub usage: super::budget::Usage,
     endpoint: String,
     input: String,
     protocol: Protocol,
@@ -97,10 +98,12 @@ impl Provider {
         if let Some(agent) = agent {
             super::function_calls::install(&mut body, self.protocol, agent);
         }
+        let tools = body.get("tools").map_or(0, |tools| tools.to_string().len());
         let body = body.to_string();
         if body.len() > config::assistant().request_limit {
             return Err(t.too_large.clone());
         }
+        let usage = super::budget::Usage::measure(body.len(), tools, messages);
         let mut input = String::new();
         // curl's config syntax supports the same quote, slash and newline escapes.
         let mut option = |name: &str, value: String| {
@@ -127,6 +130,7 @@ impl Provider {
             option("data-binary", body);
         }
         Ok(Request {
+            usage,
             protocol: self.protocol,
             stream,
             endpoint,

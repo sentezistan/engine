@@ -23,7 +23,7 @@ pub(super) fn definitions(agent: bool) -> Value {
     let names = json!({"type":"array","items":{"type":"string"}});
     let query = json!({"type":"string"});
     let mut functions = vec![
-        ("api", json!({"classes":names})),
+        ("api", json!({"classes":names,"members":names})),
         (
             "inspect_instance",
             json!({"index":index,"properties":names}),
@@ -53,7 +53,7 @@ pub(super) fn definitions(agent: bool) -> Value {
         }})));
     }
     Value::Array(functions.into_iter().map(|(name, properties)| {
-        let required = properties.as_object().unwrap().keys().collect::<Vec<_>>();
+        let required = properties.as_object().unwrap().keys().filter(|key|key.as_str()!="members").collect::<Vec<_>>();
         json!({"type":"function","function":{"name":name,"parameters":{
             "type":"object","properties":properties,"required":required,"additionalProperties":false
         }}})

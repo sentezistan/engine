@@ -1,15 +1,25 @@
 //! Walk the same breadth-first order as the initial snapshot, including its omitted tail.
 use crate::config;
 use sentez_dom::DataModel;
-use sentez_types::{names as n, InstanceId, Variant};
+use sentez_types::{names as n, InstanceId};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 
 fn walk(dm: &DataModel) -> impl Iterator<Item = InstanceId> + '_ {
-    let mut queue = VecDeque::from([dm.root()]);
+    // Queue sibling slices, not a second copy of every child in a wide scene.
+    let mut root = Some(dm.root());
+    let mut queue = VecDeque::<std::slice::Iter<'_, InstanceId>>::new();
     std::iter::from_fn(move || {
-        let id = queue.pop_front()?;
-        queue.extend(dm.children(id).iter().copied());
+        let id = root.take().or_else(|| loop {
+            if let Some(&next) = queue.front_mut()?.next() {
+                return Some(next);
+            }
+            queue.pop_front();
+        })?;
+        let children = dm.children(id);
+        if !children.is_empty() {
+            queue.push_back(children.iter());
+        }
         Some(id)
     })
 }
@@ -37,7 +47,7 @@ pub(super) fn find(dm: &DataModel, query: &str, scripts: bool) -> Value {
             if dm.db().property_type(class, n::Source).is_none() {
                 continue;
             }
-            let Some(Variant::String(source)) = dm.property(id, n::Source) else {
+            let Some(source) = super::context::source(dm, id) else {
                 continue;
             };
             for (line, text) in source.lines().enumerate() {

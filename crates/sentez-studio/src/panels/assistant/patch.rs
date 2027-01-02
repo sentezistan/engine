@@ -58,7 +58,7 @@ pub(super) fn prepare(
         let id = snapshot
             .selection
             .get(*target)
-            .filter(|_| snapshot.source)
+            .filter(|id| snapshot.includes_source(**id))
             .ok_or_else(|| t.no_source.clone())?;
         let Some(Variant::String(source)) = s.dm.borrow().property(*id, n::Source) else {
             return Err(t.no_source.clone());

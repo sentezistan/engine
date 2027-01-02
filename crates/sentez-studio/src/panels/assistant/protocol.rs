@@ -72,7 +72,7 @@ impl Protocol {
             }
         }
     }
-    pub fn read(
+    pub(super) fn read(
         self,
         input: &mut dyn BufRead,
         stream: bool,

@@ -2,7 +2,7 @@
 use super::{context, plan::Snapshot};
 use crate::{config, session::EditorSession};
 use sentez_luau::{LuauRuntime, OutputLog, RunMode};
-use sentez_types::{names as n, Variant};
+use sentez_types::names as n;
 use serde_json::{json, Value};
 use std::{cell::RefCell, rc::Rc, sync::mpsc::Sender};
 
@@ -19,6 +19,8 @@ pub(super) enum Command {
 pub(super) enum Tool {
     Api {
         classes: Vec<String>,
+        #[serde(default)]
+        members: Vec<String>,
     },
     ReadScript {
         index: usize,
@@ -49,10 +51,8 @@ pub(super) struct Call {
 fn script(s: &EditorSession, index: usize) -> Option<(String, String)> {
     let dm = s.dm.borrow();
     let id = super::search::at(&dm, index)?;
-    let Variant::String(code) = dm.property(id, n::Source)? else {
-        return None;
-    };
-    Some((dm.full_name(id), code))
+    let code = context::source(&dm, id)?;
+    (code.len() <= config::assistant().source_limit).then(|| (dm.full_name(id), code.into_owned()))
 }
 
 fn inspect(s: &EditorSession, index: usize, properties: &[String]) -> Value {
@@ -163,14 +163,14 @@ impl Call {
             json!({"error":t.stale})
         } else {
             match self.tool {
-                Tool::Api { classes } => context::api(&classes),
+                Tool::Api { classes, members } => context::api(&classes, &members),
                 Tool::Results { data, .. } => data,
                 Tool::SearchScripts { .. } | Tool::SearchInstances { .. } => {
                     json!({"error":t.bad_tool})
                 }
                 Tool::InspectInstance { index, properties } => inspect(s, index, &properties),
                 Tool::ReadScript { index } => match script(s, index) {
-                    Some((path, code)) if code.len() <= config::assistant().source_limit => {
+                    Some((path, code)) => {
                         let issue = sentez_luau::check_syntax(&code)
                             .map(|e| json!({"line":e.line,"message":e.message}));
                         json!({"path":path,"source":code,"syntaxError":issue})

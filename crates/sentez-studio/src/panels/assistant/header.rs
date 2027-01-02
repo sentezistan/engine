@@ -18,7 +18,15 @@ impl Assistant {
         let t = &config::ui_text().assistant;
         let m = config::assistant();
         ui.set_width(m.popup_width);
-        ui.strong(&t.history);
+        ui.horizontal(|ui| {
+            ui.strong(&t.history);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if icon_button(ui, "plus", m.tool_size, &t.clear).clicked() {
+                    self.new_chat();
+                    ui.memory_mut(|mem| mem.close_popup());
+                }
+            });
+        });
         if let Some(target) = self.picker.removing {
             let chat = target.map_or(&self.history, |i| &self.chats[i]);
             ui.label(egui::RichText::new(chat.name()).strong());
@@ -117,9 +125,11 @@ impl Assistant {
                 .collect::<String>();
             let limit = (ui.available_width() - m.compose_height - m.header_inset).max(m.tool_size);
             let idle = self.pending.is_none() && self.proposal.is_none() && self.editing.is_none();
-            let can_switch = idle && (!self.history.turns.is_empty() || self.prompt.is_empty());
+            let can_switch = idle
+                && !self.files.visible()
+                && (!self.history.turns.is_empty() || self.prompt.is_empty());
             ui.add_enabled_ui(can_switch, |ui| {
-                let response = menu(ui, &title, limit, |ui| self.chat_picker(ui));
+                let response = menu(ui, &title, limit, false, |ui| self.chat_picker(ui));
                 if response.clicked() {
                     self.picker = Picker::default();
                 }
@@ -138,7 +148,13 @@ impl Assistant {
                     egui::PopupCloseBehavior::CloseOnClickOutside,
                     |ui| {
                         ui.set_width(m.popup_width);
-                        ui.weak(&t.provider_options);
+                        ui.horizontal(|ui| {
+                            crate::ui::widgets::assistant::status(
+                                ui,
+                                !self.provider.model.is_empty(),
+                            );
+                            ui.strong(&t.provider_options);
+                        });
                         if !self.provider.model.is_empty() {
                             ui.label(&self.provider.model);
                         }

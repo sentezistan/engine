@@ -135,7 +135,10 @@ impl Card {
             .inner_margin(m.inset)
             .rounding(m.chip_radius)
             .fill(rgb(c.panel_dark))
-            .stroke(egui::Stroke::new(1_f32, rgb(c.divider)))
+            .stroke(egui::Stroke::new(
+                1_f32,
+                rgb(if active { c.accent } else { c.divider }),
+            ))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.spacing_mut().item_spacing.y = m.gap;
@@ -222,6 +225,8 @@ impl Card {
                 {
                     lost |= self.base_field(ui);
                 }
+                let before = (self.profile.protocol, self.profile.disable_stream);
+                self.protocol_picker(ui);
                 caption(ui, &t.model_title);
                 let model = field(ui, &mut self.profile.model, &t.model, false);
                 if model.changed() {
@@ -248,7 +253,6 @@ impl Card {
                             }
                         });
                 }
-                let before = (self.profile.protocol, self.profile.disable_stream);
                 self.details(ui);
                 lost |= before != (self.profile.protocol, self.profile.disable_stream);
                 ui.horizontal_wrapped(|ui| {
@@ -306,35 +310,31 @@ impl Card {
         }
         response.lost_focus()
     }
+    fn protocol_picker(&mut self, ui: &mut Ui) {
+        let t = &config::ui_text().assistant;
+        let current = self.profile.protocol;
+        if self.builtin && !matches!(current, Protocol::Chat | Protocol::Responses) {
+            return;
+        }
+        caption(ui, &t.protocol);
+        ui.horizontal_wrapped(|ui| {
+            for &protocol in Protocol::ALL {
+                if self.builtin && !matches!(protocol, Protocol::Chat | Protocol::Responses) {
+                    continue;
+                }
+                if pill(ui, &t.protocols[protocol as usize], protocol == current).clicked()
+                    && protocol != current
+                {
+                    self.profile.protocol = protocol;
+                    self.reset_connection();
+                }
+            }
+        });
+    }
+
     fn details(&mut self, ui: &mut Ui) {
         let t = &config::ui_text().assistant;
         ui.collapsing(&t.advanced, |ui| {
-            let current = self.profile.protocol;
-            if !self.builtin || matches!(current, Protocol::Chat | Protocol::Responses) {
-                caption(ui, &t.protocol);
-                egui::ComboBox::from_id_salt("protocol")
-                    .width(ui.available_width())
-                    .selected_text(&t.protocols[current as usize])
-                    .show_ui(ui, |ui| {
-                        for &protocol in Protocol::ALL {
-                            if self.builtin
-                                && !matches!(protocol, Protocol::Chat | Protocol::Responses)
-                            {
-                                continue;
-                            }
-                            if ui
-                                .selectable_value(
-                                    &mut self.profile.protocol,
-                                    protocol,
-                                    &t.protocols[protocol as usize],
-                                )
-                                .changed()
-                            {
-                                self.reset_connection();
-                            }
-                        }
-                    });
-            }
             self.dirty |= ui
                 .checkbox(&mut self.profile.disable_stream, &t.disable_stream)
                 .changed();

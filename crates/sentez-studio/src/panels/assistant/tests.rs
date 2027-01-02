@@ -232,7 +232,7 @@ fn native_calls_round_trip_through_editor_approval_and_compatible_fallback() {
                 "200 OK",
                 json!({"choices":[{"finish_reason":"tool_calls","message":{"content":null,"tool_calls":[call]}}]}),
             );
-            assert!(matches!(events.recv().unwrap(), Event::Step(1)));
+            assert!(matches!(events.recv().unwrap(), Event::Step(1, _)));
             let Event::Tool(call) = events
                 .recv_timeout(std::time::Duration::from_secs(10))
                 .unwrap()
@@ -475,7 +475,7 @@ fn tools_use_hierarchy_indices_and_require_consent() {
         assert!(call.respond(&s, &snap, allow).is_none());
         assert_eq!(rx.recv().unwrap()["source"].is_string(), allow);
     }
-    let data = context::api(&[n::Part.into(), "FakeClass".into()]);
+    let data = context::api(&[n::Part.into(), "FakeClass".into()], &[]);
     assert!(data["FakeClass"].is_null());
     assert!(data[n::Part]["members"][n::Name].is_object());
 }
@@ -546,7 +546,8 @@ fn assistant_uses_script_editor_tokens_and_reflected_defaults() {
     let job = crate::script_editor::highlight_snippet(source, &egui::FontId::monospace(12.));
     assert_eq!(job.text, source);
     assert!(job.sections.len() > 1);
-    let api = context::api(&[n::Part.into()]);
+    let api = context::api(&[n::Part.into()], &[n::Name.into()]);
+    assert_eq!(api[n::Part]["members"].as_object().unwrap().len(), 1);
     assert!(api[n::Part]["members"][n::Name].get("default").is_some());
     assert!(api[n::Part]["ancestry"].as_array().unwrap().len() > 1);
 }

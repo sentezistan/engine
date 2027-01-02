@@ -34,6 +34,7 @@ impl Assistant {
     fn starters(&mut self, ui: &mut Ui, s: &EditorSession) {
         let t = &config::ui_text().assistant;
         let m = config::assistant();
+        ui.spacing_mut().item_spacing.y = m.field_gap;
         for ((icon, label), prompt) in m.chip_icons.iter().zip(&t.examples).zip(&t.prompts) {
             if suggestion(ui, icon, label).clicked() {
                 self.prompt.clone_from(prompt);
@@ -221,16 +222,38 @@ impl Assistant {
                                 ui.add_enabled_ui(idle, |ui| {
                                     let mode = if self.agent { &t.agent } else { &t.plan };
                                     let limit = ui.available_width();
-                                    crate::ui::widgets::assistant::menu(ui, mode, limit, |ui| {
-                                        for (value, name) in [(true, &t.agent), (false, &t.plan)] {
-                                            if ui
-                                                .selectable_value(&mut self.agent, value, name)
-                                                .clicked()
-                                            {
-                                                ui.memory_mut(|mem| mem.close_popup());
+                                    crate::ui::widgets::assistant::menu(
+                                        ui,
+                                        mode,
+                                        limit,
+                                        true,
+                                        |ui| {
+                                            ui.set_width(m.popup_width);
+                                            for (value, name, hint) in [
+                                                (true, &t.agent, &t.agent_hint),
+                                                (false, &t.plan, &t.plan_hint),
+                                            ] {
+                                                if ui
+                                                    .add(
+                                                        egui::Button::new(format!(
+                                                            "{name}\n{hint}"
+                                                        ))
+                                                        .selected(self.agent == value)
+                                                        .wrap()
+                                                        .min_size(egui::vec2(
+                                                            ui.available_width(),
+                                                            m.header_height,
+                                                        ))
+                                                        .rounding(m.chip_radius),
+                                                    )
+                                                    .clicked()
+                                                {
+                                                    self.agent = value;
+                                                    ui.memory_mut(|mem| mem.close_popup());
+                                                }
                                             }
-                                        }
-                                    })
+                                        },
+                                    )
                                     .on_hover_text(&t.empty);
                                 });
                                 if !compact {
@@ -250,7 +273,16 @@ impl Assistant {
             } else {
                 &self.provider.model
             };
-            let caption = [label, detail.as_str()].join(&t.caption_separator);
+            let caption = if self.provider.protocol == super::protocol::Protocol::Responses {
+                [
+                    label,
+                    t.protocols[self.provider.protocol as usize].as_str(),
+                    detail.as_str(),
+                ]
+                .join(&t.caption_separator)
+            } else {
+                [label, detail.as_str()].join(&t.caption_separator)
+            };
             ui.add_sized(
                 [ui.available_width(), m.caption_height],
                 egui::Label::new(
