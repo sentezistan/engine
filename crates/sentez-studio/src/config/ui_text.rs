@@ -241,6 +241,7 @@ pub struct AssistantText {
     pub context_draft: String,
     pub agent_hint: String,
     pub plan_hint: String,
+    pub code_label: String,
     pub rename_chat: String,
     pub search_chats: String,
     pub archive_note: String,

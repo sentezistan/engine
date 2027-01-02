@@ -2,6 +2,7 @@
 mod activity;
 mod attachments;
 mod budget;
+mod code_block;
 mod composer;
 mod context;
 mod context_meter;
@@ -70,6 +71,7 @@ pub(super) struct Assistant {
     provider: Provider,
     files: attachments::Draft,
     usage: Option<budget::Usage>,
+    meter_selection: context_meter::Selection,
     project: Option<std::path::PathBuf>,
     changed: bool,
     editing: Option<(usize, String)>,
@@ -347,46 +349,33 @@ impl Assistant {
                             }
                             for (index, (user, reply)) in self.history.turns.iter().enumerate() {
                                 ui.push_id(index, |ui| {
-                                    messages::user(ui, user);
-                                    if self.pending.is_none() && self.proposal.is_none() {
-                                        if let Some((i, text)) = &mut self.editing {
-                                            if *i == index {
-                                                ui.add(
-                                                    egui::TextEdit::multiline(text)
-                                                        .desired_width(f32::INFINITY)
-                                                        .char_limit(m.prompt_limit),
-                                                );
-                                                ui.horizontal_wrapped(|ui| {
-                                                    if ui
-                                                        .add_enabled(
-                                                            !text.trim().is_empty(),
-                                                            egui::Button::new(&t.branch),
-                                                        )
-                                                        .clicked()
-                                                    {
-                                                        action = Some((index, text.clone()))
-                                                    }
-                                                    if ui.button(&t.cancel_edit).clicked() {
-                                                        action = Some((index, String::new()))
-                                                    }
-                                                });
+                                    if let Some((_, text)) =
+                                        self.editing.as_mut().filter(|(i, _)| *i == index)
+                                    {
+                                        action =
+                                            messages::edit(ui, text).map(|edited| (index, edited));
+                                    } else {
+                                        messages::user(ui, user);
+                                        let editable = self.pending.is_none()
+                                            && self.proposal.is_none()
+                                            && self.editing.is_none()
+                                            && !self.files.visible();
+                                        match messages::actions(ui, user, true, editable) {
+                                            Some(messages::Action::Retry) => {
+                                                action = Some((index, user.clone()))
                                             }
-                                        } else {
-                                            match messages::actions(ui, user, true, true) {
-                                                Some(messages::Action::Retry) => {
-                                                    action = Some((index, user.clone()))
-                                                }
-                                                Some(messages::Action::Edit) => {
-                                                    self.editing = Some((index, user.clone()))
-                                                }
-                                                None => {}
+                                            Some(messages::Action::Edit) => {
+                                                self.editing = Some((index, user.clone()));
+                                                let id = ui.id().with("edit_prompt");
+                                                ui.memory_mut(|mem| mem.request_focus(id));
                                             }
+                                            None => {}
                                         }
                                     }
                                     if let Some(steps) = self.history.activity.get(index) {
                                         activity::show(ui, steps);
                                     }
-                                    messages::reply(ui, reply);
+                                    code_block::render(ui, reply);
                                     let _ = messages::actions(ui, reply, false, false);
                                 });
                                 ui.add_space(config::assistant().inset);

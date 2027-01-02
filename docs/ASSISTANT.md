@@ -240,7 +240,9 @@ Open the chat title to filter titles, rename the current thread or remove
 a conversation after confirmation. Older transcripts use the first prompt
 as their title until renamed. Switching between existing threads keeps drafts
 in memory only. Finish pending work before switching chats.
-Enter sends and Shift+Enter adds a line. Resolve pending edits with Apply
+Edit opens the prompt in place. Enter sends, Shift+Enter adds a line and
+Escape cancels the edit. Fenced code blocks scroll horizontally and have
+a copy button in their header. Resolve pending edits with Apply
 or Discard before sending again. Chat history and drafts are separated by
 normalized provider endpoint and project. Removing a
 profile does not delete a shared Windows credential. Use Forget saved key

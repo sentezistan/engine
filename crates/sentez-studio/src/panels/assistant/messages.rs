@@ -35,59 +35,62 @@ pub(super) fn user(ui: &mut Ui, text: &str) {
     });
 }
 
-pub(super) fn reply(ui: &mut Ui, text: &str) {
+pub(super) fn edit(ui: &mut Ui, text: &mut String) -> Option<String> {
+    use crate::ui::widgets::assistant::pill;
     let t = &config::ui_text().assistant;
     let m = config::assistant();
-
-    for (index, block) in text.split("```").enumerate() {
-        if index % 2 == 0 {
-            super::markdown::render(ui, block.trim());
-        } else {
-            let (lang, code) = block.split_once('\n').unwrap_or(("", block));
-            super::card(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.weak(lang);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if crate::ui::widgets::assistant::text_action(ui, &t.copy_code).clicked() {
-                            ui.ctx().copy_text(code.to_owned());
-                        }
-                    });
+    let c = &config::theme().colors;
+    let id = ui.id().with("edit_prompt");
+    let focused = ui.memory(|mem| mem.has_focus(id));
+    let submit =
+        focused && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+    let cancel =
+        focused && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    let mut result = None;
+    Frame::none()
+        .fill(rgb(c.panel_alt))
+        .rounding(m.corner)
+        .inner_margin(m.inset)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            egui::ScrollArea::vertical()
+                .id_salt("edit_prompt")
+                .max_height(m.max_input_height)
+                .show(ui, |ui| {
+                    ui.add(
+                        egui::TextEdit::multiline(text)
+                            .id(id)
+                            .desired_width(f32::INFINITY)
+                            .desired_rows(m.prompt_rows)
+                            .frame(false)
+                            .char_limit(m.prompt_limit)
+                            .return_key(egui::KeyboardShortcut::new(
+                                egui::Modifiers::SHIFT,
+                                egui::Key::Enter,
+                            )),
+                    );
                 });
-                ui.separator();
-                ui.add(
-                    Label::new(
-                        if matches!(lang.trim().to_ascii_lowercase().as_str(), "lua" | "luau")
-                            && code.len() <= config::assistant().source_limit
-                        {
-                            let id = ui.id().with((index, m.code_font.to_bits()));
-                            ui.ctx().data_mut(|data| {
-                                let cached = data.get_temp_mut_or_insert_with(
-                                    id,
-                                    egui::text::LayoutJob::default,
-                                );
-                                if cached.text != code.trim_end() {
-                                    *cached = crate::script_editor::highlight_snippet(
-                                        code.trim_end(),
-                                        &egui::FontId::monospace(m.code_font),
-                                    );
-                                }
-                                cached.clone()
-                            })
-                        } else {
-                            egui::text::LayoutJob::simple(
-                                code.trim_end().to_owned(),
-                                egui::FontId::monospace(m.code_font),
-                                rgb(config::theme().colors.text),
-                                ui.available_width(),
-                            )
-                        },
-                    )
-                    .wrap()
-                    .selectable(true),
+            ui.add_space(m.field_gap);
+            ui.horizontal(|ui| {
+                ui.with_layout(
+                    Layout::right_to_left(Align::Center).with_main_wrap(true),
+                    |ui| {
+                        let valid = !text.trim().is_empty();
+                        let save = ui
+                            .add_enabled_ui(valid, |ui| pill(ui, &t.branch, true))
+                            .inner
+                            .clicked();
+                        if valid && (save || submit) {
+                            result = Some(text.clone());
+                        }
+                        if pill(ui, &t.cancel_edit, false).clicked() || cancel {
+                            result = Some(String::new());
+                        }
+                    },
                 );
             });
-        }
-    }
+        });
+    result
 }
 
 #[derive(PartialEq)]
@@ -173,7 +176,7 @@ fn wrapped_conversation_with_multiple_code_blocks() {
             let start = ui.cursor().top();
             let _ = actions(ui, "Create a platform", true, true);
             assert!(ui.cursor().top() - start < config::assistant().header_height * 2.);
-            reply(ui, "First\n```luau\nprint(1)\n```\n```luau\nprint(2)\n```");
+            super::code_block::render(ui, "First\n```luau\nprint(1)\n```\n```luau\nprint(2)\n```");
         });
     });
 }

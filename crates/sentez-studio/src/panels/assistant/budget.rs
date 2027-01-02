@@ -79,81 +79,103 @@ impl Window {
     ) -> Result<Request, String> {
         let t = &config::ui_text().assistant;
         loop {
-            let failure = match provider.with_tools(messages, native) {
+            let limits = config::assistant();
+            let (failure, mut excess) = match provider.with_tools(messages, native) {
                 Ok(mut request) if request.usage.total <= config::assistant().context_tokens => {
                     request.usage.removed_turns = self.removed;
                     request.usage.compacted = self.compacted;
                     return Ok(request);
                 }
-                Ok(_) => &t.context_full,
-                Err(error) if error == t.too_large => &t.too_large,
+                Ok(request) => (
+                    &t.context_full,
+                    (request.usage.total - limits.context_tokens) * limits.bytes_per_token,
+                ),
+                Err(error) if error == t.too_large => (&t.too_large, 1),
                 Err(error) => return Err(error),
             };
-            if !self.shrink(messages) {
+            // Avoid repeatedly re-encoding image attachments for every expired turn.
+            let Some(first) = self.shrink(messages) else {
                 return Err(failure.clone());
+            };
+            excess = excess.saturating_sub(first);
+            while excess > 0 {
+                let Some(reclaimed) = self.shrink(messages) else {
+                    break;
+                };
+                excess = excess.saturating_sub(reclaimed);
             }
         }
     }
 
-    fn shrink(&mut self, messages: &mut Vec<Value>) -> bool {
+    fn shrink(&mut self, messages: &mut Vec<Value>) -> Option<usize> {
         if self.pairs > 0 {
-            messages.drain(1..=2);
+            let removed = messages
+                .drain(1..=2)
+                .filter_map(|turn| turn["content"].as_str().map(str::len))
+                .sum();
             self.pairs -= 1;
             self.latest -= 2;
             self.removed += 1;
-            return true;
+            return Some(removed);
         }
         // Keep the system guide, current request, function IDs and matching result envelopes.
         if self.latest <= 2 {
-            return false;
+            return None;
         }
         for msg in &mut messages[2..self.latest] {
-            if compact_result(msg) {
+            if let Some(saved) = compact_result(msg) {
                 self.compacted += 1;
-                return true;
+                return Some(saved);
             }
         }
-        false
+        None
     }
 }
 
-fn compact_result(message: &mut Value) -> bool {
-    let marker = json!({"toolResult":{"omitted":true}});
-    let mut count = 0;
-    let mut replace = |slot: &mut Value| {
-        if slot
-            .as_str()
-            .is_some_and(|s| s.len() > config::assistant().compact_result_bytes)
-        {
-            *slot = Value::String(marker.to_string());
-            count += 1;
+fn compact_result(message: &mut Value) -> Option<usize> {
+    let threshold = config::assistant().compact_result_bytes;
+    let marker = || json!({"toolResult":{"omitted":true}});
+    let replace = |slot: &mut Value| {
+        let original = slot.as_str()?.len();
+        if original <= threshold {
+            return None;
         }
+        let replacement = marker().to_string();
+        let saved = original.saturating_sub(replacement.len());
+        *slot = Value::String(replacement);
+        Some(saved)
     };
     if message["role"] == "tool" {
-        replace(&mut message["content"]);
-    } else if message["type"] == "function_call_output" {
-        replace(&mut message["output"]);
-    } else if message["role"] == "user" {
-        if let Some(parts) = message["content"].as_array_mut() {
-            for part in parts {
-                if part["type"] == "tool_result" {
-                    replace(&mut part["content"]);
-                } else if part.get("functionResponse").is_some() {
-                    let result = &mut part["functionResponse"]["response"];
-                    if result.to_string().len() > config::assistant().compact_result_bytes {
-                        *result = marker.clone();
-                        return true;
-                    }
+        return replace(&mut message["content"]);
+    }
+    if message["type"] == "function_call_output" {
+        return replace(&mut message["output"]);
+    }
+    if message["role"] != "user" {
+        return None;
+    }
+    if let Some(parts) = message["content"].as_array_mut() {
+        for part in parts {
+            if part["type"] == "tool_result" {
+                if let Some(saved) = replace(&mut part["content"]) {
+                    return Some(saved);
+                }
+            } else if part.get("functionResponse").is_some() {
+                let result = &mut part["functionResponse"]["response"];
+                let size = result.to_string().len();
+                if size > threshold {
+                    *result = marker();
+                    return Some(size.saturating_sub(result.to_string().len()));
                 }
             }
-        } else if message["content"].as_str().is_some_and(|s| {
-            s.len() > config::assistant().compact_result_bytes
-                && serde_json::from_str::<Value>(s).is_ok_and(|v| v.get("toolResult").is_some())
-        }) {
-            replace(&mut message["content"]);
         }
+    } else if message["content"].as_str().is_some_and(|s| {
+        s.len() > threshold
+            && serde_json::from_str::<Value>(s).is_ok_and(|v| v.get("toolResult").is_some())
+    }) {
+        return replace(&mut message["content"]);
     }
-    count > 0
+    None
 }
 
 #[cfg(test)]
@@ -175,14 +197,39 @@ mod tests {
         window.protect_batch(messages.len());
         messages.push(json!({"role":"assistant","tool_calls":[{"id":"b"}]}));
         messages.push(json!({"role":"tool","tool_call_id":"b","content":large}));
-        assert!(window.shrink(&mut messages));
+        assert!(window.shrink(&mut messages).is_some());
         assert_eq!(messages[1]["content"], "current");
         assert_eq!(messages[3], result);
-        assert!(window.shrink(&mut messages));
+        assert!(window.shrink(&mut messages).is_some());
         assert_eq!(messages[3]["tool_call_id"], "a");
         assert_eq!(messages[5]["content"], large);
-        assert!(!window.shrink(&mut messages));
+        assert!(window.shrink(&mut messages).is_none());
     }
+    #[test]
+    fn provider_budget_drops_history_but_preserves_the_current_task() {
+        let provider = Provider {
+            base: "https://example.org/v1".into(),
+            model: "test".into(),
+            ..Default::default()
+        };
+        let m = config::assistant();
+        let large = "x".repeat(m.context_tokens * m.bytes_per_token);
+        let mut messages = vec![
+            json!({"role":"system","content":"guide"}),
+            json!({"role":"user","content":"old"}),
+            json!({"role":"assistant","content":large}),
+            json!({"role":"user","content":"current"}),
+        ];
+        let mut window = Window::new(&messages);
+        let request = window.request(&provider, &mut messages, None).unwrap();
+        assert_eq!(request.usage.removed_turns, 1);
+        assert_eq!(messages.len(), 2);
+        assert_eq!(messages[1]["content"], "current");
+        messages[1]["content"] = json!(large);
+        assert!(window.request(&provider, &mut messages, None).is_err());
+        assert_eq!(messages[1]["content"], large);
+    }
+
     #[test]
     fn image_estimate_excludes_base64_bytes() {
         let image = "a".repeat(12000);

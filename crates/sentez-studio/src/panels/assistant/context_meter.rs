@@ -3,6 +3,24 @@ use super::{budget, Assistant};
 use crate::{config, session::EditorSession, ui::widgets::assistant};
 use egui::{Align, Layout, Ui};
 
+#[derive(Default)]
+pub(super) struct Selection {
+    key: Option<(u64, u64, sentez_types::InstanceId)>,
+    path: String,
+}
+
+impl Selection {
+    fn label(&mut self, s: &EditorSession, id: sentez_types::InstanceId) -> &str {
+        let dm = s.dm.borrow();
+        let key = (s.documents.epoch, dm.revision(), id);
+        if self.key != Some(key) {
+            self.path = dm.full_name(id);
+            self.key = Some(key);
+        }
+        &self.path
+    }
+}
+
 impl Assistant {
     pub(super) fn context_strip(&mut self, ui: &mut Ui, s: &EditorSession) {
         let m = config::assistant();
@@ -14,12 +32,12 @@ impl Assistant {
             ui.set_height(m.tool_size);
             ui.add_space(m.header_inset);
             if let Some(&id) = s.selection.first() {
-                let path = s.dm.borrow().full_name(id);
+                let path = self.meter_selection.label(s, id);
                 let extra = s.selection.len().min(m.selection_limit).saturating_sub(1);
                 let width =
                     (ui.available_width() - m.tool_size - m.header_inset - m.content_margin)
                         .max(1.);
-                assistant::selection_chip(ui, &path, extra, width);
+                assistant::selection_chip(ui, path, extra, width);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(m.header_inset);
