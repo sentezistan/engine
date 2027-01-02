@@ -1,17 +1,61 @@
 //! Local transcripts only. Never persist provider credentials, tool payloads or pending edits.
-use super::{provider, Assistant, History};
+use super::{provider, Assistant};
 use crate::{config, settings::RenderSettings};
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
     path::{Path, PathBuf},
 };
 
+type Turns = Vec<(String, String)>;
+
+#[derive(Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(from = "StoredHistory")]
+pub(super) struct History {
+    pub title: String,
+    pub turns: Turns,
+    #[serde(skip)]
+    draft: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum StoredHistory {
+    Named { title: String, turns: Turns },
+    Legacy(Turns),
+}
+
+impl From<StoredHistory> for History {
+    fn from(stored: StoredHistory) -> Self {
+        let (title, turns) = match stored {
+            StoredHistory::Named { title, turns } => (title, turns),
+            StoredHistory::Legacy(turns) => (String::new(), turns),
+        };
+        Self {
+            title,
+            turns,
+            draft: String::new(),
+        }
+    }
+}
+
+impl History {
+    pub fn name(&self) -> &str {
+        if !self.title.is_empty() {
+            return &self.title;
+        }
+        self.turns
+            .first()
+            .and_then(|(user, _)| user.trim().lines().next())
+            .unwrap_or(&config::ui_text().assistant.clear)
+    }
+}
+
 #[derive(Default, serde::Serialize, serde::Deserialize)]
-struct Archive {
+struct Archive<T = History, C = Vec<History>> {
     project: PathBuf,
     endpoint: String,
-    history: History,
-    chats: Vec<History>,
+    history: T,
+    chats: C,
 }
 
 fn path(project: &Path, endpoint: &str) -> Option<PathBuf> {
@@ -46,7 +90,7 @@ impl Assistant {
         if data.project != *project || data.endpoint != endpoint {
             return;
         }
-        data.chats.retain(|chat| !chat.is_empty());
+        data.chats.retain(|chat| !chat.turns.is_empty());
         data.chats.truncate(config::assistant().history_count);
         self.history = data.history;
         self.chats = data.chats;
@@ -70,8 +114,8 @@ impl Assistant {
             let data = Archive {
                 project: project.clone(),
                 endpoint,
-                history: self.history.clone(),
-                chats: self.chats.clone(),
+                history: &self.history,
+                chats: &self.chats,
             };
             serde_json::to_writer(&mut tmp, &data).ok()?;
             tmp.persist(file).ok()?;
@@ -81,22 +125,76 @@ impl Assistant {
             self.error = Some(config::ui_text().assistant.save_error.clone())
         }
     }
-    pub(super) fn branch(&mut self, index: usize) {
-        let history = self.history[..index].to_vec();
-        let prompt = self.history[index].0.clone();
+    pub(super) fn new_chat(&mut self) {
+        self.changed = true;
+        if !self.history.turns.is_empty() {
+            self.history.draft = std::mem::take(&mut self.prompt);
+            self.chats.insert(0, std::mem::take(&mut self.history));
+            self.chats.truncate(config::assistant().history_count);
+        }
+        self.clear();
+    }
+
+    pub(super) fn open_chat(&mut self, index: usize) {
+        let mut chat = self.chats.remove(index);
         self.new_chat();
-        self.history = history;
+        self.prompt = std::mem::take(&mut chat.draft);
+        self.history = chat;
+    }
+
+    pub(super) fn remove_chat(&mut self, index: Option<usize>) {
+        if let Some(i) = index {
+            self.chats.remove(i);
+        } else {
+            self.clear();
+            if !self.chats.is_empty() {
+                self.open_chat(0);
+            }
+        }
+        self.changed = true;
+    }
+
+    pub(super) fn branch(&mut self, index: usize) {
+        let history = self.history.turns[..index].to_vec();
+        let prompt = self.history.turns[index].0.clone();
+        self.new_chat();
+        self.history.turns = history;
         self.prompt = prompt;
     }
 }
 #[test]
 fn archive_does_not_store_provider_configuration() {
-    let archive = Archive {
-        history: vec![("prompt".into(), "answer".into())],
+    let archive: Archive = Archive {
+        history: History {
+            turns: vec![("prompt".into(), "answer".into())],
+            ..Default::default()
+        },
         ..Default::default()
     };
     let raw = serde_json::to_value(&archive).unwrap();
     assert!(raw.get("key").is_none());
     let loaded: Archive = serde_json::from_value(raw).unwrap();
     assert_eq!(loaded.history, archive.history);
+}
+
+#[test]
+fn migrate_rename_and_reopen_chat_without_persisting_drafts() {
+    let mut panel = Assistant {
+        history: serde_json::from_str(r#"[["original","answer"]]"#).unwrap(),
+        ..Default::default()
+    };
+    assert_eq!(panel.history.name(), "original");
+    panel.history.title = "renamed".into();
+    panel.prompt = "unfinished".into();
+    panel.new_chat();
+    let stored = serde_json::to_string(&panel.chats).unwrap();
+    assert!(!stored.contains("unfinished"));
+    let saved: Vec<History> = serde_json::from_str(&stored).unwrap();
+    assert_eq!(saved[0].name(), "renamed");
+    panel.history.turns.push(("other".into(), "reply".into()));
+    panel.open_chat(0);
+    assert_eq!(panel.prompt, "unfinished");
+    panel.remove_chat(None);
+    assert_eq!(panel.history.name(), "other");
+    assert!(panel.chats.is_empty());
 }

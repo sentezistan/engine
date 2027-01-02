@@ -62,7 +62,7 @@ impl Assistant {
                     Ok(()) => {
                         close = true;
                         self.changed = true;
-                        if let Some((_, message)) = self.history.last_mut() {
+                        if let Some((_, message)) = self.history.turns.last_mut() {
                             message.push('\n');
                             message.push_str(&t.done);
                         }

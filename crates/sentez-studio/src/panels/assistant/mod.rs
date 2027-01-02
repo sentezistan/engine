@@ -31,7 +31,7 @@ use plan::{Operation, Plan, Snapshot};
 use provider::Provider;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
-type History = Vec<(String, String)>;
+use history::History;
 
 #[derive(Default)]
 struct Conversation {
@@ -66,7 +66,8 @@ pub(super) struct Assistant {
     epoch: u64,
     agent: bool,
     prompt: String,
-    history: Vec<(String, String)>,
+    history: History,
+    picker: header::Picker,
     pending: Option<Pending>,
     proposal: Option<(Snapshot, Plan)>,
     error: Option<String>,
@@ -80,10 +81,11 @@ impl Assistant {
         let [user, reply] = &config::ui_text().assistant.example_conversation;
         self.epoch = s.documents.epoch;
         self.project.clone_from(&s.path);
-        self.history.push((user.clone(), reply.clone()));
+        self.history.turns.push((user.clone(), reply.clone()));
     }
     fn clear(&mut self) {
-        self.history.clear();
+        self.history = History::default();
+        self.picker = header::Picker::default();
         self.editing = None;
         self.diffs.clear();
         self.proposal = None;
@@ -100,7 +102,7 @@ impl Assistant {
         self.diffs.clear();
         let snapshot = Snapshot::new(s, true);
         let prompt = self.prompt.trim().to_owned();
-        let messages = context::messages(s, &snapshot, self.agent, &self.history, &prompt);
+        let messages = context::messages(s, &snapshot, self.agent, &self.history.turns, &prompt);
         let mut provider = self.provider.clone();
         let cancel = provider.transport.guard();
         let agent = self.agent;
@@ -175,10 +177,10 @@ impl Assistant {
         match reply {
             Ok(message) => {
                 self.changed = true;
-                if self.history.len() >= config::assistant().archive_limit {
-                    self.history.remove(0);
+                if self.history.turns.len() >= config::assistant().archive_limit {
+                    self.history.turns.remove(0);
                 }
-                self.history.push((pending.prompt, message));
+                self.history.turns.push((pending.prompt, message));
                 Ok(())
             }
             Err(error) => {
@@ -197,15 +199,6 @@ impl Assistant {
                 self.prompt = pending.prompt;
             }
         }
-    }
-
-    fn new_chat(&mut self) {
-        self.changed = true;
-        if !self.history.is_empty() {
-            self.chats.insert(0, std::mem::take(&mut self.history));
-            self.chats.truncate(config::assistant().history_count);
-        }
-        self.clear();
     }
 
     fn prepare_draft(&mut self, s: &mut EditorSession) {
@@ -238,7 +231,7 @@ impl Assistant {
         if self.epoch != s.documents.epoch || self.project != s.path {
             let first_save = self.epoch == s.documents.epoch
                 && self.project.is_none()
-                && (!self.history.is_empty() || !self.chats.is_empty());
+                && (!self.history.turns.is_empty() || !self.chats.is_empty());
             self.project = s.path.clone();
             if first_save {
                 self.changed = true;
@@ -280,7 +273,7 @@ impl Assistant {
                 .min_scrolled_height(height)
                 .max_height(height)
                 .auto_shrink([false, false])
-                .stick_to_bottom(!self.history.is_empty() || self.pending.is_some())
+                .stick_to_bottom(!self.history.turns.is_empty() || self.pending.is_some())
                 .show(ui, |ui| {
                     egui::Frame::none()
                         .inner_margin(egui::Margin {
@@ -291,10 +284,10 @@ impl Assistant {
                         })
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
-                            if self.history.is_empty() && self.pending.is_none() {
+                            if self.history.turns.is_empty() && self.pending.is_none() {
                                 self.welcome(ui, s);
                             }
-                            for (index, (user, reply)) in self.history.iter().enumerate() {
+                            for (index, (user, reply)) in self.history.turns.iter().enumerate() {
                                 ui.push_id(index, |ui| {
                                     messages::user(ui, user);
                                     if self.pending.is_none() && self.proposal.is_none() {

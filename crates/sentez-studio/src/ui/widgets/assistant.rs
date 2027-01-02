@@ -214,7 +214,7 @@ pub(crate) fn pill(ui: &mut Ui, label: &str, primary: bool) -> Response {
                 .rounding(m.corner)
                 .stroke(Stroke::NONE)
                 .fill(rgb(if primary { c.accent } else { c.panel_alt }))
-                .truncate(),
+                .wrap_mode(egui::TextWrapMode::Extend),
         )
     })
     .inner

@@ -293,11 +293,13 @@ fn switching_providers_isolates_history_and_drafts() {
     chat.change_endpoint("https://a.example/v1".into());
     chat.prompt = "work in progress".into();
     chat.provider.key = "local-key".into();
-    chat.history.push(("hello".into(), "answer".into()));
+    chat.history.turns.push(("hello".into(), "answer".into()));
     chat.change_endpoint("https://b.example/v1".into());
-    assert!(chat.history.is_empty() && chat.provider.key.is_empty() && chat.prompt.is_empty());
+    assert!(
+        chat.history.turns.is_empty() && chat.provider.key.is_empty() && chat.prompt.is_empty()
+    );
     chat.change_endpoint("a.example/v1/chat/completions".into());
-    assert_eq!(chat.history[0].1, "answer");
+    assert_eq!(chat.history.turns[0].1, "answer");
     assert_eq!(chat.prompt, "work in progress");
 }
 
@@ -390,11 +392,11 @@ fn tools_use_hierarchy_indices_and_require_consent() {
 #[test]
 fn retry_preserves_original_thread() {
     let mut a = Assistant::default();
-    a.history.push(("first".into(), "one".into()));
-    a.history.push(("second".into(), "two".into()));
+    a.history.turns.push(("first".into(), "one".into()));
+    a.history.turns.push(("second".into(), "two".into()));
     a.branch(1);
-    assert_eq!(a.history.len(), 1);
-    assert_eq!(a.chats[0].len(), 2);
+    assert_eq!(a.history.turns.len(), 1);
+    assert_eq!(a.chats[0].turns.len(), 2);
     assert_eq!(a.prompt, "second");
 }
 #[test]
@@ -593,7 +595,7 @@ fn chat_fixture_uses_the_selected_project_epoch_and_no_network() {
     panel.snapshot(false);
     panel.example_chat(&s);
     assert_eq!(panel.epoch, s.documents.epoch);
-    assert_eq!(panel.history.len(), 1);
+    assert_eq!(panel.history.turns.len(), 1);
     assert!(panel.pending.is_none() && panel.provider.key.is_empty());
-    assert!(panel.history[0].1.contains("```luau"));
+    assert!(panel.history.turns[0].1.contains("```luau"));
 }

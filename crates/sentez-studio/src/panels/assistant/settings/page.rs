@@ -149,10 +149,15 @@ impl Card {
                         status(ui, true).on_hover_text(&t.active);
                     }
                     let width = (ui.available_width() - m.tool_size - m.field_gap).max(1.);
-                    ui.add_sized(
-                        [width, m.tool_size],
-                        egui::Label::new(RichText::new(label).size(m.chip_font).strong())
-                            .truncate(),
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(width, m.tool_size),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.add(
+                                egui::Label::new(RichText::new(label).size(m.chip_font).strong())
+                                    .truncate(),
+                            );
+                        },
                     );
                     if !self.builtin
                         && icon_button(ui, "trash", m.tool_size, &t.remove_provider).clicked()

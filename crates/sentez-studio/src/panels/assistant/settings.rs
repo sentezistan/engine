@@ -141,7 +141,7 @@ impl Assistant {
         }
         self.stop();
         if let Some(origin) = old {
-            if !self.history.is_empty() || !self.chats.is_empty() || !self.prompt.is_empty() {
+            if !self.history.turns.is_empty() || !self.chats.is_empty() || !self.prompt.is_empty() {
                 self.conversations.insert(
                     origin,
                     Conversation {
@@ -161,6 +161,7 @@ impl Assistant {
         } else {
             self.load_chat();
         }
+        self.picker = Default::default();
         self.editing = None;
         self.proposal = None;
         self.diffs.clear();

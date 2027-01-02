@@ -163,6 +163,10 @@ The starter cards and + menu send a prompt immediately when a provider
 and model are configured. Otherwise they open setup with the draft retained.
 Copy places the full message on the clipboard. Select opens the raw text for
 partial copying. Edit and Retry preserve an archived copy of the conversation.
+Open the chat title to filter titles, rename the current thread or remove
+a conversation after confirmation. Older transcripts use the first prompt
+as their title until renamed. Switching between existing threads keeps drafts
+in memory only. Finish pending work before switching chats.
 Enter sends and Shift+Enter adds a line. Resolve pending edits with Apply
 or Discard before sending again. Chat history and drafts are separated by
 normalized provider endpoint and project. Removing a

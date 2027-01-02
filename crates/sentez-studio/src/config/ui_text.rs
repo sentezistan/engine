@@ -215,6 +215,8 @@ pub struct AssistantText {
     pub denied: String,
     pub bad_tool: String,
     pub save_error: String,
+    pub rename_chat: String,
+    pub search_chats: String,
     pub archive_note: String,
     pub add_endpoint: String,
     pub active: String,
