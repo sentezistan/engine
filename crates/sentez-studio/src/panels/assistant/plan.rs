@@ -258,7 +258,12 @@ fn write_properties(
             let expected = ty.name.clone();
             let target = resolve(dm, refs, path)
                 .filter(|&id| dm.is_a(id, &expected))
-                .ok_or_else(|| format!("{}: {class}.{name} → {path} ({expected})", t.bad_ref))?;
+                .ok_or_else(|| {
+                    t.bad_ref
+                        .replace("{property}", &format!("{class}.{name}"))
+                        .replace("{type}", &expected)
+                        .replace("{path}", path)
+                })?;
             Variant::Ref(Some(target))
         } else {
             let input = serde_json::from_value(raw.clone()).map_err(|_| invalid())?;

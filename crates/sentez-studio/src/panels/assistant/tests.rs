@@ -397,3 +397,16 @@ fn retry_preserves_original_thread() {
     assert_eq!(a.chats[0].len(), 2);
     assert_eq!(a.prompt, "second");
 }
+#[test]
+fn duplicate_paths_are_never_resolved_arbitrarily() {
+    let s = EditorSession::new();
+    let p = plan(json!([
+    {"op":"create","id":"a","class":"Model","parent":"Workspace","properties":{"Name":"Same"}},
+    {"op":"create","id":"b","class":"Model","parent":"Workspace","properties":{"Name":"Same"}},
+    {"op":"create","id":"piece","class":"Part","parent":"Workspace.Same"}
+    ]));
+    assert!(Snapshot::new(&s, true)
+        .preview(&s, &p)
+        .unwrap_err()
+        .contains("Workspace.Same"));
+}

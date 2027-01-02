@@ -206,8 +206,22 @@ impl Assistant {
         let t = &config::ui_text().assistant;
         let m = config::assistant();
         ui.horizontal_wrapped(|ui| {
-            ui.strong(&t.compatible);
-            if ui.button(&t.blank).clicked() {
+            ui.label(
+                egui::RichText::new(&t.compatible)
+                    .size(m.chip_font)
+                    .strong(),
+            );
+            let c = &config::theme().colors;
+            if ui
+                .add(
+                    egui::Button::new(
+                        egui::RichText::new(&t.blank).color(crate::ui::rgb(c.selection_text)),
+                    )
+                    .fill(crate::ui::rgb(c.accent))
+                    .rounding(m.corner),
+                )
+                .clicked()
+            {
                 self.select_provider(Profile::default());
             }
         });
@@ -294,13 +308,15 @@ impl Assistant {
     pub(super) fn provider_page(&mut self, ui: &mut Ui) {
         let t = &config::ui_text().assistant;
         ui.horizontal_wrapped(|ui| {
-            if crate::ui::widgets::icon_button(
-                ui,
-                "arrow-left",
-                config::assistant().tool_size,
-                &t.back,
-            )
-            .clicked()
+            let m = config::assistant();
+            let c = &config::theme().colors;
+            if ui
+                .add(
+                    egui::Button::new(&t.back)
+                        .rounding(m.corner)
+                        .fill(crate::ui::rgb(c.panel_alt)),
+                )
+                .clicked()
             {
                 self.settings.open = false;
                 self.settings.visible = false;
@@ -308,7 +324,7 @@ impl Assistant {
             ui.label(
                 egui::RichText::new(&t.providers)
                     .strong()
-                    .size(config::assistant().subhead_font),
+                    .size(m.greeting_font),
             );
             if crate::ui::widgets::icon_button(
                 ui,
@@ -321,128 +337,133 @@ impl Assistant {
                 self.fetch_models(ui.ctx().clone());
             }
         });
-        ui.separator();
-        ScrollArea::vertical().id_salt("providers").show(ui, |ui| {
-            let m = config::assistant();
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = m.corner / 2.;
-            ui.small(&t.settings_hint);
-            ui.add_space(config::assistant().inset);
-            self.profile_list(ui);
-            ui.add_space(m.gap);
-            ui.horizontal(|ui| {
-                crate::ui::widgets::assistant::status(ui, !self.provider.model.is_empty());
-                ui.strong(if self.settings.name.is_empty() {
-                    &t.add_endpoint
-                } else {
-                    &t.active
+        ui.add_space(config::assistant().header_inset);
+        ScrollArea::vertical()
+            .id_salt("providers")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                let m = config::assistant();
+                ui.set_width(ui.available_width());
+                ui.spacing_mut().item_spacing.y = m.corner / 2.;
+                ui.small(&t.settings_hint);
+                ui.add_space(config::assistant().inset);
+                self.profile_list(ui);
+                ui.add_space(m.gap);
+                ui.horizontal(|ui| {
+                    crate::ui::widgets::assistant::status(ui, !self.provider.model.is_empty());
+                    ui.strong(if self.settings.name.is_empty() {
+                        &t.add_endpoint
+                    } else {
+                        &t.active
+                    });
                 });
-            });
-            super::card(ui, |ui| {
-                ui.strong(&t.advanced);
-                ui.weak(&t.profile_name);
-                ui.add(
-                    TextEdit::singleline(&mut self.settings.name)
-                        .hint_text(&t.custom)
-                        .desired_width(f32::INFINITY),
-                );
-                ui.weak(&t.address);
-                let mut address = self.provider.base.clone();
-                if ui
-                    .add(
-                        TextEdit::singleline(&mut address)
-                            .hint_text(&t.base)
+                super::card(ui, |ui| {
+                    ui.strong(&t.advanced);
+                    ui.weak(&t.profile_name);
+                    ui.add(
+                        TextEdit::singleline(&mut self.settings.name)
+                            .hint_text(&t.custom)
                             .desired_width(f32::INFINITY),
-                    )
-                    .changed()
-                {
-                    self.change_endpoint(address);
-                }
-                ui.weak(&t.key_title).on_hover_text(&t.key);
-                let changed = ui
-                    .horizontal(|ui| {
-                        let size = m.tool_size;
-                        let input = ui.add_sized(
-                            [
-                                (ui.available_width() - size - ui.spacing().item_spacing.x).max(1.),
-                                size,
-                            ],
-                            TextEdit::singleline(&mut self.provider.key)
-                                .password(!self.settings.visible)
-                                .hint_text(&t.key_placeholder),
-                        );
-                        let (icon, tip) = if self.settings.visible {
-                            ("eye-off", &t.hide_key)
-                        } else {
-                            ("eye", &t.show_key)
-                        };
-                        if crate::ui::widgets::icon_button(ui, icon, size, tip).clicked() {
-                            self.settings.visible = !self.settings.visible;
-                        }
-                        input.changed()
-                    })
-                    .inner;
-                if changed {
-                    self.settings.status = None;
-                    self.settings.fetch = None;
-                    self.settings.models.clear();
-                }
-                #[cfg(windows)]
-                {
-                    ui.small(&t.vault);
-                    if ui.small_button(&t.forget).clicked() {
-                        self.settings.status = Some(if super::vault::delete(&self.provider.base) {
-                            self.provider.key.clear();
-                            Ok(t.forgotten.clone())
-                        } else {
-                            Err(t.vault_error.clone())
-                        });
+                    );
+                    ui.weak(&t.address);
+                    let mut address = self.provider.base.clone();
+                    if ui
+                        .add(
+                            TextEdit::singleline(&mut address)
+                                .hint_text(&t.base)
+                                .desired_width(f32::INFINITY),
+                        )
+                        .changed()
+                    {
+                        self.change_endpoint(address);
                     }
-                }
-            });
-            super::card(ui, |ui| {
-                ui.weak(&t.model_title);
-                ui.add(
-                    TextEdit::singleline(&mut self.provider.model)
-                        .hint_text(&t.model)
-                        .desired_width(f32::INFINITY),
-                );
-                if !self.settings.models.is_empty() {
-                    ui.weak(&t.auto);
-                    self.model_menu(ui);
-                }
-                if self.settings.fetch.is_some() {
-                    ui.spinner();
-                } else if ui.button(&t.discover).clicked() {
-                    self.fetch_models(ui.ctx().clone());
-                }
-            });
-            let c = &config::theme().colors;
-            if ui
-                .add_sized(
-                    [ui.available_width(), m.action_height],
-                    egui::Button::new(
-                        egui::RichText::new(&t.apply_settings)
-                            .color(crate::ui::rgb(c.selection_text)),
+                    ui.weak(&t.key_title).on_hover_text(&t.key);
+                    let changed = ui
+                        .horizontal(|ui| {
+                            let size = m.tool_size;
+                            let input = ui.add_sized(
+                                [
+                                    (ui.available_width() - size - ui.spacing().item_spacing.x)
+                                        .max(1.),
+                                    size,
+                                ],
+                                TextEdit::singleline(&mut self.provider.key)
+                                    .password(!self.settings.visible)
+                                    .hint_text(&t.key_placeholder),
+                            );
+                            let (icon, tip) = if self.settings.visible {
+                                ("eye-off", &t.hide_key)
+                            } else {
+                                ("eye", &t.show_key)
+                            };
+                            if crate::ui::widgets::icon_button(ui, icon, size, tip).clicked() {
+                                self.settings.visible = !self.settings.visible;
+                            }
+                            input.changed()
+                        })
+                        .inner;
+                    if changed {
+                        self.settings.status = None;
+                        self.settings.fetch = None;
+                        self.settings.models.clear();
+                    }
+                    #[cfg(windows)]
+                    {
+                        ui.small(&t.vault);
+                        if ui.small_button(&t.forget).clicked() {
+                            self.settings.status =
+                                Some(if super::vault::delete(&self.provider.base) {
+                                    self.provider.key.clear();
+                                    Ok(t.forgotten.clone())
+                                } else {
+                                    Err(t.vault_error.clone())
+                                });
+                        }
+                    }
+                });
+                super::card(ui, |ui| {
+                    ui.weak(&t.model_title);
+                    ui.add(
+                        TextEdit::singleline(&mut self.provider.model)
+                            .hint_text(&t.model)
+                            .desired_width(f32::INFINITY),
+                    );
+                    if !self.settings.models.is_empty() {
+                        ui.weak(&t.auto);
+                        self.model_menu(ui);
+                    }
+                    if self.settings.fetch.is_some() {
+                        ui.spinner();
+                    } else if ui.button(&t.discover).clicked() {
+                        self.fetch_models(ui.ctx().clone());
+                    }
+                });
+                let c = &config::theme().colors;
+                if ui
+                    .add_sized(
+                        [ui.available_width(), m.action_height],
+                        egui::Button::new(
+                            egui::RichText::new(&t.apply_settings)
+                                .color(crate::ui::rgb(c.selection_text)),
+                        )
+                        .fill(crate::ui::rgb(c.accent))
+                        .rounding(m.chip_radius),
                     )
-                    .fill(crate::ui::rgb(c.accent))
-                    .rounding(m.chip_radius),
-                )
-                .clicked()
-            {
-                self.settings.visible = false;
-                self.settings.status = Some(self.save_profile());
-            }
-            match &self.settings.status {
-                Some(Ok(msg)) => {
-                    ui.label(msg);
+                    .clicked()
+                {
+                    self.settings.visible = false;
+                    self.settings.status = Some(self.save_profile());
                 }
-                Some(Err(error)) => {
-                    ui.colored_label(ui.visuals().error_fg_color, error);
+                match &self.settings.status {
+                    Some(Ok(msg)) => {
+                        ui.label(msg);
+                    }
+                    Some(Err(error)) => {
+                        ui.colored_label(ui.visuals().error_fg_color, error);
+                    }
+                    None => {}
                 }
-                None => {}
-            }
-        });
+            });
     }
 
     pub(super) fn select_model(&mut self, model: String) {
