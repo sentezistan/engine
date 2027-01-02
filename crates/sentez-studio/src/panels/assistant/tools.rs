@@ -10,6 +10,7 @@ use std::{cell::RefCell, rc::Rc, sync::mpsc::Sender};
 #[serde(untagged)]
 pub(super) enum Command {
     Editor(Tool),
+    Questions(super::questions::Request),
     Outline(super::outline::Action),
 }
 
@@ -95,17 +96,10 @@ impl Call {
         } else {
             &t.search_objects
         };
-        let label = format!(
-            "{title} · {}",
-            query
-                .chars()
-                .take(config::assistant().name_limit)
-                .collect::<String>()
-        );
         let data = super::search::find(&s.dm.borrow(), query, scripts);
         let preview = serde_json::to_string_pretty(&data).unwrap_or_default();
         self.tool = Tool::Results { data, preview };
-        label
+        title.clone()
     }
     pub fn approve(&self, ui: &mut egui::Ui, s: &EditorSession) -> Option<bool> {
         let t = &config::ui_text().assistant;

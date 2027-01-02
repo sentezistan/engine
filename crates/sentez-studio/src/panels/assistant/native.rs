@@ -32,6 +32,13 @@ pub(super) fn definitions(agent: bool) -> Value {
         ("search_instances", json!({"query":query})),
         ("search_scripts", json!({"query":query})),
     ];
+    functions.push((
+        "ask_questions",
+        json!({"questions":{"type":"array","items":{
+            "type":"object","properties":{"question":{"type":"string"},"options":names},
+            "required":["question"],"additionalProperties":false
+        }}}),
+    ));
     let outline = json!({"title":{"type":"string"},"summary":{"type":"string"},"todo":names});
     functions.push(("update_plan", outline.clone()));
     functions.push((

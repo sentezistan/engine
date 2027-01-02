@@ -77,6 +77,8 @@ pub struct AssistantSettings {
     pub history_limit: usize,
     pub selection_limit: usize,
     pub source_limit: usize,
+    pub question_limit: usize,
+    pub choice_limit: usize,
     pub prompt_limit: usize,
     pub prompt_rows: usize,
     pub preview_height: f32,

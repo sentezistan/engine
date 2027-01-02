@@ -12,6 +12,8 @@ use std::sync::mpsc::Sender;
 
 pub(super) enum Event {
     Step(usize),
+    Questions(super::questions::Form),
+    Finished(super::activity::Status),
     Outline(super::outline::Action, Sender<Value>),
     Tool(super::tools::Call),
     Check(Plan, Sender<Result<Plan, String>>),
@@ -30,12 +32,22 @@ fn invoke(command: Command, agent: bool, notify: &impl Fn(Event) -> bool) -> Res
     let event = match command {
         Command::Editor(Tool::Play) if !agent => return Ok(json!({"error":t.bad_tool})),
         Command::Editor(tool) => Event::Tool(Call { tool, response }),
+        Command::Questions(request) => {
+            let Some(form) = super::questions::Form::new(request, response) else {
+                return Ok(json!({"error":t.bad_tool}));
+            };
+            Event::Questions(form)
+        }
         Command::Outline(action) => Event::Outline(action, response),
     };
     if !notify(event) {
         return Err(t.failed.clone());
     }
-    rx.recv().map_err(|_| t.failed.clone())
+    let result = rx.recv().map_err(|_| t.failed.clone())?;
+    notify(Event::Finished(super::activity::Status::from_result(
+        &result,
+    )));
+    Ok(result)
 }
 
 fn request_turn(

@@ -1,4 +1,5 @@
 //! Docked assistant. Only the editor thread can accept an edit.
+mod activity;
 mod composer;
 mod context;
 mod diff;
@@ -11,6 +12,7 @@ mod native;
 mod outline;
 mod patch;
 mod preview;
+mod questions;
 mod review;
 mod search;
 mod settings;
@@ -50,7 +52,8 @@ struct Pending {
     partial: String,
     agent: bool,
     outline: Option<outline::Outline>,
-    activity: Vec<String>,
+    activity: Vec<activity::Entry>,
+    questions: Option<questions::Form>,
     step: usize,
     snapshot: Snapshot,
     prompt: String,
@@ -125,6 +128,7 @@ impl Assistant {
             agent,
             outline: self.history.outline.clone(),
             activity: Vec::new(),
+            questions: None,
             step: 1,
             prompt,
         });
@@ -142,7 +146,22 @@ impl Assistant {
                     pending.partial.clear();
                     pending.step = step;
                 }
+                Ok(Event::Questions(form)) => {
+                    pending.partial.clear();
+                    pending.activity.push(activity::Entry::start(
+                        config::ui_text().assistant.questions.clone(),
+                    ));
+                    pending.questions = Some(form);
+                }
+                Ok(Event::Finished(status)) => {
+                    if let Some(step) = pending.activity.last_mut() {
+                        step.finish(status);
+                    }
+                }
                 Ok(Event::Outline(action, response)) => {
+                    pending.activity.push(activity::Entry::start(
+                        config::ui_text().assistant.plan.clone(),
+                    ));
                     pending.partial.clear();
                     let _ = response.send(action.apply(&mut pending.outline, pending.agent));
                 }
@@ -150,7 +169,9 @@ impl Assistant {
                     let _ = response.send(patch::prepare(s, &pending.snapshot, plan));
                 }
                 Ok(Event::Tool(mut call)) => {
-                    pending.activity.push(call.prepare(s));
+                    pending
+                        .activity
+                        .push(activity::Entry::start(call.prepare(s)));
                     pending.partial.clear();
                     if matches!(call.tool, tools::Tool::Api { .. }) {
                         pending.probe = call.respond(s, &pending.snapshot, true);
@@ -187,11 +208,9 @@ impl Assistant {
         match reply {
             Ok(message) => {
                 self.changed = true;
-                if self.history.turns.len() >= config::assistant().archive_limit {
-                    self.history.turns.remove(0);
-                }
                 self.history.outline = pending.outline;
-                self.history.turns.push((pending.prompt, message));
+                self.history
+                    .append((pending.prompt, message), pending.activity);
                 Ok(())
             }
             Err(error) => {
@@ -336,6 +355,9 @@ impl Assistant {
                                             }
                                         }
                                     }
+                                    if let Some(steps) = self.history.activity.get(index) {
+                                        activity::show(ui, steps);
+                                    }
                                     messages::reply(ui, reply);
                                     let _ = messages::actions(ui, reply, false, false);
                                 });
@@ -365,15 +387,13 @@ impl Assistant {
                             }
                             if let Some(p) = &mut self.pending {
                                 messages::user(ui, &p.prompt);
-                                if !p.activity.is_empty() {
-                                    ui.horizontal_wrapped(|ui| {
-                                        crate::ui::widgets::assistant::mark(ui);
-                                        ui.strong(&t.assistant);
-                                        ui.weak(&t.tools);
-                                    });
-                                    for (index, action) in p.activity.iter().enumerate() {
-                                        ui.weak(format!("{}. {action}", index + 1));
+                                activity::show(ui, &p.activity);
+                                if let Some(form) = &mut p.questions {
+                                    if form.show(ui) {
+                                        p.questions = None;
+                                        ui.ctx().request_repaint();
                                     }
+                                    return;
                                 }
                                 ui.horizontal(|ui| {
                                     ui.spinner();

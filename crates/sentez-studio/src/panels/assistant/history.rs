@@ -6,6 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+type Activity = Vec<Vec<super::activity::Entry>>;
 type Turns = Vec<(String, String)>;
 
 #[derive(Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -13,6 +14,7 @@ type Turns = Vec<(String, String)>;
 pub(super) struct History {
     pub title: String,
     pub turns: Turns,
+    pub activity: Activity,
     pub outline: Option<super::outline::Outline>,
     #[serde(skip)]
     draft: String,
@@ -24,6 +26,8 @@ enum StoredHistory {
     Named {
         title: String,
         turns: Turns,
+        #[serde(default)]
+        activity: Activity,
         outline: Option<super::outline::Outline>,
     },
     Legacy(Turns),
@@ -31,24 +35,38 @@ enum StoredHistory {
 
 impl From<StoredHistory> for History {
     fn from(stored: StoredHistory) -> Self {
-        let (title, turns, outline) = match stored {
+        match stored {
             StoredHistory::Named {
                 title,
                 turns,
                 outline,
-            } => (title, turns, outline),
-            StoredHistory::Legacy(turns) => (String::new(), turns, None),
-        };
-        Self {
-            title,
-            turns,
-            outline,
-            draft: String::new(),
+                activity,
+            } => Self {
+                title,
+                turns,
+                outline,
+                activity,
+                ..Default::default()
+            },
+            StoredHistory::Legacy(turns) => Self {
+                turns,
+                ..Default::default()
+            },
         }
     }
 }
 
 impl History {
+    pub fn append(&mut self, turn: (String, String), steps: Vec<super::activity::Entry>) {
+        self.activity.resize_with(self.turns.len(), Vec::new);
+        if self.turns.len() >= config::assistant().archive_limit {
+            self.turns.remove(0);
+            self.activity.remove(0);
+        }
+        self.turns.push(turn);
+        self.activity.push(steps);
+    }
+
     pub fn name(&self) -> &str {
         if !self.title.is_empty() {
             return &self.title;
@@ -166,9 +184,11 @@ impl Assistant {
 
     pub(super) fn branch(&mut self, index: usize) {
         let history = self.history.turns[..index].to_vec();
+        let activity = self.history.activity.iter().take(index).cloned().collect();
         let prompt = self.history.turns[index].0.clone();
         self.new_chat();
         self.history.turns = history;
+        self.history.activity = activity;
         self.prompt = prompt;
     }
 }
