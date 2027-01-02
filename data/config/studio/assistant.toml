@@ -63,3 +63,6 @@ subhead_font = 15
 code_font = 12
 forbidden_schemes = ["rbxassetid:","rbxasset:","rbxthumb:","rbxgameasset:","roblox.com/","rbxcdn.com/"]
 root_names = ["game", "DataModel"]
+caption_font = 10.5
+field_gap = 6.0
+search_budget = 2097152

@@ -64,6 +64,9 @@ fn render_with(args: &Args, setup: impl FnOnce(&mut StudioApp)) -> Canvas {
     } else {
         StudioApp::new(args.open.clone())
     };
+    if args.assistant {
+        app.panels.assistant_snapshot(args.assistant_settings);
+    }
     setup::prepare(&mut app, args);
     setup(&mut app);
     let mut textures = Textures::default();

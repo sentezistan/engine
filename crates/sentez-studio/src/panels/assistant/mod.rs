@@ -9,6 +9,7 @@ mod messages;
 mod models;
 mod preview;
 mod review;
+mod search;
 mod settings;
 mod stream;
 mod task;
@@ -43,6 +44,7 @@ struct Pending {
     tool: Option<tools::Call>,
     probe: Option<tools::Probe>,
     partial: String,
+    activity: Vec<String>,
     step: usize,
     snapshot: Snapshot,
     prompt: String,
@@ -69,6 +71,9 @@ pub(super) struct Assistant {
 }
 
 impl Assistant {
+    pub(super) fn snapshot(&mut self, settings: bool) {
+        self.settings.snapshot(settings);
+    }
     fn clear(&mut self) {
         self.history.clear();
         self.editing = None;
@@ -103,6 +108,7 @@ impl Assistant {
             probe: None,
             snapshot,
             partial: String::new(),
+            activity: Vec::new(),
             step: 1,
             prompt,
         });
@@ -123,10 +129,10 @@ impl Assistant {
                 Ok(Event::Check(plan, response)) => {
                     let _ = response.send(pending.snapshot.preview(s, &plan).map(|()| plan));
                 }
-                Ok(Event::Tool(call)) => {
+                Ok(Event::Tool(mut call)) => {
+                    pending.activity.push(call.prepare(s));
                     pending.partial.clear();
                     if matches!(call.tool, tools::Tool::Api { .. }) {
-                        pending.partial = config::ui_text().assistant.api_tool.clone();
                         pending.probe = call.respond(s, &pending.snapshot, true);
                     } else {
                         pending.tool = Some(call);
@@ -335,6 +341,15 @@ impl Assistant {
                             }
                             if let Some(p) = &mut self.pending {
                                 messages::user(ui, &p.prompt);
+                                if !p.activity.is_empty() {
+                                    ui.horizontal_wrapped(|ui| {
+                                        crate::ui::widgets::assistant::mark(ui);
+                                        ui.strong(&t.tools);
+                                    });
+                                    for (index, action) in p.activity.iter().enumerate() {
+                                        ui.weak(format!("{}. {action}", index + 1));
+                                    }
+                                }
                                 ui.horizontal(|ui| {
                                     ui.spinner();
                                     if p.step > 1 {

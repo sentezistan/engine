@@ -19,6 +19,17 @@ pub(super) enum Tool {
         index: usize,
         properties: Vec<String>,
     },
+    SearchScripts {
+        query: String,
+    },
+    SearchInstances {
+        query: String,
+    },
+    #[serde(skip)]
+    Results {
+        data: Value,
+        preview: String,
+    },
     Play,
 }
 
@@ -29,7 +40,7 @@ pub(super) struct Call {
 
 fn script(s: &EditorSession, index: usize) -> Option<(String, String)> {
     let dm = s.dm.borrow();
-    let id = context::nodes(&dm).0.get(index)?.0;
+    let id = super::search::at(&dm, index)?;
     let Variant::String(code) = dm.property(id, n::Source)? else {
         return None;
     };
@@ -38,7 +49,7 @@ fn script(s: &EditorSession, index: usize) -> Option<(String, String)> {
 
 fn inspect(s: &EditorSession, index: usize, properties: &[String]) -> Value {
     let dm = s.dm.borrow();
-    let Some(&(id, _)) = context::nodes(&dm).0.get(index) else {
+    let Some(id) = super::search::at(&dm, index) else {
         return json!({"error":config::ui_text().assistant.bad_tool});
     };
     let class = dm.class(id).unwrap_or_default();
@@ -61,6 +72,34 @@ fn inspect(s: &EditorSession, index: usize, properties: &[String]) -> Value {
     json!({"index":index,"class":class,"values":values})
 }
 impl Call {
+    pub fn prepare(&mut self, s: &EditorSession) -> String {
+        let t = &config::ui_text().assistant;
+        let (query, scripts) = match &self.tool {
+            Tool::SearchScripts { query } => (query, true),
+            Tool::SearchInstances { query } => (query, false),
+            Tool::Api { .. } => return t.api_tool.clone(),
+            Tool::InspectInstance { .. } => return t.inspect_tool.clone(),
+            Tool::ReadScript { .. } => return t.read_tool.clone(),
+            Tool::Play => return t.play_tool.clone(),
+            Tool::Results { .. } => return t.share_matches.clone(),
+        };
+        let title = if scripts {
+            &t.search_scripts
+        } else {
+            &t.search_objects
+        };
+        let label = format!(
+            "{title} · {}",
+            query
+                .chars()
+                .take(config::assistant().name_limit)
+                .collect::<String>()
+        );
+        let data = super::search::find(&s.dm.borrow(), query, scripts);
+        let preview = serde_json::to_string_pretty(&data).unwrap_or_default();
+        self.tool = Tool::Results { data, preview };
+        label
+    }
     pub fn approve(&self, ui: &mut egui::Ui, s: &EditorSession) -> Option<bool> {
         let t = &config::ui_text().assistant;
         let mut decision = None;
@@ -92,7 +131,17 @@ impl Call {
                     ui.strong(&t.play_tool);
                     ui.label(&t.play_note);
                 }
-                Tool::Api { .. } => return,
+                Tool::Results { preview, .. } => {
+                    ui.strong(&t.share_matches);
+                    egui::ScrollArea::vertical()
+                        .max_height(config::assistant().preview_height)
+                        .show(ui, |ui| {
+                            ui.monospace(preview);
+                        });
+                }
+                Tool::Api { .. } | Tool::SearchScripts { .. } | Tool::SearchInstances { .. } => {
+                    return
+                }
             }
             ui.horizontal_wrapped(|ui| {
                 if ui.button(&t.allow_tool).clicked() {
@@ -114,6 +163,10 @@ impl Call {
         } else {
             match self.tool {
                 Tool::Api { classes } => context::api(&classes),
+                Tool::Results { data, .. } => data,
+                Tool::SearchScripts { .. } | Tool::SearchInstances { .. } => {
+                    json!({"error":t.bad_tool})
+                }
                 Tool::InspectInstance { index, properties } => inspect(s, index, &properties),
                 Tool::ReadScript { index } => match script(s, index) {
                     Some((path, code)) if code.len() <= config::assistant().source_limit => {

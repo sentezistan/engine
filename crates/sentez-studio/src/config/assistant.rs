@@ -1,5 +1,8 @@
 #[derive(serde::Deserialize)]
 pub struct AssistantSettings {
+    pub caption_font: f32,
+    pub field_gap: f32,
+    pub search_budget: usize,
     pub root_names: Vec<String>,
     pub history_folder: String,
     pub archive_limit: usize,

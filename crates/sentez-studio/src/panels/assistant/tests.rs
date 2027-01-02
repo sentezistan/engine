@@ -483,3 +483,44 @@ fn contextual_drafts_select_the_script_without_sending() {
     chat.prepare_draft(&mut s);
     assert!(!chat.prompt.contains("stale"));
 }
+#[test]
+fn search_returns_readable_indices_and_only_shares_approved_matches() {
+    let mut s = EditorSession::new();
+    let snapshot = Snapshot::new(&s, true);
+    let proposal = plan(
+        json!([{"op":"create","id":"logic","class":"Script","parent":"ServerScriptService","properties":{"Name":"ProbeMarker","Source":"-- comment\nprint('UniqueProbeText')"}}]),
+    );
+    snapshot.apply(&mut s, &proposal).unwrap();
+    let id = s.primary().unwrap();
+    let snapshot = Snapshot::new(&s, true);
+    let result = search::find(&s.dm.borrow(), "probemarker", false);
+    let index = result["matches"][0]["index"].as_u64().unwrap() as usize;
+    assert_eq!(search::at(&s.dm.borrow(), index), Some(id));
+    for allow in [false, true] {
+        let (response, rx) = mpsc::channel();
+        let mut call = tools::Call {
+            tool: tools::Tool::SearchScripts {
+                query: "uniqueprobetext".into(),
+            },
+            response,
+        };
+        call.prepare(&s);
+        assert!(call.respond(&s, &snapshot, allow).is_none());
+        let data = rx.recv().unwrap();
+        if allow {
+            assert_eq!(data["matches"][0]["index"], index);
+            assert_eq!(data["matches"][0]["line"], 2);
+        } else {
+            assert!(data.get("matches").is_none())
+        }
+    }
+}
+#[test]
+fn settings_snapshot_opens_without_a_saved_key() {
+    let args = crate::cli::parse(["--assistant-settings".to_owned()].into_iter()).unwrap();
+    assert!(args.assistant && args.assistant_settings);
+    let mut panel = Assistant::default();
+    panel.snapshot(true);
+    panel.restore_provider();
+    assert!(panel.settings.open && panel.provider.key.is_empty());
+}

@@ -57,6 +57,9 @@ pub(crate) fn ask(
 }
 
 impl Panels {
+    pub(crate) fn assistant_snapshot(&mut self, settings: bool) {
+        self.assistant.snapshot(settings);
+    }
     pub(crate) fn take_draft(&mut self, ctx: &egui::Context, s: &EditorSession) -> bool {
         let draft = ctx.data_mut(|d| d.remove_temp::<Draft>(egui::Id::new("assistant_draft")));
         if let Some(draft) = draft.filter(|d| d.epoch == s.documents.epoch && !s.is_playing()) {
